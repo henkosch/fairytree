@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<!-- One page for each language, all built alike (tests/landing.test.js). The films and pictures come from tools/landing.js. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Fairy Tree: Christbaumlichter, die Geschichten erzählen</title>
+<meta name="description" content="Erwecke die Lichter an deinem Weihnachtsbaum zum Leben, mit über achtzig Effekten für Govee, WLED, Twinkly und andere. Kostenlos, quelloffen, im Browser zum Ausprobieren.">
+<meta name="theme-color" content="#07090f">
+<link rel="canonical" href="https://fairytree.app/de/">
+<link rel="alternate" hreflang="en" href="https://fairytree.app/">
+<link rel="alternate" hreflang="hu" href="https://fairytree.app/hu/">
+<link rel="alternate" hreflang="de" href="https://fairytree.app/de/">
+<link rel="alternate" hreflang="x-default" href="https://fairytree.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Magic Fairy Tree">
+<meta property="og:title" content="Magic Fairy Tree: Christbaumlichter, die Geschichten erzählen">
+<meta property="og:description" content="Ein Baum, der Geschichten erzählt. Zaubere auch deinem ein Märchen!">
+<meta property="og:url" content="https://fairytree.app/de/">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="hu_HU">
+<meta property="og:image" content="https://fairytree.app/pictures/share.de.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Eine rote Katze sitzt auf einem roten Teppich vor dem Weihnachtsbaum und schaut nach oben: Über ihm leuchtet ein Nordlicht, und grüne und violette Lichter laufen durch die Zweige.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icons/icon-96.png" sizes="96x96">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script type="module" src="../page.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://fairytree.app/#program",
+      "name": "Magic Fairy Tree",
+      "url": "https://fairytree.app/de/",
+      "description": "Erwecke die Lichter an deinem Weihnachtsbaum zum Leben, mit über achtzig Effekten für Govee, WLED, Twinkly und andere. Kostenlos, quelloffen, im Browser zum Ausprobieren.",
+      "inLanguage": [
+        "en",
+        "hu",
+        "de"
+      ],
+      "image": "https://fairytree.app/pictures/share.de.jpg",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Home Assistant OS, Windows, Linux, Raspberry Pi OS, macOS",
+      "isAccessibleForFree": true,
+      "license": "https://github.com/henkosch/fairytree/blob/main/LICENSE",
+      "sameAs": "https://github.com/henkosch/fairytree",
+      "offers": {
+        "@type": "Offer",
+        "price": 0,
+        "priceCurrency": "EUR"
+      }
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#cloud",
+      "name": "Die Katze und die Wolke",
+      "description": "Eine rote Katze sitzt auf einem roten Teppich vor dem Weihnachtsbaum und schaut nach oben: Über ihm leuchtet ein Nordlicht, und grüne und violette Lichter laufen durch die Zweige.",
+      "thumbnailUrl": "https://fairytree.app/pictures/cloud.webp"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#train",
+      "name": "Der letzte Zug zum Stern",
+      "description": "Eine kleine Dampflok mit erleuchteten Wagen klettert durch die verschneiten Zweige eines Weihnachtsbaums. An der Spitze geht der Stern an.",
+      "thumbnailUrl": "https://fairytree.app/pictures/train.webp"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#fairy",
+      "name": "Die Fee und der Stern",
+      "description": "Eine Fee in einem Kleid aus Zapfenschuppen versucht, den Stern auf dem Weihnachtsbaum anzuzünden. Ein Tritt hilft, und goldener Staub fällt auf die Zweige.",
+      "thumbnailUrl": "https://fairytree.app/pictures/fairy.webp"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<canvas class="light" width="9" height="16" aria-hidden="true"></canvas>
+<a class="skip" href="#stories">Zu den Geschichten springen</a>
+<header>
+  <a href="./" aria-label="Magic Fairy Tree, nach oben"><img src="../icons/icon.svg" width="44" height="44" alt=""></a>
+  <nav aria-label="Sprache">
+    <ul>
+      <li><a href="../" lang="en" hreflang="en">English</a></li>
+      <li><a href="../hu/" lang="hu" hreflang="hu">Magyar</a></li>
+      <li><a href="../de/" lang="de" hreflang="de" aria-current="page">Deutsch</a></li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="film">
+      <img src="../pictures/cloud-small.webp" srcset="../pictures/cloud-small.webp 640w, ../pictures/cloud.webp 1080w" sizes="(min-width: 56rem) 50vw, 100vw" width="1080" height="1920" fetchpriority="high" alt="Eine rote Katze sitzt auf einem roten Teppich vor dem Weihnachtsbaum und schaut nach oben: Über ihm leuchtet ein Nordlicht, und grüne und violette Lichter laufen durch die Zweige.">
+    </div>
+    <div class="words">
+      <h1>Magic<br>Fairy Tree</h1>
+      <p class="tagline">Ein Baum, der Geschichten erzählt.<br>Zaubere auch deinem ein Märchen!</p>
+    </div>
+    <div>
+      <div class="ways">
+        <a class="way" href="../play/">Jetzt ausprobieren</a>
+        <a class="way quiet" href="https://github.com/henkosch/fairytree/blob/main/docs/install.md">Auf meinen Baum damit</a>
+      </div>
+      <p class="hint">Öffnet sich im Browser, ganz ohne Lichterkette und Installation.</p>
+    </div>
+    <div class="switches">
+      <button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Bewegte Bilder"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+      <a class="start" data-video="cloud" href="https://www.youtube.com/watch?v=" aria-label="Film abspielen: Die Katze und die Wolke (auf YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Film abspielen</span></a>
+    </div>
+  </section>
+
+  <section class="residents" id="stories">
+    <div class="words">
+      <h2>In diesem Baum wohnt jemand</h2>
+      <p>Wichtel lugen zwischen den Zweigen hervor, blinzeln und huschen davon. Rauchwölkchen steigen auf, Kerzen verneigen sich im Luftzug, und ab und zu macht der Baum selbst ein Auge auf. Über achtzig Effekte warten auf dich, jeder mit seiner eigenen kleinen Geschichte. Tippe einen an, und schon geht es los.</p>
+      <div class="switches"><button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Bewegte Bilder"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div>
+    </div>
+    <ul class="wood">
+      <li><a href="../play/#show=elves">
+        <i><video src="../play/frontend/clips/elves.mp4" poster="../play/frontend/clips/elves.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Wichtel im Geäst</b> <span>Zweimal blinzeln, kurz tuscheln, und husch, sind sie weg.</span>
+      </a></li>
+      <li><a href="../play/#show=smoke_puff">
+        <i><video src="../play/frontend/clips/smoke_puff.mp4" poster="../play/frontend/clips/smoke_puff.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Rauchwölkchen</b> <span>Ein Zauberspruch nach dem anderen geht los.</span>
+      </a></li>
+      <li><a href="../play/#show=curious_tree">
+        <i><video src="../play/frontend/clips/curious_tree.mp4" poster="../play/frontend/clips/curious_tree.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Neugieriger Baum</b> <span>Er hat nur so getan, als ob er schläft.</span>
+      </a></li>
+      <li><a href="../play/#show=candles_drafty">
+        <i><video src="../play/frontend/clips/candles_drafty.mp4" poster="../play/frontend/clips/candles_drafty.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Kerzen im Luftzug</b> <span>Jemand hat die Tür aufgemacht.</span>
+      </a></li>
+      <li><a href="../play/#show=dragon">
+        <i><video src="../play/frontend/clips/dragon.mp4" poster="../play/frontend/clips/dragon.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Schlafender Drache</b> <span>Manchmal niest er im Traum einen Funken.</span>
+      </a></li>
+    </ul>
+  </section>
+
+  <section class="story">
+    <figure>
+      <img src="../pictures/train-small.webp" srcset="../pictures/train-small.webp 640w, ../pictures/train.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Eine kleine Dampflok mit erleuchteten Wagen klettert durch die verschneiten Zweige eines Weihnachtsbaums. An der Spitze geht der Stern an.">
+      <a class="start" data-video="train" href="https://www.youtube.com/watch?v=" aria-label="Film abspielen: Der letzte Zug zum Stern (auf YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film abspielen</span></a>
+    </figure>
+    <div class="words">
+      <h2>Der letzte Zug zum Stern</h2>
+      <p>Rundherum schnauft er, immer höher durch die verschneiten Zweige, und an den Fenstern warten alle nur auf eines: den Stern. Er hat Verspätung. Wie immer.</p>
+      <p>Ist er vorbei, beginnt etwas anderes: Kerzenschein oder Gewitter, Nordlicht oder Feuerwerk. Du wählst auf dem Handy, stellst die Farben ein, wie du magst, und jede Tageszeit kann ihre eigene Geschichte haben.</p>
+      <p class="more"><a href="../play/#show=steam_train">Die kleine Dampflok auf dem Baum in 3D</a></p>
+    </div>
+  </section>
+
+  <section class="story turned">
+    <figure>
+      <img src="../pictures/fairy-small.webp" srcset="../pictures/fairy-small.webp 640w, ../pictures/fairy.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Eine Fee in einem Kleid aus Zapfenschuppen versucht, den Stern auf dem Weihnachtsbaum anzuzünden. Ein Tritt hilft, und goldener Staub fällt auf die Zweige.">
+      <a class="start" data-video="fairy" href="https://www.youtube.com/watch?v=" aria-label="Film abspielen: Die Fee und der Stern (auf YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film abspielen</span></a>
+    </figure>
+    <div class="words">
+      <h2>Denk dir etwas Eigenes aus</h2>
+      <p class="recipe">Man nehme eine Schaufel Glut, drei Tropfen Mondlicht und eine Fee, die noch wach ist. Behutsam umrühren. Reicht für einen Baum.</p>
+      <p>Im Effektlabor legst du Schichten aus Licht übereinander, Feuer und Schnee, Ringe und Kerzen, aus fünfzehn Bausteinen und ganz ohne Programmieren. Im Effekteditor schreibst du in JavaScript, was immer du dir ausmalst. Und wenn du lieber nur erzählst, was du sehen möchtest, hilft ein eigener Leitfaden einer KI dabei, daraus einen Effekt zu machen.</p>
+      <p class="more"><a href="https://github.com/henkosch/fairytree/blob/main/docs/effects.md">So entsteht ein Effekt (auf Englisch)</a></p>
+    </div>
+  </section>
+
+  <section class="home">
+    <img class="phone" src="../pictures/phone.de.webp" width="640" height="1280" loading="lazy" alt="Die Seite auf einem Handy: ein Weihnachtsbaum in 3D mit Nordlicht in den Zweigen, darunter die Karten der Effekte.">
+    <div>
+      <h2>Und dann auf den echten Baum</h2>
+      <dl>
+        <div>
+          <dt>Die Lichter</dt>
+          <dd>Govee, WLED, Twinkly und Controller, die DDP, E1.31 oder Art-Net verstehen: Lichterketten, deren Lichter sich im Heimnetz einzeln steuern lassen. An einem echten Baum haben wir bisher zwei Govee H80C4 ausprobiert. Die anderen laufen mit simulierten Lichtern und warten auf ihren ersten echten Baum. <a href="https://github.com/henkosch/fairytree#supported-lights">Alle unterstützten Lichter (auf Englisch)</a></dd>
+        </div>
+        <div>
+          <dt>Wo es wohnt</dt>
+          <dd>In Home Assistant oder auf jedem kleinen Computer, der an ist, solange der Baum leuchtet: Windows, Linux, Raspberry Pi oder Mac.</dd>
+        </div>
+        <div>
+          <dt>Die Fernbedienung</dt>
+          <dd>Dein Handy. Der Baum in 3D darauf zeigt immer, was gerade auf dem echten läuft.</dd>
+        </div>
+      </dl>
+      <a class="way" href="https://github.com/henkosch/fairytree/blob/main/docs/install.md">Auf meinen Baum damit</a>
+      <p class="hint">Die Anleitungen gibt es auf Englisch und Ungarisch.</p>
+    </div>
+  </section>
+
+  <section class="open">
+    <div class="words">
+      <h2>Kostenlos und offen für alle</h2>
+      <p>Quelloffen unter der MIT-Lizenz. Es gibt kein Konto und keine Cloud: Alles läuft bei dir zu Hause, und nichts wird ins Internet geschickt. Der Code, die Effekte und die Anleitungen sind auf GitHub, und neue Effekte sind willkommen.</p>
+      <a class="way quiet" href="https://github.com/henkosch/fairytree">Auf GitHub ansehen</a>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>Die Filme und die Bilder daraus hat eine KI erzeugt. Auf ihren Bäumen leuchten die echten Effekte des Programms, Licht für Licht daraufgelegt.</p>
+  <p>Das Projekt steht in keiner Verbindung zu Govee, Twinkly oder WLED. <a href="https://github.com/henkosch/fairytree/blob/main/LICENSE">MIT-Lizenz</a></p>
+  <p data-if="films">Die Filme liegen auf YouTube. Bevor du einen startest, wird dort nichts abgefragt.</p>
+  <p data-if="counted">Die Besuche dieser Seite und der Online-Demo zählt Cloudflare, ohne Cookies.</p>
+</footer>
+<dialog><form method="dialog"><button aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></form></dialog>
+</body>
+</html>

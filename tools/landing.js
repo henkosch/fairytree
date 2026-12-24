@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/* Makes the pictures of the landing page, in landing/:
+ *
+ *   npm run landing -- FOLDER       all of them, with the stills from the films in this folder
+ *   npm run landing                 all but those from the films
+ *
+ * pictures/<film>*.webp   a still of each film, in two sizes
+ * pictures/cloud.mp4      a quiet moment of the first one, which moves to and fro without a sound
+ * pictures/phone.*.webp   the page on a phone
+ * pictures/share.*.jpg    what a link shows in a chat, with the words of each page
+ * icons/*.png             from frontend/icons/icon.svg
+ *
+ * FOLDER has a folder for each film (FILMS), and the newest *.en.mp4 in it is taken. The films themselves are on
+ * YouTube (lib/online.js). Needs Chrome and ffmpeg (lib/chrome.js).
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { needHelpers, sleep, withChrome } from './lib/chrome.js';
+import { PAGE_IS_READY, TREE_IS_READY } from './lib/in-page.js';
+import { ffmpeg } from './lib/webp.js';
+
+const ROOT = path.join(import.meta.dirname, '..'), LANDING = path.join(ROOT, 'landing');
+const PICTURES = path.join(LANDING, 'pictures');
+/** Each page with its language. */
+const PAGES = { en: 'index.html', hu: 'hu/index.html', de: 'de/index.html' };
+
+/** The folder of each film, and the second of its still. */
+const FILMS = {
+  cloud: { folder: 'termeszet', still_s: 28.2 },
+  train: { folder: 'vonat', still_s: 12.9 },
+  fairy: { folder: 'tunder', still_s: 17.5 },
+};
+/** The moment that moves begins with the still. */
+const QUIET = { film: 'cloud', lasts_s: 1.3, slower: 2, width: 640 };
+
+// ------------------------------------------------------------------------------- out of the films
+function newestIn(folder) {
+  const films = fs.readdirSync(folder).filter(name => name.endsWith('.en.mp4'));
+  if (!films.length) throw new Error(`no *.en.mp4 in ${folder}`);
+  const age = name => fs.statSync(path.join(folder, name)).mtimeMs;
+  return path.join(folder, films.sort((a, b) => age(b) - age(a))[0]);
+}
+function takeStills(name, film, still_s) {
+  for (const [ending, width] of [['', 1080], ['-small', 640]]) {
+    const still = ['-frames:v', '1', '-vf', `scale=${width}:-2:flags=lanczos`, '-quality', '78'];
+    ffmpeg('-ss', String(still_s), '-i', film, ...still, path.join(PICTURES, `${name}${ending}.webp`));
+  }
+}
+/** Forward and back again, so that the end is the beginning. */
+function takeQuietMoment(film, still_s) {
+  const slow = `scale=${QUIET.width}:-2:flags=lanczos,setpts=${QUIET.slower}*PTS,minterpolate=fps=24:mi_mode=blend`;
+  const andBack = `${slow},split[a][b];[b]reverse[c];[a][c]concat,format=yuv420p`;
+  const codec = ['-c:v', 'libx264', '-preset', 'veryslow', '-crf', '27', '-movflags', '+faststart', '-map_metadata', '-1'];
+  const from = ['-ss', String(still_s), '-t', String(QUIET.lasts_s), '-i', film];
+  ffmpeg(...from, '-an', '-filter_complex', andBack, ...codec, path.join(PICTURES, `${QUIET.film}.mp4`));
+}
+function takeFrom(films) {
+  for (const [name, { folder, still_s }] of Object.entries(FILMS)) {
+    const film = newestIn(path.join(films, folder));
+    console.log(name, path.basename(film));
+    takeStills(name, film, still_s);
+    if (name === QUIET.film) takeQuietMoment(film, still_s);
+  }
+}
+
+// ------------------------------------------------------------------------------- the phone
+/** The demo as somebody sees it who has just chosen an effect. */
+async function takePhone(open, language, file) {
+  const page = await open('?demo#show=aurora_surging', { width: 390, height: 780, sharp: 2, phone: true, language });
+  await page.wait(PAGE_IS_READY);
+  await page.run(TREE_IS_READY);
+  await sleep(6000); // the blend is over, and the cards' videos are there
+  const shot = path.join(work, `phone.${language}.png`);
+  await page.shot(shot);
+  await page.close();
+  ffmpeg('-i', shot, '-vf', 'scale=640:-2:flags=lanczos', '-quality', '82', file);
+}
+
+// ------------------------------------------------------------------------------- the words on a picture
+const data = (file, type) => `data:${type};base64,${fs.readFileSync(file).toString('base64')}`;
+const FONTS = path.join(ROOT, 'frontend', 'vendor', 'fonts');
+/** Each half of the font: the letters of Hungarian that others do not have, and all the rest. */
+const HALVES = { 'latin-ext': 'U+0100-02BA', latin: 'U+0000-00FF, U+2000-206F' };
+const fontFaces = Object.entries(HALVES).map(([half, range]) => {
+  const source = data(path.join(FONTS, `fraunces-${half}-600-normal.woff2`), 'font/woff2');
+  return `@font-face { font-family: Fraunces; font-weight: 600; src: url(${source}); unicode-range: ${range}; }`;
+});
+/** The line below the name, from the page itself. */
+function taglineOf(page) {
+  const text = fs.readFileSync(path.join(LANDING, page), 'utf8');
+  return /<p class="tagline">([^]*?)<\/p>/.exec(text)[1];
+}
+const SHARE = { width: 1200, height: 630 };
+/** The tree out of the film, and its light on the wall behind the words. */
+const sharePage = tagline => `
+<style>
+  ${fontFaces.join('\n')}
+  body { margin: 0; height: 630px; overflow: hidden; position: relative; background: #07090f; }
+  img { position: absolute; }
+  .light { left: -60px; top: -500px; width: 1320px; height: 1600px; filter: blur(90px) saturate(1.3); opacity: 0.42; }
+  .film { right: 0; top: -252px; width: 570px;
+    mask-image: linear-gradient(90deg, transparent, #000 34%); }
+  .words { position: absolute; left: 64px; top: 0; width: 640px; height: 630px; display: flex; flex-direction: column;
+    justify-content: center; font: 600 36px/1.3 Fraunces; color: #ffd591; text-shadow: 0 2px 24px #07090f; }
+  svg { width: 92px; height: 92px; margin: 0 0 14px -12px; }
+  h1 { font: 600 104px/0.95 Fraunces; letter-spacing: -3px; color: #fffaf0; margin: 0 0 30px; }
+</style>
+<img class="light" src="${data(path.join(PICTURES, 'cloud-small.webp'), 'image/webp')}">
+<img class="film" src="${data(path.join(PICTURES, 'cloud.webp'), 'image/webp')}">
+<div class="words">${icon.replace(TILE, '')}<h1>Magic<br>Fairy Tree</h1><div>${tagline}</div></div>`;
+
+const icon = fs.readFileSync(path.join(ROOT, 'frontend', 'icons', 'icon.svg'), 'utf8');
+const TILE = /<rect[^>]*>/;
+const iconPage = `<style>body { margin: 0 } svg { display: block; width: 100vw; height: 100vh }</style>${icon}`;
+
+/** Makes a PNG picture of an HTML text. */
+async function draw(open, html, size, file, how) {
+  const source = path.join(work, 'drawn.html');
+  fs.writeFileSync(source, `<!doctype html><meta charset="utf-8">${html}`);
+  const page = await open(pathToFileURL(source).href, size);
+  await page.run('Promise.all([document.fonts.ready, ...[...document.images].map(one => one.decode())]).then(() => null)');
+  await page.shot(file, how);
+  await page.close();
+}
+
+// ------------------------------------------------------------------------------- all together
+needHelpers();
+const [films] = process.argv.slice(2);
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-landing-'));
+if (films) takeFrom(films);
+await withChrome(async open => {
+  for (const size of [192, 512]) {
+    const file = path.join(LANDING, 'icons', `icon-${size}.png`);
+    await draw(open, iconPage, { width: size, height: size }, file, { isSeeThrough: true });
+  }
+  for (const [language, page] of Object.entries(PAGES)) {
+    console.log('pictures', language);
+    await takePhone(open, language, path.join(PICTURES, `phone.${language}.webp`));
+    const drawn = path.join(work, 'share.png');
+    await draw(open, sharePage(taglineOf(page)), SHARE, drawn);
+    ffmpeg('-i', drawn, '-q:v', '3', path.join(PICTURES, `share.${language}.jpg`));
+  }
+});
+fs.rmSync(work, { recursive: true, force: true });

@@ -1,0 +1,589 @@
+/* The landing page: a dark winter evening. There are no boxes and hardly any colours of its own, for the light comes
+ * from the films: page.js throws it on the wall behind everything (.light). */
+@font-face {
+  font-family: Fraunces;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/fraunces-latin-ext-600-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB;
+}
+@font-face {
+  font-family: Fraunces;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/fraunces-latin-600-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0152-0153, U+2000-206F, U+20AC;
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/inter-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB;
+}
+@font-face {
+  font-family: Inter;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/inter-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0152-0153, U+2000-206F, U+20AC;
+}
+:root {
+  --night: #07090f;
+  --snow: #fffaf0;
+  --mist: #c6cbd8;
+  --candle: #ffd591;
+  --ink: #1b1206;
+  --line: rgb(255 250 240 / 0.28);
+  --display: Fraunces, Georgia, serif;
+  --side: clamp(1.25rem, 6vw, 6rem);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--night);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--mist);
+  font: 400 1.125rem/1.6 Inter, system-ui, sans-serif;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+}
+h1,
+h2 {
+  color: var(--snow);
+  font: 600 clamp(2.4rem, 5.4vw, 4.6rem)/1.02 var(--display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(3.4rem, 8.6vw, 8.4rem);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+a {
+  color: var(--candle);
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--snow);
+}
+:focus-visible {
+  outline: 3px solid var(--candle);
+  outline-offset: 4px;
+}
+img,
+video {
+  display: block;
+  max-width: 100%;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- the light on the wall */
+.light {
+  position: fixed;
+  inset: -12vmax;
+  z-index: -1;
+  width: calc(100vw + 24vmax);
+  height: calc(100vh + 24vmax);
+  filter: blur(5vmax) saturate(1.4);
+  opacity: 0.38;
+}
+
+/* ---------------------------------------------------------------- top */
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 3;
+  padding: 0.6rem 1rem;
+  background: var(--candle);
+  color: var(--ink);
+}
+.skip:focus {
+  top: 1rem;
+}
+header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem var(--side);
+}
+header img {
+  width: 44px;
+  height: 44px;
+}
+nav ul {
+  display: flex;
+  gap: 0.25rem;
+  list-style: none;
+  font-size: 1rem;
+}
+nav a {
+  display: block;
+  padding: 0.6rem;
+  color: var(--snow);
+  text-decoration: none;
+  text-shadow: 0 0 8px var(--night);
+}
+nav a:hover,
+nav [aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--candle);
+  text-decoration-thickness: 2px;
+}
+/* The language of the browser, when it is another one than that of the page. */
+nav .yours {
+  color: var(--candle);
+}
+
+/* ---------------------------------------------------------------- first screen */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 5rem var(--side) 1.5rem;
+}
+.hero .film {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  bottom: 4.5rem;
+}
+.hero .film > *,
+.hero .film::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+.hero video {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.hero .runs {
+  opacity: 1;
+}
+/* So that the words can be read whatever the film shows behind them. */
+.hero .film::after {
+  content: '';
+  background:
+    linear-gradient(rgb(7 9 15 / 0.82), rgb(7 9 15 / 0.45) 26%, transparent 42%),
+    linear-gradient(transparent 66%, rgb(7 9 15 / 0.85) 88%);
+}
+.tagline {
+  margin-top: 1.1rem;
+  color: var(--candle);
+  font: 600 clamp(1.1rem, 5vw, 1.35rem)/1.3 var(--display);
+  text-shadow: 0 1px 12px var(--night);
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.way {
+  flex: 1 1 auto;
+  padding: 0.75rem 1.1rem;
+  border: 2px solid var(--candle);
+  border-radius: 99px;
+  background: var(--candle);
+  color: var(--ink);
+  font-size: 1.125rem;
+  text-align: center;
+  text-decoration: none;
+}
+.way:hover {
+  border-color: var(--snow);
+  background: var(--snow);
+  color: var(--ink);
+}
+.way.quiet {
+  border-color: var(--line);
+  background: rgb(7 9 15 / 0.55);
+  color: var(--snow);
+}
+.way.quiet:hover {
+  border-color: var(--snow);
+}
+.hint {
+  margin-top: 0.7rem;
+  font-size: 1rem;
+  color: var(--snow);
+  text-shadow: 0 1px 8px var(--night);
+}
+.switches {
+  display: flex;
+  gap: 0.5rem;
+}
+.switches button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(7 9 15 / 0.6);
+  color: var(--snow);
+  cursor: pointer;
+}
+.switches button:hover {
+  border-color: var(--snow);
+}
+.switches svg {
+  width: 22px;
+  height: 22px;
+}
+/* On a phone there is room for the picture only. */
+.switches .start {
+  position: static;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  translate: none;
+}
+.switches .start::before,
+.switches .start span {
+  display: none;
+}
+.switches [aria-pressed='true'] .off,
+.switches [aria-pressed='false'] .on {
+  display: none;
+}
+.hero .switches {
+  position: absolute;
+  right: var(--side);
+  top: 5.2rem;
+  flex-direction: column;
+}
+
+/* ---------------------------------------------------------------- the rest */
+section:not(.hero) {
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: clamp(5rem, 11vw, 10rem) var(--side) 0;
+}
+.words p {
+  max-width: 36rem;
+}
+.words h2 + p,
+.words p + p,
+.words p + .more {
+  margin-top: 1.4rem;
+}
+.more {
+  font-size: 1.0625rem;
+}
+
+/* A little wood: the trees stand in the dark, each in its own light. */
+.residents .words {
+  display: grid;
+  gap: 1.4rem;
+}
+.residents .words h2 + p {
+  margin: 0;
+}
+.wood {
+  display: flex;
+  gap: 0;
+  margin: 2rem calc(-1 * var(--side)) 0;
+  padding: 0 calc(var(--side) - 1rem) 1rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.wood li {
+  flex: 0 0 min(66vw, 17rem);
+  scroll-snap-align: center;
+}
+.wood a {
+  display: block;
+  padding-bottom: 0.5rem;
+  color: var(--mist);
+  text-align: center;
+  text-decoration: none;
+}
+.wood video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  mask-image: linear-gradient(90deg, transparent, #000 27%, #000 73%, transparent);
+}
+/* The other half of the fade. */
+.wood i {
+  display: block;
+  mask-image: linear-gradient(transparent, #000 18%, #000 84%, transparent);
+}
+.wood b {
+  display: block;
+  color: var(--snow);
+  font: 600 1.35rem/1.25 var(--display);
+}
+.wood a:hover b {
+  color: var(--candle);
+}
+.wood span {
+  display: block;
+  padding: 0.25rem 1rem 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.story {
+  display: grid;
+  gap: 2.5rem;
+}
+.story figure {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 26rem);
+  aspect-ratio: 9 / 16;
+}
+.story img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+}
+.start {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.7rem 1.4rem 0.7rem 1.1rem;
+  border-radius: 99px;
+  background: var(--snow);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+/* The whole picture can be pressed. */
+.start::before {
+  content: '';
+  position: absolute;
+  inset: -60vh -50vw;
+}
+.story figure {
+  overflow: hidden;
+  overflow: clip; /* hidden can still be scrolled, by the focus on the button */
+  border-radius: 6px;
+}
+.start:hover {
+  background: var(--candle);
+}
+.start:focus-visible {
+  outline-offset: 3px;
+}
+.start svg {
+  width: 20px;
+  height: 20px;
+}
+/* The player of a film: as high as the screen allows. */
+dialog {
+  width: min(100vw, 56.25vh);
+  width: min(100vw, 56.25dvh);
+  max-width: none;
+  height: auto;
+  max-height: none;
+  aspect-ratio: 9 / 16;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: #000;
+}
+dialog::backdrop {
+  background: rgb(7 9 15 / 0.92);
+}
+dialog iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+dialog button {
+  position: fixed;
+  z-index: 1;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(7 9 15 / 0.75);
+  color: var(--snow);
+  cursor: pointer;
+}
+dialog button:hover {
+  border-color: var(--snow);
+}
+dialog svg {
+  width: 22px;
+  height: 22px;
+}
+.recipe {
+  color: var(--candle);
+  font: 600 clamp(1.35rem, 2.2vw, 1.9rem)/1.35 var(--display);
+}
+
+.home {
+  display: grid;
+  gap: 2.5rem;
+}
+.phone {
+  justify-self: center;
+  width: min(74%, 19rem);
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 2.2rem;
+}
+.home dl {
+  display: grid;
+  gap: 1.6rem;
+  max-width: 38rem;
+  margin: 2.2rem 0 2.6rem;
+}
+.home dt {
+  color: var(--candle);
+  font: 600 1.35rem/1.3 var(--display);
+}
+.home .way {
+  display: inline-block;
+}
+
+.open .words {
+  display: grid;
+  gap: 1.8rem;
+  justify-items: start;
+}
+.open .words * {
+  margin: 0;
+}
+footer {
+  max-width: 90rem;
+  margin: clamp(5rem, 11vw, 9rem) auto 0;
+  padding: 1.5rem var(--side) 2.5rem;
+  font-size: 0.9375rem;
+}
+footer p {
+  max-width: 48rem;
+}
+footer p + p {
+  margin-top: 0.6rem;
+}
+
+/* ---------------------------------------------------------------- beside each other */
+@media (min-width: 56rem) {
+  .hero {
+    justify-content: center;
+    gap: 2.4rem;
+    max-width: 90rem;
+    margin: 0 auto;
+    padding-block: 6rem 3rem;
+  }
+  .hero .film {
+    left: auto;
+    bottom: 0;
+    width: min(58%, 86vh);
+    mask-image: linear-gradient(90deg, transparent, #000 32%, #000 84%, transparent);
+  }
+  .hero .film > * {
+    object-position: 50% 64%;
+  }
+  .hero .film::after {
+    content: none;
+  }
+  .hero .words {
+    max-width: 60%;
+  }
+  .tagline {
+    font-size: clamp(1.5rem, 2.3vw, 2.1rem);
+  }
+  .way {
+    flex: 0 0 auto;
+    padding: 0.85rem 1.6rem;
+  }
+  .hero .switches {
+    top: auto;
+    bottom: 3rem;
+    flex-direction: row;
+  }
+  .switches .start {
+    width: auto;
+    padding: 0 1.2rem 0 1rem;
+  }
+  .switches .start span {
+    display: inline;
+  }
+  .residents .words {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 1.4rem 4rem;
+  }
+  .residents h2 {
+    grid-row: span 2;
+  }
+  .wood {
+    margin-top: 3rem;
+    overflow: visible;
+  }
+  .wood li {
+    flex: 1 1 0;
+    margin-inline: -0.75rem;
+  }
+  /* They do not stand in a row like soldiers. */
+  .wood li:nth-child(even) {
+    margin-top: 3.5rem;
+  }
+  .story,
+  .home {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: clamp(3rem, 8vw, 8rem);
+  }
+  .story figure {
+    width: min(100%, 28rem, 47vh);
+    min-width: 20rem;
+  }
+  .story.turned .words {
+    order: -1;
+  }
+  .open .words {
+    grid-template-columns: 1.1fr 1fr;
+    column-gap: 4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

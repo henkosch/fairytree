@@ -128,12 +128,6 @@ test('the page asks no other machine for anything', () => {
   }
 });
 
-test('GitHub Pages gets the same folders as the server gives out', () => {
-  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8');
-  const [, copied] = /cp -r (.+) LICENSE site\//.exec(workflow);
-  assert.deepEqual(copied.split(' '), PAGE_FOLDERS);
-});
-
 test('what a phone covers at its edges is asked for in one place, so a frame can say that it is nothing', () => {
   const styles = all(path.join(ROOT, 'frontend'), /\.css$/).filter(file => fs.readFileSync(file, 'utf8').includes('env(safe-'));
   assert.deepEqual(

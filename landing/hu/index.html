@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="hu">
+<!-- One page for each language, all built alike (tests/landing.test.js). The films and pictures come from tools/landing.js. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Fairy Tree: karácsonyfafények, amelyek mesélnek</title>
+<meta name="description" content="Keltsd életre a karácsonyfád fényeit több mint nyolcvan effekttel, Govee, WLED, Twinkly és más füzéreken. Ingyenes, nyílt forráskódú, és a böngésződben is kipróbálhatod.">
+<meta name="theme-color" content="#07090f">
+<link rel="canonical" href="https://fairytree.app/hu/">
+<link rel="alternate" hreflang="en" href="https://fairytree.app/">
+<link rel="alternate" hreflang="hu" href="https://fairytree.app/hu/">
+<link rel="alternate" hreflang="de" href="https://fairytree.app/de/">
+<link rel="alternate" hreflang="x-default" href="https://fairytree.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Magic Fairy Tree">
+<meta property="og:title" content="Magic Fairy Tree: karácsonyfafények, amelyek mesélnek">
+<meta property="og:description" content="Egy fa, amely történeteket mesél. Varázsolj mesét a te fádra is!">
+<meta property="og:url" content="https://fairytree.app/hu/">
+<meta property="og:locale" content="hu_HU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:image" content="https://fairytree.app/pictures/share.hu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vörös cica ül egy piros szőnyegen a karácsonyfa előtt, és felfelé néz: a fa fölött sarki fény ragyog, az ágak között zöld és lila fények futnak.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icons/icon-96.png" sizes="96x96">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+<script type="module" src="../page.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://fairytree.app/#program",
+      "name": "Magic Fairy Tree",
+      "url": "https://fairytree.app/hu/",
+      "description": "Keltsd életre a karácsonyfád fényeit több mint nyolcvan effekttel, Govee, WLED, Twinkly és más füzéreken. Ingyenes, nyílt forráskódú, és a böngésződben is kipróbálhatod.",
+      "inLanguage": [
+        "en",
+        "hu",
+        "de"
+      ],
+      "image": "https://fairytree.app/pictures/share.hu.jpg",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Home Assistant OS, Windows, Linux, Raspberry Pi OS, macOS",
+      "isAccessibleForFree": true,
+      "license": "https://github.com/henkosch/fairytree/blob/main/LICENSE",
+      "sameAs": "https://github.com/henkosch/fairytree",
+      "offers": {
+        "@type": "Offer",
+        "price": 0,
+        "priceCurrency": "EUR"
+      }
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#cloud",
+      "name": "A cica és a felhő",
+      "description": "Vörös cica ül egy piros szőnyegen a karácsonyfa előtt, és felfelé néz: a fa fölött sarki fény ragyog, az ágak között zöld és lila fények futnak.",
+      "thumbnailUrl": "https://fairytree.app/pictures/cloud.webp"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#train",
+      "name": "Az utolsó vonat a csillagig",
+      "description": "Kivilágított ablakú kis gőzös kapaszkodik fel egy karácsonyfa havas ágai között. A csúcson kigyúl a csillag.",
+      "thumbnailUrl": "https://fairytree.app/pictures/train.webp"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#fairy",
+      "name": "A tündér és a csillag",
+      "description": "Egy tobozpikkelyekből varrt ruhás tündér próbálja meggyújtani a csillagot a karácsonyfa csúcsán. Egy rúgás segít, és aranypor hull az ágakra.",
+      "thumbnailUrl": "https://fairytree.app/pictures/fairy.webp"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<canvas class="light" width="9" height="16" aria-hidden="true"></canvas>
+<a class="skip" href="#stories">Ugrás a mesékhez</a>
+<header>
+  <a href="./" aria-label="Magic Fairy Tree, az oldal tetejére"><img src="../icons/icon.svg" width="44" height="44" alt=""></a>
+  <nav aria-label="Nyelv">
+    <ul>
+      <li><a href="../" lang="en" hreflang="en">English</a></li>
+      <li><a href="../hu/" lang="hu" hreflang="hu" aria-current="page">Magyar</a></li>
+      <li><a href="../de/" lang="de" hreflang="de">Deutsch</a></li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="film">
+      <img src="../pictures/cloud-small.webp" srcset="../pictures/cloud-small.webp 640w, ../pictures/cloud.webp 1080w" sizes="(min-width: 56rem) 50vw, 100vw" width="1080" height="1920" fetchpriority="high" alt="Vörös cica ül egy piros szőnyegen a karácsonyfa előtt, és felfelé néz: a fa fölött sarki fény ragyog, az ágak között zöld és lila fények futnak.">
+    </div>
+    <div class="words">
+      <h1>Magic<br>Fairy Tree</h1>
+      <p class="tagline">Egy fa, amely történeteket mesél.<br>Varázsolj mesét a te fádra is!</p>
+    </div>
+    <div>
+      <div class="ways">
+        <a class="way" href="../play/">Próbáld ki most</a>
+        <a class="way quiet" href="https://github.com/henkosch/fairytree/blob/main/docs/install.hu.md">Tedd fel a fádra</a>
+      </div>
+      <p class="hint">A böngésződben nyílik meg, füzér és telepítés nélkül.</p>
+    </div>
+    <div class="switches">
+      <button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Mozgókép"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+      <a class="start" data-video="cloud" href="https://www.youtube.com/watch?v=" aria-label="Lejátszom a filmet: A cica és a felhő (a YouTube-on)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+    </div>
+  </section>
+
+  <section class="residents" id="stories">
+    <div class="words">
+      <h2>Ebben a fában lakik valaki</h2>
+      <p>Manók kukucskálnak ki az ágak közül, pislognak egyet, és odébb iszkolnak. Füstpamacsok gomolyognak, gyertyák hajladoznak a huzatban, és néha maga a fa is kinyitja az egyik szemét. Több mint nyolcvan effekt vár rád, mindegyik a maga kis történetével. Koppints az egyikre, és már kezdődik is.</p>
+      <div class="switches"><button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Mozgókép"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div>
+    </div>
+    <ul class="wood">
+      <li><a href="../play/#show=elves">
+        <i><video src="../play/frontend/clips/elves.mp4" poster="../play/frontend/clips/elves.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Manók a lombban</b> <span>Kettőt pislognak, összesúgnak, és hopp, már ott sincsenek.</span>
+      </a></li>
+      <li><a href="../play/#show=smoke_puff">
+        <i><video src="../play/frontend/clips/smoke_puff.mp4" poster="../play/frontend/clips/smoke_puff.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Füstpamacsok</b> <span>Sorra elsülnek a varázsigék.</span>
+      </a></li>
+      <li><a href="../play/#show=curious_tree">
+        <i><video src="../play/frontend/clips/curious_tree.mp4" poster="../play/frontend/clips/curious_tree.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Kíváncsi fa</b> <span>Eddig csak tettette, hogy alszik.</span>
+      </a></li>
+      <li><a href="../play/#show=candles_drafty">
+        <i><video src="../play/frontend/clips/candles_drafty.mp4" poster="../play/frontend/clips/candles_drafty.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Gyertyák huzatban</b> <span>Valaki ajtót nyitott.</span>
+      </a></li>
+      <li><a href="../play/#show=dragon">
+        <i><video src="../play/frontend/clips/dragon.mp4" poster="../play/frontend/clips/dragon.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Alvó sárkány</b> <span>Álmában néha szikrát tüsszent.</span>
+      </a></li>
+    </ul>
+  </section>
+
+  <section class="story">
+    <figure>
+      <img src="../pictures/train-small.webp" srcset="../pictures/train-small.webp 640w, ../pictures/train.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Kivilágított ablakú kis gőzös kapaszkodik fel egy karácsonyfa havas ágai között. A csúcson kigyúl a csillag.">
+      <a class="start" data-video="train" href="https://www.youtube.com/watch?v=" aria-label="Lejátszom a filmet: Az utolsó vonat a csillagig (a YouTube-on)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+    </figure>
+    <div class="words">
+      <h2>Az utolsó vonat a csillagig</h2>
+      <p>Körbe-körbe pöfög felfelé a havas ágak között, és az ablakokban mindenki egyvalamire vár: a csillagra. Késik. Mint mindig.</p>
+      <p>Amikor elment, jön valami más: gyertyafény vagy vihar, sarki fény vagy tűzijáték. A telefonodon választasz, a színeket kedvedre átállítod, és minden napszaknak lehet saját meséje.</p>
+      <p class="more"><a href="../play/#show=steam_train">Így megy fel a kis gőzös a 3D-s fán</a></p>
+    </div>
+  </section>
+
+  <section class="story turned">
+    <figure>
+      <img src="../pictures/fairy-small.webp" srcset="../pictures/fairy-small.webp 640w, ../pictures/fairy.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Egy tobozpikkelyekből varrt ruhás tündér próbálja meggyújtani a csillagot a karácsonyfa csúcsán. Egy rúgás segít, és aranypor hull az ágakra.">
+      <a class="start" data-video="fairy" href="https://www.youtube.com/watch?v=" aria-label="Lejátszom a filmet: A tündér és a csillag (a YouTube-on)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+    </figure>
+    <div class="words">
+      <h2>Találd ki a sajátodat!</h2>
+      <p class="recipe">Végy egy lapátnyi parazsat, három csepp holdfényt és egy tündért, aki még ébren van. Keverd meg óvatosan. Egy fához elég.</p>
+      <p>Az Effektműhelyben fényrétegeket rakhatsz egymásra: tüzet és havat, gyűrűket és gyertyákat, összesen tizenöt építőelemből. Programozni nem kell hozzá. Az Effektíróban bármit megírhatsz JavaScriptben, amit csak elképzelsz. Ha pedig inkább elmondanád, mit szeretnél látni, egy külön útmutató segít az MI-nek, hogy effekt legyen belőle.</p>
+      <p class="more"><a href="https://github.com/henkosch/fairytree/blob/main/docs/effects.hu.md">Így készül egy effekt</a></p>
+    </div>
+  </section>
+
+  <section class="home">
+    <img class="phone" src="../pictures/phone.hu.webp" width="640" height="1280" loading="lazy" alt="Az oldal egy telefonon: 3D-s karácsonyfa, az ágai között sarki fénnyel, alatta az effektek kártyái.">
+    <div>
+      <h2>Aztán jöhet az igazi fa</h2>
+      <dl>
+        <div>
+          <dt>A fények</dt>
+          <dd>Govee, WLED, Twinkly, valamint DDP-t, E1.31-et vagy Art-Netet értő vezérlők: olyan füzérek, amelyeknek az égői az otthoni hálózaton egyenként vezérelhetők. Igazi fán eddig két Govee H80C4 füzért próbáltunk ki. A többi szimulált fényekkel működik, és az első igazi fájára vár. <a href="https://github.com/henkosch/fairytree/blob/main/README.hu.md#támogatott-füzérek">Az összes támogatott füzér</a></dd>
+        </div>
+        <div>
+          <dt>Ahol lakik</dt>
+          <dd>A Home Assistantban, vagy bármilyen kis számítógépen, amely be van kapcsolva, amíg a fa világít: Windowson, Linuxon, Raspberry Pi-n vagy Macen.</dd>
+        </div>
+        <div>
+          <dt>A távirányító</dt>
+          <dd>A telefonod. A rajta látható 3D-s fa mindig azt mutatja, ami a valódin megy.</dd>
+        </div>
+      </dl>
+      <a class="way" href="https://github.com/henkosch/fairytree/blob/main/docs/install.hu.md">Tedd fel a fádra</a>
+    </div>
+  </section>
+
+  <section class="open">
+    <div class="words">
+      <h2>Ingyenes, és mindenki előtt nyitva áll</h2>
+      <p>Nyílt forráskódú, MIT licenccel. Nincs regisztráció, és nincs felhő: minden az otthonodban fut, és semmi nem megy ki az internetre. A kód, az effektek és az útmutatók a GitHubon vannak, és minden új effektnek örülünk.</p>
+      <a class="way quiet" href="https://github.com/henkosch/fairytree">Nézd meg a GitHubon</a>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>A filmeket és a belőlük vett képeket mesterséges intelligencia készítette. A fáikon a program igazi effektjei világítanak, égőről égőre rájuk téve.</p>
+  <p>A projekt független a Goveetól, a Twinklytől és a WLED-től. <a href="https://github.com/henkosch/fairytree/blob/main/LICENSE">MIT licenc</a></p>
+  <p data-if="films">A filmek a YouTube-on vannak. Amíg el nem indítasz egyet, az oldal semmit sem kér onnan.</p>
+  <p data-if="counted">Ennek az oldalnak és az online demónak a látogatásait a Cloudflare számolja, sütik nélkül.</p>
+</footer>
+<dialog><form method="dialog"><button aria-label="Bezárás"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></form></dialog>
+</body>
+</html>

@@ -11,6 +11,7 @@ The first page for everybody who changes the code. The picture of the whole, and
 | [`player/`](../player/README.md) | brings it to the lights; `player/drivers/` has a file for each kind of them |
 | [`effects/`](../effects/README.md) | everything that can be seen on the tree, by mood, and in `effects/engine/` what it is made with |
 | [`shared/`](../shared/README.md) | what several of them need: texts, sample trees, mathematics |
+| `landing/` | the first page of [fairytree.app](https://fairytree.app/), in three languages; its films are on YouTube, and what it asks of others is in `tools/lib/online.js`; no part of the program uses it |
 | `packaging/` | the app for Home Assistant, the start in Docker, the addition to the Voice PE |
 | `tools/`, `tests/`, `docs/` | [programs for whoever develops](../tools/README.md), and for the owner of a tree; the tests; the documents and their pictures |
 | `data/` | what belongs to one tree: settings, own effects. The program makes it when it starts, and it is in no commit |
@@ -30,7 +31,7 @@ lights
 ```
 
 - Page and player draw with the same files, `effects/`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. An effect that moves to sound gets what a microphone hears as well: only these values go around, and while none listens everybody works out the same made-up rhythm ([music.md](contracts/music.md)). Only the pictures of another light program are finished ones; the pages that are open get them, too ([http.md](contracts/http.md#what-comes-by-itself)).
-- The page has no build step. `frontend/`, `effects/` and `shared/` lie side by side in the browser as they do on the disk, so an import means the same file in both. The server gives out these three and nothing else (`server/guard.js`), with `frontend/index.html` at the address `/`; all addresses in the page are relative, so it also works below the address that Home Assistant gives it. GitHub Pages gets the same (`.github/workflows/pages.yml`).
+- The page has no build step. `frontend/`, `effects/` and `shared/` lie side by side in the browser as they do on the disk, so an import means the same file in both. The server gives out these three and nothing else (`server/guard.js`), with `frontend/index.html` at the address `/`; all addresses in the page are relative, so it also works below the address that Home Assistant gives it. GitHub Pages gets the same as the online demo, in the folder `play` below the landing page (`tools/lib/site.js`).
 - Without a server the page runs alone, in the browser (the online demo). `frontend/data/connection.js` hides which of the two it is.
 - What may hang runs in a process of its own: a player, reading a video (`server/scan/job.js`).
 - An effect that did not come with the program runs behind a fence: in the player in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`frontend/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from. The server never runs one: it passes the text on, and knows its name and settings from the trial.
@@ -139,7 +140,8 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | whom a tree follows, a page or a microphone device | `server/tree-sound.js`; what a device says: `server/sound-port.js`; what is made of it: `effects/engine/hearing/values.js`; the firmware: `packaging/voice-pe/` | [music.md](contracts/music.md#whom-a-tree-follows), for people: [music.md](music.md) |
 | what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `server/message-stream.js`, `shared/messages.js`, `frontend/data/page-stream.js`, `frontend/shell/tree-pictures.js`; the fades, there as on the lights: `shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
 | the meter of what a microphone hears | the scale: `effects/engine/hearing/strengths.js`; from the devices: `server/sound-meter.js`; the bars: `frontend/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `frontend/shell/microphone-sign.js`, `frontend/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
-| what of the program browsers get | `server/guard.js` (`PAGE_FOLDERS`), `.github/workflows/pages.yml` | |
+| what of the program browsers get | `server/guard.js` (`PAGE_FOLDERS`), on fairytree.app `tools/lib/site.js` | |
+| the landing page | `landing/`; its pictures: `tools/landing.js`; the ids of its films and the counter of visits: `tools/lib/online.js` | |
 | the page, a panel | `frontend/`, `frontend/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `frontend/panels/code/`, `frontend/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `frontend/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |

@@ -45,5 +45,5 @@ export default [
   // What may be left out is the business of shared/given.js. The tests may ask whether something is not there.
   { files: ['**/*.js'], ignores: ['shared/given.js', 'tests/**'], rules: { 'no-restricted-syntax': ['error', ...NO_UNDEFINED] } },
   { files: ['server.js', 'packaging/**', 'server/**', 'player/**', 'shared/node/**', 'tools/**', 'tests/**', 'eslint.config.js'], languageOptions: { globals: { ...NODE } } },
-  { files: ['frontend/**', 'tests/**', 'tools/**'], languageOptions: { globals: { ...BROWSER } } },
+  { files: ['frontend/**', 'landing/**', 'tests/**', 'tools/**'], languageOptions: { globals: { ...BROWSER } } },
 ];

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- One page for each language, all built alike (tests/landing.test.js). The films and pictures come from tools/landing.js. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magic Fairy Tree: Christmas tree lights that tell stories</title>
+<meta name="description" content="Bring your Christmas tree lights to life with over eighty effects, for Govee, WLED, Twinkly and others. Free, open source, and you can try it in your browser.">
+<meta name="theme-color" content="#07090f">
+<link rel="canonical" href="https://fairytree.app/">
+<link rel="alternate" hreflang="en" href="https://fairytree.app/">
+<link rel="alternate" hreflang="hu" href="https://fairytree.app/hu/">
+<link rel="alternate" hreflang="de" href="https://fairytree.app/de/">
+<link rel="alternate" hreflang="x-default" href="https://fairytree.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Magic Fairy Tree">
+<meta property="og:title" content="Magic Fairy Tree: Christmas tree lights that tell stories">
+<meta property="og:description" content="A tree that tells stories. Conjure up a tale on yours, too!">
+<meta property="og:url" content="https://fairytree.app/">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="hu_HU">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:image" content="https://fairytree.app/pictures/share.en.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A ginger cat sits on a red rug in front of a Christmas tree and looks up: northern lights glow above it, and green and violet lights run through its branches.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/icon-96.png" sizes="96x96">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/fraunces-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="page.js"></script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://fairytree.app/#program",
+      "name": "Magic Fairy Tree",
+      "url": "https://fairytree.app/",
+      "description": "Bring your Christmas tree lights to life with over eighty effects, for Govee, WLED, Twinkly and others. Free, open source, and you can try it in your browser.",
+      "inLanguage": [
+        "en",
+        "hu",
+        "de"
+      ],
+      "image": "https://fairytree.app/pictures/share.en.jpg",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Home Assistant OS, Windows, Linux, Raspberry Pi OS, macOS",
+      "isAccessibleForFree": true,
+      "license": "https://github.com/henkosch/fairytree/blob/main/LICENSE",
+      "sameAs": "https://github.com/henkosch/fairytree",
+      "offers": {
+        "@type": "Offer",
+        "price": 0,
+        "priceCurrency": "EUR"
+      }
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#cloud",
+      "name": "The cat and the cloud",
+      "description": "A ginger cat sits on a red rug in front of a Christmas tree and looks up: northern lights glow above it, and green and violet lights run through its branches.",
+      "thumbnailUrl": "https://fairytree.app/pictures/cloud.webp"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#train",
+      "name": "The last train to the star",
+      "description": "A little steam train with lit windows climbs through the snowy branches of a Christmas tree. At the top the star lights up.",
+      "thumbnailUrl": "https://fairytree.app/pictures/train.webp"
+    },
+    {
+      "@type": "VideoObject",
+      "@id": "https://fairytree.app/#fairy",
+      "name": "The fairy and the star",
+      "description": "A fairy in a dress of pine cone scales tries to light the star on a Christmas tree. A kick does it, and golden dust falls on the branches.",
+      "thumbnailUrl": "https://fairytree.app/pictures/fairy.webp"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<canvas class="light" width="9" height="16" aria-hidden="true"></canvas>
+<a class="skip" href="#stories">Skip to the stories</a>
+<header>
+  <a href="./" aria-label="Magic Fairy Tree, to the top"><img src="icons/icon.svg" width="44" height="44" alt=""></a>
+  <nav aria-label="Language">
+    <ul>
+      <li><a href="./" lang="en" hreflang="en" aria-current="page">English</a></li>
+      <li><a href="hu/" lang="hu" hreflang="hu">Magyar</a></li>
+      <li><a href="de/" lang="de" hreflang="de">Deutsch</a></li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="film">
+      <img src="pictures/cloud-small.webp" srcset="pictures/cloud-small.webp 640w, pictures/cloud.webp 1080w" sizes="(min-width: 56rem) 50vw, 100vw" width="1080" height="1920" fetchpriority="high" alt="A ginger cat sits on a red rug in front of a Christmas tree and looks up: northern lights glow above it, and green and violet lights run through its branches.">
+    </div>
+    <div class="words">
+      <h1>Magic<br>Fairy Tree</h1>
+      <p class="tagline">A tree that tells stories.<br>Conjure up a tale on yours, too!</p>
+    </div>
+    <div>
+      <div class="ways">
+        <a class="way" href="play/">Try it now</a>
+        <a class="way quiet" href="https://github.com/henkosch/fairytree/blob/main/docs/install.md">Put it on your tree</a>
+      </div>
+      <p class="hint">It opens in your browser. You need no lights and install nothing.</p>
+    </div>
+    <div class="switches">
+      <button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Moving pictures"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+      <a class="start" data-video="cloud" href="https://www.youtube.com/watch?v=" aria-label="Play the film: The cat and the cloud (on YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Play the film</span></a>
+    </div>
+  </section>
+
+  <section class="residents" id="stories">
+    <div class="words">
+      <h2>Somebody lives in this tree</h2>
+      <p>Elves peek out between the branches, blink, and scurry off. Puffs of smoke drift up, candles bow in a draught, and now and then the tree itself opens one eye. There are over eighty effects, each with a little story of its own. Tap one, and it begins.</p>
+      <div class="switches"><button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Moving pictures"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button></div>
+    </div>
+    <ul class="wood">
+      <li><a href="play/#show=elves">
+        <i><video src="play/frontend/clips/elves.mp4" poster="play/frontend/clips/elves.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Elves in the Branches</b> <span>Two blinks, a whisper, and hop, they are gone.</span>
+      </a></li>
+      <li><a href="play/#show=smoke_puff">
+        <i><video src="play/frontend/clips/smoke_puff.mp4" poster="play/frontend/clips/smoke_puff.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Puffs of Smoke</b> <span>One spell after another goes off.</span>
+      </a></li>
+      <li><a href="play/#show=curious_tree">
+        <i><video src="play/frontend/clips/curious_tree.mp4" poster="play/frontend/clips/curious_tree.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Curious Tree</b> <span>It has only been pretending to be asleep.</span>
+      </a></li>
+      <li><a href="play/#show=candles_drafty">
+        <i><video src="play/frontend/clips/candles_drafty.mp4" poster="play/frontend/clips/candles_drafty.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Candles in a Draught</b> <span>Somebody has opened the door.</span>
+      </a></li>
+      <li><a href="play/#show=dragon">
+        <i><video src="play/frontend/clips/dragon.mp4" poster="play/frontend/clips/dragon.jpg" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Sleeping Dragon</b> <span>Sometimes he sneezes a spark in his dreams.</span>
+      </a></li>
+    </ul>
+  </section>
+
+  <section class="story">
+    <figure>
+      <img src="pictures/train-small.webp" srcset="pictures/train-small.webp 640w, pictures/train.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="A little steam train with lit windows climbs through the snowy branches of a Christmas tree. At the top the star lights up.">
+      <a class="start" data-video="train" href="https://www.youtube.com/watch?v=" aria-label="Play the film: The last train to the star (on YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Play the film</span></a>
+    </figure>
+    <div class="words">
+      <h2>The last train to the star</h2>
+      <p>Round and round it puffs, up through the snowy branches, and everybody at the windows is waiting for one thing: the star. It is late. As always.</p>
+      <p>When it has gone by, something else begins: candlelight or a thunderstorm, northern lights or fireworks. You choose on your phone and change the colours as you like, and every part of the day can have a story of its own.</p>
+      <p class="more"><a href="play/#show=steam_train">See the little steam train on the tree in 3D</a></p>
+    </div>
+  </section>
+
+  <section class="story turned">
+    <figure>
+      <img src="pictures/fairy-small.webp" srcset="pictures/fairy-small.webp 640w, pictures/fairy.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="A fairy in a dress of pine cone scales tries to light the star on a Christmas tree. A kick does it, and golden dust falls on the branches.">
+      <a class="start" data-video="fairy" href="https://www.youtube.com/watch?v=" aria-label="Play the film: The fairy and the star (on YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Play the film</span></a>
+    </figure>
+    <div class="words">
+      <h2>Make up your own</h2>
+      <p class="recipe">Take a shovelful of embers, three drops of moonlight and one fairy, wide awake. Stir gently. Serves one tree.</p>
+      <p>In the effect lab you stack layers of light, fire and snow, rings and candles, out of fifteen building blocks. No programming needed. In the effect editor you write whatever you can dream up, in JavaScript. And if you would rather just say what you want to see, there is a guide that helps an AI turn it into an effect.</p>
+      <p class="more"><a href="https://github.com/henkosch/fairytree/blob/main/docs/effects.md">How to make an effect</a></p>
+    </div>
+  </section>
+
+  <section class="home">
+    <img class="phone" src="pictures/phone.en.webp" width="640" height="1280" loading="lazy" alt="The page on a phone: a Christmas tree in 3D with northern lights in its branches, and the cards of the effects below.">
+    <div>
+      <h2>And then on the real tree</h2>
+      <dl>
+        <div>
+          <dt>The lights</dt>
+          <dd>Govee, WLED, Twinkly, and controllers that take DDP, E1.31 or Art-Net: strings whose lights can be set one by one over your home network. On a real tree we have tried two Govee H80C4 strings so far. The others work with simulated lights and are waiting for their first real tree. <a href="https://github.com/henkosch/fairytree#supported-lights">All supported lights</a></dd>
+        </div>
+        <div>
+          <dt>Where it lives</dt>
+          <dd>In Home Assistant, or on any small computer that stays on while the tree is lit: Windows, Linux, Raspberry Pi or Mac.</dd>
+        </div>
+        <div>
+          <dt>The remote control</dt>
+          <dd>Your phone. The tree in 3D on it always shows what the real one is playing.</dd>
+        </div>
+      </dl>
+      <a class="way" href="https://github.com/henkosch/fairytree/blob/main/docs/install.md">Put it on your tree</a>
+    </div>
+  </section>
+
+  <section class="open">
+    <div class="words">
+      <h2>Free, and open to everyone</h2>
+      <p>Open source, with the MIT licence. There is no account and no cloud: everything runs at your home, and nothing is sent to the internet. The code, the effects and the guides are on GitHub, and new effects are welcome.</p>
+      <a class="way quiet" href="https://github.com/henkosch/fairytree">Look at it on GitHub</a>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>The films and the stills from them were generated by AI. The lights on their trees are the real effects of the program, laid on light by light.</p>
+  <p>This project is not affiliated with Govee, Twinkly or WLED. <a href="https://github.com/henkosch/fairytree/blob/main/LICENSE">MIT licence</a></p>
+  <p data-if="films">The films are on YouTube. Nothing is asked of it before you start one.</p>
+  <p data-if="counted">Visits to this page and to the online demo are counted by Cloudflare, without cookies.</p>
+</footer>
+<dialog><form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></form></dialog>
+</body>
+</html>

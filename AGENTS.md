@@ -16,6 +16,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
 | `player/drivers/` | one file for each kind of lights |
 | `frontend/`, `server/`, `player/`, `shared/` | the page, what decides, what brings it to the lights, and what they have in common. Each has a `README.md` |
+| `landing/` | the first page of fairytree.app, three static pages built alike; `npm run site` shows it with the demo beside it |
 | `docs/architecture.md` | the map of the code, on one page |
 | `docs/contracts/` | what the parts have agreed on |
 | `docs/api/openapi.json` | every request of the web API, made from `server/schemas/` by `npm run api-docs` |
