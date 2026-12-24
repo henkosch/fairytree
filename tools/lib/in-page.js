@@ -89,12 +89,22 @@ export const showBestMoment = inPage(async bestSeconds => {
     if (video.src) video.currentTime = 2.2;
   }
 });
-/** With ?record: the bare tree in a night without walls, so that several can be laid over each other. */
-export const filmOnBlack = inPage(async () => {
-  await window.view3d.ready();
-  window.view3d.film(false);
-  window.view3d.lightRoom({ walls: 0, room: 0, fir: 1 });
-  window.view3d.lookFrom([3.35, 1.22, 3.15], [0.95, 0.98, 0.95]);
+/** With ?record: this tree instead of the page's own. `around` is how much light there is besides its own: 1 is the
+ * dark room of the page. `walls` is how light the room behind it is; without a room it can stand in front of anything.
+ * With `isOff` its own lights are off. */
+export const filmThis = inPage(async (choice, { around, walls = null, isOff = false }) => {
+  const { view3d } = window;
+  const { pictureOf } = await import('./shared/tree-choice.js');
+  const { layout, looks } = pictureOf(choice);
+  view3d.setLayout(layout, looks);
+  await new Promise(done => setTimeout(done, 300));
+  await view3d.ready();
+  view3d.film(false);
+  view3d.lightRoom({ walls, room: around, fir: 1 });
+  view3d.lookFrom([3.35, 1.22, 3.15], [0.95, 0.98, 0.95]);
+  if (!isOff) return;
+  const { find } = await import('./effects/engine/catalogue/catalogue.js');
+  view3d.play(find('levels').effect, { values: [0], step_s: 1000 }, { blend: 0 });
 });
 /** An effect as it is at that second, standing still, once it is drawn. */
 export const playAt = inPage(async (id, second) => {

@@ -8,15 +8,18 @@
 
 # Keltsd életre a karácsonyfádat!
 
-Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden egyes égőről tudja, hol van a fán, így nála az egész fa a színpad: lángok csapnak fel az ágak között, sarki fény hullámzik rajta végig, fénypengék szelik át, és egy kis gőzmozdony kapaszkodik fel a csúcsdíszig.
+Ez a fa történeteket mesél, mert lakik benne valaki. Manók kukucskálnak ki az ágak közül, pislognak egyet, és odébb iszkolnak. Egy tündér csigavonalban felröppen a csillagig, és aranypor hull utána. Füstpamacsok gomolyognak, gyertyák hajladoznak a huzatban, és egy kis gőzös kapaszkodik körbe-körbe a csúcs felé. Ha később újra odanézel, már egészen más történik.
+
+Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: Govee, WLED, Twinkly vagy más, amelynek az égői egyenként vezérelhetők. A varázslat többi része a tiéd. Az **Effektműhelyben** fényrétegeket rakhatsz egymásra, amíg olyan fád nem lesz, amilyen senki másnak nincs, az **Effektíróban** pedig bármit megírhatsz, amit elképzelsz, saját szikrákkal, hullámokkal és füsttel. Az eredményt azonnal látod egy 3D-s fán, aztán a valódin is.
 
 <p>
-<img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett, mindegyiken más effekt mozog: fénypengék, széllökéses lángok, áradás és jégcsengők" width="100%">
+<img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett: felszálló füstpamacs, huzatban hajladozó gyertyák, az ágak közül pislogó manók és emelkedő víz" width="100%">
 </p>
 
-- **Több mint hetven effekt**, a csendes gyertyafénytől a viharig. Átszínezheted őket, vagy kitalálhatsz sajátot.
+- **Több mint hetven kész effekt** a kezdéshez, a csendes gyertyafénytől a viharig. Mindegyik átszínezhető.
 - **A telefonod a távirányító**, egy 3D-s fával, amely mindig azt mutatja, ami a valódin megy.
 - **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
+- **Govee, WLED, Twinkly és más füzérekhez**, amelyeknek az égői egyenként vezérelhetők. [Az összes](#támogatott-füzérek)
 
 **Még nincs hozzá füzéred? [Nézd meg az összes effektet egy 3D-s fán](https://henkosch.github.io/magic-fairy-tree/)**, telepítés nélkül.
 
@@ -24,14 +27,19 @@ Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden e
 
 ![A kezelőfelület: balra a 3D-s fa, jobbra az effektek kártyái](docs/pictures/page.hu.jpg)
 
-### Effektek
+### Saját effektek
+
+![Az Effektműhely telefonon: kész effektek a kezdéshez, és egyikük rétegekre bontva](docs/pictures/guide-lab.hu.jpg)
+
+- **Effektműhely.** Új effekt programozás nélkül: tizenöt építőelem, például sávok, gyűrűk, hóesés és csillogás, rétegenként egymásra rakva.
+- **Effektíró.** JavaScript-szerkesztő a böngészőben, saját effektek írásához. Az eredmény gépelés közben látszik a 3D-s fán, példák és bevezető segítik a kezdést.
+- **Effekt mesterséges intelligenciával.** A projektben külön [útmutató](AGENTS.md) van az MI-k számára, így egy kérésből is készülhet új effekt.
+
+### Kész effektek
 
 - **Több mint hetven beépített effekt**, köztük tűz, vihar, sarki fény, tűzijáték, fénypengék és becsapódó üstökösök. Hangulat szerint szűrhetők: nyugis, bulis és éjszakai.
 - **Saját színek és tempó.** Minden effekt átállítható, a módosított változat új néven elmenthető.
 - **Zenére mozgó fények.** A telefon vagy a számítógép mikrofonja figyeli a zenét, és tíz effekt mozog rá. Ehhez https cím kell, például a Home Assistant Linké (korábbi nevén Home Assistant Cloud), vagy egy böngésző azon a gépen, amelyen a program fut. A hang nem hagyja el a böngészőt. A hangszórók közelébe tett [külön mikrofonos eszközzel](docs/music.hu.md) telefon sem kell.
-- **Effektműhely.** Új effekt programozás nélkül: tizenöt építőelem, például sávok, gyűrűk, hóesés és csillogás, rétegenként egymásra rakva.
-- **Effektíró.** JavaScript-szerkesztő a böngészőben, saját effektek írásához. Az eredmény gépelés közben látszik a 3D-s fán, példák és bevezető segítik a kezdést.
-- **Effekt mesterséges intelligenciával.** A projektben külön [útmutató](AGENTS.md) van az MI-k számára, így egy kérésből is készülhet új effekt.
 
 ### Kezelés
 
@@ -121,6 +129,7 @@ Telefonon koppints a képre, hogy nagyban lásd. Részletesen: **[Architektúra]
 | [A fa lámpaként a Home Assistantban](docs/home-assistant.hu.md) | Csatlakoztatás, példa automatizmusok, MQTT |
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |
 | [Illesztőprogram írása](docs/drivers.md) | Új füzértípus támogatása (angolul) |
+| [Útiterv](docs/roadmap.hu.md) | Ami ezután jön |
 | [Felépítés](docs/architecture.md) | A kód szerkezete (angolul) |
 | [Webes API](docs/api/openapi.json) | Az oldal összes kérése, saját szkriptekhez (angolul); az `npm run api-docs` Swagger UI-ban mutatja meg |
 

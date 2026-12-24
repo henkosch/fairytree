@@ -7,9 +7,14 @@ import { TREE_IS_READY, playAt } from './in-page.js';
 /** The size of the tree's picture in the page, whose window is a little larger. */
 export const FILMED = { width: 540, height: 720 };
 
-/** Films `count` pictures of an effect from that second on, `fps` a second, into a folder of its own. `prepare` is a
- * script for the page before that. Returns what ffmpeg needs to read them. */
-export async function filmTree(open, { id, from }, { count, fps, prepare = TREE_IS_READY, work }) {
+/** The tree in the pictures that are to be beautiful: slim and dense, and wound by hand with enough lights to show a
+ * shape (shared/tree-choice.js). */
+const STRINGS = { leds: [250, 250, 250, 250], turns: 16, width: 0.5, seed: 6, from: 'bottom', stacked: true };
+export const FINE_TREE = { tree: 'own', own: STRINGS, fir: 'slim', baubles: true, table: null };
+
+/** Films `count` pictures of an effect from that second on, `fps` a second, into a folder of its own, `pace` times as
+ * fast as it is. `prepare` is a script for the page before that. Returns what ffmpeg needs to read them. */
+export async function filmTree(open, { id, from, pace = 1 }, { count, fps, prepare = TREE_IS_READY, work }) {
   const folder = path.join(work, id);
   fs.mkdirSync(folder);
   const page = await open('?record', { width: 600, height: 800 });
@@ -17,11 +22,22 @@ export async function filmTree(open, { id, from }, { count, fps, prepare = TREE_
   await page.run(prepare);
   await sleep(2500);
   for (let number = 0; number < count; number++) {
-    await page.run(playAt(id, from + number / fps));
+    await page.run(playAt(id, from + (pace * number) / fps));
     await page.shot(path.join(folder, `${String(number).padStart(3, '0')}.png`));
   }
   await page.close();
   return ['-framerate', String(fps), '-i', path.join(folder, '%03d.png')];
+}
+
+/** One picture of the page after `prepare`: a file. */
+export async function takeStill(open, { prepare, file }) {
+  const page = await open('?record', { width: 600, height: 800 });
+  await page.wait('!!window.recordClip');
+  await page.run(prepare);
+  await sleep(2500);
+  await page.shot(file);
+  await page.close();
+  return file;
 }
 
 /** The same bytes as pictures of that size. */
