@@ -1,4 +1,4 @@
-/* Lights that follow the music in the room, in Hungarian. */
+/* Effects that move to music, and the microphones they follow, in Hungarian. */
 export default {
   title: 'Zene',
   what: 'Ezek az effektek arra mozognak, amit egy mikrofon hall. Ha egy mikrofon sem figyel, kitalált ritmusra mennek.',

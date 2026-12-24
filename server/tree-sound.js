@@ -89,9 +89,10 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
     // The first packet only says when it came: how long its sound lasts one knows with the second.
     if (piece !== SILENCE) pass('device', device.ear, [piece], at - piece.at);
   }
-  function forget() {
+  /** Nobody is followed any more: the lights need not wait until they notice that nothing comes. */
+  function letGo() {
     if (followed) tell(null);
-    device = followed = null;
+    followed = null;
   }
 
   return {
@@ -102,8 +103,8 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
       if (isWanted) stopListening = soundPort.listen(hearDevice, () => settings.device);
       else {
         stopListening();
-        stopListening = null;
-        forget();
+        stopListening = device = null;
+        letGo();
       }
     },
     /** { device, sensitivity }, any of them. An error if it cannot be kept. */
@@ -133,7 +134,7 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
     endPage(listener) {
       if (page?.listener !== listener) return;
       page = null;
-      if (followed === 'page') forget();
+      if (followed === 'page') letGo();
     },
     /** For the page: `by` says who is followed. */
     state: () => ({
@@ -146,8 +147,8 @@ export function openTreeSound({ kept, soundPort, movesToSound, isPlayed, tell, c
     }),
     close() {
       stopListening?.();
-      stopListening = null;
-      forget();
+      stopListening = device = null;
+      letGo();
     },
   };
 }

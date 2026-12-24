@@ -79,7 +79,7 @@ test('an effect for music is one like all others, and follows whoever listens', 
       await page.wait(isPlaying);
       await eventually('the tree follows the page', isFollowed);
       // It moves only while it is in sight.
-      await page.run(`document.querySelector('.meter').scrollIntoView()`);
+      await page.run(`document.querySelector('#toolBox .meter').scrollIntoView()`);
       await page.wait(hears('music.meter_hears'));
 
       // It moves, and most of it is dark.
@@ -377,7 +377,8 @@ test('the demo listens, too; over plain http the page says what works instead', 
       await demo.wait(`!!document.querySelector('${START}')`);
       await demo.run(click(START));
       await demo.wait(isPlaying);
-      await demo.run(`document.querySelector('.meter').scrollIntoView()`);
+      await demo.wait(`!!document.querySelector('#toolBox .meter')`);
+      await demo.run(`document.querySelector('#toolBox .meter').scrollIntoView()`);
       await demo.wait(hears('music.meter_hears'));
       assert.deepEqual(demo.errors, []);
       await demo.close();

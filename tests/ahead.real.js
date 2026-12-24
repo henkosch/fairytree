@@ -11,7 +11,7 @@ const FPS = 30;
 function slowRun({ ms = 1, mistakes = () => false } = {}) {
   const run = {
     leds: [1],
-    ready: Promise.resolve(),
+    ready: Promise.resolve({}),
     closed: null,
     asked: [],
     ms,

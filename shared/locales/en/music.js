@@ -1,4 +1,4 @@
-/* Lights that follow the music in the room. */
+/* Effects that move to music, and the microphones they follow. */
 export default {
   title: 'Music',
   what: 'These effects move to what a microphone hears. While none listens they move to a made-up rhythm.',

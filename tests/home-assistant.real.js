@@ -495,6 +495,9 @@ test('what an older version had described is taken over: the same parts under be
   older.components.group.name = 'Group taking turns';
   older.components.lights.name = 'Lights reachable';
   Object.assign(older.components.light, { flash: false, flash_time_short: undefined, flash_time_long: undefined });
+  // Following music was a mode then, with two parts of its own.
+  older.components.music = { ...older.components.timetable, unique_id: older.components.timetable.unique_id.replace('timetable', 'music'), name: 'Follow music' };
+  delete older.components.music_effect;
   broker.retained.clear();
   broker.publish(topic, JSON.stringify(older), { retain: true });
   ha = new StrictHomeAssistant(broker);

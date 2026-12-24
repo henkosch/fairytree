@@ -1,4 +1,4 @@
-/* Lights that follow the music in the room, in German. */
+/* Effects that move to music, and the microphones they follow, in German. */
 export default {
   title: 'Musik',
   what: 'Diese Effekte bewegen sich zu dem, was ein Mikrofon hört. Solange keines zuhört, folgen sie einem erfundenen Rhythmus.',
