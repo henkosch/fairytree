@@ -1,6 +1,6 @@
 # The site fairytree.app on GitHub Pages: the landing page (landing/), and at /play/ the online demo, which is the
 # page itself without a server. What lies where is in tools/lib/site.js; `npm run site` shows the same at home.
-# The films of the landing page are on YouTube, and Cloudflare counts the visits: tools/lib/online.js.
+# What the site has on YouTube, and what counts the visits: tools/lib/online.js.
 #
 # To set once: Settings, Pages, Source: "GitHub Actions". Nothing else.
 # Started by hand from the main branch (Actions, demo, Run workflow, or

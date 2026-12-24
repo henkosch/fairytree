@@ -91,6 +91,17 @@ video {
   display: block;
   max-width: 100%;
 }
+picture {
+  display: contents;
+}
+/* Over its still, as soon as it runs. */
+video[muted] {
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+video.runs {
+  opacity: 1;
+}
 [hidden] {
   display: none !important;
 }
@@ -172,7 +183,8 @@ nav .yours {
   z-index: -1;
   bottom: 4.5rem;
 }
-.hero .film > *,
+.hero img,
+.hero video,
 .hero .film::after {
   position: absolute;
   inset: 0;
@@ -180,13 +192,6 @@ nav .yours {
   height: 100%;
   object-fit: cover;
   mask-image: linear-gradient(#000 80%, transparent);
-}
-.hero video {
-  opacity: 0;
-  transition: opacity 0.6s;
-}
-.hero .runs {
-  opacity: 1;
 }
 /* So that the words can be read whatever the film shows behind them. */
 .hero .film::after {
@@ -207,7 +212,8 @@ nav .yours {
   gap: 0.75rem;
 }
 .way {
-  flex: 1 1 auto;
+  flex: 1 1 100%; /* below each other, whatever the letters measure: so nothing jumps when the font comes */
+  max-width: 30rem;
   padding: 0.75rem 1.1rem;
   border: 2px solid var(--candle);
   border-radius: 99px;
@@ -328,14 +334,20 @@ section:not(.hero) {
   text-align: center;
   text-decoration: none;
 }
+.wood img,
 .wood video {
   width: 100%;
   height: auto;
   aspect-ratio: 3 / 4;
   mask-image: linear-gradient(90deg, transparent, #000 27%, #000 73%, transparent);
 }
+.wood video {
+  position: absolute;
+  inset: 0;
+}
 /* The other half of the fade. */
 .wood i {
+  position: relative;
   display: block;
   mask-image: linear-gradient(transparent, #000 18%, #000 84%, transparent);
 }
@@ -407,7 +419,7 @@ section:not(.hero) {
   width: 20px;
   height: 20px;
 }
-/* The player of a film: as high as the screen allows. */
+/* A film over the page: as high as the screen allows. */
 dialog {
   width: min(100vw, 56.25vh);
   width: min(100vw, 56.25dvh);
@@ -424,10 +436,9 @@ dialog {
 dialog::backdrop {
   background: rgb(7 9 15 / 0.92);
 }
-dialog iframe {
+dialog video {
   width: 100%;
   height: 100%;
-  border: 0;
 }
 dialog button {
   position: fixed;
@@ -517,7 +528,8 @@ footer p + p {
     width: min(58%, 86vh);
     mask-image: linear-gradient(90deg, transparent, #000 32%, #000 84%, transparent);
   }
-  .hero .film > * {
+  .hero img,
+  .hero video {
     object-position: 50% 64%;
   }
   .hero .film::after {

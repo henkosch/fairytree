@@ -1,14 +1,16 @@
 /* What moves on the landing page: the picture of the first screen, the little trees, and their light on the wall; and
- * the films, which are on YouTube. Without this script the stills are there, and the films are links. */
+ * the films. Nothing of it is fetched before the page itself is there, and a film only when somebody starts it. Without
+ * this script the stills are there, and the films are links. */
 const all = selector => [...document.querySelectorAll(selector)];
 /** They play by themselves, without a sound. */
 const clips = all('video');
 const theatre = document.querySelector('dialog');
 const wantsStillness = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sparesData = Boolean(navigator.connection?.saveData);
+/** Not every browser tells how good the connection is. */
+const { saveData: sparesData = false, effectiveType: speed = '4g' } = navigator.connection ?? {};
 
 // ------------------------------------------------------------------------- what plays by itself
-let isMoving = !wantsStillness && !sparesData;
+let isMoving = !wantsStillness && !sparesData && speed === '4g';
 const onScreen = new Set();
 
 function playOrRest(clip) {
@@ -30,10 +32,14 @@ const watcher = new IntersectionObserver(entries => {
     playOrRest(target);
   }
 });
-for (const clip of clips) {
-  watcher.observe(clip);
-  clip.addEventListener('playing', () => clip.classList.add('runs'));
+for (const clip of clips) clip.addEventListener('playing', () => clip.classList.add('runs'));
+/** First the page, then what moves on it. */
+function whenAllIsThere(then) {
+  const whenIdle = window.requestIdleCallback ?? (act => setTimeout(act, 200));
+  if (document.readyState === 'complete') whenIdle(then);
+  else addEventListener('load', () => whenIdle(then), { once: true });
 }
+whenAllIsThere(() => clips.forEach(clip => watcher.observe(clip)));
 for (const button of all('[data-switch]')) {
   button.hidden = false;
   button.addEventListener('click', () => setMoving(!isMoving));
@@ -41,23 +47,22 @@ for (const button of all('[data-switch]')) {
 setMoving(isMoving);
 
 // ------------------------------------------------------------------------- the films
-/** The player of YouTube. Only here is anything asked of it, after somebody has started a film. */
+/** The film over the page. It is fetched only now. */
 function playerOf(link) {
-  const id = new URL(link.href).searchParams.get('v');
-  const player = document.createElement('iframe');
-  player.title = link.getAttribute('aria-label');
-  player.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-  player.referrerPolicy = 'strict-origin-when-cross-origin';
-  const how = new URLSearchParams({ autoplay: 1, mute: 0, playsinline: 1, rel: 0, hl: document.documentElement.lang });
-  player.src = `https://www.youtube-nocookie.com/embed/${id}?${how}`;
-  return player;
+  const film = document.createElement('video');
+  const { currentSrc: poster } = link.closest('.hero, figure').querySelector('img');
+  Object.assign(film, { src: link.href, poster, controls: true, playsInline: true });
+  film.setAttribute('aria-label', link.getAttribute('aria-label'));
+  return film;
 }
-for (const link of all('[data-video]')) {
+for (const link of all('[data-film]')) {
   link.addEventListener('click', click => {
     if (click.ctrlKey || click.metaKey || click.shiftKey) return; // in a tab of its own
     click.preventDefault();
-    theatre.append(playerOf(link));
+    const film = playerOf(link);
+    theatre.append(film);
     theatre.showModal();
+    film.play().catch(() => {}); // then the buttons of the player are there
     clips.forEach(playOrRest);
   });
 }
@@ -65,7 +70,10 @@ theatre.addEventListener('click', ({ target }) => {
   if (target === theatre) theatre.close(); // beside the film
 });
 theatre.addEventListener('close', () => {
-  theatre.querySelector('iframe').remove();
+  const film = theatre.querySelector('video');
+  film.removeAttribute('src');
+  film.load(); // what has not come yet is not fetched any more
+  film.remove();
   clips.forEach(playOrRest);
 });
 
@@ -87,7 +95,7 @@ function nearestPicture() {
 }
 function throwLight() {
   const picture = nearestPicture();
-  const runs = picture === pictures[0] && heroClip?.classList.contains('runs');
+  const runs = picture === pictures[0] && heroClip.classList.contains('runs');
   if (!runs && !(picture.complete && picture.naturalWidth)) return;
   brush.globalAlpha = FOLLOWS;
   brush.drawImage(runs ? heroClip : picture, 0, 0, wall.width, wall.height);
