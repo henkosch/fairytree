@@ -31,7 +31,7 @@ const TOGETHER_S = 0.02;         // two starts this close are the same: after a 
  * says whether a show of the catalogue may be seen with these changes to its settings, and `mayFlash()` whether
  * anything may flash. */
 export function openShow(store, find, others = {}) {
-  const { codeOf = () => undefined, mayPlay = () => true, mayFlash = () => true, wall = Date.now } = others;
+  const { codeOf = () => null, mayPlay = () => true, mayFlash = () => true, wall = Date.now } = others;
   const isKnown = shown => !!shown && (shown.id === null || !!find(shown.id));
   /** Kept by an older version, perhaps with settings that have other names now. */
   function inPresentNames(shown) {
@@ -87,13 +87,13 @@ export function openShow(store, find, others = {}) {
   function putOn(next, changes, over_s, from) {
     // After a scan in the dark "on" should not bring its pattern.
     if (next === null && !found()?.measuring) last = { id, params };
-    const ago_ms = from === undefined ? 0 : 1000 * (now() - from);
+    const time = now();
     id = next;
     params = changes;
-    since = new Date(wall() - ago_ms).toISOString();
     fade_s = over_s;
     if (!cover) coverFade_s = null;
-    start = from ?? now();
+    start = from ?? time;
+    since = new Date(wall() - 1000 * (time - start)).toISOString();
     save();
   }
 
@@ -119,7 +119,7 @@ export function openShow(store, find, others = {}) {
      * `mayFlash`, the player looks out for that while it plays. */
     forPlayers() {
       const { id: itsId, params: tuned } = seen(), show = itsId === null ? null : find(itsId);
-      const effect = show && show.effect.id, code = show ? codeOf(effect) : undefined;
+      const effect = show && show.effect.id, code = effect && codeOf(effect);
       const blend_s = isGentle() ? BLEND_S : 0;
       const itsStart = cover?.start ?? start;
       return {
@@ -132,8 +132,8 @@ export function openShow(store, find, others = {}) {
     start: () => start,
     /** Puts a show on, null for lights off, in `over_s` seconds. The same id again only changes its
      * parameters, where it is now. `from` is the start of another tree's show, to play in step with that one. */
-    set(next, changes = {}, over_s = FADE_S, from = undefined) {
-      const isElsewhere = from !== undefined && Math.abs(from - start) > TOGETHER_S;
+    set(next, changes = {}, over_s = FADE_S, from = null) {
+      const isElsewhere = from !== null && Math.abs(from - start) > TOGETHER_S;
       if (next === id && !isElsewhere) tune(changes);
       else putOn(next, changes, over_s, from);
       tell();

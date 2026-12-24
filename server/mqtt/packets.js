@@ -47,8 +47,8 @@ function packet(kind, flags, ...parts) {
 
 /** The first packet of a connection. `will` ({ topic, text }) is what the broker says to everybody, and keeps, if
  * this client is gone without a word. Without a name there is no password: MQTT 3.1.1 does not have that. */
-export function connectPacket({ id, name, password, will, keepAlive_s }) {
-  const hasPassword = !!name && password !== undefined;
+export function connectPacket({ id, name, password = null, will, keepAlive_s }) {
+  const hasPassword = !!name && password !== null;
   const flags = FLAG.CLEAN_SESSION | FLAG.WILL | FLAG.WILL_RETAINED
     | (name ? FLAG.NAME : 0) | (hasPassword ? FLAG.PASSWORD : 0);
   const texts = [id, will.topic, will.text, ...(name ? [name] : []), ...(hasPassword ? [password] : [])];

@@ -60,7 +60,7 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
   const speaks = device => clock() - device.heard <= SILENT_S;
   /** Whether it comes twice, by way of two networks, or later than one that was sent after it. */
   function isOld({ isOurs, count }, device) {
-    if (!isOurs || device.count === undefined || !speaks(device)) return false;
+    if (!isOurs || !speaks(device)) return false;
     return ((count - device.count) & 255) === 0 || ((count - device.count) & 255) > 200;
   }
   function isTooMuch(device) {
@@ -90,7 +90,7 @@ export function openSoundPort({ listen = listenAtPort, clock = now } = {}) {
       makeRoom();
       if (devices.size >= MOST_DEVICES) return null;
       log('a microphone device can be heard');
-      devices.set(id, { id, name, isOurs, address, heard: clock(), count: undefined });
+      devices.set(id, { id, name, isOurs, address, heard: -Infinity });
     }
     return devices.get(id);
   }

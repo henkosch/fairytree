@@ -7,8 +7,9 @@ const PATTERN = 'scan';
 /** Nobody films longer: the pattern was forgotten. */
 const LONGEST_MS = 45 * 60e3;
 
+const keptBefore = store => store.read('scans/pattern')?.before;
 /** Ends the pattern: what was on before it comes back. */
-function putBack({ store, show, find }, before = store.read('scans/pattern')?.before, fade_s = undefined) {
+function putBack({ show, find }, before, fade_s) {
   const isGood = before && (before.id === null || (before.id !== PATTERN && find(before.id)));
   const { id, params } = isGood ? before : { id: FIRST };
   show.set(id, params, fade_s);
@@ -19,18 +20,18 @@ function putBack({ store, show, find }, before = store.read('scans/pattern')?.be
 export function endOldPattern(store, show, find, wall = Date.now) {
   const { id, since } = show.get(), age_ms = wall() - Date.parse(since);
   const isRecent = age_ms >= 0 && age_ms < LONGEST_MS;
-  if (id === PATTERN && !isRecent) putBack({ store, show, find }, undefined, 0);
+  if (id === PATTERN && !isRecent) putBack({ show, find }, keptBefore(store), 0);
 }
 
 /** `show` is what the tree shows, `find` what an id stands for. */
 export function openPattern({ store, show, find }) {
   const isOn = () => show.get().id === PATTERN;
-  let before;                            // what was on, { id, params }; undefined: it is in the file
+  let before = null;                     // what was on, { id, params }; null: it is in the file
   let since = isOn() ? Date.parse(show.get().since) : 0;
   function end() {
     if (!isOn()) return;
-    putBack({ store, show, find }, before);
-    before = undefined;
+    putBack({ show, find }, before ?? keptBefore(store));
+    before = null;
   }
   return {
     /** Whether all LEDs blink their numbers, and it is not used for marking by hand. */

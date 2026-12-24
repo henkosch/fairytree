@@ -20,9 +20,9 @@ export function openPictures({ home, ownClips }) {
   function of({ show, by }) {
     if (!isShow(by)) return LIT;
     if (show === null) return DARK;
-    const { own } = home, isOwn = own.has(show), made = isOwn ? own.clips()[show] : undefined;
+    const { own } = home, isOwn = own.has(show), made = isOwn && own.clips()[show];
     const file = path.join(isOwn ? ownClips : CLIPS, `${show}.jpg`);
-    return isThere(file) ? { key: `${show} ${made ?? ''}`, file } : LIT;
+    return isThere(file) ? { key: `${show} ${made || ''}`, file } : LIT;
   }
   return {
     of,

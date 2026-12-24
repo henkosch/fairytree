@@ -190,7 +190,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     try {
       return [...tls.rootCertificates, fs.readFileSync(store.pathOf(OWN_AUTHORITY), 'utf8')];
     } catch (e) {
-      return undefined;                  // there is none: those that Node knows are enough
+      return null;                       // there is none: those that Node knows are enough
     }
   }
   function connect() {

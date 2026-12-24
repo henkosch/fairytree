@@ -42,7 +42,7 @@ const store = openStore(path.resolve(options.data || path.join(ROOT, 'data')));
 goFirst();
 const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const plays = !options['no-players'];
-const inData = store.pathOf('drivers'), ownDrivers = process.env.TREE_DRIVERS || (fs.existsSync(inData) ? inData : undefined);
+const inData = store.pathOf('drivers'), ownDrivers = process.env.TREE_DRIVERS || (fs.existsSync(inData) ? inData : null);
 const player = openPlayer({ onEvent: event => home.hear(event), drivers: ownDrivers });
 const home = openLastingHome(store, { version, plays, player });
 onEdit(() => log('effects reloaded'), log);

@@ -15,27 +15,30 @@ export const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** Which videos these are, as a text that can be compared. */
 export const idsOf = videos => videos.map(video => video.id).join(' ');
 
+/** Whether somebody said which way the wire goes round: true is clockwise, and false an answer, too. */
+const isSaid = clockwise => typeof clockwise === 'boolean';
+
 /** Whether it may as well be its mirror image: 'ask', or 'told' if somebody said which one it is. */
 function mirrorOf({ other, told }) {
   if (!other) return null;
-  return told === undefined ? 'ask' : 'told';
+  return isSaid(told) ? 'told' : 'ask';
 }
 
 /** `store` is that of the tree. */
 export function openMap(store) {
   const kept = store.has('scans/list') ? store.read('scans/map') : null;
   let map = kept?.layout ? kept : null;
-  let lastTold = map?.told;              // the direction, for as long as there is no layout to keep it with
+  let last = { told: map?.told };        // the direction, for as long as there is no layout to keep it with
   const save = () => tryWrite(store, 'scans/map', map ?? {});
   const inUse = () => store.read('layout');
 
   /** Which way the wire goes round, if somebody said it. It is kept with the layout,
    * whether it was said here or when setting up the lights: the last word counts. */
-  const direction = () => inUse()?.wound?.clockwise ?? lastTold;
+  const direction = () => inUse()?.wound?.clockwise ?? last.told;
   /** The map. If it may as well be its mirror image: the one that goes round as somebody said by now. */
   function asTold() {
     const clockwise = direction();
-    if (!map?.other || clockwise === undefined || clockwise === map.told) return map;
+    if (!map?.other || !isSaid(clockwise) || clockwise === map.told) return map;
     const { other, of, told, ...one } = map, isRight = one.clockwise === clockwise;
     return { ...(isRight ? one : other), other: isRight ? other : one, of, told: clockwise };
   }
@@ -64,7 +67,7 @@ export function openMap(store) {
     /** It is of no use any more, and neither is what was said about it. */
     forget() {
       map = null;
-      lastTold = undefined;
+      last = {};
     },
     /** Somebody looked, and says which way it goes. */
     settle(clockwise) {
@@ -72,18 +75,18 @@ export function openMap(store) {
       // The layout to go back to is of the same strings: the mistake would come back with it.
       for (const name of ['layout_before', 'layout']) {
         const layout = store.has(name) ? store.read(name) : null;
-        const isSaid = name === 'layout' || typeof layout?.wound?.clockwise === 'boolean';
-        if (layout && isSaid) changes.push(store.asChange(name, { ...layout, wound: { ...layout.wound, clockwise } }));
+        const isMeant = name === 'layout' || isSaid(layout?.wound?.clockwise);
+        if (layout && isMeant) changes.push(store.asChange(name, { ...layout, wound: { ...layout.wound, clockwise } }));
       }
       store.writeAll(changes);
-      lastTold = clockwise;
+      last = { told: clockwise };
       turnAsTold();
     },
     /** A layout with what the owner said about the winding. Where that is the other way
      * round than it turned out, it was a mistake. */
     withWound({ strings }, clockwise) {
       const wound = { ...inUse()?.wound };
-      if (direction() !== undefined) wound.clockwise = clockwise;
+      if (isSaid(direction())) wound.clockwise = clockwise;
       return Object.keys(wound).length ? { strings, wound } : { strings };
     },
     /** For the page. `isOld`: a better one is on its way. */

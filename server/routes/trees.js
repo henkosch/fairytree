@@ -2,29 +2,38 @@
 import { copyOf, tidyTreeChoice } from '../../shared/tree-choice.js';
 import { FIRST_TREE } from '../home.js';
 import { need } from '../http.js';
+import { applyGiven } from '../../shared/given.js';
+
+/** What a tree gets that is to be like a sample. */
+const madeOf = sample => copyOf(tidyTreeChoice(sample));
 
 export async function trees(app, { home, state, saved }) {
+  function add({ name = '', sample }) {
+    need(home.hasRoom(), 409, 'too many trees');
+    const added = home.add(name, sample ? madeOf(sample) : null);
+    need(added, 500, 'failed');
+    return added.id;
+  }
+  async function change(body) {
+    const { id } = body;
+    need(home.listed().some(one => one.id === id), 400, 'unknown tree');
+    await applyGiven(body, {
+      // The sample first: if it is refused, the name stays as it was, too.
+      async sample(choice) {
+        const empty = home.treeOf(id);
+        need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
+        await empty.become(madeOf(choice));
+      },
+      name: name => home.rename(id, name),
+    });
+    return id;
+  }
+
   app.post('/look', async ({ body, tree }) => {
     need(tree.setLook(body), 400, 'look');
     return state(tree);
   });
-  app.post('/tree', async ({ body: { id, name, sample }, tree }) => {
-    if (id === undefined) {
-      need(home.hasRoom(), 409, 'too many trees');
-      const added = home.add(name ?? '', sample === undefined ? null : copyOf(tidyTreeChoice(sample)));
-      need(added, 500, 'failed');
-      return saved(tree, added.id);
-    }
-    need(home.listed().some(one => one.id === id), 400, 'unknown tree');
-    // The sample first: if it is refused, the name stays as it was, too.
-    if (sample !== undefined) {
-      const empty = home.treeOf(id);
-      need(empty && !empty.strings().length && !empty.isMeasured(), 409, 'it has strings, or was measured');
-      await empty.become(copyOf(tidyTreeChoice(sample)));
-    }
-    if (name !== undefined) home.rename(id, name);
-    return saved(tree, id);
-  });
+  app.post('/tree', async ({ body, tree }) => saved(tree, body.id ? await change(body) : add(body)));
   app.post('/tree/remove', async ({ body: { id } }) => {
     const tree = id === FIRST_TREE ? null : home.treeOf(id);
     need(tree, 400, 'unknown tree');

@@ -63,7 +63,7 @@ export function openOwnVersions({ store, changed }) {
   return {
     recordOf, allGood, drop,
     close: notes.close,
-    /** The good version of an effect, or undefined. */
+    /** The good version of an effect, or nothing. */
     goodOf: id => allGood().find(({ code }) => code.id === id),
     isDue: () => [...records.values()].some(({ tryAgainAt }) => tryAgainAt <= Date.now()),
     /** What an earlier trial found wrong with this version, or null. */
