@@ -45,6 +45,11 @@ export default {
     text: 'Zwischen den dunklen Zweigen öffnen sich Augenpaare, blinzeln, und dann huscht ein Funke woandershin.',
     story: 'Nicht bewegen! Da lugt jemand zwischen den Zweigen hervor. Zweimal blinzeln, kurz mit dem Nachbarn tuscheln, und husch, schon schauen sie von der anderen Seite des Baums herüber.',
   },
+  curious_tree: {
+    title: 'Neugieriger Baum',
+    text: 'Der Baum schläft, gähnt, öffnet die Augen und schaut sich um. Entdeckt er dich, lächelt er, zwinkert dir zu und nickt wieder ein.',
+    story: 'Er hat nur so getan, als ob er schläft. Wenn niemand hinsieht, macht er erst ein Auge auf, dann das andere: Wer läuft denn so spät noch durchs Wohnzimmer? Ach, du bist es! Dann ist ja alles gut. Ein Zwinkern, und gute Nacht.',
+  },
   pearl: {
     title: 'Perlmutt',
     text: 'Rosé, Champagner, Minze und Flieder gleiten ineinander wie im Inneren einer Muschel, und langsam wandert ein Schimmer darüber.',

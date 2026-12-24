@@ -17,6 +17,7 @@ import oldLights from './calm/old_lights.js';
 import silentNight from './calm/silent_night.js';
 import village from './calm/village.js';
 import elves from './calm/elves.js';
+import curiousTree from './calm/curious_tree.js';
 import pearl from './calm/pearl.js';
 import steamTrain from './calm/steam_train.js';
 // Party lights with a beat
@@ -87,7 +88,7 @@ import calibrate from './measuring/calibrate.js';
 
 export const EFFECTS = [
   // calm
-  moonCandle, velvet, dusk, pineMist, honey, oldLights, silentNight, village, elves, pearl, steamTrain,
+  moonCandle, velvet, dusk, pineMist, honey, oldLights, silentNight, village, elves, curiousTree, pearl, steamTrain,
   // party
   equalizer, bassDrop, lasers, disco, vortex,
   // night

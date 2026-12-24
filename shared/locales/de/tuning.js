@@ -21,6 +21,7 @@ export default {
   numbered: '{Name} {n}',
   unit: { none: '{n}', s: '{n}\u00a0s', leds: '{n} Lämpchen', deg: '{n}°', per_s: '{n} pro Sekunde', leds_per_s: '{n} Lämpchen pro Sekunde' },
   colours: {
+    eyes: 'Augen', mouth: 'Mund', needles: 'Nadeln', pupils: 'Pupillen',
     flame: 'Flammen', ash: 'Asche', bed: 'Glutbett', light: 'Licht', sheet: 'Lichtfläche', foot: 'Fuß der Säulen', pitch: 'Tonhöhe', white: 'Weiß',
     rays: 'Strahlen', flash: 'Blitz', dark: 'Schatten', fanned: 'Angefachte Glut', ring: 'Ring',
     amber: 'Bernstein', first: 'Erstes Licht', second: 'Zweites Licht', snow: 'Schnee', window: 'Erleuchtetes Fenster', rails: 'Gleis', windows: 'Fenster', smoke: 'Rauch', after: 'Nachleuchten', arm: 'Arme', arm_one: 'Arm', background: 'Hintergrund', ball: 'Kugel', bark: 'Rinde', base: 'Grundlicht', bass: 'Tiefe Töne', beam: 'Lichtstrahl',
@@ -35,6 +36,7 @@ export default {
     under: 'Blattunterseite', violet: 'Violett', warm: 'Warm', water: 'Wasser', wax: 'Wachs',
   },
   settings: {
+    facing: 'Blickrichtung', nap: 'Von Nickerchen zu Nickerchen',
     apart: 'Abstand der Ringe', afterglow: 'Nachleuchten', trail: 'Spur', low: 'Schwanken des unteren Lichts', high: 'Schwanken des oberen Lichts', rays: 'Schwanken der Strahlen',
     pace: 'Zeit für eine Runde', tail: 'Länge des Schweifs', wagon_count: 'Waggons', ambient: 'Licht in Ruhe', arms: 'Arme', beat: 'Takt', bend: 'Biegung', berries: 'Anzahl der Beeren', berry: 'Leuchten der Beeren', blanket: 'Schneedecke',
     blobs: 'Anzahl der Wachsblasen', bob: 'Wippen', breath: 'Ein Atemzug', bubbles: 'Blasen', burn_max: 'Längste Brenndauer', burn_min: 'Kürzeste Brenndauer',

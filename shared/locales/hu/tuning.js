@@ -21,6 +21,7 @@ export default {
   numbered: '{n}. {name}',
   unit: { none: '{n}', s: '{n} mp', leds: '{n} égő', deg: '{n}°', per_s: '{n} / mp', leds_per_s: '{n} égő/mp' },
   colours: {
+    eyes: 'Szemek', mouth: 'Száj', needles: 'Tűlevelek', pupils: 'Pupillák',
     flame: 'Láng', ash: 'Hamu', bed: 'Parázságy', light: 'Fény', sheet: 'Fénylap', foot: 'Az oszlopok alja', pitch: 'Hang', white: 'Fehér',
     rays: 'Sugarak', flash: 'Villanás', dark: 'Árnyékok', fanned: 'Felszított parázs', ring: 'Gyűrű',
     amber: 'Borostyán', first: 'Első fény', second: 'Második fény', snow: 'Hó', window: 'Kivilágított ablak', rails: 'Sínek', windows: 'Ablakok', smoke: 'Füst', after: 'Utófény', arm: 'Karok', arm_one: 'Kar', background: 'Háttér', ball: 'Gömb', bark: 'Fakéreg', base: 'Alapfény', bass: 'Mély hangok', beam: 'Forgó sík',
@@ -35,6 +36,7 @@ export default {
     under: 'Levelek fonákja', violet: 'Ibolya', warm: 'Meleg', water: 'Víz', wax: 'Viasz',
   },
   settings: {
+    facing: 'Merre néz', nap: 'Két ébredés között',
     apart: 'Gyűrűk távolsága', afterglow: 'Utófény', trail: 'Csóva hossza', low: 'Az alsó fény ringása', high: 'A felső fény ringása', rays: 'A sugarak ringása',
     pace: 'Egy kör ideje', tail: 'A csóva hossza', wagon_count: 'Vagonok', ambient: 'Nyugalmi fény', arms: 'Karok', beat: 'Ütem', bend: 'Hajlás', berries: 'Bogyók száma', berry: 'Bogyók izzása', blanket: 'Hótakaró',
     blobs: 'Gömbök száma', bob: 'Ringás', breath: 'Egy lélegzet', bubbles: 'Buborékok', burn_max: 'Leghosszabb égés', burn_min: 'Legrövidebb égés',

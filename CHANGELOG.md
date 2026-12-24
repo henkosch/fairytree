@@ -4,11 +4,11 @@ What is new for those who use it. The newest version is on top.
 
 ## 1.0.0 (not released yet)
 
-Magic Fairy Tree brings the strings of a real Christmas tree to life, those of Govee, WLED, Twinkly and others: with elves, fairies, smoke and candles in over seventy effects, and with an effect lab and an editor for your own. It runs at your home, in Home Assistant or on a computer of your own, and you control it from the browser of your phone. This is the first version. [Try it without lights](https://henkosch.github.io/magic-fairy-tree/) · [Installation](docs/install.md) · [Everything it can do](docs/features.md)
+Magic Fairy Tree brings the strings of a real Christmas tree to life, those of Govee, WLED, Twinkly and others: with elves, fairies, smoke and candles in over eighty effects, and with an effect lab and an editor for your own. It runs at your home, in Home Assistant or on a computer of your own, and you control it from the browser of your phone. This is the first version. [Try it without lights](https://henkosch.github.io/magic-fairy-tree/) · [Installation](docs/install.md) · [Everything it can do](docs/features.md)
 
 **Watching and choosing**
 
-- 85 effects with a video and a story each: calm ones, some for parties, dim ones for the night. You can change their colours and tempo, and save your version.
+- 86 effects with a video and a story each: calm ones, some for parties, dim ones for the night. You can change their colours and tempo, and save your version.
 - A tree in 3D on the page shows what the real one is playing. You can look at an effect there first, also on other trees, and share it as a link or a video.
 - Favourites and groups whose effects take turns, and a timetable for the day and the week, with a brightness for each part of it.
 

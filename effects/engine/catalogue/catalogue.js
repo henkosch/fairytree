@@ -30,6 +30,7 @@ const SHOWCASE = [
   'echoes_3d',
   'comets_impact',
   'rings',
+  'curious_tree',
   'candles_drafty',
   'flood',
   'aurora_surging',

@@ -45,6 +45,11 @@ export default {
     text: 'Pairs of eyes open among the dark branches, blink, and then a spark scurries off somewhere else.',
     story: 'Don\'t move! Somebody is peeking out from between the branches. Two blinks, a whisper to the neighbour, and hop, now they are watching from the other side of the tree.',
   },
+  curious_tree: {
+    title: 'Curious Tree',
+    text: 'The tree sleeps, yawns, opens its eyes and looks around. When it sees you it smiles, winks and nods off again.',
+    story: 'It has only been pretending to be asleep. While nobody looks it opens one eye, then the other: who is walking about in the living room so late? Oh, it is you! Then everything is all right. A wink, and good night.',
+  },
   pearl: {
     title: 'Mother of Pearl',
     text: 'Rose, champagne, mint and lilac slide into one another like the inside of a shell, with slow gleams.',

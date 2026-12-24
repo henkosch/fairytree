@@ -10,7 +10,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 ## Watching and choosing
 
-- There are 85 effects: 44 calm ones, 35 for parties and 6 dim ones for the night.
+- There are 86 effects: 45 calm ones, 35 for parties and 6 dim ones for the night.
 - The effects are made for the shape of the tree: they know where each light hangs, not only its place along the wire.
 - Every effect has a card with a short video and a story of a sentence or two.
 - The cards can be filtered by mood: calm, party, night.
@@ -145,7 +145,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 ## Safety and privacy
 
-- Effects that flash fast are marked on their cards; of the 85 these are 9.
+- Effects that flash fast are marked on their cards; of the 86 these are 9.
 - One switch keeps everything that flashes off the tree, whoever asks for it: by hand, by timetable, from Home Assistant, from other light programs, to music and in effects of your own. It is a help, not a medical guarantee.
 - The page can have a password of at least 8 characters, set on the page or with a command, which also takes it away if you forget it.
 - In Home Assistant only those who have signed in there can open the page, unless you open it to the home network.

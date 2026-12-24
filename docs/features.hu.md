@@ -10,7 +10,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 ## Nézelődés és választás
 
-- 85 effekt van benne: 44 nyugis, 35 bulis és 6 halvány, éjszakára való.
+- 86 effekt van benne: 45 nyugis, 35 bulis és 6 halvány, éjszakára való.
 - Az effektek a fa alakjához készültek: azt is tudják, hol van az égő a térben, nem csak azt, hányadik a vezetéken.
 - Minden effektnek van kártyája, rajta rövid videóval és egy-két mondatos történettel.
 - A kártyák hangulat szerint szűrhetők: nyugis, bulis, éjszakai.
@@ -145,7 +145,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 ## Biztonság és adatvédelem
 
-- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 85-ből ilyen 9.
+- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 86-ből ilyen 9.
 - Egy kapcsoló minden villogást távol tart a fától, bárhonnan indulna: kézzel, időzítéssel, a Home Assistantból, más fényprogramból, zenére vagy saját effektben. Ez segítség, nem orvosi garancia.
 - Az oldalnak legalább 8 karakteres jelszó adható, az oldalon vagy egy paranccsal; ha elfelejted, ugyanaz a parancs törli.
 - A Home Assistantban csak az nyithatja meg az oldalt, aki oda belépett, hacsak meg nem nyitod az otthoni hálózat felé is.

@@ -45,6 +45,11 @@ export default {
     text: 'Szempárok nyílnak ki a sötét ágak közt, pislognak, aztán egy szikra átoson máshová.',
     story: 'Ne mozdulj! Az ágak közül kikukucskál valaki. Pislog kettőt, összesúg a szomszédjával, aztán hopp, már a fa másik oldaláról figyel.',
   },
+  curious_tree: {
+    title: 'Kíváncsi fa',
+    text: 'A fa alszik, ásít, kinyitja a szemét, és körbenéz. Ha észrevesz, elmosolyodik, kacsint egyet, és visszaalszik.',
+    story: 'Eddig csak tettette, hogy alszik. Amikor senki sem figyel, kinyitja az egyik szemét, aztán a másikat: ki járkál ilyen későn a nappaliban? Ó, te vagy az! Akkor minden rendben. Egy kacsintás, és jó éjszakát.',
+  },
   pearl: {
     title: 'Gyöngyház',
     text: 'Kagylóbelsőként irizáló rózsa, pezsgő, menta és lila fények csúsznak egymásba, lassú csillanásokkal.',

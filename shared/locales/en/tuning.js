@@ -24,6 +24,7 @@ export default {
   numbered: '{Name} {n}',
   unit: { none: '{n}', s: '{n} s', leds: '{n} lights', deg: '{n}°', per_s: '{n} a second', leds_per_s: '{n} lights a second' },
   colours: {
+    eyes: 'Eyes', mouth: 'Mouth', needles: 'Needles', pupils: 'Pupils',
     flame: 'Flames', ash: 'Ash', bed: 'Bed of embers', light: 'Light', sheet: 'Sheet of light', foot: 'Foot of the columns', pitch: 'Pitch', white: 'White',
     rays: 'Rays', flash: 'Flash', dark: 'Shadows', fanned: 'Fanned by the air', ring: 'Ring',
     amber: 'Amber', first: 'First light', second: 'Second light', snow: 'Snow', window: 'Lit window', rails: 'Track', windows: 'Windows', smoke: 'Smoke', after: 'Afterglow', arm: 'Arms', arm_one: 'Arm', background: 'Background', ball: 'Ball', bark: 'Bark', base: 'Base glow', bass: 'Low notes', beam: 'Beam',
@@ -38,6 +39,7 @@ export default {
     under: 'Underside of the leaves', violet: 'Violet', warm: 'Warm', water: 'Water', wax: 'Wax',
   },
   settings: {
+    facing: 'Which way it looks', nap: 'From nap to nap',
     apart: 'Between the rings', afterglow: 'Afterglow', trail: 'Trail', low: 'Sway of the lower light', high: 'Sway of the upper light', rays: 'Sway of the rays',
     pace: 'Time for a round', tail: 'Length of the tail', wagon_count: 'Wagons', ambient: 'Glow at rest', arms: 'Arms', beat: 'Beat', bend: 'Bending', berries: 'Number of berries', berry: 'Berry glow', blanket: 'Snow blanket',
     blobs: 'Number of blobs', bob: 'Bobbing', breath: 'One breath', bubbles: 'Bubbles', burn_max: 'Longest burning', burn_min: 'Shortest burning',
