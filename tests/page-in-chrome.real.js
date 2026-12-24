@@ -433,8 +433,11 @@ test('the picture scrolls away everywhere on a phone, and who puts it away does 
 
       // Once it is out of the way it stays so from place to place, also above a short page, until it is asked for.
       for (const place of ['settings', 'mine']) {
+        // Until the next one is there: what is asked for before that is undone when it comes.
+        const title = `document.querySelector('#toolTitle').textContent`;
+        const before = await phone.run(title);
         await phone.run(openPlace(place));
-        await phone.wait(`!!document.querySelector('#toolBox > *') && ${HEIGHT_OF_PICTURE} === 0`);
+        await phone.wait(`${title} !== ${JSON.stringify(before)} && ${HEIGHT_OF_PICTURE} === 0`);
       }
       await phone.run(click('#nowInBar'));
       await phone.wait(`${HEIGHT_OF_PICTURE} > 200`);
