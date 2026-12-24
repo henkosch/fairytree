@@ -1,5 +1,5 @@
 # Magic Fairy Tree in a container. See docs/install.md; compose.yml runs it.
-# From Node 25 on an effect by somebody else is kept from the network by Node, too (player/fence.js).
+# From Node 25 on an effect by somebody else is kept from the network by Node, too (player/drawing/sandbox.js).
 FROM node:26-alpine
 # For the phone scan and the clips.
 RUN apk add --no-cache ffmpeg

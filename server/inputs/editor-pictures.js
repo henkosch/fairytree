@@ -28,7 +28,7 @@ const SILENT_S = 3;              // without new pictures it is over
  * ends what goes on and on. */
 const LONGEST_S = 12 * 3600;
 const LISTEN_MS = 500;
-const FADE_S = 1;                // how long the players take to go back to the show (player/live.js)
+const FADE_S = 1;                // how long the players take to go back to the show (player/string/editor-pictures.js)
 const SOON_S = 0.1;              // from the end until they begin to fade
 /** When nothing may flash, and the picture has just got dark once or twice, the fade waits: it would be
  * one flash more. */

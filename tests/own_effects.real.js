@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { now as clockNow } from '../shared/node/clock.js';
-import { useLayout } from '../player/effects.js';
+import { useLayout } from '../player/drawing/built-in-effects.js';
 import { find } from '../server/shows/catalogue.js';
 import { homeOf } from './help/home.js';
 import { openStore } from '../server/storage/store.js';

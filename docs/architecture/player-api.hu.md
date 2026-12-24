@@ -2,7 +2,7 @@
 
 **Állapot: 2026. december 24-én elkészült.** · [Architektúra](overview.hu.md) · [In English](player-api.md)
 
-A szerver ezen az egy felületen át éri el a lejátszót: `player/index.js`. Csak egyszerű adat másolata megy át rajta, vagyis amit a JSON tárolni tud (`player/plain.js`): függvény és közös objektum soha. Ezért később hálózaton is mehet. Egy teszt összeveti az itteni táblázatok neveit a felülettel.
+A szerver ezen az egy felületen át éri el a lejátszót: `player/index.js`. Csak egyszerű adat másolata megy át rajta, vagyis amit a JSON tárolni tud (`player/plain-copy.js`): függvény és közös objektum soha. Ezért később hálózaton is mehet. Egy teszt összeveti az itteni táblázatok neveit a felülettel.
 
 ```js
 const player = openPlayer({ onEvent, drivers });

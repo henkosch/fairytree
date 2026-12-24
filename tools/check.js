@@ -25,7 +25,7 @@
  *   A Raspberry Pi 4 needs about six times as long, and has 33 ms.
  */
 import { parseArgs } from 'node:util';
-import { strings } from '../player/effects.js';
+import { strings } from '../player/drawing/built-in-effects.js';
 import { contrast, flips, light, movement, treeOf } from './lib/measure.js';
 import { drawingOf, inWords, label, putUp } from './lib/drawings.js';
 

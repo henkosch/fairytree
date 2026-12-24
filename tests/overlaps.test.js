@@ -1,8 +1,8 @@
-/* Which strings may not be played together (player/overlaps.js). */
+/* Which strings may not be played together (player/supervisor/overlaps.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { findDrivers } from '../player/drivers/index.js';
-import { overlapsAmong, setAside } from '../player/overlaps.js';
+import { overlapsAmong, setAside } from '../player/supervisor/overlaps.js';
 
 const drivers = await findDrivers();
 const AT = '192.0.2.7', ELSEWHERE = '192.0.2.8';

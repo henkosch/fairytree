@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { directRun } from '../player/direct.js';
-import { openMixer } from '../player/mixer.js';
+import { directRun } from '../player/drawing/direct-run.js';
+import { openMixer } from '../player/string/mixer.js';
 import { openInside } from '../effects/engine/inside.js';
 import * as draw from '../effects/engine/draw.js';
 import { openAsked } from '../effects/engine/hearing/asked.js';
@@ -240,7 +240,7 @@ for (const isThere of [false, true]) test(`the player draws an effect to what it
   mixer.close();
 });
 
-test('an effect behind a fence is asked again and again, one picture at a time', async () => {
+test('an effect in a sandbox is asked again and again, one picture at a time', async () => {
   const heard = openHeard();
   heard.add(MUSIC);
   const inside = openInside();

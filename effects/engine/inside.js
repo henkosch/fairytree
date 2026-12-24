@@ -1,6 +1,6 @@
 /* What answers for an effect: gives its pictures as bytes. It does so for ours
- * in the player (player/direct.js), and for any other behind a fence, in the
- * page (frontend/sandbox/frame.html) and on the server (player/fence.js). There
+ * in the player (player/drawing/direct-run.js), and for any other in a sandbox, in the
+ * page (frontend/sandbox/frame.html) and on the server (player/drawing/sandbox.js). There
  * it lives together with code nobody has to trust, so nobody outside trusts
  * its answers either: they go through answers.js. */
 import { drawer, strings, useTree } from './draw.js';

@@ -2,7 +2,7 @@
  * the test's own. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openMixer } from '../player/mixer.js';
+import { openMixer } from '../player/string/mixer.js';
 import { eventually, pause } from './help/wait.js';
 
 const FPS = 30;
@@ -13,7 +13,7 @@ function setUp({ covered = () => false } = {}) {
   let time = 100;
   const said = [];
   const runs = [];
-  /** What openRun would give. A test may let it wait, break it or end it. */
+  /** What openEffectRun would give. A test may let it wait, break it or end it. */
   function open({ effect, code }) {
     if (effect === 'nonsense') throw new Error('no effect nonsense');
     const run = {
@@ -296,7 +296,7 @@ test('settings that are just being taken over are not lost when the pace changes
   let takeOver;
   const [{ plays }] = runs;
   assert.equal(plays, 1);
-  // Behind the fence that takes a moment.
+  // In the sandbox that takes a moment.
   mixer.show({ id: 'lamp', params: { v: 90, slow: new Promise(done => (takeOver = done)) }, start: 100 });
   mixer.setPace(FPS / 3);
   takeOver();

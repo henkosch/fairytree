@@ -7,7 +7,7 @@ import test from 'node:test';
 import {
   RATE, ballad, carol, clicks, inRoom, noise, rain, rumble, samplesOf, silence, song, speech, throughPhone,
 } from '../tools/lib/made-up-song.js';
-import { openExternalPictures } from '../player/received.js';
+import { openExternalPictures } from '../player/string/external-pictures.js';
 import { openSteady } from '../shared/steady.js';
 import { drawer, onTree, strings } from '../effects/engine/draw.js';
 import { openCalming } from '../effects/engine/hearing/calming.js';

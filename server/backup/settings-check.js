@@ -3,7 +3,7 @@
  * have asked for in a request of its own, and only what is known here gets through. One
  * wrong part refuses the whole file, and the answer names it.
  *
- * Effects somebody wrote are only texts here. They are tried behind the fence when
+ * Effects somebody wrote are only texts here. They are tried in the sandbox when
  * they are in the folder, like any other file there (shows/own-effects.js).
  */
 import { MOST_FILES, isUsableFile, isUsableText } from '../shows/own-effect-files.js';

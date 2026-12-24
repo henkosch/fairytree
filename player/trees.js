@@ -1,32 +1,33 @@
 /* The trees of the home, and what hangs on them. Each has a supervisor, which plays on its
- * strings (supervisor.js), and a lookout for what may not be seen (lookout.js). Here is what
- * concerns several of them: lights go from one tree to another, or two strings are in each
- * other's way (overlaps.js).
+ * strings (supervisor/supervisor.js), and a flash monitor for what may not be seen (drawing/flash-monitor.js). Here is
+ * what concerns several of them: lights go from one tree to another, or two strings are in each
+ * other's way (supervisor/overlaps.js).
  */
 import { openHeard } from '../effects/engine/hearing/heard.js';
 import { now } from '../shared/node/clock.js';
 import { hideLights, log } from '../shared/node/log.js';
 import { isReal, placeOf, sameLights, withFound } from '../shared/same-lights.js';
-import { checkFlashing } from './flash-check.js';
-import { openLookout } from './lookout.js';
-import { setAside, wouldFight } from './overlaps.js';
-import { openSupervisor } from './supervisor.js';
+import { checkFlashing } from './drawing/flash-check.js';
+import { openFlashMonitor } from './drawing/flash-monitor.js';
+import { setAside, wouldFight } from './supervisor/overlaps.js';
+import { openSupervisor } from './supervisor/supervisor.js';
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** `drivers`: a promise of all there are, `folder` has those of the owner's own. `tell(event)`: see player-api.md, where all that follows is described, too. */
+/** `drivers`: a promise of all there are, `folder` has those of the owner's own. `tell(event)`: see player-api.md,
+ * where all that follows is described, too. */
 export function openTrees({ drivers, folder, tell }) {
   /** Those that are open, id -> {
-   *   supervisor, lookout, label, layout, show
+   *   supervisor, flash monitor, label, layout, show
    *   heard     what a microphone hears (effects/engine/hearing/heard.js)
    *   wanted    the strings that are to hang on it; null as long as nobody has said it, for then nothing is played
-   *   given     the same as the supervisor has it, with those marked that are not played (overlaps.js)
+   *   given     the same as the supervisor has it, with those marked that are not played (supervisor/overlaps.js)
    *   opened    another object whenever it was opened
    *   closed    a promise once it is being closed: its lights are free }
    * Of two strings in each other's way the one on the tree that was opened earlier is played. */
   const trees = new Map();
-  /** The lights that a tree is just letting go of: { tree, string, isGone: a promise, gone() }. Whoever gets them waits for
-   * that, and for nothing else. */
+  /** The lights that a tree is just letting go of: { tree, string, isGone: a promise, gone() }. Whoever gets them waits
+   * for that, and for nothing else. */
   const leaving = new Set();
 
   function newTree(id, label) {
@@ -43,14 +44,14 @@ export function openTrees({ drivers, folder, tell }) {
       mistake: what => tell({ type: 'effectFailed', ...what }),
       stuck: what => tell({ type: 'effectBlocked', ...what }),
     });
-    tree.lookout = openLookout({
+    tree.flashMonitor = openFlashMonitor({
       onFlash: what => tell({ type: 'flashes', tree: id, ...what }),
       isHeard: () => tree.heard.shareAt(now()) === 1,
     });
     return tree;
   }
-  function look({ lookout, show, layout }) {
-    if (show) lookout.follow(show, layout);
+  function look({ flashMonitor, show, layout }) {
+    if (show) flashMonitor.follow(show, layout);
   }
   function setLayout(id, layout) {
     const tree = trees.get(id);
@@ -128,7 +129,8 @@ export function openTrees({ drivers, folder, tell }) {
       trees.set(id, tree);
       tree.opened = {};
       setLayout(id, layout);
-      // Whoever begins from the beginning knows nothing of how they are. An event never comes in the middle of a command.
+      // Whoever begins from the beginning knows nothing of how they are. An event never comes in the middle of a
+      // command.
       if (tree.given.length) queueMicrotask(() => tree.supervisor.tellState(true));
     },
     setLayout,
@@ -166,7 +168,7 @@ export function openTrees({ drivers, folder, tell }) {
       const tree = trees.get(id);
       if (!tree) return;
       trees.delete(id);
-      tree.lookout.close();
+      tree.flashMonitor.close();
       const goings = noteLeaving(tree, tree.given);
       try {
         tree.closed = tree.supervisor.close(entry => goings.find(({ string }) => sameLights(string, entry))?.gone());
@@ -175,7 +177,8 @@ export function openTrees({ drivers, folder, tell }) {
         for (const one of goings) one.gone();
       }
     },
-    /** Whether an effect flashes on a tree (flash-check.js); null if the tree was closed or opened anew meanwhile. */
+    /** Whether an effect flashes on a tree (drawing/flash-check.js); null if the tree was closed or opened anew
+     * meanwhile. */
     checkFlashing(id, what) {
       const tree = trees.get(id), opened = tree?.opened;
       return tree ? checkFlashing(what, tree.layout, () => trees.get(id)?.opened !== opened) : null;

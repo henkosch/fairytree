@@ -15,10 +15,10 @@ process.env.TWINKLY_PORTS = (await freePorts()).join();
 process.env.TWINKLY_EVERYBODY = '127.0.0.6,127.0.0.7';
 /** Drivers for the tests. A server that is started hears of them by this name, the supervisor here by `folder`. */
 const folder = (process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login'));
-const { withLimits } = await import('../../player/driver-limits.js');
+const { withTimeouts } = await import('../../player/drivers/lib/driver-timeouts.js');
 const { OURS, findDrivers } = await import('../../player/drivers/index.js');
-const { openSupervisor: keepOn } = await import('../../player/supervisor.js');
-const drivers = withLimits(await findDrivers(console.log, [OURS, folder]));
+const { openSupervisor: keepOn } = await import('../../player/supervisor/supervisor.js');
+const drivers = withTimeouts(await findDrivers(console.log, [OURS, folder]));
 
 /** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5;
  * a busy computer may need more. */

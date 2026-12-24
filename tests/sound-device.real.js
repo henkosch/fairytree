@@ -125,7 +125,7 @@ test('an effect somebody wrote follows it, too, a picture or two later', HOW, as
   await eventually('it is tried', async () => (await home.state()).effects.some(({ id }) => id === 'own-lamp'), 60000);
   assert.equal((await home.state()).effects.find(({ id }) => id === 'own-lamp').sound, true);
   for (const took of await delays(t, openOurs, { effect: 'own-lamp' })) {
-    console.log('an effect behind the fence:', inWords(took));
+    console.log('an effect in the sandbox:', inWords(took));
     assert.ok(took.length >= 13 && part(took, 0.5) < 150, inWords(took));
   }
 });

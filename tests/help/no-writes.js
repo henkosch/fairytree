@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const { NO_WRITES: folder, HOW_NOT: how } = process.env;
-// Only the server itself writes there: its players and the fence are left alone.
+// Only the server itself writes there: its players and the sandbox are left alone.
 delete process.env.NODE_OPTIONS;
 
 const nameOf = file => path.relative(folder, path.resolve(String(file)));

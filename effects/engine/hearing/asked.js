@@ -1,4 +1,4 @@
-/* An effect that somebody wrote is drawn behind a fence, which takes a moment to answer. Its
+/* An effect that somebody wrote is drawn in a sandbox, which takes a moment to answer. Its
  * pictures are asked for ahead of their time, but nobody knows what a microphone will hear. So
  * those to a microphone are asked for one at a time, each when the one before is there, and
  * what is shown is the last: a picture or two later than an effect of ours.
@@ -7,10 +7,10 @@ import { pictureOf } from '../flashing.js';
 
 const FPS = 30;
 
-/** `run` makes the pictures (player/run.js, frontend/sandbox/fenced.js), and `heard` is what the microphone hears
- * (heard.js). Returns pictureAt(second, moment, params): the last picture there is of the whole tree, for each string its
- * colours, null for none yet. If the effect made a mistake instead, that is thrown, once. The times are as in
- * to-sound.js. */
+/** `run` makes the pictures (player/drawing/effect-run.js, frontend/sandbox/fenced.js), and `heard` is what the
+ * microphone hears (heard.js). Returns pictureAt(second, moment, params): the last picture there is of the whole tree,
+ * for each string its colours, null for none yet. If the effect made a mistake instead, that is thrown, once. The times
+ * are as in to-sound.js. */
 export function openAsked(run, heard) {
   let picture = null;
   let mistake = null;

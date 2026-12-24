@@ -1,4 +1,4 @@
-/* For the tests: loads the text of an effect without a fence. Only for texts of
+/* For the tests: loads the text of an effect without a sandbox. Only for texts of
  * our own; there are hundreds of them. */
 import { drawer } from '../../effects/engine/draw.js';
 

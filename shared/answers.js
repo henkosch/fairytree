@@ -1,4 +1,4 @@
-/* What comes out of a fence (frontend/sandbox/frame.html, player/fence.js) was
+/* What comes out of a sandbox (frontend/sandbox/frame.html, player/drawing/sandbox.js) was
  * made by code nobody has to trust. Everything that is used of it goes through
  * here. */
 import { ownEffect } from './own-effects.js';

@@ -10,8 +10,8 @@ globalThis.document = { hidden: false, addEventListener() {} };
 globalThis.location = new URL('http://localhost:1234/');
 const { connect, lookAt } = await import('../frontend/data/connection.js');
 const { openGoingOver } = await import('../frontend/data/going-over.js');
-const { layoutInUse, strings, useLayout } = await import('../player/effects.js');
-const { openRun } = await import('../player/run.js');
+const { layoutInUse, strings, useLayout } = await import('../player/drawing/built-in-effects.js');
+const { openEffectRun } = await import('../player/drawing/effect-run.js');
 const { runFlashes } = await import('../effects/engine/flashing.js');
 const { treeOf } = await import('../tools/lib/measure.js');
 const { placesOf } = await import('../effects/engine/draw.js');
@@ -182,17 +182,17 @@ test('several trees are drawn in turn, and the one in use stays', async () => {
   const few = treeOf('1x50');
   const before = strings();
   const flashes = layout =>
-    runFlashes(openRun({ effect: 'glitter_wave' }, { layout }), placesOf(layout), {}, { seconds: 10 });
+    runFlashes(openEffectRun({ effect: 'glitter_wave' }, { layout }), placesOf(layout), {}, { seconds: 10 });
   assert.deepEqual(await Promise.all([flashes(few), flashes(layoutInUse())]), [true, false]);
   assert.equal(strings(), before);
 
   // Two that play at the same time, picture by picture.
   const how = { string: 1, fps: 30, params: {}, seconds: () => 5 };
-  const plays = [few, layoutInUse()].map(layout => openRun({ effect: 'steam_train' }, { layout }).play(how));
+  const plays = [few, layoutInUse()].map(layout => openEffectRun({ effect: 'steam_train' }, { layout }).play(how));
   await Promise.all(plays.map(play => play.ready));
   const together = [5, 6, 7].map(second => plays.map(play => play.at(second)));
   for (const [k, layout] of [few, layoutInUse()].entries()) {
-    const alone = openRun({ effect: 'steam_train' }, { layout }).play(how);
+    const alone = openEffectRun({ effect: 'steam_train' }, { layout }).play(how);
     await alone.ready;
     assert.deepEqual(
       [5, 6, 7].map(alone.at),
@@ -205,6 +205,6 @@ test('several trees are drawn in turn, and the one in use stays', async () => {
 test('a layout that cannot be used changes nothing', async () => {
   const before = strings();
   assert.throws(() => useLayout({ strings: [] }), /layout/);
-  assert.throws(() => openRun({ effect: 'candles' }, { layout: { strings: [] } }), /layout/);
+  assert.throws(() => openEffectRun({ effect: 'candles' }, { layout: { strings: [] } }), /layout/);
   assert.equal(strings(), before);
 });

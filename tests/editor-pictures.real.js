@@ -8,7 +8,7 @@ import test, { after, before } from 'node:test';
 import { flowing, forget, isDark, made, picture, ports } from './help/made-up-tree.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
-import { openEditorPictures } from '../player/live.js';
+import { openEditorPictures } from '../player/string/editor-pictures.js';
 import { openEditorPictures as trials } from '../server/inputs/editor-pictures.js';
 
 process.env.GOVEE_PORTS = ports.join();

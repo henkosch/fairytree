@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
 import { packetOf } from './help/ddp-sender.js';
-import { openExternalPictures as openPlayerSide } from '../player/received.js';
+import { openExternalPictures as openPlayerSide } from '../player/string/external-pictures.js';
 import { listenAt, readPacket } from '../server/inputs/ddp.js';
 import { isFromHome } from '../server/lib/home-addresses.js';
 import { openExternalPictures } from '../server/inputs/external-pictures.js';

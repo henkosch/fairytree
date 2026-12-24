@@ -7,9 +7,9 @@ import test, { beforeEach } from 'node:test';
 import { driver, pass, world } from './help/pretended-world.js';
 import { withFound } from '../shared/same-lights.js';
 
-const { withLimits } = await import('../player/driver-limits.js');
-const { openSupervisor } = await import('../player/supervisor.js');
-const drivers = withLimits([driver]);
+const { withTimeouts } = await import('../player/drivers/lib/driver-timeouts.js');
+const { openSupervisor } = await import('../player/supervisor/supervisor.js');
+const drivers = withTimeouts([driver]);
 
 const ENTRIES = [
   { name: '', driver: 'pretended', id: 'one', address: '192.0.2.1', leds: 100 },

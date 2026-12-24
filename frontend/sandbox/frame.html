@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W8GRB2Q8akrjpXzK3/vmQtgNq1/hhBGmMjF3awgjSi0=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YRZ+ycyPRrbesG3fo+ydbbfiDhwWoF1rQUNh/AzM7e0=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Where the code of the effect editor runs</title>
 <script>
 /* Code that somebody typed, or got from a stranger, runs in here and nowhere
@@ -10,7 +10,7 @@
  *   belongs to no website: it has no access to the page, to its storage and
  *   cookies, and it cannot open windows or lead the page elsewhere.
  * - The policy above lets nothing be loaded or sent, from anywhere to anywhere.
- *   The worker inherits it. (tests/sandbox.test.js knows how the hash is made.)
+ *   The worker inherits it. (tests/page-sandbox.test.js knows how the hash is made.)
  * - The code runs in a worker, which can be ended whatever it does, and in which
  *   nothing is left but the language itself.
  *

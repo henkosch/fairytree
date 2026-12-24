@@ -1,5 +1,5 @@
 /* The files of effects somebody wrote: what they may be called, and how they
- * are read for whoever runs them (player/fence.js). */
+ * are read for whoever runs them (player/drawing/sandbox.js). */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

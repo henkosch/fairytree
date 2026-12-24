@@ -94,7 +94,7 @@ export function fencedEffect({ id, mood, sound, defaults, read }) {
     mood,
     sound,
     defaults,
-    /** For whoever can wait for pictures: a run, as in player/run.js. */
+    /** For whoever can wait for pictures: a run, as in player/drawing/effect-run.js. */
     run,
     /** Null as long as there is no picture yet. */
     colors(t, { string, ...params }) {

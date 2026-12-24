@@ -1,7 +1,7 @@
 /* Pictures that cover the show while they come: those of another light program. There is no
  * clock in them: the newest one is shown, as soon as it is
  * here. Only the way to them and back to the show is soft. The lights do it so
- * (player/received.js), and the 3D tree of the page (frontend/tree3d/playback.js).
+ * (player/string/external-pictures.js), and the 3D tree of the page (frontend/tree3d/playback.js).
  *
  * Those of a page come over the Wi-Fi of a phone, and at times it holds its breath.
  * What follows such a gap would be a jump, so if they are `eased` it blends in.

@@ -4,8 +4,8 @@
  * made-up rhythm. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { layoutInUse, useLayout } from '../../player/effects.js';
-import { openRun } from '../../player/run.js';
+import { layoutInUse, useLayout } from '../../player/drawing/built-in-effects.js';
+import { openEffectRun } from '../../player/drawing/effect-run.js';
 import { find, isMeasuring, setOwn, shows } from '../../server/shows/catalogue.js';
 import { effectsOf, idOf, readTexts } from '../../server/shows/own-effect-files.js';
 import { placesOf } from '../../effects/engine/draw.js';
@@ -77,7 +77,7 @@ export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL
 export async function drawingOf(id) {
   const code = codes.get(id);
   const { effect, params } = code ? { effect: { id }, params: {} } : find(id);
-  const run = openRun({ effect: effect.id, code });
+  const run = openEffectRun({ effect: effect.id, code });
   await run.ready.catch(e => stop(inWords(e)));
   return {
     frames: (from, count, how) => run.frames(from, count, params, how),

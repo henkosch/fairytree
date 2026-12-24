@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { openSerialQueue } from '../server/lib/serial-queue.js';
-import { tryOut } from '../player/trial.js';
+import { tryOut } from '../player/drawing/trial.js';
 import { openOwnEffects } from '../server/shows/own-effects.js';
 import { effectsOf } from '../server/shows/own-effect-files.js';
 import { openStore } from '../server/storage/store.js';

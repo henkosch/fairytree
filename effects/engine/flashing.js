@@ -159,8 +159,8 @@ export function pictureOf(bytes, leds) {
     return Array.from({ length: count }, (_, i) => bytes.subarray(from + 3 * i, from + 3 * i + 3));
   });
 }
-/** The same for a run (player/run.js), on a tree whose LEDs are at these `places`. `goOn()` is called after each bit of
- * work: it ends with the error that throws. */
+/** The same for a run (player/drawing/effect-run.js), on a tree whose LEDs are at these `places`. `goOn()` is called
+ * after each bit of work: it ends with the error that throws. */
 export function runFlashes(run, places, params, { seconds = 30, rest = 4, goOn } = {}) {
   return picturesFlash(run, flashWatcher(places), params, { from: 0, to: seconds * FPS, rest, goOn });
 }

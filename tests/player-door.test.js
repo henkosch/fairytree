@@ -1,5 +1,5 @@
-/* The one door of the player (player/index.js) is as docs/architecture/player-api.md says: what there is, that only plain
- * data goes through, and that nothing outside can stop it. In a pretended world, so nothing is started. */
+/* The one door of the player (player/index.js) is as docs/architecture/player-api.md says: what there is, that only
+ * plain data goes through, and that nothing outside can stop it. In a pretended world, so nothing is started. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -116,7 +116,7 @@ test('what would flash without the microphone stays while that is followed', asy
   player.setShow('1', show('storm', { mayFlash: false }));
   await listen(80);
   const early = of('flashes').length;
-  // The lookout rests in real time.
+  // The flash monitor rests in real time.
   for (let i = 0; i < 40 && !of('flashes').length; i++) {
     await really(50);
     await pass(1);

@@ -9,7 +9,7 @@
  * home. What flashes on any of its trees counts as flashing.
  *
  * A check sees no more than that. What flashes later is found while it plays, some
- * seconds before the lights show it: that is the player's (player/lookout.js).
+ * seconds before the lights show it: that is the player's (player/drawing/flash-monitor.js).
  *
  * Who asks whom: here it is decided what has to be checked, and the answers go to
  * the catalogue, by which flash-filter.js goes. One check on one tree is made by the

@@ -2,7 +2,7 @@
 
 **State: built on 24 December 2026.** · [Architecture](overview.md) · [Magyarul](player-api.hu.md)
 
-The server reaches the player through this one door: `player/index.js`. Only copies of plain data go through it, what JSON can hold (`player/plain.js`): never a function or an object that both hold. So it can go over a network one day. A test compares the names in these tables with the door.
+The server reaches the player through this one door: `player/index.js`. Only copies of plain data go through it, what JSON can hold (`player/plain-copy.js`): never a function or an object that both hold. So it can go over a network one day. A test compares the names in these tables with the door.
 
 ```js
 const player = openPlayer({ onEvent, drivers });
@@ -43,7 +43,7 @@ The server waits for the answer. What can be wrong with an effect or with a stri
 | `findOverlaps([string])` | For each of these strings the numbers of the others, from 0, that use a part of the same controller. None of them is opened for that |
 | `blink(tree, string)` | `true`, or `false` if it does not answer. It may hang on this tree, on another one, or nowhere yet |
 | `measuredPoints(tree)` | For each string where its LEDs are, if the lights themselves know, or `null` |
-| `tryEffect(code, layouts)` | Whether an own effect works on all these trees, tried behind the fence: `{ good: { mood, defaults, titles, stories, flashes } }`, or `{ problem, passing }`; `passing`: it may be better another time |
+| `tryEffect(code, layouts)` | Whether an own effect works on all these trees, tried in the sandbox: `{ good: { mood, defaults, titles, stories, flashes } }`, or `{ problem, passing }`; `passing`: it may be better another time |
 | `checkFlashing(tree, { effect, code, params, seconds, rest_ms })` | Whether the first `seconds` of it flash on this tree: `{ flashes }`; or `{ problem }` if an own effect made a mistake; or `null` if the tree was closed or opened anew meanwhile |
 
 ## Events
@@ -75,5 +75,5 @@ The player sends them and waits for nothing: `onEvent({ type, ... })`. If whoeve
 - **The log:** both write into the same one today. Each keeps the addresses and ids of the lights that it is told of out of it by itself.
 - **Coming back:** the server may tell everything from the beginning at any time. The state is not the player's; it knows only what it was told. Lights that are the same before and after just go on.
 - **Time:** the start of an effect is meant by one common clock, so all strings and the 3D tree show the same picture.
-- **Own code:** effects run behind the fence, in processes of their own. Own drivers run in the player: in the process that asks the lights, and in that of each string.
+- **Own code:** effects run in the sandbox, in processes of their own. Own drivers run in the player: in the process that asks the lights, and in that of each string.
 - If the server is gone, the player lets go of the lights and ends. Today the part that watches over the strings is in the server's process, and each string has one of its own.

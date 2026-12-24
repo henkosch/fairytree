@@ -1,12 +1,13 @@
 /* A driver that somebody wrote may answer anything, or fail: the others are not kept from being set up, and what
- * goes to the server is plain data all the same (player/about-drivers.js, player/lights-around.js, player/plain.js). */
+ * goes to the server is plain data all the same (player/supervisor/driver-info.js, player/supervisor/discovery.js,
+ * player/plain-copy.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { aboutDrivers, checkString, whichAreAvailable } from '../player/about-drivers.js';
+import { checkString, driverInfo, whichAreAvailable } from '../player/supervisor/driver-info.js';
 import { openPlayer } from '../player/index.js';
-import { openLightsAround } from '../player/lights-around.js';
-import { overlapsAmong } from '../player/overlaps.js';
-import { plain } from '../player/plain.js';
+import { openDiscovery } from '../player/supervisor/discovery.js';
+import { overlapsAmong } from '../player/supervisor/overlaps.js';
+import { plainCopy } from '../player/plain-copy.js';
 import { log, recentLog } from '../shared/node/log.js';
 
 const fails = what => () => {
@@ -36,7 +37,7 @@ const bad = {
 test('what they say about themselves is plain, and one that fails is there all the same', async () => {
   const endless = [{ key: 'leds' }];
   endless.push(endless);
-  const about = plain(aboutDrivers([good, { ...good, id: 'endless', settings: endless }, bad]));
+  const about = plainCopy(driverInfo([good, { ...good, id: 'endless', settings: endless }, bad]));
   assert.deepEqual(about, JSON.parse(JSON.stringify(about)));
   assert.deepEqual(about.map(({ id, help, settings }) => [id, help, settings]), [
     ['good', { en: ['Switch them on.'] }, [{ key: 'leds' }]],
@@ -48,10 +49,10 @@ test('what they say about themselves is plain, and one that fails is there all t
 
 test('whatever goes through the door is what JSON can hold, and only that', () => {
   const date = new Date(0), given = { a: [1, 'x', null, true, undefined, () => 1], b: undefined, c: NaN, d: new Map([[1, 2]]), e: date, f: 1n };
-  assert.deepEqual(plain(given), { a: [1, 'x', null, true, null, null], c: null, d: {}, e: {} });
+  assert.deepEqual(plainCopy(given), { a: [1, 'x', null, true, null, null], c: null, d: {}, e: {} });
   const twice = { x: 1 };
-  assert.deepEqual(plain([twice, twice]), [{ x: 1 }, { x: 1 }], 'the same one twice is no circle');
-  assert.notEqual(plain(given.a), given.a);
+  assert.deepEqual(plainCopy([twice, twice]), [{ x: 1 }, { x: 1 }], 'the same one twice is no circle');
+  assert.notEqual(plainCopy(given.a), given.a);
 });
 
 test('a string that a driver cannot use has a problem', async () => {
@@ -68,7 +69,7 @@ test('a driver that cannot say what a string uses up is in nobody’s way', () =
 
 test('a search finds what the others say', async t => {
   t.mock.method(console, 'log', () => {});
-  const { found } = plain(await openLightsAround([bad, good]).search());
+  const { found } = plainCopy(await openDiscovery([bad, good]).search());
   assert.deepEqual(found, [{ driver: 'good', id: 'x', address: '192.0.2.1', leds: 9 }]);
 });
 

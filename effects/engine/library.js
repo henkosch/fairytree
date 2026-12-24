@@ -1,5 +1,5 @@
-/* The files of the program that code behind a fence is given: the helpers an
- * effect can import, and what answers for it. A fence can load nothing itself,
+/* The files of the program that code in a sandbox is given: the helpers an
+ * effect can import, and what answers for it. A sandbox can load nothing itself,
  * so they are read outside and handed in. */
 export const HELPERS = 'effects/helpers.js';
 export const INSIDE = 'effects/engine/inside.js';

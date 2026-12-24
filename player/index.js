@@ -1,26 +1,26 @@
 /* The one door of the player: whatever the server wants of it goes through here
- * (docs/architecture/player-api.md). Only copies of plain data do (plain.js), so that nothing is
+ * (docs/architecture/player-api.md). Only copies of plain data do (plain-copy.js), so that nothing is
  * shared by accident and the player could be on another computer one day.
  *
- *   trees.js           what hangs on each tree, what is on it, and whether that flashes
- *   lights-around.js   lights on the network, on a tree or not
- *   about-drivers.js   which kinds of lights there are
- *   trial.js           trying an effect somebody wrote
+ *   trees.js                   what hangs on each tree, what is on it, and whether that flashes
+ *   supervisor/discovery.js    lights on the network, on a tree or not
+ *   supervisor/driver-info.js  which kinds of lights there are
+ *   drawing/trial.js           trying an effect somebody wrote
  */
 import { hideLights, log } from '../shared/node/log.js';
-import { aboutDrivers, checkString, whichAreAvailable } from './about-drivers.js';
-import { withLimits } from './driver-limits.js';
+import { checkString, driverInfo, whichAreAvailable } from './supervisor/driver-info.js';
+import { withTimeouts } from './drivers/lib/driver-timeouts.js';
 import { OURS, findDrivers } from './drivers/index.js';
-import { openLightsAround } from './lights-around.js';
-import { overlapsAmong } from './overlaps.js';
-import { plain } from './plain.js';
+import { openDiscovery } from './supervisor/discovery.js';
+import { overlapsAmong } from './supervisor/overlaps.js';
+import { plainCopy } from './plain-copy.js';
 import { openTrees } from './trees.js';
-import { tryOut } from './trial.js';
+import { tryOut } from './drawing/trial.js';
 
 /** Only copies go in and come out. A command has no answer. */
 const byCopy = act => (...given) => {
-  const answer = act(...given.map(one => plain(one)));
-  if (answer instanceof Promise) return answer.then(one => plain(one));
+  const answer = act(...given.map(one => plainCopy(one)));
+  if (answer instanceof Promise) return answer.then(one => plainCopy(one));
 };
 
 /** `onEvent(event)` hears what the player has to say. Whatever goes wrong there is no reason to stop playing.
@@ -28,13 +28,13 @@ const byCopy = act => (...given) => {
 export function openPlayer({ onEvent, drivers: folder }) {
   async function tell(event) {
     try {
-      await onEvent(plain(event));
+      await onEvent(plainCopy(event));
     } catch (e) {
       log(`not heard (${event.type}):`, e.message);
     }
   }
-  const drivers = findDrivers(log, [OURS, folder]).then(withLimits);
-  const trees = openTrees({ drivers, folder, tell }), around = openLightsAround(drivers);
+  const drivers = findDrivers(log, [OURS, folder]).then(withTimeouts);
+  const trees = openTrees({ drivers, folder, tell }), around = openDiscovery(drivers);
   /** The supervisor of a tree. There is none once it is closed, and nothing that is still said of it matters. */
   const on = tree => trees.get(tree)?.supervisor;
 
@@ -52,7 +52,7 @@ export function openPlayer({ onEvent, drivers: folder }) {
     // ------------------------------------------------ requests: a promise of the answer
     setStrings: trees.setStrings,
     closeTree: trees.close,
-    listDrivers: async () => aboutDrivers(await drivers),
+    listDrivers: async () => driverInfo(await drivers),
     availableDrivers: async () => whichAreAvailable(await drivers),
     async checkString(string) {
       hideLights([string]);

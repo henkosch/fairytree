@@ -1,4 +1,4 @@
-/* A pretended world for the supervisor (player/supervisor.js): time that passes when
+/* A pretended world for the supervisor (player/supervisor/supervisor.js): time that passes when
  * it is told to, lights and players that are only objects, and everything that
  * happens written down. So an hour with a power cut takes milliseconds, and is the
  * same every time. Import it before the supervisor.
@@ -159,15 +159,16 @@ Object.assign(globalThis, {
 const INSTEAD = {
   'node:child_process': `export const { fork } = pretended;
     export { execFile, spawn } from 'node:child_process';`,
-  '../shared/node/log.js': `export const { log } = pretended;
+  'shared/node/log.js': `export const { log } = pretended;
     export const hideLights = () => {};`,
-  '../shared/node/clock.js': `export const { now } = pretended;
+  'shared/node/clock.js': `export const { now } = pretended;
     export const sleep = ms => new Promise(done => setTimeout(done, ms));`,
 };
 registerHooks({
   resolve(name, context, next) {
-    const isInstead = name in INSTEAD && context.parentURL?.includes('/player/');
-    return isInstead ? { url: `pretended:${name}`, format: 'module', shortCircuit: true } : next(name, context);
+    const meant = name.replace(/^(?:\.\.\/)+/, '');
+    const isInstead = meant in INSTEAD && context.parentURL?.includes('/player/');
+    return isInstead ? { url: `pretended:${meant}`, format: 'module', shortCircuit: true } : next(name, context);
   },
   load(url, context, next) {
     if (!url.startsWith('pretended:')) return next(url, context);

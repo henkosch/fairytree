@@ -15,7 +15,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { strings } from '../player/effects.js';
+import { strings } from '../player/drawing/built-in-effects.js';
 import { pictureOf } from '../effects/engine/flashing.js';
 import { drawingOf, inWords, label, putUp } from './lib/drawings.js';
 import { treeOf } from './lib/measure.js';

@@ -63,7 +63,10 @@ test('the document has a line for every part', () => {
     'frontend/ui',
     'frontend/vendor',
     'player',
+    'player/drawing',
     'player/drivers',
+    'player/string',
+    'player/supervisor',
     'server',
     'server/api',
     'server/backup',
@@ -97,7 +100,7 @@ test('every part uses only what it may', () => {
 
 test('packages of others are for the server only, and package.json names each', () => {
   const { dependencies } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  // These two are names of our own for whoever writes an effect, and behind the fence (player/fence.js).
+  // These two are names of our own for whoever writes an effect, and in the sandbox (player/drawing/sandbox.js).
   const isOurs = name => ['magic-fairy-tree', 'inside'].includes(name);
   const packagesIn = file => {
     const imports = fs.readFileSync(path.join(ROOT, file), 'utf8').matchAll(/^import (?:[^'";]*from )?'([^']+)';$/gm);

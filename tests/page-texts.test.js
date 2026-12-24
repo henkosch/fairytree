@@ -95,15 +95,15 @@ test('every reason why a file of data/effects is not used has its text', async (
     fs.readFileSync(path.join(ROOT, 'server', 'shows', 'own-effects.js'), 'utf8') +
     [
       'server/shows/own-effect-files.js',
-      'player/trial.js',
+      'player/drawing/trial.js',
       'shared/own-effects.js',
       'shared/frame-check.js',
       'shared/answers.js',
       'effects/engine/lib/time.js',
-      'player/fence.js',
-      'player/questions.js',
-      'player/fenced/world.js',
-      'player/fenced/main.js',
+      'player/drawing/sandbox.js',
+      'player/drawing/line-protocol.js',
+      'player/drawing/sandboxed/world.js',
+      'player/drawing/sandboxed/main.js',
     ]
       .map(f => fs.readFileSync(path.join(ROOT, f), 'utf8'))
       .join('\n');

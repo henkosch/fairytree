@@ -1,14 +1,14 @@
-/* For the tests: runs the text of an effect behind the fence, as the players do with what somebody wrote. */
+/* For the tests: runs the text of an effect in the sandbox, as the players do with what somebody wrote. */
 import { effectsOf } from '../../server/shows/own-effect-files.js';
-import { openRun } from '../../player/run.js';
-import { layoutInUse } from '../../player/effects.js';
+import { openEffectRun } from '../../player/drawing/effect-run.js';
+import { layoutInUse } from '../../player/drawing/built-in-effects.js';
 import { placesOf } from '../../effects/engine/draw.js';
 import { runFlashes } from '../../effects/engine/flashing.js';
 
-/** `use(run)` with the run of this text behind the fence, as in the players, on the tree in use. */
+/** `use(run)` with the run of this text in the sandbox, as in the players, on the tree in use. */
 export async function withCode(text, use, name = 'x') {
   const [code] = effectsOf({ [name + '.js']: text });
-  const run = openRun({ effect: code.id, code });
+  const run = openEffectRun({ effect: code.id, code });
   try {
     await run.ready;
     return await use(run);
