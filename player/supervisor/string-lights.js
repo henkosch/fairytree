@@ -200,6 +200,8 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     known.blank = 0;
     known.restarts++;
     await sleep(QUIET_S * 1000);
+    // The player may have given them back meanwhile, or switched them off.
+    if (isClosing() || stringProcess.stats().off) return TROUBLE;
     await light.start();
     stringProcess.tell({ start: true });
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });

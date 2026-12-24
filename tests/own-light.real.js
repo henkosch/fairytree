@@ -171,15 +171,20 @@ test('the program is started again while ours are off: it stays off', async t =>
   tree.setShow(OFF());
   await eventually('off', () => isOff(lamp), 3000);
   await pause(900);
-  const { length } = lamp.seen, told = lamp.told.length;
+  const { length } = lamp.seen, told = lamp.told.length, coloured = colours(lamp).length;
   await tree.close();
   assert.equal(lamp.told.length, told, 'nothing at the end');
   const next = await keep(t, entries, { show: OFF() });
   await eventually('it is well', () => next.state()[0].playing, RETURN_MS);
   await pause(1000);
   assert.equal(lamp.seen.length, length);
+  assert.equal(colours(lamp).length, coloured, 'a real one may light up from a colour');
+  forget([lamp]);
   next.setShow(ON());
   await eventually('and it can be switched on', () => flowing(lamp), RETURN_MS);
+  const late = colours(lamp).slice(coloured);
+  assert.ok(late.length > 0 && late.every(({ at }) => at < lamp.frames[0].at), 'its colour comes before the first picture');
+  assert.ok(brightestSince(lamp, length) <= FAINT);
 });
 
 test('begun with a string that somebody has left switched off', async t => {

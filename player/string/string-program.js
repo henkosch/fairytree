@@ -54,7 +54,7 @@ const AGAIN_MS = 100;                    // so often a received picture is sent 
 /** What the lights show when nothing comes from us: after a power cut, while our computer is frozen, when the program has
  * stopped. Often that is the brightest white, and in the middle of the night a dim tree would become a floodlight. So
  * they get this faint candlelight, once, before their first picture. Never again: a Govee string that gets a colour
- * between pictures blinks. */
+ * between pictures blinks. And not while the tree is to be dark: one that was just switched off may light up from it. */
 const FAINT = [8, 3, 1];
 const UNEVEN_S = 0.005;                  // they come a little early and late: so much the lights bear
 
@@ -192,7 +192,7 @@ async function hold(on) {
   const isBack = held && !on;
   if (isBack) await tellAgain();
   held = on;
-  even.pause();
+  even?.pause();                         // null as long as no lights could be opened
   // Somebody else may be waiting for these lights.
   if (held) report();
   if (isBack && isOn) noteBegun();
@@ -221,6 +221,8 @@ async function hear() {
 const isCovered = () => live.on || received.on || now() <= blinkUntil;
 /** Whether nothing is to be seen on them, and will be. */
 const isDark = () => mixer.isDark() && !isCovered();
+/** Whether the tree is dark, or will be as soon as the first show it was told is ready. */
+const isToBeDark = () => (mixer.onNow() ?? mixer.newest())?.id === null && !isCovered();
 /** Off means off: with black pictures the lights would shine by themselves as soon as nobody sends any. True if they
  * are switched off, false if they cannot be. */
 async function switchOff() {
@@ -241,6 +243,7 @@ async function makeFaint() {
 }
 async function switchOn() {
   if (isOn) return;
+  await makeFaint();
   await light.start();
   mixer.catchUp();
   noteSwitched(true);
@@ -349,7 +352,7 @@ while (!stopping) {
   if (canPlay) {
     mixer.putOnWhatIsReady();
     keepPace();
-    await makeFaint();
+    if (!isToBeDark()) await makeFaint();
   }
   const show = mixer.onNow(), dark = canPlay && show && isDark();
   if (!canPlay || !show || (dark && await switchOff())) {

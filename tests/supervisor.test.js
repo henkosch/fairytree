@@ -489,6 +489,26 @@ test('everything ends in the middle of a swap: it does end, and nobody begins an
   assert.equal(world.heard.length, length);
 });
 
+test('everything ends just as lights are to be started again: they are not', async () => {
+  const supervisor = await started();
+  Object.assign(one, { isOn: false, showsFrames: false });
+  await pass(20);
+  one.isOn = true;
+  for (let i = 0; i < 200 && !timesOf('starting it again').length; i++) await pass(0.1);
+  assert.equal(timesOf('starting it again').length, 1);
+  await closed(supervisor);
+  assert.deepEqual(timesOf('lights started'), [], 'its player has given them back already');
+});
+
+test('a string that is taken off the tree while somebody lets it blink', async () => {
+  const supervisor = await started();
+  const changed = supervisor.configure([ENTRIES[0]]), blinked = supervisor.blink(1);
+  await pass(5);
+  await changed;
+  assert.equal(await blinked, false);
+  await closed(supervisor);
+});
+
 /** Ours are on again from now on, and the player of string `n` has told its lights so. */
 function switchedOn(n) {
   const player = latest(n);

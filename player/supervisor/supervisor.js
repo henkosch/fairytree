@@ -229,9 +229,11 @@ export function openSupervisor(entries, {
       changing = over;
       return mine;
     },
-    /** Lets a string blink for a few seconds, so its owner sees which one it is. False if it does not answer. */
+    /** Lets a string blink for a few seconds, so its owner sees which one it is. False if it does not answer, or was
+     * taken off the tree meanwhile. */
     async blink(i) {
       await changing;
+      if (!strings[i]) return false;
       const { stringProcess, lights } = strings[i], isThere = await lights.isThere();
       if (isThere) stringProcess.tell({ blink: true });
       return isThere;
