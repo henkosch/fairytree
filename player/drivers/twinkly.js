@@ -14,7 +14,9 @@ import dgram from 'node:dgram';
 import net from 'node:net';
 import os from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { isHomeAddress } from '../../shared/node/home-addresses.js';
 import { askByHttp } from './lib/http.js';
+import { MOST_FOUND } from './lib/network.js';
 
 // Both can be set from outside, for the tests and for networks where a broadcast
 // does not get through (then a list of addresses to ask). Looked up at every use,
@@ -88,7 +90,7 @@ async function discover({ timeout = 2000, address } = {}) {
   const socket = dgram.createSocket('udp4');
   socket.on('error', () => {});
   socket.on('message', (message, from) => {
-    if (!isAnswer(message) || found.has(from.address)) return;
+    if (!isAnswer(message) || !isHomeAddress(from.address) || found.has(from.address) || found.size === MOST_FOUND) return;
     found.set(from.address, describe(from.address, Math.max(0, end - performance.now())));
   });
   await new Promise(resolve => socket.bind(0, resolve));
@@ -166,7 +168,7 @@ async function modeBefore(address, token, timeout) {
 /** A new login, with all a player has to know about the lights: { token, before, packets, kind, fps }. */
 async function logIn({ address, leds }, timeout) {
   const about = await ask(address, 'gestalt', { timeout }), kind = about.led_profile ?? 'RGB';
-  if (!KINDS[kind]) throw problem(`unknown kind of LEDs: ${kind}`);
+  if (!Object.hasOwn(KINDS, kind)) throw problem(`unknown kind of LEDs: ${kind}`);
   const challenge = randomBytes(32).toString('base64');
   const login = await ask(address, 'login', { send: { challenge }, timeout });
   const { authentication_token: token, authentication_token_expires_in: lasts_s = LOGIN_LASTS_S } = login;

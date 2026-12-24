@@ -6,6 +6,9 @@ import os from 'node:os';
  * and for the tests, which must never reach real lights. Looked up at every use, so a test can set it late. */
 export const onlyThese = () => (process.env.TREE_EVERYBODY || '').split(',').filter(Boolean);
 
+/** So many lights a search finds at most: no home has more controllers, and whoever answers under more addresses is none. */
+export const MOST_FOUND = 100;
+
 /** This computer in each of its networks: [{ address, netmask }]. */
 export const ownPlaces = () =>
   Object.values(os.networkInterfaces()).flat().filter(({ family, internal }) => family === 'IPv4' && !internal);

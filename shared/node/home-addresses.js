@@ -1,6 +1,7 @@
 /* Which addresses can only be at home: whoever sends us something has to have one
- * (udp-listener.js), and so have the lights (trees/string-entries.js). Neither a page nor a file may have
- * this program send to somebody on the internet, or to other programs on this computer.
+ * (server/lib/udp-listener.js), and so have the lights (server/trees/string-entries.js), also those that a search
+ * finds (player/drivers). Neither a page nor a file nor an answer from the network may have this program send to
+ * somebody on the internet, or to other programs on this computer.
  */
 import net from 'node:net';
 

@@ -55,6 +55,16 @@ test('it finds them by a broadcast, and by their address', async t => {
   assert.deepEqual([...one.faults, ...two.faults], []);
 });
 
+test('a call is only answered from home', async t => {
+  const star = await lit({ leds: 100 });
+  t.after(async () => {
+    process.env.TREE_LOOPBACK = '1';
+    await star.power(false);
+  });
+  delete process.env.TREE_LOOPBACK;
+  assert.deepEqual(await twinkly.discover({ timeout: 300 }), []);
+});
+
 for (const [what, about] of Object.entries({
   'the first generation': { generation: 1, leds: 105, firmware: '2.3.5' },
   'the second, before its firmware 2.4.14': { leds: 250, firmware: '2.4.6' },
@@ -93,6 +103,8 @@ test('LEDs of a kind nobody knows are not guessed at', async t => {
   t.after(() => star.power(false));
   const string = await twinkly.open(star);
   assert.deepEqual(await string.health(), { ok: false, detail: 'unknown kind of LEDs: RBW' });
+  star.kind = 'toString';
+  assert.deepEqual(await string.health(), { ok: false, detail: 'unknown kind of LEDs: toString' });
   assert.equal(star.logins, 0);
   string.close();
 });

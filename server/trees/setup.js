@@ -7,7 +7,7 @@ import naturalTree from '../../shared/trees/natural.js';
 import { log } from '../../shared/node/log.js';
 import { sameLights } from '../../shared/same-lights.js';
 import { areTooMany, driversForPage, openEntryCheck } from './string-entries.js';
-import { isHomeAddress } from '../lib/home-addresses.js';
+import { isHomeAddress } from '../../shared/node/home-addresses.js';
 import { Refused } from '../lib/http.js';
 import { fitted, isFlat, isMapFor } from './map-from-lights.js';
 import { carryOver, ledsOf } from './layout-points.js';
