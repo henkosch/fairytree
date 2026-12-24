@@ -116,7 +116,7 @@ function fork(program, [n]) {
     stderr: new EventEmitter(),
     hangs: false,
     held: false,
-    says: { fps: 30, late: 0, points: 100, on: true }, // once a second
+    says: { fps: 30, late: 0, points: 100, on: true, begun: 1 }, // once a second
     news: [], // what it was told
   });
   const report = () => player.hangs || player.emit('message', { ...player.says, held: player.held });

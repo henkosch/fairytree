@@ -155,7 +155,7 @@ You can add simulated strings too: they shine on the screen only, and help while
 
 - **Lights off:** when you, the timetable or Home Assistant switch the lights off, Govee, WLED and Twinkly strings are switched off in their own app, too. After a power cut, too, they are off again after some seconds; until then a Govee string only glows faintly. If you switch a string on in its own app meanwhile, it goes off again after some seconds: switch the lights on here. Controllers with DDP, E1.31 or Art-Net get a black picture.
 - **The program ends, or is started again:** Govee strings stay in the colour and brightness of the last pictures, or off. The others do again what they did before: with WLED you choose in its settings what it does after a power cut.
-- **A power cut, or the computer freezes:** so that a Govee string does not shine brightly by itself, the program gives it a colour about as bright as the pictures while it plays. That is only done when the one it has is much too bright, mostly after the first start and when it gets night. For about a third of a second the whole string then glows in one colour.
+- **A power cut, or the computer freezes:** so that a Govee string does not shine brightly by itself, the program gives it a plain colour while it plays, as bright as the pictures and in their average colour. That is done some seconds after another effect or another brightness was chosen, and is hardly ever seen: if the whole string glows in one colour for a moment, it was that.
 - **Back to the scenes of the Govee app:** take the string off the tree or stop the program, then choose the scene in the app. Until then the app shows a plain, perhaps very faint colour.
 
 ## Measuring the tree
