@@ -20,11 +20,6 @@ function isInTheWay(a, b, drivers) {
   const parts = partsOf(a, drivers);
   return partsOf(b, drivers).some(part => parts.includes(part));
 }
-/** For each of these strings the numbers of the others, from 0, that use a part of the same controller. */
-export const overlapsAmong = (strings, drivers) => strings.map((one, i) => (
-  strings.flatMap((other, k) => (k !== i && isInTheWay(one, other, drivers) ? [k] : []))
-));
-
 /** Whether two strings cannot be played at the same time: they are the same lights, or in each other's way. */
 export function wouldFight(a, b, drivers) {
   if (a.address && sameLights(a, b)) return true;
@@ -33,6 +28,10 @@ export function wouldFight(a, b, drivers) {
   if (a.id && b.id && !isOneBox) return false;
   return isInTheWay(a, isOneBox ? { ...b, address: a.address } : b, drivers);
 }
+/** For each of these strings the numbers of the others, from 0, that cannot be played together with it. */
+export const overlapsAmong = (strings, drivers) => strings.map((one, i) => (
+  strings.flatMap((other, k) => (k !== i && wouldFight(one, other, drivers) ? [k] : []))
+));
 /** `trees`: the entries of each tree, [[entry]]. Returns the same for the supervisors, with those set aside that an
  * earlier one is in the way of. */
 export function setAside(trees, drivers) {

@@ -397,6 +397,21 @@ test('a tree that is dark is dark afterwards, and its timetable waits for the ne
   assert.equal(store.read('timetable').begun, undefined);
 });
 
+test('lights of a dark tree stay off on another tree, also if only a part of their controller goes there', async t => {
+  const dmx = (universe, leds) => ({ name: 'Porch', driver: 'e131', address: '169.254.2.7', universe, leds });
+  // It takes universes 1 and 2, and the one in the file only the second of them.
+  for (const [wanted, isDark] of [[dmx(2, 170), true], [dmx(3, 170), false]]) {
+    const { store, home, file } = openHomeIn(fresh(), t);
+    const settings = strings => ({ ...example(), trees: [{ id: '1' }, { id: '2', strings }] });
+    await file.restore(settings([dmx(1, 340)]));
+    home.treeOf('2').switchLights(false);
+    home.treeOf('1').switchLights(true);
+    await file.restore({ ...settings([]), trees: [{ id: '1', strings: [wanted] }, { id: '2' }] });
+    assert.deepEqual(home.trees().map(tree => tree.shown().id === null), [isDark, true], `universe ${wanted.universe}`);
+    assert.equal(store.read('strings').length, 1);
+  }
+});
+
 test('ended at any of its file operations, a restore is done as a whole or not at all, and the way back with it', async t => {
   t.mock.method(fs, 'fsyncSync', () => {});
   const other = example();

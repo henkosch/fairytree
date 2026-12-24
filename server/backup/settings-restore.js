@@ -11,7 +11,6 @@
  */
 import { log } from '../../shared/node/log.js';
 import { isMeasuring } from '../shows/catalogue.js';
-import { isReal, sameLights } from '../../shared/same-lights.js';
 import { LARGEST_FILE, fileTextOf } from '../../shared/settings-file.js';
 import { dropClip } from '../shows/clips.js';
 import { Refused } from '../lib/http.js';
@@ -54,11 +53,20 @@ export function openSettingsFile({ home, player, store, version, plays, link }) 
   const isOff = tree => tree.shown().id === null;
   const notSaved = id => home.treeOf(id)?.notSaved() ?? {};
 
-  /** Whether the lights of a tree of the file have to stay off. One that is not here yet goes by the first tree. And
-   * lights that hang on a dark tree now may be on another one in the file. */
-  function isDark({ id, strings = [] }) {
-    const hangsHere = tree => tree.strings().some(one => isReal(one) && strings.some(other => sameLights(one, other)));
-    return isOff(home.treeOf(id) ?? home.treeOf(FIRST_TREE)) || home.trees().some(tree => isOff(tree) && hangsHere(tree));
+  /** Whether a tree is dark. One that is not here yet goes by the first tree. */
+  const isDark = ({ id }) => isOff(home.treeOf(id) ?? home.treeOf(FIRST_TREE));
+  /** What hangs on the trees now: [{ id, string }], and the same of a file. */
+  const hangingOn = trees => trees.flatMap(({ id, strings }) => strings.map(string => ({ id, string })));
+  const hangingHere = () => hangingOn(home.trees().map(tree => ({ id: tree.id, strings: tree.strings() })));
+  /** Lights that hang on one tree now may be on another one in the file, also only some of them. Resolves to
+   * `cameFrom(id)`: the trees that have those of this tree of the file now. The player judges that, as when it plays. */
+  async function whereLightsAre(trees) {
+    const here = hangingHere(), wanted = hangingOn(trees.map(({ id, strings = [] }) => ({ id, strings })));
+    const overlaps = await player.findOverlaps([...here, ...wanted].map(({ string }) => string));
+    // Somebody may have set up a tree meanwhile.
+    if (JSON.stringify(here) !== JSON.stringify(hangingHere())) return whereLightsAre(trees);
+    const treesOf = i => overlaps[here.length + i].filter(n => n < here.length).map(n => here[n]);
+    return id => wanted.flatMap((one, i) => (one.id === id ? treesOf(i) : []));
   }
   /** The film of a profile or a recipe that is another one now is not true any more. */
   function dropOldClips(before, after) {
@@ -68,12 +76,14 @@ export function openSettingsFile({ home, player, store, version, plays, link }) 
     for (const one of madeIn(before)) if (now.get(one.id) !== pictureOf(one)) dropClip(one.id, store.pathOf('clips'));
   }
   async function restore(settings) {
+    const cameFrom = await whereLightsAre(settings.trees);
+    const staysDark = tree => isDark(tree) || cameFrom(tree.id).some(isDark);
     if (home.trees().some(tree => isMeasuring(tree.shown().id))) throw new Refused(409, 'measuring');
     let before = null, left = null;
     function write() {
       left = new Map(home.trees().map(({ id }) => [id, notSaved(id)]));
       before = settingsNow(store, version, notSaved);
-      store.writeAll([store.asChange(BEFORE, before), ...changesFor(settings, store, isDark, notSaved)]);
+      store.writeAll([store.asChange(BEFORE, before), ...changesFor(settings, store, staysDark, notSaved)]);
     }
     const takeBack = () => store.writeAll(changesFor(before, store, isDark, id => left.get(id) ?? {}));
     await home.reopen(write, takeBack);
