@@ -138,11 +138,18 @@ export function openBrightness(store, { file, mayFlash }) {
     onChange(hear) {
       listeners.push(hear);
     },
+    /** Keeps at once what waits to be kept. */
+    saveNow() {
+      clearTimeout(resting);
+      isWaiting ||= untilKept.isMissing();
+      saveLast();
+    },
     close() {
       if (isWaiting) untilKept.tryIt();
       isWaiting = false;
       untilKept.close();
       clearTimeout(resting);
+      resting = null;
     },
   };
 }

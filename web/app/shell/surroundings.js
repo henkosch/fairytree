@@ -15,6 +15,7 @@ import { openChooser } from './chooser.js';
 import { openEditing } from './editing.js';
 import { openFilming } from './filming.js';
 import { openFullScreen } from './full-screen.js';
+import { openMicrophoneSign } from './microphone-sign.js';
 import { openPage } from './page.js';
 import { openPictureAway } from './picture-away.js';
 import { openPlaces } from './places.js';
@@ -39,7 +40,7 @@ function clipOf(id, state) {
 /** `begun` are the parts that the page begins with (main.js), and `does` what they do together: showTree(changes,
  * keep), together(on), and follow(state), which hears the connection's news. */
 export function openSurroundings(begun) {
-  const { view, news, realTree, picture, current, links, trouble, does } = begun;
+  const { view, news, realTree, picture, current, links, trouble, treePictures, does } = begun;
   const { showTree } = does;
   /** Says so if something could not be kept. */
   const keep = promise =>
@@ -90,6 +91,7 @@ export function openSurroundings(begun) {
   const filming = openFilming({ ...begun, title: () => title.name(), redraw });
   const pictureAway = openPictureAway({ filming, covers: coverTop });
   const title = openTitle({ ...begun, side, sheet, filming, codeOnTree: () => askAboutCode() });
+  const microphoneSign = openMicrophoneSign({ ...begun, trail, side });
   const treeChooser = openTreeChooser({ ...begun, trail, side, sheet, places, filming, redraw, follow: does.follow });
   const playing = openBackAndForward({ ...begun, cards, chooser, places, editing, filming, send, choose, redraw });
   openButtons({ view, trail, sheet, fullScreen, editing, filming, does: { ...does, speak, redraw } });
@@ -178,6 +180,7 @@ export function openSurroundings(begun) {
     if (state) lights.show(all ? { ...state, timetable: null } : state);
     treeChooser.draw();
     title.draw();
+    microphoneSign.draw();
     pictureAway.followFilm();
     bar.draw(title.where(), { isOnlyHere: !current.isInStep(), tree: treeChooser.name() });
     chooser.draw();
@@ -188,6 +191,8 @@ export function openSurroundings(begun) {
     const { at } = sheet.shown ?? {};
     if (at && !side.tool && !cards.find(at)) trail.sheet(null);
     sharing.draw();
+    // Whether something else has the picture now, or it stands still.
+    treePictures.follow();
   }
   function write() {
     i18n.fill(document);

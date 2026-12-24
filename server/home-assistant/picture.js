@@ -14,14 +14,14 @@ const DARK = still('dark'), LIT = still('lit');
 const isShow = by => ['timetable', 'group', 'hand', 'moment'].includes(by);
 const isThere = file => fs.statSync(file, { throwIfNoEntry: false })?.size > 0;
 
-/** `own`: what somebody made (own-shows.js), `folderOfOwn()`: where their clips are. */
-export function openPictures({ own, folderOfOwn }) {
+/** `home`: home.js, for what somebody made; its `own` may be another one later. `ownClips`: the folder with their clips. */
+export function openPictures({ home, ownClips }) {
   /** { key, file } for the state of a tree in the words of state.js. The key is another one whenever the picture is. */
   function of({ show, by }) {
     if (!isShow(by)) return LIT;
     if (show === null) return DARK;
-    const made = own.has(show) ? own.clips()[show] : undefined;
-    const file = path.join(own.has(show) ? folderOfOwn() : CLIPS, `${show}.jpg`);
+    const { own } = home, isOwn = own.has(show), made = isOwn ? own.clips()[show] : undefined;
+    const file = path.join(isOwn ? ownClips : CLIPS, `${show}.jpg`);
     return isThere(file) ? { key: `${show} ${made ?? ''}`, file } : LIT;
   }
   return {

@@ -67,6 +67,9 @@ The complete list, for the question "can it do this?". How each thing is done is
 - Listening ends by itself after 3 minutes without music.
 - A separate microphone device can take the place of the phone: a Home Assistant Voice PE with our addition to its firmware, or an ESP32 with WLED (the latter *simulated only*). It was tried with one Voice PE and a real tree. [How it is set up](music.md)
 - With such a device the tree moves with every sound while no page is open, and goes on softly in silence.
+- You can choose which microphone listens: one of those of the phone or computer, or for each tree one of the microphone devices in your home.
+- Small bars show live what each microphone hears, in the music panel and on the picture of the tree, so you see whether it works.
+- The 3D tree also shows what a microphone device or another light program is playing on the real tree.
 - LedFx, xLights and other light programs can play on the tree by DDP (*simulated only*). It is off until you switch it on. [How it is done](programs.md)
 - When the other program stops, your effect comes back by itself.
 
@@ -160,10 +163,13 @@ The complete list, for the question "can it do this?". How each thing is done is
 - Settings survive a power cut, also one in the middle of saving.
 - If a string does not answer or is dark for another reason, the page says which one and why.
 - The number of pictures a second can be set between 10 and 30, for slow computers and weak Wi-Fi.
-- When the program ends, Govee strings stay in one colour, as bright as the last picture on average, or dark if the tree was off; WLED and Twinkly go back to what they do by themselves, and the others go dark.
-- Everything personal is in one folder, so moving to another computer means copying it.
+- Lights that are switched off here are switched off in their own app, too (Govee; WLED and Twinkly *simulated only*), also after a power cut. Whoever switches one on there sees it go off again after some seconds.
+- When the program ends, Govee strings stay in one colour, as bright as the last picture on average, or off if the tree was off; WLED and Twinkly go back to what they do by themselves, or stay off, and the others go dark.
+- After a power cut, or if the computer freezes, a Govee string glows about as bright as the tree was, not at its brightest: it gets such a colour while it plays.
+- All settings can be saved to one file and restored, also on another computer, and a restore can be undone; the page's password and the Home Assistant connection are not in it.
+- Everything personal is in one folder, so a copy of it is a complete backup.
 - `node tools/show.js` changes the effect from the command line, as long as the page has no password.
-- Scripts can use the same [HTTP requests](contracts/http.md) as the page.
+- Scripts can use the same HTTP requests as the page. All of them are described in [openapi.json](api/openapi.json), which programs can read, too; `npm run api-docs` shows it in a browser, where each can be tried out.
 - It can stand behind a reverse proxy with a name of its own and encryption. [How](security.md#behind-a-reverse-proxy)
 
 ## Kinds of lights
@@ -192,10 +198,10 @@ Only Govee has been tried on real lights, with two H80C4 strings. All others: *s
 - It cannot light RGBW LEDs over Art-Net, DDP or E1.31, or wired to the Raspberry Pi: there every LED gets red, green and blue only.
 - It cannot show readable text, photos or videos on the tree.
 - It cannot play music, and does not draw a show to a certain song; xLights does that and can play on the tree.
-- The effects for music cannot be put into groups or the timetable, and only one microphone device is heard at a time.
+- The effects for music cannot be put into groups or the timetable, and a tree follows only one microphone at a time.
 - The timetable knows days of the week and times, but no dates and no sunset; automations of Home Assistant do.
 - It has one password for everybody, with no users and no different rights.
 - It has no encryption of its own and must not be opened to the internet directly; from outside, use Home Assistant or a VPN.
-- It cannot take in an effect written as a program through the page: only you can put the file on the computer.
+- It cannot take in a single effect written as a program through the page: you put the file on the computer yourself. Such effects only come along when all settings are restored from a file.
 - It is a web page, and there is no app in the app stores.
 - It cannot measure strings that hang up and down.

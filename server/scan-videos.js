@@ -55,6 +55,19 @@ function sizeOf(file) {
   }
 }
 
+/** Deletes from the scans of a tree what belongs to none of these videos, those in its list if nothing else is said:
+ * above all films, which show somebody's home. Windows refuses while a process still reads one; then it is tried again,
+ * and at the next start. */
+export function sweepScans(store, ids = store.read('scans/list')?.ids ?? []) {
+  const folder = store.pathOf('scans'), known = new Set([...OTHER_FILES, ...ids]);
+  let files = [];
+  try {
+    files = fs.readdirSync(folder);
+  } catch (e) { /* there are none, or the next time */ }
+  for (const file of files.filter(name => !known.has(name.split('.')[0]))) deleteSoon(path.join(folder, file));
+}
+const deleteSoon = file => fs.rm(file, { force: true, maxRetries: 5, recursive: true }, () => {});
+
 /** `ledsNow()` tells how many LEDs each string has; `onComplete()` is called when all of a video is there. */
 export function openVideos({ store, ledsNow, onComplete }) {
   const folder = () => store.folder('scans');
@@ -62,7 +75,8 @@ export function openVideos({ store, ledsNow, onComplete }) {
   const receiving = new Map();           // video -> the request that is bringing a piece of it
   /** @type {Video[]} */
   const videos = store.has('scans/list') ? readKept() : [];
-  if (store.has('scans/list')) sweep();
+  let isClosed = false;
+  sweep();
 
   /** What was there before a restart. A file that is damaged costs its video, not the others. */
   function readKept() {
@@ -74,16 +88,9 @@ export function openVideos({ store, ledsNow, onComplete }) {
   // What cannot be saved now, on a full disk, still counts until the next start: the lights go on.
   const save = video => tryWrite(store, 'scans/' + video.id, video);
   const saveList = () => tryWrite(store, 'scans/list', { ids: videos.map(video => video.id) });
-  /** Deletes what belongs to no video any more. Windows refuses while a process still reads it: then the next time. */
+  /** After it was closed the files are somebody else's. */
   function sweep() {
-    const known = new Set([...OTHER_FILES, ...videos.map(video => video.id)]);
-    let files = [];
-    try {
-      files = fs.readdirSync(folder());
-    } catch (e) { /* the next time */ }
-    for (const file of files.filter(name => !known.has(name.split('.')[0]))) {
-      fs.rm(path.join(folder(), file), { force: true }, () => {});
-    }
+    if (!isClosed) sweepScans(store, videos.map(video => video.id));
   }
   function drop(gone) {
     if (!gone.length) return;
@@ -98,6 +105,7 @@ export function openVideos({ store, ledsNow, onComplete }) {
 
   /** The one that stopped halfway, or a new one. */
   function find({ name, size }) {
+    if (isClosed) throw new Refused(409, 'busy');
     if (!Number.isInteger(size) || size <= 0) throw new Refused(400, 'no_video');
     if (size > LARGEST) throw new Refused(413, 'too_large');
     const itsName = String(name).slice(0, LONGEST_NAME);
@@ -133,6 +141,7 @@ export function openVideos({ store, ledsNow, onComplete }) {
       req.resume();
       return new Refused(status, error, { have: have() });
     };
+    if (isClosed) throw refused(409, 'busy');
     if (video?.state !== 'sending') throw refused(404, 'unknown');
     if (receiving.has(video)) {
       // The answer to the last piece may have been lost, or its connection hangs: the page asks and goes on from there.
@@ -170,10 +179,17 @@ export function openVideos({ store, ledsNow, onComplete }) {
       return { id: video.id, have: sizeOf(fileOf(video)), piece: PIECE };
     },
     /** It was read, or cannot be: its film is not needed any more. */
-    deleteFilm: video => fs.rm(fileOf(video), { force: true, maxRetries: 5, recursive: true }, () => {}),
+    deleteFilm(video) {
+      if (!isClosed) deleteSoon(fileOf(video));
+    },
+    /** Whoever is sending asks again, and goes on with what is there then. */
+    close() {
+      isClosed = true;
+      for (const request of receiving.values()) request.destroy();
+    },
     /** What nobody sends any more is given up. */
     tidy() {
-      if (store.has('scans/list')) sweep();
+      sweep();
       const isForgotten = video => Date.now() - video.since > FORGET_MS && !receiving.has(video);
       drop(videos.filter(video => video.state === 'sending' && isForgotten(video)));
     },

@@ -19,6 +19,7 @@ const TOOLS = [
   { id: 'homeassistant', of: 'settings', needs: 'broker', texts: ['homeassistant', 'setup'] },
   { id: 'programs', of: 'settings', needs: 'setup' },
   { id: 'password', of: 'settings', needs: 'password' },
+  { id: 'backup', of: 'settings', needs: 'backup', texts: ['backup', 'setup'] },
   { id: 'lab', of: 'mine', texts: ['lab', 'mine'] },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];
@@ -46,6 +47,8 @@ export async function load(id, need) {
   const [panel] = await Promise.all([import(`./${id}/${id}.js`), ...textsOf(id).map(need)]);
   return panel;
 }
+/** The tiny meter for the button on the picture: { openSoundSign, goToMicrophone } (music/sound-sign.js). */
+export const loadSoundSign = () => import('./music/sound-sign.js');
 /** The text of a program (panels/code) under another title. What reads programs is large: it is loaded only now. */
 export async function retitled(text, title) {
   const [{ titled }, { loadParser }] = await Promise.all([import('./code/source.js'), import('./code/syntax.js')]);

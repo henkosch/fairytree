@@ -17,7 +17,7 @@ const near = (a, b, by) =>
   );
 
 const file = name => path.join(DATA, name);
-const light = (n, leds = 200) => ({ name: '', driver: 'pretend', address: '192.0.2.' + n, leds });
+const light = (n, leds = 200) => ({ name: '', driver: 'pretend', address: '169.254.2.' + n, leds });
 const get = (home, what, tree) => home.get(what, tree);
 const setUp = async (home, tree, strings, more = {}) =>
   home.post('setup', { revision: (await get(home, 'setup', tree)).revision, strings, ...more }, tree);

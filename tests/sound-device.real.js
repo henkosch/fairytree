@@ -20,6 +20,8 @@ process.env.GOVEE_PORTS = ports.join();
 process.env.SOUND_AT = `127.0.0.1:${port}`;
 const HOW = { timeout: 180000 };
 const LEDS = 200;
+const NAME = '0a1b2c';
+const OTHER = '1b2c3d';
 const lamps = [made(1), made(2)];
 let home;
 before(async () => {
@@ -44,14 +46,14 @@ async function play(t, device, how = {}) {
 
 test('it is off, and nobody listens, until somebody switches it on; that survives a restart', HOW, async t => {
   assert.deepEqual([(await music()).on, (await music()).from], [false, null]);
-  for (const wrong of [{ on: 'yes' }, { effect: 'candles' }, { sensitivity: 5 }, { sensitivity: '0' }]) {
+  for (const wrong of [{ on: 'yes' }, { effect: 'candles' }, { sensitivity: 5 }, { sensitivity: '0' }, { device: 'x' }]) {
     assert.equal((await home.post('music', wrong)).status, 400);
   }
   const { close } = await play(t, openOurs(song()));
   await pause(500);
   assert.equal((await music()).from, null);
   await home.post('music', { on: true, effect: 'whirl', sensitivity: 0.2 });
-  assert.deepEqual(kept('settings').music, { on: true, effect: 'whirl', sensitivity: 0.2 });
+  assert.deepEqual(kept('settings').music, { on: true, effect: 'whirl', sensitivity: 0.2, device: null });
   await eventually('the tree follows it', isShown, 15000);
   assert.equal((await music()).from, '127.0.0.1');
   await stop(home.server);
@@ -135,10 +137,11 @@ test('WLED is understood, and whoever chooses an effect ends it', HOW, async t =
 
 const NO_MICROPHONE = `Object.defineProperty(window, 'isSecureContext', { value: false });
   Object.defineProperty(navigator, 'mediaDevices', { value: undefined });`;
-const isSaid = key => `(async () => {
+/** Whether the page says this of the device with that name. */
+const isSaid = (key, name = NAME) => `(async () => {
   const { t } = await import('./app/ui/i18n.js');
-  const { from } = (await (await fetch('api/state')).json()).music_device;
-  return document.querySelector('.music-note')?.textContent === t('${key}', { from });
+  const device = t('music.device_voice', { name: '${name}' });
+  return document.querySelector('.music-note')?.textContent === t('${key}', { device });
 })()`;
 async function openMusic(page) {
   await page.wait(PAGE_IS_READY);
@@ -146,13 +149,18 @@ async function openMusic(page) {
   await page.run(click('#followMusic'));
   await page.wait(`!!document.querySelector('.music-who')`);
 }
+const choose = id => `(() => {
+  const list = document.querySelector('[data-key=microphone]');
+  list.value = '${id}';
+  list.onchange();
+})()`;
 const chosen = `document.querySelector('.music-who [aria-pressed=true]')?.dataset.who`;
 const listed = `[...document.querySelectorAll('.music-who button')].map(one => one.dataset.who)`;
 
 test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
   await home.post('music', { on: true });
   await home.post('show', { id: 'velvet' });
-  const device = await play(t, openOurs(silence()));
+  const device = await play(t, openOurs(silence(), { name: NAME }));
   await withChrome(
     async open => {
       const page = await open('./');
@@ -166,9 +174,25 @@ test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome
       await page.run(click('.choices .chip:nth-child(3)'));
       await eventually('another effect', async () => (await music()).effect === 'whirl');
       await device.close();
-      await play(t, openOurs(song()));
+      const again = await play(t, openOurs(song(), { name: NAME }));
       await page.wait(isSaid('music.device_shown'));
       assert.notEqual(await page.run(`document.querySelector('#elsewhere').textContent`), '');
+
+      // A second one: the first goes on until somebody chooses, and nothing takes the place of the chosen one.
+      const other = await play(t, openOurs(song(), { name: OTHER }), { address: '127.0.0.9' });
+      const list = `[...document.querySelectorAll('[data-key=microphone] option')].map(one => one.value)`;
+      // WLED sent from the same address before, without a name: that was no other device.
+      await page.wait(`${list}.join() === ',${NAME},${OTHER}'`);
+      await page.run(choose(OTHER));
+      await page.wait(isSaid('music.device_shown', OTHER));
+      assert.equal((await music()).from, '127.0.0.9');
+      await other.close();
+      await page.wait(isSaid('music.device_missing', OTHER));
+      await eventually('the usual effect is back', async () => !(await isShown()), 10000);
+      assert.equal(kept('settings').music.device, OTHER);
+      await page.run(choose(''));
+      await page.wait(isSaid('music.device_shown'));
+      await again.close();
       assert.deepEqual(page.errors, []);
       await page.close();
 
@@ -180,6 +204,129 @@ test('the page says who listens, and switches it on', { ...HOW, skip: !hasChrome
       const without = await open('./', { before: answerInstead({}, { players: false }) });
       await openMusic(without);
       assert.equal(await without.run(`document.querySelector('.music-who').hidden`), true, 'no real tree, no choice');
+    },
+    { home: home.url },
+  );
+});
+
+/** What stands at the meter with this number, and how high its bars are. */
+const meterSays = (key, number = 0) => `(async () => {
+  const { t } = await import('./app/ui/i18n.js');
+  return document.querySelectorAll('.meter-says')[${number}]?.textContent === t('${key}');
+})()`;
+const highestBar = selector => `Math.max(...[...document.querySelectorAll('${selector} .meter-bars i')]
+  .map(one => Number(one.style.getPropertyValue('--height'))))`;
+
+test('the meter shows what a device hears, also before the tree follows it', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
+  await home.post('music', { on: false, device: null });
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await openMusic(page);
+      assert.equal(await page.run(`performance.getEntriesByType('resource').some(one => one.name.includes('api/stream'))`), false);
+      await page.run(click('[data-who=device]'));
+      await page.wait(meterSays('music.meter_nothing'));
+      const quiet = await play(t, openOurs(silence(), { name: NAME }));
+      await page.wait(meterSays('music.meter_quiet'));
+      assert.equal((await music()).shown, false, 'the tree does not follow it');
+      await quiet.close();
+      await play(t, openOurs(song(), { name: NAME }));
+      await page.wait(meterSays('music.meter_hears'));
+      await page.wait(`${highestBar('.meters')} > 0.6`);
+      // A second one has a meter of its own, and leaves it alone.
+      await play(t, openOurs(silence(), { name: OTHER }), { address: '127.0.0.9' });
+      await page.wait(`document.querySelectorAll('.meter-row').length === 2`);
+      await page.wait(meterSays('music.meter_quiet', 1));
+      assert.equal(await page.run(meterSays('music.meter_hears')), true);
+      assert.deepEqual(await page.run(`[...document.querySelectorAll('.meter-row b')].map(one => one.textContent.slice(-6))`), [NAME, OTHER]);
+
+      // Nobody looks any more: the port is closed, and what is sent then is not heard.
+      await page.run(click('#places [value=plan]'));
+      await eventually('nobody is heard', async () => (await music()).devices.every(({ speaks }) => !speaks), 10000);
+      assert.deepEqual(page.errors, []);
+      await page.close();
+    },
+    { home: home.url },
+  );
+});
+
+/** In the page, before its own scripts: how many answers without an end were open for longer than a moment, as
+ * `mostOpen`. */
+const COUNT_CONNECTIONS = `window.mostOpen = 0;
+  let open = 0;
+  const real = window.fetch;
+  window.fetch = async (address, how) => {
+    const answer = await real(address, how);
+    if (String(address).startsWith('api/stream')) {
+      open++;
+      setTimeout(() => (mostOpen = Math.max(mostOpen, open)), 1000);
+      how.signal.addEventListener('abort', () => open--);
+    }
+    return answer;
+  };`;
+test('while the tree follows a device a small button on the picture shows it, and leads to the microphone', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
+  await home.post('music', { on: true, device: NAME, effect: 'whirl' });
+  await play(t, openOurs(song(), { name: NAME }));
+  await eventually('the tree follows it', isShown, 15000);
+  await withChrome(
+    async open => {
+      for (const [width, height, phone] of [[320, 568, true], [390, 844, true], [900, 700, false], [1300, 900, false]]) {
+        for (const language of ['en', 'hu', 'de']) {
+          const page = await open('./', { width, height, phone, language });
+          await page.wait(PAGE_IS_READY);
+          await page.wait(`document.querySelector('#microphone .meter')?.dataset.state === 'hears'`);
+          const { size, covered } = await page.run(`(() => {
+            const boxOf = one => one.getBoundingClientRect();
+            const mine = boxOf(document.querySelector('#microphone'));
+            const covers = ({ left, right, top, bottom, width }) =>
+              width && left < mine.right && right > mine.left && top < mine.bottom && bottom > mine.top;
+            const range = document.createRange();
+            const others = [...document.querySelectorAll('.stage button, .stage select')].filter(one => one.id !== 'microphone').map(boxOf);
+            for (const text of document.querySelectorAll('.title h1, #now, #elsewhere')) {
+              range.selectNodeContents(text);
+              others.push(...range.getClientRects());
+            }
+            return { size: [mine.width, mine.height, mine.left, innerWidth - mine.right], covered: others.filter(covers).length };
+          })()`);
+          assert.ok(size[0] >= 44 && size[1] >= 44 && size[2] >= 0 && size[3] >= 0, `${size}`);
+          assert.equal(covered, 0, `${language}, ${width} wide`);
+          await page.close();
+        }
+      }
+      const page = await open('./', { width: 390, height: 844, phone: true, before: COUNT_CONNECTIONS });
+      await page.wait(PAGE_IS_READY);
+      await page.wait(`${highestBar('#microphone')} > 0.6`);
+      await page.run(click('#places [value=settings]'));
+      await page.wait(`!!document.querySelector('#toolBox .home')`);
+      const name = await page.run(`document.querySelector('#microphone').getAttribute('aria-label')`);
+      await page.run(`document.querySelector('#microphone').focus()`);
+      await page.press('Enter');
+      await page.wait(`document.activeElement?.dataset.key === 'microphone'`);
+      const isInSight = `(() => {
+        const { top, bottom } = document.activeElement.getBoundingClientRect();
+        const middle = document.elementFromPoint(innerWidth / 2, (top + bottom) / 2);
+        return top > 0 && bottom < innerHeight && middle === document.activeElement;
+      })()`;
+      await page.wait(isInSight);
+      assert.equal(await page.run(`document.querySelector('#microphone').getAttribute('aria-label')`), name);
+      // One connection for both meters.
+      await page.wait(`${highestBar('.meters')} > 0.6`);
+      await pause(2000);
+      assert.equal(await page.run('mostOpen'), 1);
+      await page.run('history.back()');
+      await page.wait(`!!document.querySelector('#toolBox .home')`);
+
+      await page.run(`document.body.classList.add('full')`);
+      assert.equal(await page.run(`getComputedStyle(document.querySelector('#microphone')).display`), 'none');
+      await page.run(`document.body.classList.remove('full')`);
+      await home.post('lights', { on: false });
+      await page.wait(`document.querySelector('#microphone').hidden`);
+      await home.post('lights', { on: true });
+      await page.wait(`!document.querySelector('#microphone').hidden`);
+      await home.post('show', { id: 'candles' });
+      await page.wait(`document.querySelector('#microphone').hidden`);
+      assert.deepEqual(page.errors, []);
+      await page.close();
     },
     { home: home.url },
   );

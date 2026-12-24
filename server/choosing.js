@@ -102,6 +102,9 @@ export function openChoosing({ show, program, live, received, music, moments, fi
     },
     /** If what is on is held back, because nothing may flash, it is found out whether it does. */
     checkHeldBack: heldBack.check,
-    close: heldBack.close,
+    close() {
+      choices++;                           // what is still being measured is not put on any more
+      heldBack.close();
+    },
   };
 }

@@ -31,6 +31,7 @@ export function watchFolder(folder, { ending, changed, isDue }) {
   async function look() {
     try {
       const { names, signature } = await lookInto(folder, ending);
+      if (closed) return;                // whoever goes on with the folder may have changed it by now
       // Only what stands still for a moment: an editor may be writing.
       if (signature === last && (signature !== done || isDue())) {
         done = signature;

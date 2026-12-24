@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület használatát mutatja be. Hogy mit tud a program, és mit nem, az röviden a [Mit tud a program?](features.hu.md) oldalon olvasható. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -31,7 +31,7 @@ Az oldal részeihez ezek a gombok vezetnek. Telefonon alul, széles képernyőn 
 | **Effektek** | A kártyák, a fényerő, a szűrők, a kedvencek és a csoportok |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
 | **Időzítés** | Mikor mi menjen. Az online demóban nincs időzítés |
-| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), más fényprogramok, a zene, az oldal jelszava, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
+| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), más fényprogramok, a zene, az oldal jelszava, a beállítások mentése és visszatöltése, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
@@ -151,6 +151,13 @@ Néhány füzér, például a Twinkly, a saját alkalmazásában is felmérhető
 
 Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
 
+### Ha ki vannak kapcsolva a fények, vagy nem fut a program
+
+- **Kikapcsolt fények:** ha te, az időzítés vagy a Home Assistant kikapcsolja a fényeket, a Govee, a WLED és a Twinkly füzérek a saját alkalmazásukban is kikapcsolnak. Áramszünet után is kikapcsolnak néhány másodpercen belül; a Govee addig is csak halványan világít. Ha közben valaki a füzér saját alkalmazásában kapcsolja be a füzért, az néhány másodperc múlva újra kialszik: a fényeket itt kapcsold be. A DDP-, E1.31- és Art-Net-vezérlők fekete képet kapnak.
+- **A program leáll vagy újraindul:** a Govee füzérek az utolsó képek színével és fényerejével világítanak tovább, vagy kikapcsolva maradnak. A többi azt csinálja, amit előtte; a WLED beállításaiban te választhatod ki, mit tegyen áramszünet után.
+- **Áramszünet, vagy lefagy a gép:** hogy a Govee füzér ilyenkor ne világítson magától erősen, a program már lejátszás közben ad neki egy olyan színt, amely nagyjából annyira fényes, mint a képek. Erre csak akkor van szükség, ha a mostani színe sokkal erősebb ennél, többnyire az első indítás után és estére váltáskor. Ilyenkor az egész füzér körülbelül egyharmad másodpercig egyetlen színben világít.
+- **Vissza a Govee alkalmazás jeleneteihez:** vedd le a füzért a fáról, vagy állítsd le a programot, aztán válaszd ki a jelenetet az alkalmazásban. Addig ott egy sima, esetleg nagyon halvány szín látszik.
+
 ## A fa felmérése
 
 ![A felmért térkép: a zöld égők több irányból látszottak, a narancssárgák csak egyből, a pirosak nem látszottak](pictures/guide-scan.hu.jpg)
@@ -201,9 +208,10 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 
 ## Zenére mozgó fények
 
-Nyomd meg a **Zenére mozgó fények** gombot: ez az ötödik a kártyák között, a **Bulis** szűrőnél pedig a kártyák fölötti sor. Vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény mutatja, milyen hangosan hallja az oldal a zenét.
+Nyomd meg a **Zenére mozgó fények** gombot: ez az ötödik a kártyák között, a **Bulis** szűrőnél pedig a kártyák fölötti sor. Vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény és nyolc kis sáv élőben mutatja, mit hall az oldal; a fények csak azt követik, ami a sávokon lévő kis jelek fölé ér.
 
 - **Effekt:** tíz közül választhatsz, zene közben is. Az utolsó négy olyan bulis effekt, amely a kártyák között is ott van, itt azonban a zene mozgatja: *Hangszínoszlopok*, *Basszusrobbanás*, *Diszkógömb* és *Fénysíkok*. Ezek nincsenek a kártyák között, és csoportba vagy időzítésbe sem tehetők.
+- **Mikrofon:** ha a telefonnak vagy a számítógépnek több mikrofonja van, itt választhatsz közülük. A lista akkor jelenik meg, amikor a böngésző már engedélyezte a mikrofont, és a választásodat ez a böngésző jegyzi meg.
 - A **Valódi fán** és a **Csak a képernyőn** ugyanaz a kapcsoló, mint a kép alatt.
 - **Érzékenység:** az oldal a halk és a hangos zenéhez magától igazodik. Csak akkor állíts rajta, ha zene közben sötét marad a fa, vagy csendben is mozognak a fények.
 - **Leállítás:** nyomd meg a **Leállítás** gombot, vagy lépj az oldal egy másik részére. Ekkor a mikrofon is kikapcsol. Akkor is leáll, ha valaki bármelyik telefonon effektet választ, vagy ha a fényeket kézzel vagy időzítéssel kikapcsolják. Ha három percig nem szól zene, magától leáll, és a fán újra a korábbi effekt megy. A telefon nem figyeli tovább a zenét, ha elsötétül a képernyője; ha a böngésző engedi, az oldal ébren tartja.
@@ -243,11 +251,26 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 
 **A Home Assistantban** minden fa külön eszköz, ha a **Beállítások → Home Assistant** alatt csatlakoztattad: lámpa az összes effekttel, irányítópultokhoz és automatizmusokhoz. Ez mindegy, hol fut a program. Részletesen: [Home Assistant](home-assistant.hu.md).
 
+## Minden beállítás mentése és visszatöltése
+
+A **Beállítások → Mentés és visszatöltés** pontban minden beállításod egyetlen fájlba menthető. Akkor hasznos, ha másik gépre költözöl, vagy ha valami elromlana. Ha a program a Home Assistant alkalmazásaként fut, a Home Assistant biztonsági mentéseiben mindez már benne van.
+
+A **Mentés fájlba** gombbal a böngésző kapja meg a fájlt, és általában a letöltések közé teszi. Benne vannak a fáid a füzérekkel, a felmért helyzetekkel és a megjelenésükkel, a kedvencek és a csoportok, az időzítés, a saját effektjeid, a fényerő és a többi beállítás. Nincs benne az oldal jelszava, a Home Assistant-kapcsolat, a felmérés és a kártyák videói és a saját illesztőprogramok. Az sincs benne, amit az Effektműhelyben vagy az Effektíróban még nem mentettél el, mert azt csak a böngésző őrzi.
+
+A fájlban benne vannak a fények címei az otthoni hálózatodon. Magadnak készül, ne add oda másnak. Ha egy effektet szeretnél megosztani, küldj róla [linket](#megosztás-és-videó).
+
+A **Visszatöltés fájlból** először megmutatja, mi van a fájlban. Ha igent mondasz, minden mostani beállítás helyére az kerül, ami a fájlban van. Az oldal jelszava a mostani marad. Ami le van kapcsolva, az lekapcsolva marad, a többi fény közben megy tovább. A kóddal írt effekteket a program előbb kipróbálja, ezért ezek néhány másodperccel később jelennek meg.
+
+A **Visszatöltés visszavonása** visszahozza az előtte érvényes beállításokat. A program mindig csak a legutóbbi visszatöltés előtti állapotot őrzi meg. Ha azt nem lehetne visszatölteni, például mert hiányzik egy saját illesztőprogram, az oldal erre még az igen előtt figyelmeztet.
+
+Ha a fájl a program újabb verziójával készült, előbb frissítsd a programot. Ha a fájlban valami nem használható, semmi sem változik, és az oldal kiírja, melyik részével van baj.
+
 ## Hibaelhárítás
 
 | Jelenség | Mit tehetsz? |
 |---|---|
 | Az oldal nem nyílik meg a telefonon | Home Assistantban: fut a *Magic Fairy Tree* alkalmazás? Az oldalán és a **Naplójában** látszik. Egyébként: a telefon ugyanazon a hálózaton legyen, ne a vendéghálózaton. Windowson engedélyezd a Node.js-t a tűzfalban. |
+| A Home Assistantban csak annyi látszik: „401: Unauthorized” | Lejárt a hozzáférés, amellyel a Home Assistant beengedi az oldalt. Ez akkor fordul elő, ha egy ideig senki nem nézte. Böngészőben töltsd újra a Home Assistantot, telefonon zárd be teljesen az alkalmazását, és nyisd meg újra. Ha a fa még látszik, és csak egy sor jelzi, hogy az oldalt újra be kell engedni, várj egy kicsit, vagy nyomd meg az alatta lévő gombot. |
 | „Nem válaszol: …” | A füzér nem kap áramot, vagy nem éri el a wifit. Amint újra elérhető, a program magától folytatja. |
 | A keresés nem találja a füzért | Nézd meg, hogy a füzér és a gép egy hálózaton van-e, Goveenál pedig azt is, hogy be van-e kapcsolva a LAN Control a Govee Home alkalmazásban, a Twinkly alkalmazást pedig zárd be. Home Assistantban a *Govee lights local* integráció magának tartja fenn a Govee füzéreket: [tiltsd le](install.hu.md#govee-füzérek-amelyeket-a-home-assistant-már-vezérel). A beállításnál a *Nem találja a füzért?* alatt minden fajtához ott vannak a lépések. |
 | A piros zöldnek vagy kéknek látszik a fán | A beállításnál, az adott füzér *További beállítások* részében válassz más színsorrendet. WLED-nél ezt magában a WLED-ben kell beállítani. |
@@ -272,7 +295,7 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló H
 | | `not played: another string has a part of its controller` | Két füzér a vezérlő ugyanazon univerzumaira van beállítva, vagy ugyanaz a füzér kétszer szerepel. Csak az első megy. Javítsd ki az egyiket a beállításnál, vagy vedd le. |
 | Válaszol a füzér, mégis sötét marad? | újra meg újra: `player stopped (...), starting again in 10 s` | Nem indul el a programnak az a része, amely erre a füzérre rajzol. Az okát az előtte álló sorok írják le. Indítsd újra a programot, és ha ez sem segít, jelentsd a hibát. |
 | | `taken over` | WLED: a gazdája mást játszik le rajta (*Override*). Kapcsold ki a WLED-ben. |
-| | `switched off`, `turned down` | WLED: a saját alkalmazásában kikapcsolták műsor közben, vagy ott nagyon alacsony a fényereje. Ez a program egyiket sem állítja át. |
+| | `switched off`, `turned down` | WLED: a saját alkalmazásában kikapcsolták műsor közben, vagy ott nagyon alacsony a fényereje. Ez a program műsor közben egyiket sem állítja át. |
 | | `not shown` | A füzér válaszol, de a képek nem jutnak el hozzá, vagy nem fogadja el őket. Nézd meg a tűzfalat és a füzér saját beállításait. |
 | | `never answers, so nobody can tell how it is` | A DDP- és E1.31-vezérlőknél ez a szokásos. Hasonlítsd össze az itt megadott címet és számokat a vezérlőével. |
 | | `does not show our picture, starting it again` | A füzér elfelejtette a kapcsolatot, például áramszünet után. Néhány másodperc múlva helyreáll. |

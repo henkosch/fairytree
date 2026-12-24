@@ -57,7 +57,7 @@ If phones and tablets should also open the page without signing in to Home Assis
 - **Updates** show up under **Settings** in Home Assistant, like all others. The lights stop for some seconds meanwhile. With **Auto update** on the app's page they are installed by themselves.
 - **Backups:** the backups of Home Assistant include the app with everything you have set.
 - **Your files** are in the app's own folder: under `app_configs` (`addon_configs` in older versions) the one whose name ends in `magic_fairy_tree`. The app *Samba share* shows it on your network. Where these guides speak of the folder `data`, this is the one: effects go into `effects`, drivers into `drivers`.
-- **Moving here from another computer:** stop the program there and the app here. Copy everything from the old `data` folder into the app's folder, and start the app. Lights, map, favourites and timetable are as they were.
+- **Moving here from another computer:** on the page of the tree there, press **Settings → Save and restore → Save to a file**. End the program there, and restore the file on the same page here. The password of the page, the connection to Home Assistant, the videos of the cards and drivers of your own [do not come along](guide.md#saving-and-restoring-all-settings). If you want everything, stop the program there and the app here, copy everything from the old `data` folder into the app's folder, and start the app.
 - **The clock** of the timetable is the time zone you have set in Home Assistant.
 
 ### If something does not work
@@ -188,7 +188,9 @@ If you installed as administrator or with `sudo`, do the others that way too.
 
 **Updating.** Where you used `git clone`: `git pull` in the folder, then the install command once more. With a zip: unpack the new one beside the old, copy your old `data` folder into it, and run the install command there; it takes the place of the old one, whose folder you can then delete. If you installed with `--port` or `--data`, give them again: the command does not remember them. With Docker: `docker compose pull`, then `docker compose up -d`. Also after installing a new Node.js run the install command again, because its place may have changed.
 
-**Moving to another computer.** Everything personal is in the folder `data`: your lights, the layout, favourites, profiles. End the program, copy the folder into the same place on the other computer, start it there. Into Docker it goes like this, in the folder that holds `data`:
+**Backups.** On the page, **Settings → Save and restore** puts all your settings into one file, and restores them from it. [What is in it](guide.md#saving-and-restoring-all-settings). A copy of the folder `data` has everything, also the password, clips and drivers of your own.
+
+**Moving to another computer.** The simplest way is that file: save it on the old computer, end the program there, and restore it on the page of the new one. Or take everything along: it is in the folder `data`. End the program, copy the folder into the same place on the other computer, start it there. Into Docker it goes like this, in the folder that holds `data`:
 
     docker compose down
     docker run --rm --user root -v magic-fairy-tree:/data -v "$PWD/data":/from ghcr.io/henkosch/magic-fairy-tree \

@@ -10,7 +10,7 @@ import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { clicks, samplesOf, song, wavOf } from '../tools/lib/made-up-song.js';
 import { openFarAway } from './help/far-away.js';
-import { forget, made, picture, ports } from './help/made-up-tree.js';
+import { forget, isDark as isUnlit, made, ports } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
 
@@ -33,14 +33,14 @@ before(async () => {
   // In the dark, so whatever lights up is the music.
   fs.writeFileSync(path.join(DATA, 'show.json'), JSON.stringify({ id: null, params: {}, since: new Date().toISOString() }));
   home = await start();
-  await eventually('the tree is ours', () => lamps.every(lamp => lamp.frames.length));
+  await eventually('the tree is ours', () => lamps.every(isUnlit));
 });
 after(async () => {
   await Promise.all(lamps.map(lamp => lamp.power(false)));
   fs.rmSync(sounds, { recursive: true, force: true });
 });
 
-const isDark = () => lamps.every(lamp => picture(lamp).every(value => value === 0));
+const isDark = () => lamps.every(isUnlit);
 const lightOf = ({ rgb }) => rgb.reduce((sum, value) => sum + value, 0) / rgb.length;
 const START = '.music-start';
 const isPlaying = `document.querySelector('${START}')?.classList.contains('on')`;
@@ -50,7 +50,7 @@ const isSaid = (selector, key) => `(async () => {
   return document.querySelector('${selector}')?.textContent === t('${key}');
 })()`;
 const says = key => isSaid('.music-note', key);
-const hears = key => isSaid('.music-says', key);
+const hears = key => isSaid('.meter-says', key);
 async function openMusic(page) {
   await page.wait(PAGE_IS_READY);
   await page.run(click('[data-mood=party]'));
@@ -68,7 +68,7 @@ test('the lights follow a song, and whoever chooses something else ends it', HOW
       await page.run(click(START));
       await page.wait(isPlaying);
       await eventually('the real tree shows it', () => !isDark());
-      await page.wait(hears('music.hears'));
+      await page.wait(hears('music.meter_hears'));
       const state = await home.state();
       assert.deepEqual([state.live, state.music, state.show.id], [true, true, null]);
 
@@ -291,6 +291,69 @@ test('when nothing may flash it is softer, and when the browser says no the page
   );
 });
 
+test('where there are several microphones one can be chosen, and if it is gone the usual one listens', HOW, async () => {
+  const LIST = '[data-key=microphone]';
+  const listed = `[...document.querySelectorAll('${LIST} option')].map(one => one.textContent)`;
+  const choose = number => `(() => {
+    const list = document.querySelector('${LIST}');
+    list.selectedIndex = ${number};
+    list.onchange();
+  })()`;
+  /** In the page, before its own scripts: notes which one is asked for. */
+  const noteAsked = `window.asked = [];
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async how => {
+      const stream = await real(how);
+      asked.push(stream.getAudioTracks()[0].label);
+      return stream;
+    };`;
+  await withChrome(
+    async open => {
+      const page = await open('./', { before: noteAsked });
+      await openMusic(page);
+      await page.run(click(START));
+      await page.wait(isPlaying);
+      await page.wait(`!!document.querySelector('${LIST}')`);
+      const names = await page.run(listed);
+      assert.ok(names.length > 2, names.join());
+      await page.run(choose(2));
+      await page.wait(`asked.length === 2`);
+      await page.wait(isPlaying);
+      assert.equal(await page.run('asked[1]'), names[2]);
+      const kept = JSON.parse(await page.run(`localStorage.getItem('magic-fairy-tree')`)).music.microphone;
+      assert.equal(kept.label, names[2]);
+      await page.close();
+
+      // Another browser window; here the tool that opens it empties what is kept. Safari gives them new ids.
+      const withKept = microphone => ({
+        before: `${noteAsked}
+          const kept = JSON.parse(localStorage.getItem('magic-fairy-tree'));
+          kept.music = { microphone: ${JSON.stringify(microphone)} };
+          localStorage.setItem('magic-fairy-tree', JSON.stringify(kept));`,
+      });
+      const later = await open('./', withKept({ id: 'an old one', label: names[2] }));
+      await openMusic(later);
+      await later.run(click(START));
+      await later.wait(`asked.at(-1) === '${names[2]}'`);
+      await later.wait(isPlaying);
+      assert.equal(await later.run(`document.querySelector('${LIST}').selectedOptions[0].textContent`), names[2]);
+      await later.close();
+
+      const unplugged = await open('./', withKept({ id: 'gone', label: 'In a drawer' }));
+      await openMusic(unplugged);
+      await unplugged.run(click(START));
+      await unplugged.wait(isPlaying);
+      await unplugged.wait(`document.querySelector('#toolBox').textContent.includes('In a drawer')`);
+      assert.equal(await unplugged.run(`document.querySelector('${LIST}').value`), 'gone');
+      await unplugged.run(choose(0));
+      await unplugged.wait(`!document.querySelector('#toolBox').textContent.includes('In a drawer')`);
+      assert.deepEqual(unplugged.errors.filter(error => !error.includes('410')), []);
+      await unplugged.close();
+    },
+    { home: home.url, microphone: soundFile('several.wav', song(), 20) },
+  );
+});
+
 test('the demo listens, too; over plain http the page says what works instead', HOW, async () => {
   await withChrome(
     async open => {
@@ -300,7 +363,7 @@ test('the demo listens, too; over plain http the page says what works instead', 
       await demo.wait(`!!document.querySelector('${START}')`);
       await demo.run(click(START));
       await demo.wait(isPlaying);
-      await demo.wait(hears('music.hears'));
+      await demo.wait(hears('music.meter_hears'));
       // The lights of the demo are only on the screen, and switching them off ends it all the same.
       await demo.run(`document.querySelector('#barPower').click()`);
       await demo.wait(`!${isPlaying}`);

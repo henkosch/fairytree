@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { log } from '../common/log.js';
-import { isHeld, makeFolder, openTogether, patiently, pause, replace } from './files.js';
+import { GRAVESTONE, isHeld, isThere, makeFolder, openTogether, patiently, pause, replace, replaceText } from './files.js';
 
 /** What each file holds as long as it does not exist. */
 const EMPTY = {
@@ -30,6 +30,7 @@ const EMPTY = {
   trees: [],
   tree: {},
   mqtt: {},
+  before_restore: null,
 };
 /** Somebody may be saving a file in an editor: so long they get to finish it. */
 const HALF_SAVED_MS = 100;
@@ -83,6 +84,7 @@ function load(name, file) {
     longHeld.add(file);
     return { isHeld: true };
   }
+  if (text === GRAVESTONE) return undefined;
   try {
     const value = JSON.parse(text.replace(/^\uFEFF/, ''));
     return isGood(name, value) ? { value } : null;
@@ -91,11 +93,11 @@ function load(name, file) {
   }
 }
 
-/** `together` is for the files of several folders that belong together: the one of the data folder. */
-export function openStore(folder, together = openTogether(folder)) {
+/** `together` is for the files of several folders that belong together: the one of the data folder. `mayWrite()` and
+ * `lastKnown` are for a store that is the same as another one, see forNow. */
+export function openStore(folder, together = openTogether(folder), { mayWrite = () => true, lastKnown = new Map() } = {}) {
   const fileOf = name => path.join(folder, name + '.json');
-  /** name -> what was read or written last, as text: for while another program does not let us read a file. */
-  const lastKnown = new Map();
+  // lastKnown: name -> what was read or written last, as text, for while another program does not let us read a file.
   const remember = (name, value) => lastKnown.set(name, JSON.stringify(value));
 
   function read(name) {
@@ -143,29 +145,31 @@ export function openStore(folder, together = openTogether(folder)) {
     return copy?.value;
   }
 
-  /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy. */
-  function keepCopy(name) {
+  /** Before a file is replaced: as it is now it becomes the copy. Only a whole one may take the place of the copy.
+   * Of the settings the copy is never older than the file, so there it is what comes: `value`. */
+  function keepCopy(name, value) {
     const file = fileOf(name);
+    if (name === 'settings') {
+      makeFolder(folder);
+      replace(file + '.bak', value);
+      return;
+    }
     // Some are in a folder of their own, as 'scans/map'.
     makeFolder(path.dirname(file));
     const present = load(name, together.whereIs(file));
     if (present && !present.isHeld) replace(file + '.bak', present.value);
   }
+  function writeOnlyNow() {
+    if (!mayWrite()) throw new Error('all settings are other ones since');
+  }
   function write(name, value) {
     keeping(`${name}.json`, () => {
-      if (name === 'settings') return writeSettings(value);
+      writeOnlyNow();
       together.settle(fileOf(name));
-      keepCopy(name);
-      return replace(fileOf(name), value);
+      keepCopy(name, value);
+      replace(fileOf(name), value);
     });
     remember(name, value);
-  }
-  /** Here the copy is never older than the file. */
-  function writeSettings(value) {
-    const file = fileOf('settings');
-    makeFolder(folder);
-    replace(file + '.bak', value);
-    replace(file, value);
   }
 
   return {
@@ -175,19 +179,38 @@ export function openStore(folder, together = openTogether(folder)) {
     /** Says for writeAll that a file of this folder is to have another value. Nothing is written yet. */
     asChange: (name, value) => ({
       file: fileOf(name), value,
-      keepCopy: () => keepCopy(name),
+      keepCopy: () => keepCopy(name, value),
       isWritten: () => remember(name, value),
     }),
+    /** The same for a file that is to be gone. Its copy stays. */
+    asGone: name => ({
+      file: fileOf(name), isGone: true,
+      keepCopy: () => keepCopy(name),
+      isWritten: () => lastKnown.delete(name),
+    }),
+    /** The same for a file that is a text, by its whole name: an effect somebody wrote. Null: it is to be gone. */
+    asText(name, text) {
+      const file = path.join(folder, name);
+      return {
+        file, ...(text === null ? { isGone: true } : { text }),
+        keepCopy() {
+          makeFolder(path.dirname(file));
+          if (isThere(file)) replaceText(file + '.bak', fs.readFileSync(file, 'utf8'));
+        },
+        isWritten() {},
+      };
+    },
     /** Several changes that belong together, also of folders inside. After a restart all of them hold, or
      * none. If they cannot be written that is an error, and nothing has changed. */
     writeAll(changes) {
       keeping(changes.map(({ file }) => path.basename(file)).join(', '), () => {
+        writeOnlyNow();
         for (const change of changes) change.keepCopy();
         together.write(changes);
       });
       for (const change of changes) change.isWritten();
     },
-    has: name => fs.existsSync(together.whereIs(fileOf(name))),
+    has: name => isThere(together.whereIs(fileOf(name))),
     /** Where something inside is, whether it exists or not. */
     pathOf: name => path.join(folder, name),
     /** A folder inside, for videos and other large things; made when first asked for. */
@@ -197,7 +220,11 @@ export function openStore(folder, together = openTogether(folder)) {
       return inside;
     },
     /** The files of a folder inside, as a store of their own. */
-    inside: name => openStore(path.join(folder, name), together),
+    inside: name => openStore(path.join(folder, name), together, { mayWrite }),
+    /** Whether anything may still be written here. */
+    mayWrite,
+    /** The same store for somebody who may write only as long as `mayWrite()` says so. After that it is an error, NotSaved. */
+    forNow: until => openStore(folder, together, { mayWrite: until, lastKnown }),
   };
 }
 /** Changes some of what is in a file, for files that several parts share. */

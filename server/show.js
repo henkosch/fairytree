@@ -53,7 +53,8 @@ export function openShow(store, find, others = {}) {
   let start = now() - Math.max(0, (wall() - Date.parse(since)) / 1000 || 0);
   const listeners = [];
 
-  const untilKept = openUntilKept(() => store.write('show', { id, params, since, last, saved: wall() }));
+  const toKeep = () => ({ id, params, since, last, saved: wall() });
+  const untilKept = openUntilKept(() => store.write('show', toKeep()));
   let isTuned = null;                    // the timer that saves the settings somebody is just changing
   function save() {
     clearTimeout(isTuned);
@@ -108,16 +109,22 @@ export function openShow(store, find, others = {}) {
     keptAt: () => keptAt,
     /** Whether what is on could not be saved. */
     isUnsaved: untilKept.isMissing,
+    /** What show.json is to hold now. */
+    toKeep,
     isHeldBack: () => allowed().params !== params,
     /** For how long what is seen has been on, by the clock that never jumps. */
     seconds: () => Math.max(0, now() - (cover?.start ?? start)),
-    /** For the players: an effect with all changes to its settings, and the show's start on their clock. */
+    /** For the players: an effect with all changes to its settings, and the show's start on their clock. What lies over
+     * the show for a moment says what it `covers`: that counts if the players have to let the lights go. */
     forPlayers() {
       const { id: itsId, params: tuned } = seen(), show = itsId === null ? null : find(itsId);
       const effect = show && show.effect.id, code = show ? codeOf(effect) : undefined;
       const blend_s = isGentle() ? BLEND_S : 0;
       const itsStart = cover?.start ?? start;
-      return { id: itsId, effect, params: { ...show?.params, ...tuned }, start: itsStart, fade_s: softly(), blend_s, code };
+      return {
+        id: itsId, effect, params: { ...show?.params, ...tuned }, start: itsStart, fade_s: softly(), blend_s, code,
+        ...(cover && { covers: { id } }),
+      };
     },
     /** When it started, on the clock that never jumps. */
     start: () => start,
@@ -155,6 +162,10 @@ export function openShow(store, find, others = {}) {
     /** `hear()` is called after every change. */
     onChange(hear) {
       listeners.push(hear);
+    },
+    /** Keeps at once what waits to be kept. */
+    saveNow() {
+      if (isTuned || untilKept.isMissing()) save();
     },
     close() {
       if (isTuned) save();

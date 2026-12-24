@@ -73,7 +73,9 @@ test('the search finds the lights, and one can be made to blink', { timeout: 120
   );
   assert.deepEqual((await tree.post('setup/search', { address: '127.0.0.5' })).found, []);
   assert.equal((await tree.post('setup/search', { address: 'a b' })).status, 400);
-  assert.equal((await tree.post('setup/search', { address: 'nowhere.invalid' })).status, 400);
+  for (const address of ['nowhere.invalid', '8.8.8.8', '134744072']) {
+    assert.equal((await tree.post('setup/search', { address })).status, 400, address);
+  }
 
   forget(lamps);
   assert.equal((await tree.post('setup/blink', entry(two))).status, 200);
@@ -155,6 +157,7 @@ test('what cannot work is refused, and changes nothing', async () => {
     [{ ...entry(one), address: { a: 1 } }],
     [{ ...entry(one), address: 'http://1.2.3/x y' }],
     [{ ...entry(one), address: 'a.name' }],
+    [{ ...entry(one), address: '8.8.8.8' }],
     Array(60).fill(entry(one)),
     Array.from({ length: 5 }, () => ({ driver: 'simulated', leds: 1500 })),
   ]) {

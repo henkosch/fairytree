@@ -15,20 +15,28 @@
  *   endMoment()        back now from what is only there for a moment; there if can.tree is
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
- *   saveMusic({ on, effect, sensitivity })   whether the tree follows a microphone device; there if can.tree is
+ *   saveMusic({ on, effect, sensitivity, device })   whether the tree follows a microphone device; there if can.tree is
  *   timetable({ on, slots, slot, remove, was, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
  *   setup              what the setup panel asks, and saveTree, removeTree; there if can.setup is
  *   scan               what the phone scan asks, or null
  *   live               what trying code on the real tree asks (live-requests.js), or null
+ *   watchPictures(see)   what covers the show on the lights and no page can draw: see({ bytes }) for each picture, r, g, b
+ *                      of every LED, and see({ rest_s, fade_s }) at the end. Returns what ends it; there with a server
+ *   watchSound(see)    what the microphone devices in the home say, some 20 times a second: see([{ id, name, ours,
+ *                      address, bands }]), whoever speaks (web/music/values.js), or see(null) while there is no
+ *                      connection for it. Returns what ends it; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
+ *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
+ *                      api/settings-backup; or null
  *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
  *
- * The state is the one in docs/contracts/http.md, and besides:
+ * The state is the one in docs/api/openapi.json, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
+ *   isShutOut      true if that is because Home Assistant does not let the page in just now (entry.js)
  *   gone           true when this tree was removed
  * The catalogue knows the own shows in it by the time it is told. What the
  * server refuses is an error, with its word for it as `reason`.
@@ -40,11 +48,13 @@ import { inBrowser } from './in-browser.js';
 import { openLastSaid } from './last-said.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
+import { LOST, openPageStream } from './page-stream.js';
 import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
 const AGAIN_MS = 1000; // until the next try without one
 const JUST_AFTER_MS = 200;
+const ALL_ANEW_MS = 60000; // for other settings everywhere: all lights are asked, and some take their time
 
 /** Finds out which form applies. Files on GitHub Pages have no server behind
  * them, so there is nothing to ask. `at` is as for lookAt. */
@@ -95,6 +105,8 @@ function newestOnly(send) {
   };
 }
 
+const devicesIn = ({ bytes }) => (bytes ? JSON.parse(new TextDecoder().decode(bytes)) : []);
+
 function onServer(first, { tree, all = false, signal }) {
   const of = about(tree);
   const more = tree ? '&all' : '?all';
@@ -112,34 +124,39 @@ function onServer(first, { tree, all = false, signal }) {
     tree: isReal(first),
     setup: isPlayedHere,
     broker: isPlayedHere,
+    backup: isPlayedHere,
     scan: true,
     timetable: true,
     clips: true,
     // Home Assistant has asked already who it is, and here is no other way in.
     password: first.home_assistant !== 'only',
   };
+  const watchStream = openPageStream({ of });
   let tell = () => {};
   const said = openLastSaid(first);
   let answers = true;
+  let isShutOut = false;
   let waiting = null; // the choice that is on its way, or waits for the server
 
   function report() {
     can.tree = isReal(said.last);
     if (signal?.aborted) return;
     setOwn({ ...said.last, effects: ownShows(said.last.effects) });
-    tell({ ...said.state(), answers });
+    tell({ ...said.state(), answers, isShutOut });
   }
   /** An answer to the question with that number, asked in that turn (last-said.js). */
   function hear(answer, number, turn) {
     said.hear(answer, { number, turn, isChoosing: !!waiting });
     answers = true;
+    isShutOut = false;
     report();
   }
-  function silent() {
-    if (answers) {
-      answers = false;
-      report();
-    }
+  /** Nobody answered, and this is the error. */
+  function silent(e) {
+    if (!answers && isShutOut === !!e.isShutOut) return;
+    answers = false;
+    isShutOut = !!e.isShutOut;
+    report();
   }
 
   // ------------------------------------------------------------- choices
@@ -168,7 +185,7 @@ function onServer(first, { tree, all = false, signal }) {
       if (e.refused) {
         settle(choice);
         choice.failed(e);
-      } else silent();
+      } else silent(e);
       poll(); // is it there again, and what does it show?
     }
     isSending = false;
@@ -183,7 +200,7 @@ function onServer(first, { tree, all = false, signal }) {
       hear(answer, said.nextNumber(), turn);
       return answer.body;
     } catch (e) {
-      if (!e.refused) silent();
+      if (!e.refused) silent(e);
       throw e;
     }
   }
@@ -214,7 +231,7 @@ function onServer(first, { tree, all = false, signal }) {
         waiting = null;
         if (!signal?.aborted) tell({ ...said.last, answers, gone: true });
       }
-      if (++misses > 1) silent();
+      if (++misses > 1) silent(e);
     }
     isPolling = false;
     clearTimeout(timer);
@@ -269,9 +286,25 @@ function onServer(first, { tree, all = false, signal }) {
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
+    // Without a connection the last picture stays: the next one says how things are.
+    watchPictures: see => watchStream('pictures', message => message !== LOST && see(message)),
+    watchSound: see => watchStream('sound', message => see(message === LOST ? null : devicesIn(message))),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await ask(of('mqtt'), settings)).body,
+    },
+    backup: {
+      get: async () => (await ask(of('settings-backup'), undefined, 15000)).body,
+      check: async file => (await ask(of('settings-backup/check'), file, ALL_ANEW_MS)).body,
+      async restore(file) {
+        await ask(of('settings-backup/restore'), file, ALL_ANEW_MS);
+        poll();
+      },
+      before: async () => (await ask(of('settings-backup/before'))).body,
+      async undo() {
+        await ask(of('settings-backup/undo'), {}, ALL_ANEW_MS);
+        poll();
+      },
     },
     // Sending a video and making it small takes a while.
     async saveClip(id, video) {

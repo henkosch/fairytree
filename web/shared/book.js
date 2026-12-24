@@ -16,7 +16,7 @@ import { changed, same, tidy } from './settings.js';
 export const FAVOURITES = 'favourites';
 const SUGGESTED = ['calm', 'party', 'night'];
 const LONGEST = 60; // letters in a name
-const MOST = 200; // entries of a kind
+export const MOST = 200; // entries of a kind
 
 const newId = kind => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
 export const cleanName = name => cleaned(name).slice(0, LONGEST);
@@ -24,9 +24,10 @@ const isText = v => typeof v === 'string' && v.length <= 100;
 
 /** `groups` is { groups, rotate, group, suggested }: rotate says whether they
  * take turns while nothing else decides, and group which one. `save(what)` is
- * called with 'groups', 'profiles' or 'recipes' after every change. */
-export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, shows, save }) {
-  const recipes = openRecipes(own, () => save('recipes'));
+ * called with 'groups', 'profiles' or 'recipes' after every change that somebody makes; if that is an error, nothing
+ * has changed. `note(what)` is called when something was found out about profiles or recipes: that holds in any case. */
+export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, shows, save, note = save }) {
+  const recipes = openRecipes(own, { save: () => save('recipes'), note: () => note('recipes') });
   kept.groups[0] ??= { id: FAVOURITES, name: '', shows: [] };
   if (!kept.suggested) {
     kept.suggested = true;
@@ -69,7 +70,7 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     recipes.measured(entry, flashes);
     if (!profiles.includes(entry)) return;
     profiles = profiles.map(p => (p === entry ? { ...p, flashes } : p));
-    save('profiles');
+    note('profiles');
   }
 
   return {
@@ -148,7 +149,7 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       const isMeant = profile => effect === undefined || profile.effect === effect;
       if (profiles.some(p => isMeant(p) && p.flashes !== undefined)) {
         profiles = profiles.map(({ flashes, ...p }) => (isMeant(p) || flashes === undefined ? p : { ...p, flashes }));
-        save('profiles');
+        note('profiles');
       }
       if (effect === undefined) recipes.forgetMeasured();
     },

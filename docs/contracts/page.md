@@ -4,7 +4,7 @@ What the modules of `web/app` agree on among themselves.
 
 ## Connection: with a server or without
 
-The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`, `password`), and the page hides the rest.
+The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`, `backup`, `password`), and the page hides the rest.
 
 | Method | What it does |
 |---|---|
@@ -15,7 +15,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `next()` | the next one of the group that takes turns |
 | `endMoment()` | back now from what is only there for a moment (`moment` in the state) |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
-| `saveMusic({ on, effect, sensitivity })` | whether the tree follows a microphone device, and how; see `POST /api/music` |
+| `saveMusic({ on, effect, sensitivity, device })` | whether the tree follows a microphone device, and how; see `POST /api/music` |
 | `timetable({ on, slots, slot, remove, was, follow })` | any of them; `was`: how the entry was when it was opened. An error with the status 409 and `answer.now` if somebody else has changed it since |
 | `layout()` | the tree's own layout, or null: then the page draws the living-room tree |
 | `saveClip(id, video)` | hands over a recorded video, webm or mp4 |
@@ -23,10 +23,15 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `setPassword(password)` | the password of the page, or null for none; there if `can.password` is |
 | `signOut()` | |
 | `live` | what trying code on the real tree asks (`web/app/data/live-requests.js`): `begin()`, `pictures(token, from, colours)`, `stop(token)`; null in the browser form |
+| `watchPictures(see)` | what covers the show on the lights and no page can draw ([http.md](http.md#what-comes-by-itself)): `see({ bytes })` for each picture and `see({ rest_s, fade_s })` at the end. Returns a function that ends it. Only with a server |
+| `watchSound(see)` | what the microphone devices in the home say, some 20 times a second ([http.md](http.md#what-comes-by-itself)): `see([{ id, name, ours, address, bands }])`, or `see(null)` while there is no connection for it. Returns a function that ends it. Only with a server |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
+| `backup` | all settings as one file, there if `can.backup` is: `get()`, `check(file)`, `restore(file)`, `before()`, `undo()`; see `/api/settings-backup`. `file` is a Blob of the type `application/json` |
 | `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, `saveReceived({ on, port, resume })`, and `removeTree(id)`. `maps()` and `takeMaps({ revision, anew })`: `/api/setup/maps` |
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
+
+In Home Assistant a 401 is not ours: the page stands in a frame there, and Home Assistant lets it in with a cookie that is over 15 minutes after the last request, for example while the phone slept. Only the page around ours can renew it, and it does. So `web/app/data/entry.js` never loads the page again there on a 401. For whoever asked, it is as if nobody had answered; the state has `isShutOut`, the page says so with a button that loads Home Assistant again, and as soon as it is let in it goes on. Loading a newer page asks `GET api/health` first, everywhere.
 
 If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`web/shared/held-back.js`, `web/shared/own-checks.js`). It has no lookout: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
 
@@ -43,6 +48,8 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/real-tree.js` | the real tree that the page is about: the connection to it, what it last said, the way to another tree of the home |
 | `shell/picture.js` | which tree the picture shows, and how it looks |
 | `shell/current-show.js` | what plays here: choosing, tuning and saving it, following the real tree. `shell/show.js` says what a show is, `shell/flash-guard.js` whether one may play where nothing may flash |
+| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because it follows music or another light program plays on it |
+| `shell/microphone-sign.js` | the button on the picture with the tiny meter: there while the lights follow a microphone, of a device or of this page, and it leads to the choice of the microphone |
 | `shell/borrowing.js` | who has the screen instead of the current show |
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
 | `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`). The way to the lights that follow music is a tile among the cards while all are shown, and a line above them under Party |
@@ -63,7 +70,7 @@ The current show and whoever borrows the screen tell what happens as `news`: wha
 
 ## Panel
 
-A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. When another language is chosen it is closed and opened again, with `again: true`: what somebody was doing in it should then still be there. `inside` says that a page inside the panel is to be open (`page.going.inside()`), like the form of one entry. The same happens when another tree is chosen, unless the panel is `oneTree`. `wish` is what the panel is to begin with, if it was opened for something: `{ show: id }`, `{ draft: key }` or `{ playing: true }` for the lab, `{ work: key }`, `{ inside: id }`, `{ file: id }` or `{ new: true }` for the effect editor, `{ group: id }` or `{ new: true }` for the groups. The panel opens beside the 3D tree, in place of the cards. A line in `web/app/panels/index.js` says which ability of the connection it needs, and where it is found: the places are always in sight, and a tool belongs to one of them. What is in `SHEETS` there opens on the picture instead. A tool that belongs to the settings has a row in `web/app/panels/settings/settings.js`. One that exports `oneTree` has the tree's name above it if there are several.
+A file in `web/app/panels/` that exports `title` (a text key) and `open(box, { connection, view, page, t })`; it returns a function that closes it. When another language is chosen it is closed and opened again, with `again: true`: what somebody was doing in it should then still be there. `inside` says that a page inside the panel is to be open (`page.going.inside()`), like the form of one entry. The same happens when another tree is chosen, unless the panel is `oneTree`. `wish` is what the panel is to begin with, if it was opened for something: `{ show: id }`, `{ draft: key }` or `{ playing: true }` for the lab, `{ work: key }`, `{ inside: id }`, `{ file: id }` or `{ new: true }` for the effect editor, `{ group: id }` or `{ new: true }` for the groups, `{ microphone: 'here' }` or `'device'` for the music. The panel opens beside the 3D tree, in place of the cards. A line in `web/app/panels/index.js` says which ability of the connection it needs, and where it is found: the places are always in sight, and a tool belongs to one of them. What is in `SHEETS` there opens on the picture instead. A tool that belongs to the settings has a row in `web/app/panels/settings/settings.js`. One that exports `oneTree` has the tree's name above it if there are several.
 
 - `view` is the 3D tree: `view.play(effect, params)` blends into an effect on the screen only, `view.setLayout(layout)` puts up another tree, any number of strings and LEDs.
 - `page` is everything else that a panel gets of the page. Nobody changes it; the timetable's page hands its two parts one of their own.

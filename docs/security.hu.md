@@ -31,7 +31,7 @@ A **Beállítások → Más fényprogramok** kapcsolóval az xLights, a LedFx é
 
 ## Külön mikrofonos eszköz
 
-A **Beállítások → Zene → Külön mikrofonos eszköz** beállítással a fa azt követi, amit egy [mikrofonos eszköz](music.hu.md) hall. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. Ahogy fent, itt sincs jelszó a protokollban: amíg be van kapcsolva, a hálózatod bármelyik eszköze mozgathatja a fát, mintha zene szólna. Másra nem használható.
+A **Beállítások → Zene → Külön mikrofonos eszköz** beállítással a fa azt követi, amit egy [mikrofonos eszköz](music.hu.md) hall. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. A program akkor is figyeli ezeket az eszközöket, amíg valakinél nyitva van ez az oldal, hogy a sávok mutassák, mit hallanak; a fa ettől nem mozdul. Ahogy fent, itt sincs jelszó a protokollban: amíg be van kapcsolva, a hálózatod bármelyik eszköze mozgathatja a fát, mintha zene szólna. Másra nem használható.
 
 - Hang nem érkezik, és semmi sem marad meg: csak az, hogy 16 hangmagasság-sáv milyen erős.
 - A program csak otthoni címeket hall meg, a túl sok adatot nem fogadja, semmire nem válaszol, és ami nem villoghat, az nem villog.
@@ -41,7 +41,7 @@ A **Beállítások → Zene → Külön mikrofonos eszköz** beállítással a f
 Az Effektműhelyben készült effekt csak beállításokból áll. A kóddal írt effekt viszont program, és két helyen futhat:
 
 - **A böngészőben**, az Effektíróban. Elzárt környezetben fut, ahonnan sem az oldalhoz, sem a hálózathoz nem fér hozzá, és a linkben kapott kód csak a **Futtatás** gombra indul el.
-- **A fát vezérlő gépen**, a `data/effects` mappába tett fájlként. Oda csak az tehet fájlt, aki hozzáfér a mappához; az oldalon keresztül nem lehet.
+- **A fát vezérlő gépen**, a `data/effects` mappában lévő fájlként. Ide kétféleképpen kerülhet: beteszi valaki, aki hozzáfér a mappához, vagy valaki az oldalon visszatölt egy [fájlt az összes beállítással](#fájl-az-összes-beállítással).
 
 A `data/effects` mappában lévő fájl külön folyamatban fut, amely képeket rajzolhat, mást nem. A memóriája és az ideje korlátozott, és a program csak színeket vesz át tőle. Ha lefagy, a fán valami más megy tovább.
 
@@ -49,6 +49,16 @@ A `data/effects` mappában lévő fájl külön folyamatban fut, amely képeket 
 - **A hálózat:** a Node 25-ös vagy újabb változatával ugyanez a két fal védi. A 22-es és a 24-es nem tudja megtiltani, ezért ott csak az első fal van meg: ha egy effekt azon átjutna, elérhetné a hálózatodat. A `node --version` parancs kiírja, melyik változat van a gépeden.
 
 **Ez erős zár, de nem garancia.** Arra épül, amit a Node nyújt, és a Node fejlesztői maguk írják, hogy ez nem állítja meg azt, aki ismeri a Node valamelyik hibáját, és ki akar jutni. A szabály ezért marad: csak olyat telepíts, amiben megbízol, és előtte olvasd el. Tartsd frissen a Node-ot. Dockerben a fájlok körül van még egy fal, a hálózat körül nincs, mert a fényeket ott kell megtalálni.
+
+## Fájl az összes beállítással
+
+A **Beállítások → Mentés és visszatöltés** pontban minden beállítás egy fájlba menthető, és onnan visszatölthető.
+
+- **Mi van benne:** a fények címe és azonosítója, a fáid neve, az időzítésed. Ez másra nem tartozik, ezért a fájlt tartsd meg magadnak. Az oldal jelszava nincs benne, és a Home Assistant-kapcsolatról sem tartalmaz semmit.
+- A füzérek címe csak az otthoni hálózaté lehet, ahogy a beállításnál is. Így sem egy fájl, sem egy oldal nem érheti el, hogy a program az internetre küldjön valamit.
+- **Csak olyan fájlt tölts vissza, amelyet te készítettél.** A program ellenőrzi a fájlt, mielőtt bármit módosítana, és a fájl más mappához nem fér hozzá. Illesztőprogram soha nem jöhet be így, mert az zár nélkül fut. A kóddal írt effektek viszont igen, és rájuk itt is érvényes, amit az előző rész ír.
+- **Ha az oldalnak nincs jelszava**, a hálózatodon bárki menthet és visszatölthet ilyen fájlt, és így kóddal írt effektet is feltehet a fát vezérlő gépre. Ha ez sok, állíts be jelszót. A böngésződben megnyitott más weboldalak ezt nem tehetik meg.
+- A legutóbbi visszatöltés előtti beállítások az adatmappa `before_restore.json` fájljában vannak.
 
 ## Jelszóval
 

@@ -26,7 +26,7 @@ export function inBrowser() {
   let stopped = null; // taken off because it flashes, until something else is chosen
   let tell = () => {};
 
-  /** As the server says it (docs/contracts/http.md), as far as there is something to say. */
+  /** As the server says it (docs/api/openapi.json), as far as there is something to say. */
   const state = () => ({
     show: { ...checks.seen(), seconds: program.seconds() },
     brightness: keeping.get('brightness'),
@@ -117,7 +117,7 @@ export function inBrowser() {
   }
 
   return {
-    can: { tree: false, setup: false, scan: false, timetable: false, clips: false, broker: false, password: false },
+    can: { tree: false, setup: false, scan: false, timetable: false, clips: false, broker: false, backup: false, password: false },
     watch(callback) {
       tell = guarded(callback);
       program.startTurn();
@@ -172,6 +172,7 @@ export function inBrowser() {
     layout: async () => null,
     scan: null,
     live: null,
+    backup: null,
     broker: null,
     saveClip: needsServer,
     setPassword: needsServer,

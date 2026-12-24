@@ -2,12 +2,14 @@
  * home-assistant.real.js. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { deviceOf } from '../server/home-assistant/device.js';
 import { LANGUAGES, distinct, openNames } from '../server/home-assistant/names.js';
 import { nowPlaying, wordsIn } from '../server/home-assistant/now-playing.js';
 import { lightOrder } from '../server/home-assistant/orders.js';
+import { openPictures } from '../server/home-assistant/picture.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
@@ -238,4 +240,20 @@ test('the blueprint asks for exactly what it uses, and says it as the light unde
   // A name would be right in one language only.
   const [, effect] = /\n {4}effect:\n[^]*?default: (\S+)\n/.exec(text);
   assert.ok(find(effect), `${effect} is no id`);
+});
+
+test('the picture of an own effect is found also when the home was opened anew', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-stills-'));
+  fs.writeFileSync(path.join(folder, 'p-new.jpg'), 'a picture');
+  const ownWith = (...ids) => ({ has: id => ids.includes(id), clips: () => Object.fromEntries(ids.map(id => [id, 5])) });
+  const home = { own: ownWith('p-old') };
+  const pictures = openPictures({ home, ownClips: folder });
+  const plain = pictures.of({ show: 'p-new', by: 'hand' });
+  // Settings were restored from a file: it is the same home with other parts.
+  home.own = ownWith('p-new');
+  const own = pictures.of({ show: 'p-new', by: 'hand' });
+  assert.notEqual(own.key, plain.key);
+  assert.equal(String(pictures.read(own)), 'a picture');
+  fs.rmSync(folder, { recursive: true, force: true });
+  assert.deepEqual(pictures.read(own), pictures.read(plain), 'gone in the meantime: never nothing');
 });

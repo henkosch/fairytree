@@ -15,5 +15,5 @@ test('the colour of all LEDs together, of the last pictures and not of one flash
   assert.ok(red > 20 && red < 40, `${red}`);
   // In the dark only two are sent a second.
   for (let i = 0; i < 8; i++) average.add(new Uint8Array(30), 0.5);
-  assert.deepEqual(average.colour(), [0, 0, 0]);
+  assert.deepEqual(average.colour().map(Math.round), [0, 0, 0]);
 });

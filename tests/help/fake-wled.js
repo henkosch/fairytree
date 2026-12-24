@@ -96,7 +96,10 @@ export class FakeWled extends DdpReceiver {
         text += piece;
       });
       request.on('end', () => {
-        this.change(JSON.parse(text));
+        const told = JSON.parse(text);
+        // stateUpdated() in led.cpp: without that it fades from its own brightness.
+        if (told.on === false && this.live && told.tt !== 0) this.fault('its own effect is seen while it fades out');
+        this.change(told);
         send(200, { success: true });
       });
       return undefined;

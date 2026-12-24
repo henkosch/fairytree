@@ -10,7 +10,7 @@
  */
 import { idOf } from '../player/own-files.js';
 import { log } from '../common/log.js';
-import { tryWrite } from './store.js';
+import { openUntilKept } from './until-kept.js';
 
 /** So long the page is told of a mistake on the tree. The player says it again if it goes on. */
 const MISTAKE_MS = 90000;
@@ -35,6 +35,7 @@ function effectOf({ id }, { mood, defaults }) {
 export function openOwnVersions({ store, changed }) {
   /** file -> { good: the code, about: what the trial showed, bad: { version, problem } } */
   const kept = store.read('own_effects');
+  const notes = openUntilKept(() => store.write('own_effects', kept));
   const records = new Map();                     // file -> what is known, see above
   let complaints = 0;                            // counts them, to know which is the newest
 
@@ -46,7 +47,7 @@ export function openOwnVersions({ store, changed }) {
   function keep(file, what) {
     if (what) kept[file] = what;
     else delete kept[file];
-    tryWrite(store, 'own_effects', kept);
+    notes.tryIt();
   }
   function use(code, about) {
     recordOf(code.file).good = { code, about, effect: effectOf(code, about) };
@@ -61,6 +62,7 @@ export function openOwnVersions({ store, changed }) {
 
   return {
     recordOf, allGood, drop,
+    close: notes.close,
     /** The good version of an effect, or undefined. */
     goodOf: id => allGood().find(({ code }) => code.id === id),
     isDue: () => [...records.values()].some(({ tryAgainAt }) => tryAgainAt <= Date.now()),

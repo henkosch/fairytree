@@ -1,12 +1,13 @@
 # How it is built
 
-The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/). If the code and these pages disagree, one of them is a bug: fix it in the same change.
+The picture of the whole, and where the code is going: [architecture/overview.md](architecture/overview.md). This page is about the code as it is today.
+The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/), and every request of the web API in [openapi.json](api/openapi.json): `npm run api-docs` shows it with Swagger UI. If the code and these pages disagree, one of them is a bug: fix it in the same change.
 
 ## What runs
 
 ```
 browser   web/app        the page: cards, 3D tree, editors
-   |  GET api/state, POST api/...
+   |  GET api/state, POST api/...      docs/api/openapi.json
 server    server.js      serves the page, keeps data/, decides what is on
    |  a channel per string: the layout, the show, "start again"
 player    player/        one process per string: up to 30 pictures a second
@@ -14,7 +15,7 @@ player    player/        one process per string: up to 30 pictures a second
 lights
 ```
 
-- Page and player draw with the same files, `web/effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)).
+- Page and player draw with the same files, `web/effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)). The pages that are open get them, too.
 - Without a server the page runs alone, in the browser (the online demo). `web/app/data/connection.js` hides which of the two it is.
 - What may hang runs in a process of its own: a player, reading a video (`scan/job.js`).
 - An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`web/app/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
@@ -85,19 +86,23 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `server/overlaps.js` | [driver.md](contracts/driver.md) |
 | a player that crashes or hangs | `server/player-process.js` | [player.md](contracts/player.md) |
+| what lights show when nothing comes from us, and that off is off | `player/own-colour.js`, `player/player.js`; when they are asked: `server/string-lights.js` | [player.md](contracts/player.md), [driver.md](contracts/driver.md) |
 | why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/lights-around.js`, `server/strings.js`, `server/points.js`, `server/lights-map.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | what somebody chooses, and what comes after it by itself | `server/play-on.js`, `server/choosing.js`, `server/program.js`; its parts: `timetable.js`, `turns.js`, `playable.js`, `night.js`, `trusted-clock.js` | [player.md](contracts/player.md) |
 | an effect or a brightness for a moment, and then back | `server/moment.js`; it is seen by way of `server/show.js` and `server/brightness.js` | [player.md](contracts/player.md#for-a-moment) |
 | several trees, and what they share | `server/home.js`, `server/own-shows.js`; one tree: `server/tree.js` | [player.md](contracts/player.md#several-trees) |
-| a request, the state | `server/api.js`, `server/http.js`, `web/app/data/connection.js` | [http.md](contracts/http.md) |
+| a request, the state | `server/api.js`, `server/http.js`, `web/app/data/connection.js`; its schema: `server/schemas/` | [openapi.json](api/openapi.json), why it is so: [http.md](contracts/http.md) |
 | who may ask, and what is public without a password | `server/guard.js`, `server/requests.js`, `server/password.js`, `server/sign-in.js` | [security.md](security.md) |
 | what is kept | `server/store.js`, `server/files.js`; what could not be kept is tried again: `server/until-kept.js` | [data.md](contracts/data.md) |
+| all settings as one file, saved and restored | `server/settings-backup.js`, `server/settings-check.js`, `server/settings-restore.js`, `server/lasting-home.js`, `web/shared/settings-file.js`, `web/app/panels/backup/` | [settings-file.md](contracts/settings-file.md) |
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
 | whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
 | pictures of other light programs (DDP) | `server/ddp.js`, `server/listening.js`, `server/received.js`, `player/received.js`, `web/app/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
-| lights that follow music | the ear and the effects: `web/music/`; the page: `web/app/panels/music/`; the way to the lights: `server/live.js`, `server/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
+| lights that follow music | the ear and the effects: `web/music/`; the page: `web/app/panels/music/`; the way to the lights: `server/live.js`, `web/shared/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
 | a tree that follows a separate microphone device | what comes: `server/sound-port.js`; what is made of it: `web/music/values.js`, `resting.js`; when it is seen: `server/music-mode.js`; the firmware: `extras/` | [music.md](contracts/music.md#a-separate-microphone-device), for people: [music.md](music.md) |
+| what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `server/message-stream.js`, `web/shared/messages.js`, `web/app/data/page-stream.js`, `web/app/shell/tree-pictures.js`; the fades, there as on the lights: `web/shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
+| the meter of what a microphone hears | the scale: `web/music/strengths.js`; from the devices: `server/sound-meter.js`; the bars: `web/app/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `web/app/shell/microphone-sign.js`, `web/app/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `web/app/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |

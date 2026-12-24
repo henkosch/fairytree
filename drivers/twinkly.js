@@ -149,14 +149,15 @@ const fpsOf = ({ frame_rate: fps }) => (fps >= 2 ? Math.min(FPS, Math.floor(fps)
 // ---------------------------------------------------------------- the login
 /** What lights did before we played on them, by their address: { mode, effect_id }. */
 const modesBefore = new Map();
-/** In this mode they show our pictures. */
-const LIVE = 'rt';
+/** In these modes they show our pictures, and nothing at all. */
+const LIVE = 'rt', OFF = 'off';
 /** Without pictures they go back to this one by themselves, whatever they did before. */
 const LEFT_ALONE = 'movie';
 
 /** What they are to do again when we are done. If it looks like our own doing, it is what they did before that. */
 async function modeBefore(address, token, timeout) {
   const { mode } = await ask(address, 'led/mode', { token, timeout });
+  if (mode === OFF && modesBefore.has(address)) return modesBefore.get(address);
   if ([LIVE, LEFT_ALONE].includes(mode)) return modesBefore.get(address) ?? { mode: LEFT_ALONE };
   if (mode !== 'effect') return { mode };
   const { effect_id } = await ask(address, 'led/effects/current', { token, timeout });
@@ -184,10 +185,19 @@ async function logIn({ address, leds }, timeout) {
 function openString({ address, leds }, socket) {
   let session = null;                    // see logIn()
   let renewAt = 0;                       // when that is too old, on the clock of performance.now()
-  let isLive = false;                    // whether they are to show our pictures
+  let wanted = null;                     // LIVE or OFF, as long as they are ours
 
-  /** Nobody waits for more than the attempt: health() notices whether it worked. */
-  const setMode = mode => ask(address, 'led/mode', { token: session.token, send: mode }).catch(() => {});
+  let told = Promise.resolve();          // the last mode they were told has got there
+  /** One after the other, or an older one might overtake a newer. Nobody waits for more than the attempt: health()
+   * notices whether it worked. */
+  function setMode(mode) {
+    told = told.then(() => ask(address, 'led/mode', { token: session.token, send: mode })).catch(() => {});
+    return told;
+  }
+  async function become(mode) {
+    wanted = mode;
+    if (session) await setMode({ mode });
+  }
   /** The mode they are in. Null if they do not know our login, because it is too old or somebody else logged in. */
   async function modeNow(timeout) {
     if (!session || performance.now() > renewAt) return null;
@@ -203,10 +213,8 @@ function openString({ address, leds }, socket) {
     leds,
     /** They say it with the login. */
     get fps() { return session?.fps ?? USUAL_FPS; },
-    async start() {
-      isLive = true;
-      if (session) await setMode({ mode: LIVE });
-    },
+    start: () => become(LIVE),
+    switchOff: () => become(OFF),
     paint(frame) {
       if (!session) return;
       const { token, packets, kind } = session, bytes = [];
@@ -216,7 +224,7 @@ function openString({ address, leds }, socket) {
       }
     },
     async stop() {
-      isLive = false;
+      wanted = null;
       if (session) await setMode(session.before);
     },
     async health({ timeout = 1000 } = {}) {
@@ -226,7 +234,7 @@ function openString({ address, leds }, socket) {
           ({ session, renewAt } = await logIn({ address, leds }, timeout));
           mode = await modeNow(timeout);
         }
-        return { ok: true, detail: '', ready: mode === LIVE, session };
+        return { ok: true, detail: '', ready: mode === LIVE, on: mode !== OFF, session };
       } catch (e) {
         return { ok: false, detail: e.isClear ? e.message : 'no answer' };
       }
@@ -234,7 +242,7 @@ function openString({ address, leds }, socket) {
     adopt(next) {
       session = next;
       // start() may have come before it. And after a login nobody knows for sure in which mode they are.
-      if (isLive) setMode({ mode: LIVE });
+      if (wanted) setMode({ mode: wanted });
     },
     /** The map somebody made in the app of the lights. There x goes to the right, y up, and z towards whoever
      * looks; that last one is a guess. */

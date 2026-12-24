@@ -14,10 +14,10 @@ const PARTS = { level: [0, 16], bass: [0, 3], middle: [3, 11], treble: [11, 16] 
 const DEEP = 3; // so many bands are those of a kick drum
 
 /** Ours: 254 times the square root of the amplitude, 1 being as loud as can be. */
-const OURS = { amplitudeOf: byte => (byte / 254) ** 2 };
+export const OURS = { amplitudeOf: byte => (byte / 254) ** 2 };
 /** WLED, with its usual "square root" scale (postProcessFFTResults in audio_reactive.cpp), backwards. It takes 6 off
  * before the root, so everything below that is 0: from there on it counts. */
-const WLED = {
+export const WLED = {
   amplitudeOf(byte, band) {
     const root = ((byte / 255) * 16) / (0.85 + band / 4.5);
     return (Math.max(1, root ** 2) + 6) / 0.38 / 1023;
@@ -31,19 +31,28 @@ const SILENT_S = 0.25;
 
 const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + power, 0) + 1e-12);
 
+/** How strong a band is that a device of this kind says so of. */
+export const decibelsOf = ({ amplitudeOf }, byte, band) => decibels([amplitudeOf(byte, band) ** 2]);
+
+/** The same for the whole sound and its three parts: { level, bass, middle, treble }. */
+export function partsOf({ amplitudeOf }, bytes) {
+  const powers = Array.from(bytes, (byte, band) => amplitudeOf(byte, band) ** 2);
+  const parts = Object.entries(PARTS).map(([name, [from, to]]) => [name, decibels(powers.slice(from, to))]);
+  return Object.fromEntries(parts);
+}
+
 /** `isOurs`: it says that it is one of ours; otherwise it speaks as WLED does. */
 export function openValues({ isOurs }) {
-  const { amplitudeOf, quiet_db, least_db } = isOurs ? OURS : WLED;
+  const kind = isOurs ? OURS : WLED;
+  const { quiet_db, least_db } = kind;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
   const moments = openMoments({ bands, apart: 1, quiet_db, least_db, rests: true });
   let heardAt = null; // on the clock of whoever calls
 
   function hearBytes(bytes, lasts_s) {
-    const powers = Array.from(bytes, (byte, band) => amplitudeOf(byte, band) ** 2);
-    const parts = Object.entries(PARTS).map(([name, [from, to]]) => [name, decibels(powers.slice(from, to))]);
     moments.hear({
-      parts_db: Object.fromEntries(parts),
-      bands_db: powers.map(power => decibels([power])),
+      parts_db: partsOf(kind, bytes),
+      bands_db: Array.from(bytes, (byte, band) => decibelsOf(kind, byte, band)),
       lasts_s,
     });
   }

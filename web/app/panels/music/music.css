@@ -50,6 +50,58 @@
   border-color: var(--gold);
   color: var(--ink);
 }
+/* The list of microphones, and what is said of it */
+.music-says ~ .field,
+.music-note ~ .field {
+  margin-top: 4px;
+}
+.tool .field + .note {
+  margin: 6px 0 14px;
+}
+.tool .field + .switch {
+  margin-top: 18px;
+}
+/* The meters, one for each device; their bars are in css/meter.css */
+.meters {
+  display: grid;
+  gap: 14px;
+  margin: 4px 0 8px;
+}
+.meter-row b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.meter-row.followed:not(:only-child) b {
+  color: var(--gold);
+}
+.meter:not(.tiny) .meter-bars {
+  display: flex;
+  gap: 5px;
+  height: 56px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.meter p {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 2px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.meter .meter-says {
+  color: var(--ink);
+}
+.meter[data-state='nothing'] .meter-says {
+  color: var(--warn);
+}
+.meter + .note,
+.meters + .note {
+  margin: 6px 0 14px;
+}
 /* A light that breathes with the music: --loud is 0 to 1. */
 .music-sign {
   --loud: 0;

@@ -4,7 +4,8 @@
  *   openOurs     our addition to the Voice PE: the same arithmetic as extras/esphome/tree_music/bands.h
  *   openWled     an ESP32 with WLED: what usermods/audioreactive_v1/audio_reactive.cpp does with its usual settings
  *
- * By hand, to try the place on the page:  node tests/help/pretended-device.js PORT [ours|wled] [BPM]
+ * By hand, to try the place on the page:  node tests/help/pretended-device.js PORT [ours|wled] [BPM] [NAME] [ADDRESS]
+ * NAME is what ours says of itself, like 0a1b2c, and ADDRESS one of this computer, like 127.0.0.9.
  */
 import dgram from 'node:dgram';
 import { pathToFileURL } from 'node:url';
@@ -14,7 +15,7 @@ import { until } from '../../common/clock.js';
 
 const BANDS = 16;
 /** A packet of the kind that is described in bands.h. */
-export function packetOf({ bands, volume = 0, smooth = 0, isPeak = false, count = 0, magnitude = 0, pitch = 0, isOurs = false }) {
+export function packetOf({ bands, volume = 0, smooth = 0, isPeak = false, count = 0, magnitude = 0, pitch = 0, isOurs = false, name = '' }) {
   const bytes = Buffer.alloc(44);
   bytes.write('00002', 0, 'latin1');
   bytes.writeFloatLE(volume, 8);
@@ -25,6 +26,8 @@ export function packetOf({ bands, volume = 0, smooth = 0, isPeak = false, count 
   if (isOurs) bytes.write('MT', 34, 'latin1');
   bytes.writeFloatLE(magnitude, 36);
   bytes.writeFloatLE(pitch, 40);
+  if (name) bytes.fill(0, 36).write(name.slice(0, 3), 36, 'latin1');
+  if (name) bytes.write(name.slice(3, 6), 40, 'latin1');
   return bytes;
 }
 
@@ -46,7 +49,7 @@ function openEar({ sound, rate, piece, step }) {
 
 const OUR_EDGES = [1, 3, 4, 7, 10, 14, 18, 26, 36, 45, 61, 77, 96, 119, 143, 227, 256];
 /** Returns { step_s, next }: next() is the next packet, `step_s` how long after the one before. */
-export function openOurs(sound) {
+export function openOurs(sound, { name = '' } = {}) {
   const RATE = 16000;
   const STEP = 320;
   const hear = openEar({ sound, rate: RATE, piece: 512, step: STEP });
@@ -62,7 +65,6 @@ export function openOurs(sound) {
       const powers = Array.from({ length: BANDS }, (_, band) =>
         strengths.subarray(OUR_EDGES[band], OUR_EDGES[band + 1]).reduce((sum, one) => sum + one * one, 0),
       );
-      const strongest = strengths.reduce((best, one, i) => (i && one > strengths[best] ? i : best), 1);
       const deep = powers[0] + powers[1] + powers[2];
       rests++;
       const isPeak = deep > 1e-6 && deep > 4 * usual && rests > 5;
@@ -72,13 +74,12 @@ export function openOurs(sound) {
       smooth += (volume - smooth) * 0.12;
       return packetOf({
         isOurs: true,
+        name,
         bands: powers.map(power => asByte(Math.sqrt(power))),
         volume,
         smooth,
         isPeak,
         count: count++,
-        magnitude: 4096 * strengths[strongest],
-        pitch: strongest * (RATE / 512),
       });
     },
   };
@@ -148,9 +149,9 @@ export async function openPretendedDevice({ device, port, address = '127.0.0.1',
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [port, kind = 'ours', bpm = '120'] = process.argv.slice(2);
+  const [port, kind = 'ours', bpm = '120', name = '0a1b2c', address] = process.argv.slice(2);
   const sound = Number(bpm) < 90 ? ballad({ bpm: Number(bpm) }) : song({ bpm: Number(bpm) });
-  const device = kind === 'wled' ? openWled(sound) : openOurs(sound);
-  await openPretendedDevice({ device, port: Number(port) });
+  const device = kind === 'wled' ? openWled(sound) : openOurs(sound, { name });
+  await openPretendedDevice({ device, port: Number(port), address });
   console.log(`${kind} sends to port ${port}. Ctrl+C ends it.`);
 }

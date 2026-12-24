@@ -4,7 +4,7 @@
 
 This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -31,7 +31,7 @@ These buttons lead to the parts of the page. On a phone they are at the bottom, 
 | **Effects** | The cards, brightness, filters, favourites and groups |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
 | **Timetable** | What plays when. The online demo has no timetable |
-| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), other light programs, music, a password for the page, pictures per second, language, signing out |
+| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), other light programs, music, a password for the page, saving and restoring all settings, pictures per second, language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
@@ -151,6 +151,13 @@ Some lights, such as Twinkly, can be measured with their own app. If yours were,
 
 You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
+### When the lights are off, and when the program does not run
+
+- **Lights off:** when you, the timetable or Home Assistant switch the lights off, Govee, WLED and Twinkly strings are switched off in their own app, too. After a power cut, too, they are off again after some seconds; until then a Govee string only glows faintly. If you switch a string on in its own app meanwhile, it goes off again after some seconds: switch the lights on here. Controllers with DDP, E1.31 or Art-Net get a black picture.
+- **The program ends, or is started again:** Govee strings stay in the colour and brightness of the last pictures, or off. The others do again what they did before: with WLED you choose in its settings what it does after a power cut.
+- **A power cut, or the computer freezes:** so that a Govee string does not shine brightly by itself, the program gives it a colour about as bright as the pictures while it plays. That is only done when the one it has is much too bright, mostly after the first start and when it gets night. For about a third of a second the whole string then glows in one colour.
+- **Back to the scenes of the Govee app:** take the string off the tree or stop the program, then choose the scene in the app. Until then the app shows a plain, perhaps very faint colour.
+
 ## Measuring the tree
 
 ![The finished map: green lights were seen from several sides, orange ones from one, red ones not at all](pictures/guide-scan.jpg)
@@ -201,9 +208,10 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 
 ## Lights that follow music
 
-Press **Lights that follow music**: it is the fifth of the cards, and under **Party** the line above them. Or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button shows how loud the page hears it.
+Press **Lights that follow music**: it is the fifth of the cards, and under **Party** the line above them. Or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button and eight small bars show live what the page hears; the lights follow only what reaches above the small marks on the bars.
 
 - **Effect:** there are ten of them. The last four are the music's own versions of party effects you find among the cards, too: *Equalizer*, *Bass Drop*, *Disco Ball* and *Planes of Light*. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
+- **Microphone:** if the phone or computer has several, choose one here. The list appears once the browser has allowed the page to listen, and your choice is kept in this browser.
 - **On the real tree** or **Only on the screen** is the same switch as below the picture.
 - **Sensitivity:** the page adapts to loud and quiet music by itself. Change this only if the lights stay dark, or stir when nothing plays.
 - **The end:** press **Stop** or go to another part of the page; then the microphone is off, too. It also ends when somebody chooses an effect, on any phone, when the lights are switched off, or when the timetable switches them off. After three minutes without music it ends by itself, and the tree has its own effect again. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
@@ -243,11 +251,26 @@ With two or more trees, choose at the top of the page which one to control. **Al
 
 **In Home Assistant** every tree is a device of its own, once you have connected it under **Settings → Home Assistant**: a light with all its effects, for dashboards and automations. This works wherever the program runs. In detail: [Home Assistant](home-assistant.md).
 
+## Saving and restoring all settings
+
+**Settings → Save and restore** puts everything you have set up into one file: for moving to another computer, or in case something goes wrong. If the tree runs as an app of Home Assistant, the backups of Home Assistant have all of it already.
+
+**Save to a file** hands the file to your browser, which usually puts it among the downloads. In it are your trees with their strings, measured positions and look, favourites and groups, the timetable, your own effects, brightness and the other settings. Not in it are the password of the page, the connection to Home Assistant, the videos of scans and cards, and drivers of your own. What the effect lab and the effect editor keep in the browser only, because you have not saved it yet, is not in it either.
+
+The file contains the addresses of the lights in your home network. It is meant for yourself, not for passing on. To share an effect, use a [link](#sharing-and-video).
+
+**Restore from a file** first shows what is in the file. If you say yes, it replaces everything that is set now. The password of the page stays the one you have. Lights that are off stay off; the others play on while the settings change. If the file contains effects written as code, they are tried first and appear some seconds later.
+
+**Undo the restore** brings back what was set before. Only the settings from before the last restore are kept. If they could not be restored, for example because a driver of your own is missing, the page tells you before you say yes.
+
+If the file comes from a newer version of the program, update the program first. If something in a file cannot be used, nothing is changed, and the page says which part it is.
+
 ## When something is wrong
 
 | What you see | What to do |
 |---|---|
 | The page does not open on the phone | In Home Assistant: is the app *Magic Fairy Tree* running? Its page and its **Log** say so. Otherwise: the phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
+| Only “401: Unauthorized” in Home Assistant | Home Assistant has let its own access to the page run out, which happens when nobody has looked at it for a while. Load Home Assistant again in the browser; on a phone close its app completely and open it again. Before that, if the tree is still there and only a line says that the page has to be let in again, wait a moment, or press the button below it. |
 | The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
 | The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. Close the Twinkly app: only one program can talk to those lights. In Home Assistant the integration *Govee lights local* keeps Govee strings to itself: [disable it](install.md#govee-lights-that-home-assistant-has-already). *Lights not found?* in the setup has the steps for every kind. |
 | Red shows as green or blue on the tree | In the setup, under *More settings* of that string, choose another order of the colours. With WLED it is set in WLED itself. |
@@ -272,7 +295,7 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | `not played: another string has a part of its controller` | Two strings are set to the same universes of a controller, or to the same lights. Only the first one plays. Correct one of them in the setup, or take it off. |
 | Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
 | | `taken over` | WLED: its owner shows something else on it (*Override*). End it in WLED. |
-| | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does not change either. |
+| | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does neither during a show. |
 | | `not shown` | The lights answer, but their pictures do not arrive or are refused. Look for a firewall, and at the settings of the lights. |
 | | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |

@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { flowing, forget, from, keep, made, picture, RETURN_MS, show } from './help/made-up-tree.js';
+import { flowing, forget, from, isDark, keep, made, picture, RETURN_MS, show } from './help/made-up-tree.js';
 import { eventually, pause } from './help/wait.js';
 import { now } from '../common/clock.js';
 
@@ -18,13 +18,12 @@ async function darkString(t) {
   const lamp = await made(1).power();
   t.after(() => lamp.power(false));
   const tree = await keep(t, [{ driver: 'govee', address: lamp.address, leds: 200 }], { show: from(null) });
-  await eventually('dark, but ours', () => lamp.streaming && lamp.frames.length > 0);
+  await eventually('dark', () => isDark(lamp));
   return { tree, lamp };
 }
 
 test('a change of show blends without a flash, even in the middle of another', async t => {
   const { tree, lamp } = await darkString(t);
-  assert.ok(picture(lamp).every(v => v === 0));
   forget([lamp]);
   show(tree, ...levels(200));
   await pause(FADE_MS / 2);
@@ -115,10 +114,7 @@ test('another show below changes nothing in the pictures of a browser, and no ol
   tree.setLive({ start, end: now(), fade_s: 1 });
   tree.setShow({ id: null, params: {}, start: now(), fade_s: 1 });
   await pause(2000);
-  assert.ok(
-    picture(lamp).every(v => v === 0),
-    'dark at once',
-  );
+  assert.ok(isDark(lamp), 'dark at once');
 });
 
 test('the brightness glides, but a measuring pattern is as bright as it says', async t => {
@@ -159,13 +155,13 @@ test('saved as a profile, the picture goes on under another name', async t => {
 test('lights off is dark, and stays dark after a power cut', async t => {
   const { tree, lamp } = await darkString(t);
   show(tree, null);
-  await eventually('dark', () => picture(lamp).every(v => v === 0), FADE_MS + 1000);
+  await eventually('dark', () => isDark(lamp), FADE_MS + 1000);
   await lamp.power(false);
   await eventually('gone', () => tree.state()[0].ok === false);
-  forget([lamp]);
+  lamp.on = 1;
   await lamp.power();
-  await eventually('dark again', () => lamp.streaming && lamp.frames.length > 0, RETURN_MS);
-  assert.ok(picture(lamp).every(v => v === 0));
+  assert.ok(!isDark(lamp));
+  await eventually('dark again', () => isDark(lamp), RETURN_MS);
   show(tree, 'space');
   await eventually('on again', () => flowing(lamp) && picture(lamp).some(v => v > 0), 2000);
 });

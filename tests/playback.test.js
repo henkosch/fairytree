@@ -91,3 +91,61 @@ test('a program that has no picture yet leaves the one before on the tree', t =>
   wait(1.1);
   assert.equal(first()[0], 200);
 });
+
+test('pictures can cover what plays: they come in softly, the newest counts, and the show goes on below', t => {
+  const { playback, wait, first } = withClock(t);
+  const all = value => new Uint8Array(3 * SIZES.reduce((sum, count) => sum + count, 0)).fill(value);
+  playback.play(plain(100), {}, {});
+  first();
+  assert.equal(playback.cover(new Uint8Array(3)), false, 'one for another tree');
+  assert.equal(playback.cover(all(200)), true);
+  assert.ok(playback.next({ again: false }), 'it is seen at once');
+  assert.equal(Math.round(first()[0]), 100);
+  /** One picture every thirtieth of a second. */
+  const goOn = (seconds, value) => {
+    for (let i = 0; i < seconds * 30; i++) {
+      wait(1 / 30);
+      playback.cover(all(value));
+    }
+  };
+  goOn(0.75, 200);
+  assert.ok(Math.abs(first()[0] - 150) < 5);
+  goOn(1, 200);
+  goOn(0.1, 50);
+  assert.deepEqual(first(), [50, 50, 50]);
+  assert.equal(playback.next({ again: false }), null);
+  // Another effect is chosen elsewhere: nobody sees that yet.
+  playback.play(plain(220), {}, {});
+  goOn(1, 50);
+  assert.equal(first()[0], 50);
+  playback.uncover({ rest_s: 0.5, fade_s: 1 });
+  wait(0.4);
+  assert.equal(first()[0], 50);
+  wait(0.6);
+  assert.ok(playback.next({ again: false }), 'it goes on by itself');
+  assert.equal(first()[0], 135);
+  wait(1);
+  assert.equal(first()[0], 220);
+  assert.ok(Math.abs(playback.seconds() - 3) < 0.1);
+});
+
+test('paused, a picture that covers the show stands still, and fades only when it goes on', t => {
+  const { playback, wait, first } = withClock(t);
+  playback.play(plain(100), {}, {});
+  playback.cover(new Uint8Array(3 * SIZES.reduce((sum, count) => sum + count, 0)).fill(200));
+  wait(3);
+  assert.equal(first()[0], 200);
+  playback.pause(true);
+  playback.uncover({ rest_s: 0, fade_s: 1 });
+  playback.next({ again: true });
+  for (let i = 0; i < 5; i++) {
+    wait(1);
+    assert.equal(playback.next({ again: false }), null, 'nothing is drawn');
+  }
+  assert.equal(first()[0], 200);
+  playback.pause(false);
+  wait(0.5);
+  assert.equal(Math.round(first()[0]), 150, 'halfway to the show');
+  wait(0.6);
+  assert.equal(first()[0], 100);
+});

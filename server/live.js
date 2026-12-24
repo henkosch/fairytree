@@ -21,7 +21,7 @@ import livingRoom from '../web/trees/living_room.js';
 import { log } from '../common/log.js';
 import { Refused } from './http.js';
 import { coloursOf, openQuickWay } from './quick-way.js';
-import { openSteady } from './steady.js';
+import { openSteady } from '../web/shared/steady.js';
 
 const FPS = 30;
 const LEAD_S = 0.8;              // so long before its time a picture should be here

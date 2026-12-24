@@ -4,14 +4,16 @@
  *
  * What it is told, each of these when it changes:
  *   config   the string's entry in strings.json; with `release` the lights before it
- *            are not wanted any more, and get their own mode back
+ *            are not wanted any more, and are given back
  *   layout   where the LEDs are, or null for the ready-made tree
  *   show     what to play (Show in mixer.js). The same start with other parameters,
  *            or another id, goes on where it is.
  *   light    { level, over_s }: the overall brightness 0..1, and how soon
  *   fps      no more frames a second than that, even if the lights take more
  *   session  what the lights gave the supervisor and only one can hold, such as a login
- *   start    the lights lost the picture (a power cut, Wi-Fi): get them ready again
+ *   own      the colour that the lights have of their own, null if they cannot say it (own-colour.js)
+ *   start    the lights are not as they were told to be (a power cut, Wi-Fi): get them ready again, or
+ *            switch them off again if there is nothing to be seen
  *   hold     send nothing for now, the lights are not ours
  *   blink    blink for a few seconds, to show which string this is
  *   live     { start, end, fade_s }: pictures from a browser cover the show from then to then (live.js)
@@ -20,7 +22,8 @@
  *            that hears music; or the end of them, { rest_s, fade_s } (received.js)
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
- * getting on ({ fps, late, points, starting: its lights are not ready yet }); and about an effect somebody wrote
+ * getting on ({ fps, late, points, starting: its lights are not ready yet, on, off: whether they
+ * were switched on, or off, as they should be, held: nothing is sent to them }); and about an effect somebody wrote
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
@@ -35,7 +38,7 @@ import { openMixer } from './mixer.js';
 import { openReceived } from './received.js';
 import { withLimits } from '../common/driver-limits.js';
 import { goFirst } from '../common/priority.js';
-import { openAverageColour } from './average-colour.js';
+import { openOwnColour } from './own-colour.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
 const BLINK_S = 4;
@@ -44,6 +47,7 @@ const BLINK_BRIGHTNESS = 160;
 const REMIND_S = 0.5;                    // how often lights that are off hear that they are ours
 const IDLE_MS = 50;
 const AGAIN_MS = 100;                    // so often a received picture is sent again until the next one comes
+const DARK = [0, 0, 0];
 const UNEVEN_S = 0.005;                  // they come a little early and late: so much the lights bear
 
 const string = parseInt(process.argv[2], 10);
@@ -75,6 +79,7 @@ function tell(message) {
 const drivers = withLimits(await findDrivers());
 let light = null;                        // the driver's string
 let isStarting = true;                   // its first lights are not ready yet
+let isOn = null;                         // whether the lights are switched on; null for new ones, nobody has told them yet
 let raw = false;                         // it gets its frames as they are, for measuring the LEDs themselves
 let held = false;
 let blinkUntil = 0;
@@ -83,7 +88,7 @@ let even = null;
 let lateBefore = 0;                      // frames left out at an earlier pace
 let painted = 0;                         // frames so far
 const dimmer = createDimmer();
-const average = openAverageColour();
+let ownColour = openOwnColour();         // what is known of the one that the lights have
 
 // ------------------------------------------------------------ the show
 const nameOf = show => (show.id === null ? 'lights off' : show.id);
@@ -123,16 +128,14 @@ const mixer = openMixer({
 // ------------------------------------------------------------ what it is told
 async function openLight(config, session, release) {
   const next = await drivers.find(d => d.id === config.driver).open(config);
-  if (release && !held) await light?.stop();
+  if (release && !held) await giveBack();
   light?.close();
   light = next;
+  isOn = null;
   raw = !!config.raw;
   if (session !== undefined) light.adopt?.(session);
   keepPace();
   countAnew();
-  await light.start();
-  isStarting = false;
-  mixer.catchUp();
 }
 const countAnew = () => even.begin(nameOf(mixer.onNow() ?? { id: null }));
 /** Frames a second: as many as wanted, if the lights take them. A pattern that measures the tree is made for
@@ -162,29 +165,94 @@ function standOn(layout) {
     useLayout(null);
   }
 }
+/** Tells them once more to be as they should be: on and ready for pictures, or off. */
+async function tellAgain() {
+  if (isOn) await light.start();
+  else if (isOn === false) await light.switchOff();
+  mixer.catchUp();
+}
 async function hold(on) {
-  if (held && !on) {
-    await light.start();
-    mixer.catchUp();
-  }
+  if (held && !on) await tellAgain();
   held = on;
   even.pause();
+  // Somebody else may be waiting for these lights.
+  if (held) report();
 }
 async function hear() {
-  const { config, layout, show, light: brightness, fps, start, hold: holding, edited, session, release, blink } = news;
+  const { config, layout, show, light: brightness, fps, start, hold: holding, edited, session, own, release, blink } = news;
   news = {};
   if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
   if (fps) most = fps;
   if (layout !== undefined) standOn(layout);
   if (config) await openLight(config, session, release);
   else if (session !== undefined) adopt(session);
+  if (config) ownColour = openOwnColour();
+  if (own !== undefined) ownColour.heard(own, now());
+  if (config || layout !== undefined || show || brightness) ownColour.changing(now() + (brightness?.over_s ?? 0));
   const anew = edited || layout !== undefined;
   const next = show ?? (anew && mixer.newest());
   // It may take a moment to get ready. What is on goes on meanwhile.
   if (next) mixer.show(next, { anew });
   if (holding !== undefined) await hold(holding);
-  if (start) await light.start();
+  if (start) await tellAgain();
   if (blink) blinkUntil = now() + BLINK_S;
+}
+
+// ------------------------------------------------- the lights without our pictures
+/** Whether something else than the show is seen: pictures of a page or a program, or the blinking. */
+const isCovered = () => live.on || received.on || now() <= blinkUntil;
+/** Whether nothing is to be seen on them, and will be. */
+const isDark = () => mixer.isDark() && !isCovered();
+/** Off means off: with black pictures the lights would shine by themselves as soon as nobody sends any. True if they
+ * are switched off, false if they cannot be. */
+async function switchOff() {
+  if (!light.switchOff) return false;
+  if (isOn !== false) {
+    const isDone = light.switchOff();
+    // Told before it is done: until then lights that are dark would look like ones that have lost the picture.
+    noteSwitched(false);
+    even.pause();
+    await isDone;
+  }
+  const colour = light.setOwnColour && ownColour.inTheDark(now());
+  if (colour) await light.setOwnColour(colour);
+  return true;
+}
+async function switchOn() {
+  if (isOn) return;
+  await light.start();
+  mixer.catchUp();
+  noteSwitched(true);
+}
+/** The supervisor hears of it at once: what the lights answer means something else from now on. */
+function noteSwitched(on) {
+  isOn = on;
+  isStarting = false;
+  report();
+}
+/** Lets the lights go: at the end, and when they are taken off the tree. They are left as bright as they were, for this
+ * may be a restart in the middle of the night; and off if they are off. */
+async function giveBack() {
+  if (!light) return;
+  // Also in the middle of the fade into the dark: whoever has switched them off wants them off.
+  // What is there for a moment is over then, and what it covers counts.
+  const show = mixer.onNow(), isDarkSoon = (show?.covers ?? show)?.id === null && !isCovered();
+  if ((isOn === false || isDarkSoon) && await switchOff()) return;
+  const colour = isDarkSoon ? DARK : ownColour.atTheEnd();
+  if (light.setOwnColour && colour) await light.setOwnColour(colour);
+  await light.stop();
+}
+/** Whether the show is only there for a moment, over another one. */
+const isMoment = () => !!mixer.onNow()?.covers;
+/** Whether the pictures say how bright the show is. Those that measure the tree or the LEDs, those of a browser, those
+ * that go with music and those of a moment do not, and nothing may come between them. */
+const isUsual = () => !(raw || isCovered() || isMoment() || isMeasuring(mixer.onNow().id));
+/** Sees to it that the lights' own colour is not much brighter than the pictures (own-colour.js). */
+async function keepOwnColour() {
+  if (!light.setOwnColour) return;
+  if (!isUsual() || mixer.isChanging()) ownColour.changing(now());
+  const colour = ownColour.due(now());
+  if (colour) await light.setOwnColour(colour);
 }
 
 // ------------------------------------------------------------ the frames
@@ -218,13 +286,13 @@ function paint(frame, leftOut) {
   const before = paintedAt;
   paintedAt = now();
   light.paint(frame);
-  average.add(frame, paintedAt - before);
+  // A party at the door bell says nothing about the colour that the lights should have of their own.
+  if (!isMoment()) ownColour.add(frame, paintedAt, paintedAt - before);
   painted++;
   even.frame(paintedAt, leftOut);
 }
 /** Makes the next frame and sends it when it is due. */
-async function play(show) {
-  const dark = mixer.isDark() && !live.on && !received.on && now() > blinkUntil;
+async function play(show, dark) {
   const frame = blinkingFrame() ?? nextFrame(show);
   // In the dark there is no hurry, only a reminder that the lights are ours.
   if (dark) await sleep(1000 / even.fps);
@@ -251,9 +319,10 @@ let reported = { painted: 0, at: now() };
 /** Once a second to the supervisor; it also shows that this player is alive. */
 function report() {
   const t = now();
-  const playing = light && mixer.newest() && !held;
+  const playing = isOn && mixer.newest() && !held;
   const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
-  tell({ fps, late: lateBefore + (even?.late() ?? 0), points: light ? pointsOf(string) : 0, starting: isStarting });
+  const late = lateBefore + (even?.late() ?? 0), points = light ? pointsOf(string) : 0;
+  tell({ fps, late, points, starting: isStarting, on: isOn === true, off: isOn === false, held });
   reported = { painted, at: t };
 }
 function noteEdit() {
@@ -270,15 +339,15 @@ while (!stopping) {
     mixer.putOnWhatIsReady();
     keepPace();
   }
-  const show = mixer.onNow();
-  if (canPlay && show) await (received.covers(now()) && !blinkingFrame() ? playReceived : play)(show);
-  else await sleep(IDLE_MS);
+  const show = mixer.onNow(), dark = canPlay && show && isDark();
+  if (!canPlay || !show || (dark && await switchOff())) {
+    await sleep(IDLE_MS);
+    continue;
+  }
+  await switchOn();
+  await keepOwnColour();
+  await (received.covers(now()) && !blinkingFrame() ? playReceived : play)(show, dark);
 }
-if (light && !(news.hold ?? held)) {
-  const colour = average.colour();
-  // The lights' own mode may be the brightest white, and this may be a restart in the middle of the night.
-  if (light.stopWith && colour) await light.stopWith(colour);
-  else await light.stop();
-}
+if (!(news.hold ?? held)) await giveBack();
 light?.close();
 process.exit(0);

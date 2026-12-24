@@ -6,7 +6,7 @@
  * rest of the program never learns of it.
  *
  * Every string is opened twice, in two processes: a player only calls start,
- * paint and stop; the supervisor calls discover and health, start when health
+ * paint, stop, switchOff and setOwnColour; the supervisor calls discover and health, start when health
  * says the lights are not ready, and stop if the player cannot any more. Both
  * call close.
  *
@@ -68,6 +68,11 @@ export default {
 
       /** Give the lights back to their own programs. */
       async stop() {},
+
+      // Only if the lights can: switch them off, until start(); then health says `on`, too. And a colour that they
+      // show from now on when nothing comes from here, also after a power cut, so that nobody is dazzled at night.
+      // async switchOff() {},
+      // async setOwnColour([r, g, b]) {},
 
       /** Do they answer? Never throws. Add `ready: false` if they answer but do
        * not show the frames, so start() is needed. */

@@ -9,28 +9,40 @@ import { hide, log } from '../common/log.js';
 import { findDrivers } from '../drivers/index.js';
 import { find } from '../player/effects.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
-import { setAside } from './overlaps.js';
+import { openMessageStreams } from './message-stream.js';
+import { isAside, setAside } from './overlaps.js';
 import { openOwnShows } from './own-shows.js';
 import { sameLights } from './points.js';
 import { openJobs } from './scan-jobs.js';
+import { sweepScans } from './scan-videos.js';
+import { openSoundTopic } from './sound-meter.js';
 import { openSoundPort } from './sound-port.js';
-import { saveInto } from './store.js';
+import { saveInto, tryToKeep } from './store.js';
 import { openStrings } from './strings.js';
 import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 
 export { FIRST_TREE };
+/** All kinds of lights, known as soon as anything is played. They stay the same if the home is opened anew. */
+let drivers = [];
+/** Simulated strings are nobody's. */
+export const isReal = ({ driver }) => driver !== 'simulated';
 const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**
- * store     the data folder (store.js)
+ * dataFolder  its files (store.js)
  * version   of the program
  * plays     whether the lights are played from here
  *
  * @typedef {ReturnType<typeof openHome>} Home
  */
-export function openHome(store, { version, plays }) {
+export function openHome(dataFolder, { version, plays }) {
+  let isOpen = true;
+  // Whatever still goes on here after another home was opened with other files must not write into them.
+  const store = dataFolder.forNow(() => isOpen);
   const list = openTreeList(store);
+  // Only those in use look after their scans themselves (scan-videos.js).
+  for (const id of list.removed()) sweepScans(list.storeOf(id));
   // Before anything is said about them.
   for (const { id } of list.all()) hideLights(list.storeOf(id).read('strings'));
   const flashingRule = openFlashingRule(store), frameRate = openFrameRate(store);
@@ -38,7 +50,8 @@ export function openHome(store, { version, plays }) {
   const trees = [];
   const stringsOf = new Map(), marksOf = new Map();          // tree -> its strings; what onMarks said (flashing.js)
   const treeOf = id => trees.find(tree => tree.id === id);
-  const jobs = openJobs(), soundPort = openSoundPort();
+  const jobs = openJobs(), soundPort = openSoundPort(), sound = openSoundTopic({ soundPort });
+  const streams = openMessageStreams();
 
   stringsOf.set(FIRST_TREE, openStrings(store));
   for (const { id } of list.all()) {
@@ -116,8 +129,6 @@ export function openHome(store, { version, plays }) {
       for (const tree of trees) tree.lookAgain();
     }
   }
-  /** Simulated strings are nobody's. */
-  const isReal = ({ driver }) => driver !== 'simulated';
   /** The other tree that has these lights: { id, blink() }, or nothing. */
   function whoHas(string, exceptOn) {
     if (!isReal(string)) return undefined;
@@ -133,7 +144,6 @@ export function openHome(store, { version, plays }) {
     return trees.filter(other => other.id !== exceptOn).map(tree => tree.planWithout(real)).filter(Boolean);
   }
 
-  let drivers = [];                      // known as soon as anything is played
   /** The strings of a tree for its supervisor, see overlaps.js. */
   function toPlay(id) {
     const all = setAside(trees.map(tree => stringsOf.get(tree.id).all()), drivers);
@@ -153,10 +163,13 @@ export function openHome(store, { version, plays }) {
       const doubles = its.strings.own().filter(string => whoHas(string, id));
       if (doubles.length) {
         const which = doubles.length === 1 ? 'one of its strings is' : `${doubles.length} of its strings are`;
-        log(`tree ${id}: ${which} on another tree too, and taken off this one`);
         const plan = tree.planWithout(doubles);
-        its.store.writeAll(plan.changes);
-        plan.use();
+        // If that cannot be saved they stay here for now, and nobody plays on them (overlaps.js).
+        tryToKeep(() => {
+          its.store.writeAll(plan.changes);
+          plan.use();
+          log(`tree ${id}: ${which} on another tree too, and taken off this one`);
+        });
       }
       trees.push(tree);
       return tree;
@@ -169,13 +182,27 @@ export function openHome(store, { version, plays }) {
       return null;
     }
   }
-  async function play(tree) {
+  async function play(tree, ...running) {
     try {
-      drivers = await findDrivers(() => {});         // what is wrong with one of them the supervisor says
-      await tree.play();
+      // What is wrong with one of them the supervisor says. Players that go on are not to wait for anything.
+      if (!drivers.length) drivers = await findDrivers(() => {});
+      await tree.play(...running);
     } catch (e) {
       log(`tree ${tree.id} is not played:`, e.stack);
     }
+  }
+  /** The supervisors of this home as it was before go on: a Map of tree -> supervisor (letGo). Lights may hang on
+   * another tree now, or on none: first they are let go where they were. */
+  function goOnWith(running) {
+    const letGoOf = ([id, supervisor]) => {
+      const tree = treeOf(id);
+      if (!tree) return supervisor.close();
+      // In the order they have now, and one that nobody plays on keeps its place: whatever moves up begins anew.
+      const stays = old => isAside(old) || toPlay(id).some(string => sameLights(old, string));
+      return supervisor.configure(supervisor.entries().filter(stays));
+    };
+    const areFree = Promise.allSettled([...running].map(letGoOf));
+    return Promise.all(trees.map(tree => play(tree, running.get(tree.id), areFree)));
   }
 
   for (const { id } of list.all()) open(id);
@@ -200,7 +227,7 @@ export function openHome(store, { version, plays }) {
       return tree;
     },
     rename: list.rename,
-    /** Its lights get their own mode back. Its folder stays. */
+    /** Its lights are given back as at the end of the program. Its folder stays. */
     async remove(tree) {
       list.remove(tree.id);
       trees.splice(trees.indexOf(tree), 1);
@@ -224,6 +251,13 @@ export function openHome(store, { version, plays }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
+    /** What a page gets by itself: `what` lists 'pictures', what covers the show on this tree, and 'sound', what the
+     * microphone devices say; { fps, isOne } as in message-stream.js. */
+    watch: ({ tree, what, ...how }) => (
+      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, sound })[name]), ...how })
+    ),
+    /** Whoever watches has to ask again, and is asked for the password. */
+    endWatching: streams.closeAll,
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */
     setFps(fps) {
@@ -232,10 +266,27 @@ export function openHome(store, { version, plays }) {
       for (const tree of trees) tree.followFps();
     },
     /** Starts the players of all trees. */
-    play: () => Promise.all(trees.map(play)),
+    play: () => Promise.all(trees.map(tree => play(tree))),
+    goOnWith,
+    /** Keeps at once what waits to be kept. */
+    saveNow() {
+      for (const tree of trees) tree.saveNow();
+    },
+    /** Ends everything but the players: a Map of tree -> its supervisor, for the home that goes on with them. Nothing is
+     * written any more. Whoever watches has to ask again: the pictures are told to the next home. */
+    letGo() {
+      isOpen = false;
+      own.close();
+      jobs.close();
+      streams.closeAll();
+      sound.close();
+      return new Map(trees.map(tree => [tree.id, tree.letGo()]).filter(([, supervisor]) => supervisor));
+    },
     async close() {
       own.close();
       jobs.close();
+      streams.closeAll();
+      sound.close();
       await Promise.all(trees.map(tree => tree.close()));
     },
   };

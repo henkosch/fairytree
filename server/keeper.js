@@ -21,6 +21,9 @@ const PACE = {
   hung: 20,            // a player silent for this long is stopped; one that is starting gets three times as long
 };
 const REPORT_MS = 1000;                  // so often a player says how it is getting on
+/** So long lights that were just switched on may take until they show it. Then they are asked: if they have not heard
+ * it, somebody is standing in the dark. */
+const LIT_UP_MS = 500;
 
 /** Starts playing on the strings of these entries (strings.json).
  *
@@ -29,12 +32,14 @@ const REPORT_MS = 1000;                  // so often a player says how it is get
  *                ready-made tree; what to play; the brightness, { level, over_s }; the most frames a second
  * save(entries)  is called when one has changed; if that is an error it is tried again later
  * mistake(what)  what a player says about an effect somebody wrote
+ * received(what) what covers the show, as the players get it: { parts }, or { end } (picture-stream.js)
  * stuck(code)    { id, version } of one whose process hung or ended twice on the same string
+ *                These four may become others later (goOnFor)
  * pace           instead of PACE
  */
 export async function openSupervisor(entries, {
   label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
-  save = () => {}, mistake = () => {}, stuck = () => {},
+  save = () => {}, mistake = () => {}, stuck = () => {}, received = () => {},
 }) {
   const drivers = withLimits(await findDrivers(log)), pace = { ...PACE, ...otherPace };
   /** What all players have been told last. `live`: a browser's pictures cover the show, { start }. */
@@ -43,6 +48,7 @@ export async function openSupervisor(entries, {
   let changing = null;                   // a promise: other strings are being put in place
   let waiting = 0;                       // changes that come after that
   let isClosing = false;
+  let owner = { save, mistake, stuck, received };
 
   // The lights come first: a full disk only means that it is tried again later.
   let isUnsaved = false;
@@ -53,7 +59,7 @@ export async function openSupervisor(entries, {
       return;
     }
     try {
-      save(strings.map(({ watch }) => watch.entryToKeep()));
+      owner.save(strings.map(({ watch }) => watch.entryToKeep()));
       isUnsaved = false;
     } catch (e) {
       if (!isUnsaved) log('strings.json not saved:', e.message);
@@ -67,10 +73,18 @@ export async function openSupervisor(entries, {
   function newString(entry, i) {
     const n = i + 1, say = (...what) => log(`[${label}string ${n}]`, ...what);
     const greeting = () => {
-      const { layout: itsLayout, show: itsShow, fps, live } = now, { config, session, hold } = lights.forPlayer();
-      return { layout: itsLayout, config, session, show: itsShow, light: { ...now.light, over_s: 0 }, fps, hold, live };
+      const { layout: itsLayout, show: itsShow, fps, live } = now;
+      return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, live };
     };
-    const player = openPlayer({ n, pace, say, greeting, onMistake: mistake, onStuck: stuck });
+    const player = openPlayer({
+      n, pace, say, greeting,
+      onMistake: what => owner.mistake(what),
+      onStuck: code => owner.stuck(code),
+      onSwitched(isOn) {
+        if (!isOn) lights.noteOff();
+        setTimeout(watch.wake, isOn ? LIT_UP_MS : 0).unref();
+      },
+    });
     const closing = () => isClosing;
     const lights = openStringLights({
       entry, drivers, pace, player, say, isClosing: closing,
@@ -103,7 +117,8 @@ export async function openSupervisor(entries, {
   process.on('exit', killSilent);
 
   /** Puts other strings in the place of those there are. Lights that change their place are let go there first: two
-   * players would write over each other, and two logins would end each other. */
+   * players would write over each other, and two logins would end each other. Whoever gets such lights waits for the
+   * string that had them, and for no other: one that does not answer keeps nobody else dark. */
   async function changeTo(next) {
     if (isClosing) return;
     const places = next.map(placeOf), old = strings, placeNow = ({ lights }) => placeOf(lights.entry());
@@ -112,15 +127,16 @@ export async function openSupervisor(entries, {
     old.forEach((string, i) => {
       if (isWanted(string) && placeNow(string) !== places[i]) string.player.tell({ hold: true });
     });
-    const gone = old.slice(next.length).map(string => {
+    const had = old.map(string => ({ place: placeNow(string), ...Promise.withResolvers() }));
+    const areFree = i => Promise.all(had.filter(({ place }, k) => k !== i && place === places[i]).map(({ promise }) => promise));
+    const changed = old.map((string, i) => {
+      const { resolve: letGo } = had[i], isTaken = isWanted(string);
+      if (i < next.length) return string.watch.changeTo(next[i], { release: !isTaken, areFree: areFree(i), letGo });
       // Lights that move to another place in the order stay ours.
-      const isTaken = isWanted(string);
-      return { isTaken, ended: string.watch.leave(isTaken) };
+      return string.watch.leave(isTaken).then(letGo);
     });
-    const areFree = Promise.all(gone.filter(({ isTaken }) => isTaken).map(({ ended }) => ended));
-    const changed = old.slice(0, next.length).map((string, i) => string.watch.changeTo(next[i], !isWanted(string), areFree));
-    for (const { watch } of strings.slice(old.length)) watch.begin();
-    await Promise.all([...changed, ...gone.map(({ ended }) => ended)]);
+    strings.slice(old.length).forEach(({ watch }, i) => watch.begin(areFree(old.length + i)));
+    await Promise.all(changed);
   }
 
   strings = entries.map(newString);
@@ -161,17 +177,23 @@ export async function openSupervisor(entries, {
       strings.forEach(({ player }, i) => {
         if (parts[i]) player.tell({ received: parts[i] });
       });
+      owner.received({ parts });
     },
     /** It stands still for `rest_s` seconds, and then fades. */
-    endReceived: ({ rest_s, fade_s }) => tellAll({ received: { rest_s, fade_s } }),
+    endReceived({ rest_s, fade_s }) {
+      tellAll({ received: { rest_s, fade_s } });
+      owner.received({ end: { rest_s, fade_s } });
+    },
     /** Other strings, while everything goes on. Resolves when they are in place. If some are just being put in place
-     * these come after them: lights that are still being given back must not be begun with at the same time. */
-    configure(next) {
+     * these come after them: lights that are still being given back must not be begun with at the same time.
+     * `areFree`: a promise that never fails. The new ones may only be begun with when it is over. */
+    configure(next, areFree = null) {
       const before = changing;
       const mine = (async () => {
-        if (before) {
+        if (before || areFree) {
           waiting++;
           await before;
+          await areFree;
           waiting--;
         }
         await changeTo(next);
@@ -182,6 +204,12 @@ export async function openSupervisor(entries, {
       });
       changing = over;
       return mine;
+    },
+    /** The strings it plays on now, as in strings.json. */
+    entries: () => strings.map(({ lights }) => lights.entry()),
+    /** From now on it plays for somebody else, who is told what these four say: { save, mistake, stuck, received }. */
+    goOnFor(next) {
+      owner = next;
     },
     /** Lets a string blink for a few seconds, so its owner sees which one it is. False if it does not answer. */
     async blink(i) {
@@ -197,16 +225,16 @@ export async function openSupervisor(entries, {
     },
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(({ player }) => player.pid()),
-    /** For the page, see docs/contracts/http.md. */
+    /** For the page, see docs/api/openapi.json. */
     state: () => strings.map(({ player, lights }) => {
-      const { name, driver } = lights.entry(), { fps, late, points } = player.stats();
+      const { name, driver } = lights.entry(), { fps, late, points, off } = player.stats();
       const { leds, ok, detail, unsure, lost, seen_s } = lights.state();
       return {
         name: name || '', driver, leds, points,
         // If the lights are to blame, they come first.
         ok, detail: ok !== false && player.isInVain() ? 'no player' : detail,
         ...(unsure && { unsure }),
-        playing: ok === true && fps > 0 && points > 0, fps, late,
+        playing: ok === true && (fps > 0 || !!off) && points > 0, fps, late,
         lost, seen_s,
       };
     }),

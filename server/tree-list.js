@@ -10,7 +10,7 @@ import { cleanName } from '../web/shared/book.js';
 /** The first tree is always there. Its files lie in the data folder itself, so it cannot be removed. */
 export const FIRST_TREE = '1';
 export const MOST_TREES = 10;
-const isId = id => /^[1-9]\d{0,3}$/.test(id);
+export const isTreeId = id => /^[1-9]\d{0,3}$/.test(id);
 
 export function openTreeList(store) {
   let list = tidy(store.read('trees'));
@@ -19,8 +19,18 @@ export function openTreeList(store) {
     list = next;
   }
   const folderOf = id => 'trees/' + id;
+  /** The ids of the trees that have a folder. */
+  function withFolder() {
+    try {
+      return fs.readdirSync(store.pathOf('trees')).filter(isTreeId);
+    } catch (e) {
+      return [];                         // there is only one
+    }
+  }
   return {
     all: () => list,
+    /** Those that are not in use any more: their folders stay. */
+    removed: () => withFolder().filter(id => !list.some(tree => tree.id === id)),
     has: id => list.some(tree => tree.id === id),
     /** The files of a tree. */
     storeOf: id => (id === FIRST_TREE ? store : store.inside(folderOf(id))),
@@ -44,7 +54,7 @@ function tidy(kept) {
   // Backwards, so that of two with the same id the first one stays.
   for (const tree of [...kept].reverse()) {
     const id = String(tree.id);
-    if (isId(id)) trees.set(id, { ...tree, id });
+    if (isTreeId(id)) trees.set(id, { ...tree, id });
   }
   return [...trees.values()].sort((a, b) => a.id - b.id);
 }

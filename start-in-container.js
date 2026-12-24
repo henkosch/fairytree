@@ -8,14 +8,22 @@ import { appSettings } from './homeassistant/app-settings.js';
 
 const USER = 'node';                 // the one the image of Node brings along
 
+/** On a disk that takes no writes any more everything stays as it was, and may well be readable. */
+function giveTo(file, { uid, gid }) {
+  try {
+    fs.lchownSync(file, uid, gid);
+  } catch (e) {
+    console.log('cannot hand over the settings:', e.message);
+  }
+}
 /** Gives the folder and what is in it to the user. A link is not followed: it may lead anywhere. (`recursive` of
  * readdir would go through it.) */
-function handOver(folder, { uid, gid }) {
-  fs.lchownSync(folder, uid, gid);
+function handOver(folder, user) {
+  giveTo(folder, user);
   for (const one of fs.readdirSync(folder, { withFileTypes: true })) {
     const its = path.join(folder, one.name);
-    if (one.isDirectory()) handOver(its, { uid, gid });
-    else fs.lchownSync(its, uid, gid);
+    if (one.isDirectory()) handOver(its, user);
+    else giveTo(its, user);
   }
 }
 function becomeOrdinary(folder) {

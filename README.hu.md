@@ -13,6 +13,13 @@
 
 Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden egyes égőről tudja, hol van a fán, így nála az egész fa a színpad: lángok csapnak fel az ágak között, sarki fény hullámzik rajta végig, fénypengék szelik át, és egy kis gőzmozdony kapaszkodik fel a csúcsdíszig.
 
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/trees.jpg">
+  <img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett, mindegyiken más effekt mozog: fénypengék, széllökéses lángok, áradás és jégcsengők" width="100%">
+</picture>
+</p>
+
 - **Több mint hetven effekt**, a csendes gyertyafénytől a viharig. Átszínezheted őket, vagy kitalálhatsz sajátot.
 - **A telefonod a távirányító**, egy 3D-s fával, amely mindig azt mutatja, ami a valódin megy.
 - **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
@@ -98,6 +105,14 @@ A „még senki nem próbálta” azt jelenti, hogy az illesztőprogram a szabv�
 
 Valódi füzérrel eddig Home Assistant OS-en és Windowson futott a program. Linuxon, Macen és Dockerben a telepítést szimulált füzérekkel ellenőriztük.
 
+## Így áll össze
+
+<a href="docs/architecture/architecture.hu.svg?raw=true"><img src="docs/architecture/architecture.hu.svg" alt="A részek fentről lefelé: az oldal a telefon vagy a számítógép böngészőjében a szerverrel beszél, a szerver a lejátszóval, a lejátszó pedig a fényfüzérekkel. A Home Assistant, a mikrofonos eszköz és más fényprogramok a szerverhez csatlakoznak." width="100%"></a>
+
+**Az oldal** a telefonodon vagy a számítógépeden mutatja a fát, és ott választasz effektet. **A szerver** az otthoni gépen fut: eldönti, mi menjen és mikor, és őrzi az összes beállítást. **A lejátszó** megrajzolja a képeket, és kiküldi őket a füzérekre. Kívülről csatlakozhat a Home Assistant, egy mikrofonos eszköz a zenéhez, és más fényprogram, például a LedFx: mind a szerverrel beszél, közvetlenül a fényekkel egyik sem.
+
+Telefonon koppints a képre, hogy nagyban lásd. Részletesen: **[Architektúra](docs/architecture/overview.hu.md)**.
+
 ## Dokumentáció
 
 | | |
@@ -113,6 +128,7 @@ Valódi füzérrel eddig Home Assistant OS-en és Windowson futott a program. Li
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |
 | [Illesztőprogram írása](docs/drivers.md) | Új füzértípus támogatása (angolul) |
 | [Felépítés](docs/architecture.md) | A kód szerkezete (angolul) |
+| [Webes API](docs/api/openapi.json) | Az oldal összes kérése, saját szkriptekhez (angolul); az `npm run api-docs` Swagger UI-ban mutatja meg |
 
 ## Közreműködés
 

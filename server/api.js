@@ -1,22 +1,24 @@
-/* What the page can ask (docs/contracts/http.md): request -> handler, see
+/* What the page can ask (docs/api/openapi.json, docs/contracts/http.md): request -> handler, see
  * http.js. Here is only what a request may contain and what it is answered; who
  * does it is in home.js, own-shows.js, play-on.js and choosing.js.
  */
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
 import { log, recentLog } from '../common/log.js';
-import { RATES } from '../web/shared/frame-rate.js';
+import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
 import { SHORTEST } from '../web/shared/password.js';
 import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
-import { Refused, takesBytes, wholeBody } from './http.js';
+import { Refused, outsideHome, takesBytes, wholeBody } from './http.js';
 import { LONGEST_S, isMomentLength } from './moment.js';
 import { playForAMoment, playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
 import { isPort } from './received.js';
+import { isDevice } from './sound-port.js';
 import { cookieFor, setPassword } from './password.js';
+import { settingsRequests } from './settings-restore.js';
 import { meanwhile } from './timetable.js';
 
 const MOST_NUMBERS = 2000;
@@ -44,21 +46,23 @@ function eachOf(targets, act) {
   if (errors.length) throw errors[0];
 }
 
+/** What can come to a page by itself (message-stream.js). */
+const TOPICS = ['pictures', 'sound'];
+
 /**
  * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
  * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
  *
- * home, store   home.js, store.js
+ * home, store   lasting-home.js, store.js
  * version, page of the program, and of its page (page-version.js)
  * plays         whether the lights are played from here
  * link          the connection to Home Assistant (home-assistant/link.js)
  * filmFolder    where the clips of the built-in effects go; null: nobody films them now
  *
- * Returns the function that finds the handler of a request such as 'POST show'.
+ * Returns the function that finds the handler of a request such as 'POST show'. Whoever adds one describes it
+ * in docs/api/openapi.json; a test says so, too.
  */
 export function openApi({ home, store, version, page, plays, link, filmFolder }) {
-  const { own } = home;
-
   /** For the page: all trees, also those that could not be opened. */
   function aboutTree({ id, name = '' }) {
     const tree = home.treeOf(id);
@@ -80,11 +84,11 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       ...tree.state(),
       flashing: home.mayFlash(),
       fps: home.fps(),
-      ...own.state(tree.playing()?.effect),
+      ...home.own.state(tree.playing()?.effect),
       players: plays,
       password: !!store.read('settings').password,
       home_assistant: process.env.TREE_HOME_ASSISTANT || null,
-      clips: own.clips(),
+      clips: home.own.clips(),
       ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
     };
   }
@@ -98,6 +102,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
 
   const requests = {
     ...link.requests,
+    ...settingsRequests({ home, store, version, plays, link }),
     'GET state': ({ tree }) => state(tree),
     'GET layout': ({ tree }) => tree.layout(),
     'GET log': logText,
@@ -136,7 +141,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       return state(tree);
     },
     'POST rotate'({ body: { on, group }, tree }) {
-      need(own.book.group(group), 400, 'unknown group');
+      need(home.own.book.group(group), 400, 'unknown group');
       tree.rotate(!!on, group);
       log('rotation', on ? 'on' : 'off');
       return state(tree);
@@ -162,11 +167,12 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       return state(tree);
     },
     /** Whether the tree follows music that a microphone device in the home hears. */
-    'POST music'({ body: { on, effect, sensitivity }, tree }) {
+    'POST music'({ body: { on, effect, sensitivity, device }, tree }) {
       need(on === undefined || typeof on === 'boolean', 400, 'on');
       need(effect === undefined || isMusicEffect(effect), 400, 'unknown effect');
       need(sensitivity === undefined || isSensitivity(sensitivity), 400, 'sensitivity is -1 to 1');
-      tree.setMusic({ on, effect, sensitivity });
+      need(device === undefined || device === null || isDevice(device), 400, 'device');
+      tree.setMusic({ on, effect, sensitivity, device });
       return state(tree);
     },
     // Pictures of what somebody is writing, never the code.
@@ -181,35 +187,45 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       const made_s = Number.isFinite(made) ? made / 1000 : undefined;
       return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
     }),
+    /** What covers the show on the lights, and what the microphone devices say: as it comes, or with `one` only the
+     * newest. */
+    'GET stream'({ tree, url }) {
+      const asked = url.searchParams.get('what')?.split(',') ?? [], fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
+      need(asked.length && asked.every(name => TOPICS.includes(name)), 400, `what is ${TOPICS.join(' or ')}, or both`);
+      need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
+      // Only the computer that plays the lights listens to the devices.
+      need(plays || !asked.includes('sound'), 409, 'no players');
+      return home.watch({ tree, what: [...new Set(asked)], fps, isOne: url.searchParams.has('one') });
+    },
     'POST live/stop': ({ body: { token }, tree }) => tree.live.stop(token),
 
     // ----------------------------------------------------- what somebody made
     'POST favourite'({ body: { id, on, group }, tree }) {
-      need(own.star(id, !!on, group), 400, 'unknown effect or group');
+      need(home.own.star(id, !!on, group), 400, 'unknown effect or group');
       return state(tree);
     },
     'POST group'({ body, tree }) {
-      const id = own.book.saveGroup(body);
+      const id = home.own.book.saveGroup(body);
       need(id, 400, 'a group needs a name and known shows');
       return saved(tree, id);
     },
     'POST profile'({ body, tree }) {
-      const id = own.saveProfile(body);
+      const id = home.own.saveProfile(body);
       need(id, 400, 'a profile needs a name and a known effect');
       return saved(tree, id);
     },
     'POST recipe'({ body, tree }) {
-      const id = own.saveRecipe(body);
+      const id = home.own.saveRecipe(body);
       need(id, 400, 'not a good recipe');
       return saved(tree, id);
     },
     'POST remove'({ body: { id }, tree }) {
-      need(own.remove(id), 400, 'nothing to remove');
+      need(home.own.remove(id), 400, 'nothing to remove');
       return state(tree);
     },
     'POST clip': takesBytes(({ req, res, url }) => {
       const id = url.searchParams.get('id') || '';
-      if (own.has(id) && isFileName(id)) return own.saveClip({ req, res }, id);
+      if (home.own.has(id) && isFileName(id)) return home.own.saveClip({ req, res }, id);
       need(find(id), 400, 'unknown effect');
       // The clips that come with the program are filmed by its developers (tools/record-clips.js).
       need(filmFolder, 403, 'start the server with --film for that');
@@ -246,24 +262,28 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
     },
 
     // ------------------------------------------------------------ the password
-    async 'POST password'({ body: { password }, res, tree, encrypted }) {
+    'POST password': outsideHome(async ({ body: { password }, res, tree, encrypted }) => {
       const isLong = typeof password === 'string' && password.length >= SHORTEST;
       need(password === null || isLong, 400, `at least ${SHORTEST} characters, or null for none`);
       await setPassword(store, password);
+      home.endWatching();
       log(password === null ? 'password removed' : 'password set');
       // Whoever set it stays signed in; everybody else has to sign in again.
       res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted));
       return state(tree);
-    },
+    }),
     'POST sign-out'({ res, encrypted }) {
       res.setHeader('Set-Cookie', cookieFor(null, encrypted));
       return { ok: true };
     },
   };
 
-  return (request, tree) => {
+  function handlerOf(request, tree) {
     const handler = requests[request] ?? tree.scanRequests[request];
     // Only the setup has to wait until the drivers are found.
     return handler ?? tree.setupRequests.then(setup => setup[request]);
-  };
+  }
+  /** Resolves to all there are, such as 'POST show': for the test that compares docs/api/openapi.json with them. */
+  handlerOf.known = async tree => [requests, tree.scanRequests, await tree.setupRequests].flatMap(Object.keys);
+  return handlerOf;
 }

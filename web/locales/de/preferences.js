@@ -24,6 +24,8 @@ export default {
   programs_for: 'xLights, LedFx und andere können den Baum steuern, auch zu Musik.',
   music_for: 'Die Lichter folgen der Musik, die dieses Telefon oder dieser Computer hört.',
   password_for: 'Damit nicht jeder in deinem Heimnetz die Lichter verstellen kann.',
+  backup: 'Sichern und wiederherstellen',
+  backup_for: 'Alle Einstellungen in einer Datei, auch für den Umzug auf einen anderen Computer.',
   frame_rate: 'Bilder pro Sekunde',
   frame_rate_for: 'So viele kommen höchstens beim echten Baum an. Weniger Bilder entlasten Computer und WLAN, aber unter 20 ruckeln schnelle Effekte.',
   language: 'Sprache',

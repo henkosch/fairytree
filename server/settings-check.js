@@ -1,0 +1,264 @@
+/* Checks a file with settings (docs/contracts/settings-file.md) before anything is
+ * done with it. It may come from anywhere, so every part has to be what the page could
+ * have asked for in a request of its own, and only what is known here gets through. One
+ * wrong part refuses the whole file, and the answer names it.
+ *
+ * Effects somebody wrote are only texts here. They are tried behind the fence when
+ * they are in the folder, like any other file there (own-effects.js).
+ */
+import { MOST_FILES, isUsableFile, isUsableText } from '../player/own-files.js';
+import { find } from '../player/effects.js';
+import { standard } from '../web/effects/lib/tree.js';
+import { checkRecipe, compactRecipe } from '../web/effects/recipes/recipe.js';
+import { MOST, cleanName } from '../web/shared/book.js';
+import { RATES } from '../web/shared/frame-rate.js';
+import { isColour, tidy } from '../web/shared/settings.js';
+import { tidyLook } from '../web/trees/look.js';
+import { isBrightness } from './brightness.js';
+import { MOST_LEDS, areTooMany, entriesOf, isInTheWay } from './entries.js';
+import { LANGUAGES } from './home-assistant/names.js';
+import { Refused } from './http.js';
+import { isMusicEffect, isSensitivity } from './music-mode.js';
+import { ledsOf, sameLights } from './points.js';
+import { isPort } from './received.js';
+import { isDevice } from './sound-port.js';
+import { cleanSlots } from './timetable.js';
+import { FIRST_TREE, MOST_TREES, isTreeId } from './tree-list.js';
+
+export const PROGRAM = 'magic-fairy-tree';
+/** Another number as soon as a program that knows only this one would misread the file. Whoever raises it teaches
+ * checkSettings the older ones, too. */
+export const FORMAT = 1;
+
+const LONGEST_ID = 100, MOST_SHOWS = 2000, MOST_PARAMS = 100;
+/** A tree is some 30 units high: nothing of it is farther away than this. */
+const FARTHEST = 10000;
+const MOST_TURNS = 60, MOST_SEEDS = 9999;
+const MOST_LAYOUT_STRINGS = 50;
+
+const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+const isText = (value, longest = LONGEST_ID) => typeof value === 'string' && value.length <= longest;
+const isYesOrNo = value => typeof value === 'boolean';
+const isWhole = (value, most) => Number.isInteger(value) && value >= 1 && value <= most;
+
+/** What is wrong: `part` is one of the texts `backup.parts` of the page; `reason` says more, in English. */
+const wrong = (part, reason, more = {}) => new Refused(400, 'part', { part, ...more, reason });
+/** Whether it is an object with nothing in it but these. */
+function onlyWith(value, keys, part) {
+  if (!isObject(value)) throw wrong(part, 'it is not an object');
+  const strange = Object.keys(value).find(key => !keys.includes(key));
+  if (strange !== undefined) throw wrong(part, `"${strange.slice(0, 40)}" is not known here`);
+}
+function listOf(value, most, part) {
+  if (!Array.isArray(value)) throw wrong(part, 'it is not a list');
+  if (value.length > most) throw wrong(part, `there are more than ${most}`);
+  return value;
+}
+/** What is given, checked by the rule for its key; what is left out stays out. */
+function checkEach(given, rules, part) {
+  onlyWith(given, Object.keys(rules), part);
+  for (const [key, value] of Object.entries(given)) if (!rules[key](value)) throw wrong(part, `${key} cannot be that`);
+  return { ...given };
+}
+/** Two with the same id would be one and the same to the program. */
+function haveOwnIds(list, part) {
+  if (new Set(list.map(({ id }) => id)).size < list.length) throw wrong(part, 'two have the same id');
+  return list;
+}
+
+// ------------------------------------------------------------------ one tree
+const HOME = {
+  flashing: isYesOrNo,
+  fps: value => RATES.includes(value),
+  home_assistant_language: value => LANGUAGES.includes(value),
+};
+const RECEIVE = { on: isYesOrNo, port: isPort };
+const MUSIC = {
+  on: isYesOrNo, effect: isMusicEffect, sensitivity: isSensitivity,
+  device: value => value === null || isDevice(value),
+};
+const TURNS = { on: isYesOrNo, group: value => isText(value) };
+const WOUND = {
+  turns: value => Number.isFinite(value) && value >= 1 && value <= MOST_TURNS,
+  from: value => ['top', 'bottom'].includes(value),
+  clockwise: isYesOrNo, stacked: isYesOrNo, regular: isYesOrNo,
+  seed: value => isWhole(value, MOST_SEEDS),
+};
+
+function checkTimetable(given) {
+  onlyWith(given, ['on', 'slots'], 'timetable');
+  const slots = cleanSlots(given.slots);
+  if (!slots || !isYesOrNo(given.on)) throw wrong('timetable', 'these times make no sense');
+  return { on: given.on, slots };
+}
+function checkLook(given) {
+  const look = tidyLook(given);
+  if (!look) throw wrong('look', 'it makes no sense');
+  return look;
+}
+/** Whose points they are, kept while no string is set up (carryOver in points.js). */
+function checkOwner(given) {
+  onlyWith(given, ['driver', 'id', 'address', 'universe', 'first'], 'layout');
+  if (!Object.values(given).every(value => Number.isFinite(value) || isText(value))) {
+    throw wrong('layout', 'the string of the points is not clear');
+  }
+  return { ...given };
+}
+const isPoint = point => (
+  Array.isArray(point) && point.length === 3 && point.every(value => Number.isFinite(value) && Math.abs(value) <= FARTHEST)
+);
+function checkPoints(string) {
+  onlyWith(string, ['points', 'guessed', 'of'], 'layout');
+  const { points, guessed, of } = string;
+  if (!Array.isArray(points) || !points.length || points.length > MOST_LEDS || !points.every(isPoint)) {
+    throw wrong('layout', `a string has 1 to ${MOST_LEDS} points of three numbers`);
+  }
+  return { points, ...(guessed === true && { guessed }), ...(of !== undefined && { of: checkOwner(of) }) };
+}
+function checkTrunk(given) {
+  const isFine = Array.isArray(given) && given.length === 2 && given.every(Number.isFinite);
+  if (!isFine) throw wrong('layout', 'the trunk is no point');
+  return given;
+}
+function checkLayout(given) {
+  onlyWith(given, ['strings', 'trunk', 'wound', 'guessed'], 'layout');
+  const { strings, trunk, wound, guessed } = given;
+  const layout = {
+    strings: listOf(strings, MOST_LAYOUT_STRINGS, 'layout').map(checkPoints),
+    ...(trunk !== undefined && { trunk: checkTrunk(trunk) }),
+    ...(wound !== undefined && { wound: checkEach(wound, WOUND, 'layout') }),
+    ...(guessed === true && { guessed }),
+  };
+  try {
+    standard(layout);                    // the effects have to be able to stand on it
+  } catch (e) {
+    throw wrong('layout', e.message);
+  }
+  return layout;
+}
+async function checkStrings(given, drivers) {
+  const entries = await entriesOf(given, drivers).catch(e => {
+    if (!(e instanceof Refused)) throw e;
+    const { string, reason } = e.more;
+    if (string === undefined) throw wrong('strings', 'too many');
+    const { name } = given[string] ?? {};
+    throw wrong('strings', `string ${string + 1}${isText(name) && name ? ` (${cleanName(name)})` : ''}: ${reason}`);
+  });
+  if (areTooMany(entries.map(ledsOf))) throw wrong('strings', 'too many LEDs');
+  return entries;
+}
+/** Every part of a tree, with what it has to be. What is left out has its usual value. */
+const OF_A_TREE = {
+  brightness(value) {
+    if (!isBrightness(value)) throw wrong('brightness', 'it is 5 to 100');
+    return value;
+  },
+  receive: value => checkEach(value, RECEIVE, 'receive'),
+  music: value => checkEach(value, MUSIC, 'music'),
+  turns: value => checkEach(value, TURNS, 'groups'),
+  timetable: checkTimetable,
+  look: checkLook,
+  strings: checkStrings,
+  layout: checkLayout,
+  layout_before: value => (value === null ? null : checkLayout(value)),
+};
+async function checkTree(given, drivers) {
+  onlyWith(given, ['id', 'name', ...Object.keys(OF_A_TREE)], 'trees');
+  const { id, name = '' } = given;
+  if (!isText(id) || !isTreeId(id)) throw wrong('trees', 'the number of a tree is 1 to 9999');
+  if (!isText(name)) throw wrong('trees', 'a name is a short text');
+  const tree = { id, ...(name && { name: cleanName(name) }) };
+  try {
+    for (const [key, check] of Object.entries(OF_A_TREE)) {
+      if (given[key] !== undefined) tree[key] = await check(given[key], drivers);
+    }
+  } catch (e) {
+    if (e instanceof Refused) Object.assign(e.more, { tree: id, ...(tree.name && { name: tree.name }) });
+    throw e;
+  }
+  return tree;
+}
+/** Lights hang on one tree only, and no two strings write to the same part of a controller. */
+function doNotShare(trees, drivers) {
+  const all = trees.flatMap(({ strings = [] }, i) => strings.map(string => ({ string, i })));
+  for (const [k, { string, i }] of all.entries()) {
+    const isSame = ({ string: other, i: its }) => (
+      its !== i && ((!!string.address && sameLights(string, other)) || isInTheWay(string, other, drivers))
+    );
+    if (all.slice(0, k).some(isSame)) throw wrong('strings', 'the same lights are on two trees');
+  }
+}
+async function checkTrees(given, drivers) {
+  const trees = [];
+  for (const one of listOf(given, MOST_TREES, 'trees')) trees.push(await checkTree(one, drivers));
+  if (!haveOwnIds(trees, 'trees').some(({ id }) => id === FIRST_TREE)) throw wrong('trees', `tree ${FIRST_TREE} is missing`);
+  doNotShare(trees, drivers);
+  return trees;
+}
+
+// -------------------------------------------------------- what somebody made
+function checkGroup(given) {
+  onlyWith(given, ['id', 'name', 'shows'], 'groups');
+  const { id, name = '', shows } = given;
+  if (!isText(id) || !id || !isText(name)) throw wrong('groups', 'a group has an id and a name');
+  // One of them may be gone by now: whoever plays the group leaves it out.
+  if (!listOf(shows, MOST_SHOWS, 'groups').every(show => isText(show))) throw wrong('groups', 'its effects are a list of ids');
+  return { id, name: cleanName(name), shows: [...new Set(shows)] };
+}
+/** The settings of an effect we cannot ask, for somebody wrote it: what it does not have is left out when it plays. */
+function checkPlain(params) {
+  const isFine = ([key, value]) => /^[A-Za-z]\w{0,39}$/.test(key) && (Number.isFinite(value) || isColour(value));
+  const entries = Object.entries(params);
+  if (entries.length > MOST_PARAMS || !entries.every(isFine)) throw wrong('profiles', 'its settings are numbers and colours');
+  return { ...params };
+}
+function checkProfile(given) {
+  onlyWith(given, ['id', 'name', 'effect', 'params'], 'profiles');
+  const { id, effect, params = {} } = given, name = cleanName(given.name);
+  if (!isText(id) || !/^p-[\w-]+$/.test(id)) throw wrong('profiles', 'an id begins with p-');
+  if (!name || !isText(effect) || !isObject(params)) throw wrong('profiles', 'one has a name, an effect and settings');
+  const ours = find(effect);
+  const isOurs = ours?.effect.id === effect && !ours.titles;
+  return { id, name, effect, params: isOurs ? tidy(params, ours.effect.defaults) : checkPlain(params) };
+}
+function checkOwnRecipe(given) {
+  const { recipe, problems: [first] } = checkRecipe(given);
+  if (!recipe) throw wrong('recipes', first.problem.replaceAll('_', ' ') + (first.layer ? `, layer ${first.layer}` : ''));
+  return compactRecipe(recipe);
+}
+/** { file: text }. Windows takes names with other capitals for the same file. */
+function checkEffects(given) {
+  if (!isObject(given)) throw wrong('effects', 'they are not a list of files');
+  const files = Object.entries(given), names = files.map(([file]) => file.toLowerCase());
+  if (files.length > MOST_FILES) throw wrong('effects', `there are more than ${MOST_FILES}`);
+  if (new Set(names).size < names.length) throw wrong('effects', 'two files have the same name');
+  for (const [file, text] of files) {
+    if (!isUsableFile(file)) throw wrong('effects', `"${file.slice(0, 40)}" cannot be the name of an effect`);
+    if (!isUsableText(text)) throw wrong('effects', `${file} is too long, or no text`);
+  }
+  return Object.fromEntries(files);
+}
+
+/** Resolves to the settings in a file, made of nothing but what is known here, or to Refused:
+ *   not ours   it is something else
+ *   newer      a newer version of the program wrote it: `version`
+ *   part       `part` of it cannot be that: `reason`, and `tree` with its `name` if it is one tree's
+ * `drivers`: all there are. */
+export async function checkSettings(file, drivers) {
+  if (file.program !== PROGRAM || !isWhole(file.format, Infinity)) throw new Refused(400, 'not ours');
+  const version = isText(file.version, 20) ? file.version : '';
+  if (file.format > FORMAT) throw new Refused(400, 'newer', { version });
+  const parts = ['home', 'trees', 'groups', 'profiles', 'recipes', 'effects'];
+  onlyWith(file, ['program', 'format', 'version', 'saved', ...parts], 'file');
+  if (!isText(file.saved) || Number.isNaN(Date.parse(file.saved))) throw wrong('file', 'the date is missing');
+  const { home = {}, trees, groups, profiles = [], recipes = [], effects = {} } = file;
+  return {
+    program: PROGRAM, format: FORMAT, version, saved: new Date(file.saved).toISOString(),
+    home: checkEach(home, HOME, 'home'),
+    trees: await checkTrees(trees, drivers),
+    ...(groups !== undefined && { groups: haveOwnIds(listOf(groups, MOST, 'groups').map(checkGroup), 'groups') }),
+    profiles: haveOwnIds(listOf(profiles, MOST, 'profiles').map(checkProfile), 'profiles'),
+    recipes: haveOwnIds(listOf(recipes, MOST, 'recipes').map(checkOwnRecipe), 'recipes'),
+    effects: checkEffects(effects),
+  };
+}

@@ -6,6 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { pageVersion } from '../server/page-version.js';
 import { announcer } from '../web/app/data/announcer.js';
+import { loadAnew } from '../web/app/data/entry.js';
 import { openNewer } from '../web/app/shell/newer.js';
 
 test('the version changes with the files of the page, not with a new video', t => {
@@ -54,4 +55,17 @@ test('it loads itself anew when nobody touches it, or when somebody comes back t
   heard.visibilitychange();
   news('b');
   assert.equal(times, 2, 'they have just come back');
+});
+
+test('before it loads itself anew it asks whether there is a page to be had', async () => {
+  let times = 0;
+  globalThis.location = { reload: () => times++ };
+  for (const answer of [{ ok: false, status: 401 }, { ok: false, status: 502 }, null]) {
+    globalThis.fetch = async () => answer ?? Promise.reject(new TypeError('no network'));
+    await loadAnew();
+  }
+  assert.equal(times, 0, 'it would only show an error');
+  globalThis.fetch = async () => ({ ok: true });
+  await loadAnew();
+  assert.equal(times, 1);
 });

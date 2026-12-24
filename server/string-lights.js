@@ -2,7 +2,8 @@
  * with all that follows from the answer. light-watch.js says when to ask.
  *
  *   they answer         and it is really this string: all is well. If they do not show
- *                       our frames, after a power cut or a Wi-Fi drop, they are told to
+ *                       our frames, after a power cut or a Wi-Fi drop, they are told to.
+ *                       If they shine while ours are off, they are switched off again
  *   another answers     the router has given the address to other lights: nothing is sent
  *                       there any more, and ours are looked for (`another string`)
  *   nobody answers      three times: then they are gone, and are looked for (`no answer`)
@@ -22,6 +23,7 @@ const IDENTIFY_EVERY = 12;               // of the questions, also ask who it is
 const SEARCH = 2;                        // times as long as an answer may take
 const FIRST_WORD_S = 5;                   // so long somebody waits for lights that were just set up to say something
 const BLANK_AFTER = 2;                   // answers in a row that our frames are not shown: one may be odd
+const SHINING_AFTER = 2;                 // the same while ours are off: it may just be on its way
 const IN_VAIN = 3;                       // so often started again without a picture, it is said (`not shown`)
 
 /** What a question leads to. */
@@ -33,12 +35,20 @@ export const RESULT = {
 };
 const { WELL, MOVED, THERE, TROUBLE } = RESULT;
 
+/** Whether two entries are the same, whatever one of the settings says. */
+const isSameBut = (key, ...entries) => (
+  new Set(entries.map(entry => JSON.stringify({ ...entry, [key]: undefined }))).size === 1
+);
+
 /** What is known about lights that nobody has asked yet. */
 const nothingKnown = () => ({
   ok: null, detail: '',                  // whether they are well, null for not known yet, and why not
   seen: null,                            // when they last answered
   misses: 0, lost: 0,                    // questions without an answer: in a row, and all of them
-  blank: 0, restarts: 0,                 // answers in a row that our frames are not shown; started again since then
+  blank: 0, restarts: 0,                 // answers in a row that our frames are not shown; told again since then
+  shining: 0,                            // answers in a row that they are on although ours are off
+  wasOff: false,                         // switched off by the player, and no answer since they are on again
+  own: null,                             // the colour they have of their own, null if they cannot say it
   isUnsure: false,                       // they never answer, so nobody can tell
   isHeld: false,                         // the player sends nothing for now: these are not our lights
   isOurs: false, doubts: 0, asked: 0,    // it said who it is; questions about that in vain; questions since then
@@ -166,14 +176,19 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     Object.assign(known, { ok: true, detail, isUnsure, seen: isUnsure ? known.seen : now() });
     return { isBack, isNew };
   }
-  async function oursAnswered({ detail, ready, unsure = false, session: itsSession }) {
-    if (ready !== false) known.restarts = 0;
+  async function oursAnswered({ detail, ready, on, own, unsure = false, session: itsSession }) {
+    if (own !== undefined) shareOwnColour(own);
+    if (player.stats().off) return offAnswered({ on, unsure, session: itsSession });
+    known.shining = 0;
+    // One that is off shows nothing, whatever it says of our pictures.
+    const isShown = ready !== false && on !== false;
+    if (isShown) known.restarts = 0;
     const isInVain = known.restarts >= IN_VAIN;
     const { isBack, isNew } = noteWell(detail || (isInVain ? 'not shown' : ''), unsure);
     hold(false);
     if (itsSession !== undefined) share(itsSession);
     // A player gets its lights ready itself when it begins, so this is only for one that plays.
-    known.blank = ready === false && player.stats().fps > 0 ? known.blank + 1 : 0;
+    known.blank = !isShown && player.stats().on ? known.blank + 1 : 0;
     // Did our first picture arrive? Better asked soon than at the usual pace.
     if (!known.blank) return isNew ? THERE : WELL;
     if (known.blank >= BLANK_AFTER || isBack) {
@@ -185,6 +200,27 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     }
     return TROUBLE;
   }
+  /** Ours are off, and the lights themselves should be. After a power cut, or if somebody has switched them on in
+   * their own app, they shine by themselves. */
+  function offAnswered({ on, unsure, session: itsSession }) {
+    const { isBack, isNew } = noteWell('', unsure);
+    hold(false);
+    if (itsSession !== undefined) share(itsSession);
+    known.shining = on ? known.shining + 1 : 0;
+    known.blank = known.restarts = 0;
+    if (!on) return isNew ? THERE : WELL;
+    if (known.shining >= SHINING_AFTER || isBack) {
+      // Some may not obey at all: that is no reason to fill the log.
+      if (known.shining <= SHINING_AFTER) say('shines although the lights are off, switching it off again');
+      player.tell({ start: true });
+    }
+    return TROUBLE;
+  }
+  /** Every time, for the player may just have given them another one that got lost on the way. */
+  function shareOwnColour(own) {
+    known.own = own;
+    player.tell({ own });
+  }
   function share(itsSession) {
     if (JSON.stringify(itsSession) === JSON.stringify(session)) return;
     session = itsSession;
@@ -195,8 +231,10 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     /** Asks how they are, and does what has to be done about it. Resolves to one of RESULT. */
     async ask() {
       if (!light && !await openLight()) return TROUBLE;
-      const health = await light.health({ timeout }).catch(noHealth);
+      const { wasOff } = known;
+      const health = await light.health({ timeout, wasOff }).catch(noHealth);
       if (!health.ok) return noAnswer(health);
+      if (wasOff && !player.stats().off) known.wasOff = false;
       known.misses = 0;
       const who = await whoAnswered();
       if (who === 'another') return anotherAnswered();
@@ -214,14 +252,18 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
       return await light?.points?.() ?? null;
     },
     isAway: () => known.misses > 0,
+    /** The player has switched them off. */
+    noteOff() {
+      known.wasOff = true;
+    },
     /** Another string was found where these are said to be: the next time they have to say who they are. */
     doubt() {
       Object.assign(known, { isOurs: false, doubts: 0 });
     },
-    /** Gives them back to their own mode in place of the player. Only if they say now that they are ours, and
-     * `isUnwanted()` at that very moment: nobody else may be playing on them. */
+    /** Gives them back in place of the player: they show what they have of their own. Only if they say now that they
+     * are ours, and `isUnwanted()` at that very moment: nobody else may be playing on them. What is off stays off. */
     async giveBack(isUnwanted) {
-      if (!light || !known.ok || known.isHeld) return;
+      if (!light || !known.ok || known.isHeld || player.stats().off) return;
       try {
         const who = entry.address ? await identify() : 'ours';
         if (who === 'ours' && isUnwanted()) await light.stop();
@@ -229,12 +271,21 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
         say('not given back:', e.message);
       }
     },
-    /** Other lights take the place of these, or they only get another name. `release`: the ones before get
-     * their own mode back. Only while nobody is asking. */
+    /** Whether an entry means these lights, perhaps under another name. */
+    areThese: wanted => isSameBut('name', wanted, entry),
+    /** Another string takes them now: from then on nobody asks them, nobody is logged in to them, and nothing is sent
+     * there, not even by a player that is just being started. */
+    async letGo() {
+      hold(true);
+      closeLight();
+      await player.holdsStill();
+    },
+    /** Other lights take the place of these, or they only get another name. `release`: the ones before are
+     * given back. Only while nobody is asking. */
     become(wanted, release) {
-      const { name, ...lights } = wanted, { name: before, ...old } = entry;
+      const areThese = isSameBut('name', wanted, entry);
       entry = wanted;
-      if (JSON.stringify(lights) === JSON.stringify(old)) {
+      if (areThese) {
         // The search has just found them there. Whoever changes the strings has told the player to wait (keeper.js).
         player.tell({ hold: known.isHeld });
         return;
@@ -246,7 +297,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     close: closeLight,
     entry: () => entry,
     /** What a new player has to know of them. */
-    forPlayer: () => ({ config: entry, session, hold: known.isHeld }),
+    forPlayer: () => ({ config: entry, session, own: known.own, hold: known.isHeld }),
     /** For the page. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,

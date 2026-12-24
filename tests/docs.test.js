@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { forHomeAssistant } from '../tools/lib/changelog.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 /** For those who write code; English is enough. */
@@ -89,6 +90,20 @@ test('the changelog begins with the version the program says it has, after what 
   );
 });
 
+test('Home Assistant shows the changes of every released version, as our changelog has them', () => {
+  const shown = fs.readFileSync(path.join(ROOT, 'homeassistant/CHANGELOG.md'), 'utf8').replaceAll('\r\n', '\n');
+  const ours = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  assert.ok(shown === forHomeAssistant(ours), 'CHANGELOG.md is another one: npm run changelog');
+  const example = forHomeAssistant(
+    '# Changelog\n\n## 1.2.0 (not released yet)\n\n- Soon.\n\n## 1.1.0 (1 May 2027)\n\n- [New](docs/a.md#b), [out](https://x.org).\n\n## 1.0.0 (x)\n\n- Old.\n',
+  );
+  assert.ok(!example.includes('Soon'));
+  assert.match(example, /\[New\]\(https:\/\/github\.com\/[\w/-]+\/docs\/a\.md#b\), \[out\]\(https:\/\/x\.org\)/);
+  // How Home Assistant finds what is new for somebody who has 1.0.0.
+  const [news] = /^#* 1\.1\.0\n(?:^(?!#* 1\.0\.0).*\n)*/m.exec(example);
+  assert.ok(news.includes('New') && !news.includes('Old'));
+});
+
 test('the app for Home Assistant has the version of the program', () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const app = fs.readFileSync(path.join(ROOT, 'homeassistant/config.yaml'), 'utf8');
@@ -99,9 +114,21 @@ test('the table of the tools has every one of them, and no other', () => {
   const { scripts } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const text = fs.readFileSync(path.join(ROOT, 'tools/README.md'), 'utf8');
   const named = [...text.matchAll(/^\| `([^`]+)`/gm)].map(([, call]) => {
-    const [, script] = /^npm run (\w+)/.exec(call) ?? [];
+    const [, script] = /^npm run ([\w-]+)/.exec(call) ?? [];
     return path.basename((script ? scripts[script] : call).split(' ').at(-1));
   });
   const there = fs.readdirSync(path.join(ROOT, 'tools')).filter(name => /\.(?:js|wsf)$/.test(name));
   assert.deepEqual(named.sort(), there.sort());
+});
+
+test('in both languages the page on security says of the same port when it is open', () => {
+  /** What is said under the heading with this number. */
+  const under = (file, number) => read(file).split(/^## /m)[number];
+  const inEnglish = read('docs/security.md').match(/^## .*$/gm);
+  const other = inEnglish.indexOf('## Other light programs') + 1;
+  const microphone = inEnglish.indexOf('## A separate microphone device') + 1;
+  for (const [file, bars] of [['docs/security.md', /\bbars\b/], ['docs/security.hu.md', /\bsávok\b/]]) {
+    assert.match(under(file, microphone), bars, file);
+    assert.doesNotMatch(under(file, other), bars, file);
+  }
 });
