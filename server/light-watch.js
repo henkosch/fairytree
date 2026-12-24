@@ -2,7 +2,7 @@
  * one question after the other (string-lights.js). Between two questions nothing
  * is using the lights: only then other ones can take their place.
  */
-import { RESULT } from './string-lights.js';
+import { LIT_UP_S, RESULT } from './string-lights.js';
 
 /** The pauses between the questions, in seconds. They grow while something is wrong. */
 function openPauses(pace) {
@@ -15,6 +15,7 @@ function openPauses(pace) {
       if (result === RESULT.WELL) return pace.check;
       // At its new address it is asked at once.
       if (result === RESULT.MOVED) return 0;
+      if (result === RESULT.BEGUN) return LIT_UP_S;
       const wait = next;
       if (result === RESULT.TROUBLE) next = Math.min(pace.longest, wait * 2);
       return wait;
@@ -79,7 +80,8 @@ export function openWatch({ lights, player, pace, say, beforeEach, isClosing }) 
       say('check failed:', e.message);
     }
     // Long pauses are for lights that are away, not for ones that just came back.
-    if (result !== RESULT.TROUBLE || (wasAway && !lights.isAway())) pauses.startOver();
+    const isTrouble = [RESULT.TROUBLE, RESULT.BEGUN].includes(result);
+    if (!isTrouble || (wasAway && !lights.isAway())) pauses.startOver();
     return result;
   }
   const isOver = () => isLeaving || isClosing();

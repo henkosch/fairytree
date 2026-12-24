@@ -23,7 +23,8 @@
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
  * getting on ({ fps, late, points, starting: its lights are not ready yet, on, off: whether they
- * were switched on, or off, as they should be, held: nothing is sent to them }); and about an effect somebody wrote
+ * were switched on, or off, as they should be, begun: how often they were told to show our pictures from then on,
+ * held: nothing is sent to them }); and about an effect somebody wrote
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
@@ -79,6 +80,7 @@ function tell(message) {
 const drivers = withLimits(await findDrivers());
 let light = null;                        // the driver's string
 let isStarting = true;                   // its first lights are not ready yet
+let begun = 0;                           // how often the lights were told to show our pictures from then on
 let isOn = null;                         // whether the lights are switched on; null for new ones, nobody has told them yet
 let raw = false;                         // it gets its frames as they are, for measuring the LEDs themselves
 let held = false;
@@ -172,11 +174,13 @@ async function tellAgain() {
   mixer.catchUp();
 }
 async function hold(on) {
-  if (held && !on) await tellAgain();
+  const isBack = held && !on;
+  if (isBack) await tellAgain();
   held = on;
   even.pause();
   // Somebody else may be waiting for these lights.
   if (held) report();
+  if (isBack && isOn) noteBegun();
 }
 async function hear() {
   const { config, layout, show, light: brightness, fps, start, hold: holding, edited, session, own, release, blink } = news;
@@ -224,8 +228,14 @@ async function switchOn() {
   mixer.catchUp();
   noteSwitched(true);
 }
+/** The supervisor asks them soon whether they show our pictures: what tells them to may get lost on the way. */
+function noteBegun() {
+  begun++;
+  report();
+}
 /** The supervisor hears of it at once: what the lights answer means something else from now on. */
 function noteSwitched(on) {
+  if (on) begun++;
   isOn = on;
   isStarting = false;
   report();
@@ -244,12 +254,14 @@ async function giveBack() {
 /** Whether the pictures say how bright the show is. Those that measure the tree or the LEDs, those of a browser and
  * those that go with music do not, and nothing may come between them. */
 const isUsual = () => !(raw || isCovered() || isMeasuring(mixer.onNow().id));
-/** Sees to it that the lights' own colour is not much brighter than the pictures (own-colour.js). */
+/** Sees to it that the lights' own colour is like the pictures (own-colour.js). */
 async function keepOwnColour() {
   if (!light.setOwnColour) return;
   if (!isUsual() || mixer.isChanging()) ownColour.changing(now());
   const colour = ownColour.due(now());
-  if (colour) await light.setOwnColour(colour);
+  if (!colour) return;
+  await light.setOwnColour(colour);
+  noteBegun();
 }
 
 // ------------------------------------------------------------ the frames
@@ -318,7 +330,7 @@ function report() {
   const playing = isOn && mixer.newest() && !held;
   const fps = playing ? Math.round((painted - reported.painted) / (t - reported.at)) : 0;
   const late = lateBefore + (even?.late() ?? 0), points = light ? pointsOf(string) : 0;
-  tell({ fps, late, points, starting: isStarting, on: isOn === true, off: isOn === false, held });
+  tell({ fps, late, points, starting: isStarting, on: isOn === true, off: isOn === false, begun, held });
   reported = { painted, at: t };
 }
 function noteEdit() {

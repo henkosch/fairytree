@@ -82,24 +82,29 @@ test('Govee: the packets, byte by byte', async t => {
   const on = 'bb0001b1010a';
   const frame =
     'bb0008b00002010203040506' + (0xbb ^ 8 ^ 0xb0 ^ 2 ^ 1 ^ 2 ^ 3 ^ 4 ^ 5 ^ 6).toString(16).padStart(2, '0');
-  // Nobody has said yet whether it is switched on. "DreamView on" goes with some frames of the first second: while it is
-  // off it refuses that.
+  // Nobody has said yet whether it is switched on. "DreamView on" goes with the first frame, and never again: while it is
+  // on that throws the string out of it.
   const packets = () => sent.map(({ cmd, data }) => (cmd === 'razer' ? Buffer.from(data.pt, 'base64').toString('hex') : [cmd, data]));
   assert.deepEqual(packets(), [['turn', { value: 1 }], on, frame, frame, frame, frame]);
   assert.ok(sent.every(m => m.port === ports[2] && m.address === '127.0.0.2'));
   sent.length = 0;
-  for (let i = 0; i < 40; i++) {
+  // After a colour once more, soon enough that nobody sees it.
+  const began = performance.now();
+  let took_ms = null;
+  await string.setOwnColour([60, 18, 2]);
+  for (let i = 0; i < 20; i++) {
     string.paint(Uint8Array.of(1, 2, 3, 4, 5, 6));
-    await pause(33);
+    if (took_ms === null && packets().includes(on)) took_ms = performance.now() - began;
+    await pause(20);
   }
-  const announced = packets().flatMap((packet, i) => (packet === on ? [i] : []));
-  assert.ok(announced.length >= 8 && announced.at(-1) < 60, `${announced}`);
+  assert.ok(took_ms > 20 && took_ms < 90, `${took_ms} ms`);
+  assert.equal(packets().filter(packet => packet === on).length, 1);
+  assert.deepEqual(packets()[0], ['colorwc', { color: { r: 60, g: 18, b: 2 }, colorTemInKelvin: 0 }]);
+  const other = await driver('govee').open({ address: '127.0.0.2', leds: 2 });
+  t.after(() => other.close());
   sent.length = 0;
-  await string.stop();
-  assert.deepEqual(
-    sent.map(m => Buffer.from(m.data.pt, 'base64').toString('hex')),
-    Array(3).fill('bb0001b1000b'),
-  );
+  await other.stop();
+  assert.deepEqual(packets(), Array(3).fill('bb0001b1000b'), 'one that has no colour from us');
   // Once it has a colour of its own from us that ends DreamView, too, and what it showed before is never seen.
   // What is dim altogether is left dark; a clear green is not, although red and blue would not be seen in it.
   const DARK = [1, 0, 0];
@@ -112,6 +117,7 @@ test('Govee: the packets, byte by byte', async t => {
     await string.setOwnColour(colour);
     assert.deepEqual(packets(), [['colorwc', { color: shown, colorTemInKelvin: 0 }]], 'once: more would be seen longer');
     await string.stop();
+    await pause(100);
     assert.deepEqual(packets(), Array(4).fill(['colorwc', { color: shown, colorTemInKelvin: 0 }]));
   }
   sent.length = 0;

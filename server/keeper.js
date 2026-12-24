@@ -9,7 +9,7 @@ import { log } from '../common/log.js';
 import { USUAL_RATE } from '../web/shared/frame-rate.js';
 import { openWatch } from './light-watch.js';
 import { openPlayer } from './player-process.js';
-import { openStringLights } from './string-lights.js';
+import { LIT_UP_S, openStringLights } from './string-lights.js';
 
 /** In seconds. The tests are less patient. */
 const PACE = {
@@ -21,9 +21,6 @@ const PACE = {
   hung: 20,            // a player silent for this long is stopped; one that is starting gets three times as long
 };
 const REPORT_MS = 1000;                  // so often a player says how it is getting on
-/** So long lights that were just switched on may take until they show it. Then they are asked: if they have not heard
- * it, somebody is standing in the dark. */
-const LIT_UP_MS = 500;
 
 /** Starts playing on the strings of these entries (strings.json).
  *
@@ -80,9 +77,13 @@ export async function openSupervisor(entries, {
       n, pace, say, greeting,
       onMistake: what => owner.mistake(what),
       onStuck: code => owner.stuck(code),
-      onSwitched(isOn) {
-        if (!isOn) lights.noteOff();
-        setTimeout(watch.wake, isOn ? LIT_UP_MS : 0).unref();
+      onSwitchedOff() {
+        lights.noteOff();
+        watch.wake();
+      },
+      onBegun() {
+        lights.noteBegun();
+        setTimeout(watch.wake, 1000 * LIT_UP_S).unref();
       },
     });
     const closing = () => isClosing;

@@ -24,7 +24,7 @@ The exact contract is in [contracts/driver.md](contracts/driver.md).
 - **Their dark end.** Play the `levels` pattern: blocks of LEDs at 1, 2, 3, ... of each colour. If red is dark up to 2 while green already lights at 1, dim colours turn green. `correct` in `drivers/govee.js` shows a cure. Add `"raw": true` to the string's entry while you measure.
 - **The colour order.** If red shows as green, swap the bytes in `paint`. Frames are always red, green, blue. Where it differs from string to string, make it a setting: `drivers/ddp.js` shows how.
 - **What they do at the end.** Some go back to their own programs, others keep the last picture for ever. Those need a dark one in `stop`.
-- **How bright they are by themselves.** If it is bright, a power cut at night is unpleasant. If they can be given a plain colour that they keep, add `setOwnColour`. Find out how long the picture is gone by that, and what brings it back: a Govee string has to be told "show our frames" again and again for a while.
+- **How bright they are by themselves.** If it is bright, a power cut at night is unpleasant. If they can be given a plain colour that they keep, add `setOwnColour`. Find out how long the picture is gone by that, and what brings it back soonest: [the Govee strings](#what-a-govee-string-does-with-its-messages) show how much depends on the moment.
 - **How they are switched off,** and whether they still answer then. If they do, add `switchOff` and tell `on` in `health`. If you added `setOwnColour`, find out whether a colour switches them on again: it must not. Then lights that are switched off on the page are off in their own app, too.
 - **What a power cut does.** If the lights answer again but play their own programs, let `health` say `ready: false`; then `start` is called.
 
@@ -51,6 +51,22 @@ What was decided, and why:
 - **RGBW over E1.31, Art-Net or DDP** is not supported: every LED gets three channels.
 - **Two strings cannot share a universe.** Each has a process of its own, and every packet holds the whole universe.
 - **ArtSync is not sent.** It would have to go to the whole network, where other lights would obey it too.
+
+## What a Govee string does with its messages
+
+Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, one to four times each and the colour 16 times. "DreamView" is their mode in which they show only the frames that are sent. `drivers/govee.js` goes by this, and `tests/help/fake-govee.js` behaves like it.
+
+| What it is told | What it does |
+|---|---|
+| "DreamView on" while it is on already | It falls out of it for up to 0.2 s. Said every 60 ms for a second, it stayed out for that second. So it is said once and never repeated |
+| "switch on", and at once "DreamView on" | It shows our picture after 0.15 to 0.5 s, always |
+| the same, but 0.1 s apart, or 0.3 s | 0.3 to 0.9 s; 0.7 to 1 s, and once not at all |
+| a colour of its own, and "DreamView on" within 0.1 s | It keeps the colour, and was not seen out of DreamView in 15 of 16 tries. 0.2 s apart it was out for 0.2 to 0.3 s |
+| a colour while it is switched off | It keeps it and stays off |
+| "DreamView on" while it is switched off | Nothing |
+| "switch off" | It is off within 0.3 s, and out of DreamView |
+
+Its answer to `devStatus` tells the colour it was given truthfully, also during DreamView and a night later. Before it had ever been given one it said black with 3700 K, and shone brightly.
 
 ## Does it fit other lights?
 

@@ -6,7 +6,7 @@
  * (2026-12-23 and 24): as long as nobody has given it a colour it says black with
  * 3700 K and shines white; then it says that colour truthfully, also while it shows
  * our pictures. While it is off it takes a colour without lighting up, and refuses
- * "DreamView on".
+ * "DreamView on". How it comes and goes is below: MS.
  */
 import './pretended-home.js';
 import dgram from 'node:dgram';
@@ -26,9 +26,13 @@ export async function freePorts() {
   return ports;
 }
 
-/** So long it does not hear "DreamView on" after it was given a colour (on a real one 0.1 to 0.35 s, and what came at once
- * was never heard), and after it was switched on (what came 0.1 s later was heard). */
-const DEAF_MS = { colorwc: 300, turn: 90 };
+/** Measured on two real ones with status asked every 0.1 s, in ms. */
+const MS = {
+  thrownOut: 200, // it has DreamView on already, or is on its way to it, and is told so once more
+  unseen: 100, // a colour ends DreamView, unless it is switched on again within that time
+};
+/** After it was switched on, until our pictures are seen: [if "DreamView on" comes within so long, this]. */
+const LIGHTS_UP_MS = [[50, 300], [200, 600], [1000, 900]];
 const WHITE = 765;
 
 const xor = bytes => bytes.reduce((a, b) => a ^ b, 0);
@@ -43,17 +47,19 @@ export class FakeGovee {
     this.kelvin = 3700;
     this.echoes = true; // false: it never says which colour it was given, as other models may
     this.says = {}; // instead of what it would answer to devStatus
-    this.deafUntil = 0; // to "DreamView on"
+    this.litAt = -Infinity; // when it was switched on
+    this.soon = null; // a timer: DreamView comes or goes
     this.told = []; // { at, cmd, data } of what changes it: colorwc and turn
     this.seen = []; // { at, what, light } whenever something else is seen: 'ours', 'own' or 'nothing'
     this.frames = []; // { at, rgb } as they came
     this.faults = []; // packets a real string would not understand
-    this.starts = 0; // how often DreamView was switched on from off
     this.delay = 0; // ms before it answers
-    this.deaf = () => false; // (cmd) => true: this message gets lost
+    this.deaf = () => false; // (cmd, data) => true: this message gets lost
   }
   async power(on = true) {
     if (!on) {
+      clearTimeout(this.soon);
+      this.soon = null;
       for (const s of this.socks || []) s.close();
       this.socks = null;
       this.streaming = 0;
@@ -97,7 +103,7 @@ export class FakeGovee {
   }
   obey(raw, from, sock) {
     const { cmd, data } = JSON.parse(raw).msg;
-    if (this.deaf(cmd)) return;
+    if (this.deaf(cmd, data)) return;
     const reply = answer =>
       setTimeout(() => {
         if (!this.socks) return;
@@ -113,10 +119,11 @@ export class FakeGovee {
     }
     if (cmd === 'colorwc' || cmd === 'turn') {
       this.told.push({ at: performance.now(), cmd, data });
-      if (cmd === 'turn') this.on = data.value;
-      else Object.assign(this, { colour: data.color, kelvin: data.colorTemInKelvin });
-      this.streaming = 0;
-      this.deafUntil = performance.now() + DEAF_MS[cmd];
+      if (cmd === 'turn') this.turn(data.value);
+      else {
+        Object.assign(this, { colour: data.color, kelvin: data.colorTemInKelvin });
+        if (this.streaming) this.after(MS.unseen, 0);
+      }
       return;
     }
     if (cmd === 'status') {
@@ -126,15 +133,45 @@ export class FakeGovee {
     }
     if (cmd === 'razer') this.packet(Buffer.from(data.pt, 'base64'));
   }
+  /** DreamView will be on or off then, if nothing comes between. */
+  after(ms, streaming) {
+    clearTimeout(this.soon);
+    this.soon = setTimeout(() => {
+      Object.assign(this, { soon: null, streaming });
+      this.look();
+    }, ms).unref();
+  }
+  turn(on) {
+    clearTimeout(this.soon);
+    Object.assign(this, { on, streaming: 0, soon: null, litAt: on ? performance.now() : -Infinity });
+  }
+  announced() {
+    const late = performance.now() - this.litAt;
+    if (!this.on) return;
+    if (this.streaming && this.soon) {
+      // Just in time after a colour.
+      clearTimeout(this.soon);
+      this.soon = null;
+      return;
+    }
+    if (this.streaming || this.soon) {
+      this.streaming = 0;
+      this.after(MS.thrownOut, 1);
+      return;
+    }
+    const [, takes] = LIGHTS_UP_MS.find(([within]) => late < within) ?? [];
+    if (takes) this.after(takes, 1);
+    else this.streaming = 1;
+  }
   packet(p) {
     const length = p.readUInt16BE(1);
     const op = p[3];
     const body = p.subarray(4, -1);
     if (p[0] !== 0xbb || xor(p) !== 0 || length !== body.length) return this.faults.push(p.toString('hex'));
     if (op === 0xb1) {
-      if (body[0] && (!this.on || performance.now() < this.deafUntil)) return;
-      if (body[0] && !this.streaming) this.starts++;
-      this.streaming = body[0];
+      if (body[0]) return this.announced();
+      clearTimeout(this.soon);
+      Object.assign(this, { soon: null, streaming: 0 });
       return;
     }
     if (op !== 0xb0 || body[0] !== 0 || body.length !== 2 + 3 * body[1]) return this.faults.push(p.toString('hex'));
