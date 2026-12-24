@@ -8,7 +8,7 @@ import {
   RATE, ballad, carol, clicks, inRoom, noise, rain, rumble, samplesOf, silence, song, speech, throughPhone,
 } from '../tools/lib/made-up-song.js';
 import { openExternalPictures } from '../player/string/external-pictures.js';
-import { openSteady } from '../shared/steady.js';
+import { openJitterBuffer } from '../shared/jitter-buffer.js';
 import { drawer, onTree, strings } from '../effects/engine/draw.js';
 import { openCalming } from '../effects/engine/hearing/calming.js';
 import { openHearing } from '../effects/engine/hearing/hearing.js';
@@ -412,7 +412,7 @@ test('of far too many pictures sixty a second are shown, and the last one always
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let ms = 0;
   const seen = [];
-  const steady = openSteady({ clock: () => ms / 1000, show: number => seen.push(number) });
+  const steady = openJitterBuffer({ clock: () => ms / 1000, show: number => seen.push(number) });
   for (; ms < 2000; ms++) {
     steady.take(ms, ms / 1000, ms);
     t.mock.timers.tick(1);
@@ -426,7 +426,7 @@ test('no picture waits longer than it should, whatever the clock of the page say
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let ms = 0;
   const seen = [];
-  const steady = openSteady({ clock: () => ms / 1000, show: number => seen.push(number) });
+  const steady = openJitterBuffer({ clock: () => ms / 1000, show: number => seen.push(number) });
   const go = until => {
     for (; ms < until; ms++) t.mock.timers.tick(1);
   };
@@ -447,7 +447,7 @@ function sentBy(t, delay, count = 600) {
   const PAGE_AHEAD_S = 1234; // the clock of the page is another one
   let ms = 0;
   const seen = [];
-  const steady = openSteady({
+  const steady = openJitterBuffer({
     clock: () => ms / 1000,
     show: number => seen.push({ number, late: ms - number * STEP_MS }),
   });

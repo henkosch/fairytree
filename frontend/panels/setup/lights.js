@@ -2,7 +2,7 @@
 import { button as plain, el, nameInput } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { treeName } from '../../ui/names.js';
-import { keyed, removing } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/rebuild.js';
 import { UNKNOWN_LEDS, addLights, hasLights, hasString, isReal } from './answers.js';
 import { byGuess, byHand } from './by-hand.js';
 import { ledsInput, openField, said, stepList, wholeNumber } from './fields.js';

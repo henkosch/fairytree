@@ -97,8 +97,8 @@ function embed(home, sandbox) {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {};
     frame.contentWindow.postMessage('', '*', [port2]);
-    port1.postMessage({ files: [{ name: 'h.js', text: steal }, { name: 'i.js', text: 'export const openInside = () => { throw new SyntaxError("x"); };' }],
-      helpers: 'h.js', inside: 'i.js', code: "import 'magic-fairy-tree';", question: { layout: null, bytes: 0 } });
+    port1.postMessage({ files: [{ name: 'h.js', text: steal }, { name: 'i.js', text: 'export const openEffectHost = () => { throw new SyntaxError("x"); };' }],
+      helpers: 'h.js', host: 'i.js', code: "import 'magic-fairy-tree';", question: { layout: null, bytes: 0 } });
   };
   document.body.append(frame);
 }
@@ -123,7 +123,7 @@ async function embedded(root, name, expected) {
   const home = (process.env.TREE_URL = `http://127.0.0.1:${pages.address().port}/`);
   try {
     await withChrome(async open => {
-      const page = await open('frontend/sandbox/library.js');
+      const page = await open('frontend/sandbox/program-file.js');
       await sleep(500);
       await page.run(`localStorage.setItem('secret', 'mine')`);
       const evil = await open(`http://127.0.0.1:${thief.address().port}/evil`);

@@ -5,7 +5,7 @@
  * On a tree of another shape they are checked again, once, because on few LEDs
  * more of them flash: that is openFlashChecks, one for each tree. Profiles and recipes
  * are checked when they are saved, and what somebody is just tuning before it
- * goes on the tree: that is openOwnChecks (shared/own-checks.js), one for the
+ * goes on the tree: that is openOwnFlashChecks (shared/own-flash-checks.js), one for the
  * home. What flashes on any of its trees counts as flashing.
  *
  * A check sees no more than that. What flashes later is found while it plays, some
@@ -21,7 +21,7 @@
  */
 import { createHash } from 'node:crypto';
 import { log } from '../../shared/node/log.js';
-import { openBackground } from '../../shared/own-checks.js';
+import { openBackground } from '../../shared/own-flash-checks.js';
 import { openSaveWithRetry } from '../storage/save-with-retry.js';
 
 const SECONDS = 30;

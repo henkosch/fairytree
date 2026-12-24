@@ -1,19 +1,19 @@
-/* The effects that come with the program (effects/), as they are now (shared/node/fresh.js),
+/* The effects that come with the program (effects/), as they are now (shared/node/hot-reload.js),
  * and the tree they stand on. */
-import { loadFresh } from '../../shared/node/fresh.js';
+import { loadFresh } from '../../shared/node/hot-reload.js';
 import livingRoom from '../../shared/trees/living_room.js';
 import { directRun } from './direct-run.js';
 
-let now;                                 // the modules in use: { draw, catalogue, openInside, openToSound }
+let now;                                 // the modules in use: { draw, catalogue, openEffectHost, openToSound }
 let layout = livingRoom;                 // of the tree in use
 await loadFresh(
   [
-    'effects/engine/draw.js', 'effects/engine/catalogue/catalogue.js', 'effects/engine/inside.js',
+    'effects/engine/draw.js', 'effects/engine/catalogue/catalogue.js', 'effects/engine/effect-host.js',
     'effects/engine/hearing/to-sound.js',
   ],
-  ([draw, catalogue, { openInside }, { openToSound }]) => {
+  ([draw, catalogue, { openEffectHost }, { openToSound }]) => {
     draw.useTree(layout);
-    now = { draw, catalogue, openInside, openToSound };
+    now = { draw, catalogue, openEffectHost, openToSound };
   },
 );
 

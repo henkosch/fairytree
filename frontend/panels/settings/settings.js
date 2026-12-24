@@ -4,7 +4,7 @@ import { PROJECT } from '../../ui/addresses.js';
 import { el, icon } from '../../ui/dom.js';
 import { RATES } from '../../../shared/frame-rate.js';
 import { LANGUAGES, current } from '../../ui/i18n.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { tools } from '../index.js';
 import { openHome } from './home.js';
 
@@ -67,7 +67,7 @@ export function open(box, { connection, page, t, wish }) {
     return line('button', 'close', 'preferences.sign_out', 'preferences.sign_out_for', { type: 'button', onclick });
   }
   function draw() {
-    if (box.isConnected) refill(box, parts);
+    if (box.isConnected) rebuild(box, parts);
   }
   function parts() {
     const guide = `${PROJECT}/blob/main/docs/guide${current() === 'hu' ? '.hu' : ''}.md`;

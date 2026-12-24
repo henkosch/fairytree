@@ -24,7 +24,7 @@ export function seenOf({ id, params }, { find, mayPlay }) {
 /** Finds out about what is held back.
  *
  * show        { get(), isHeldBack(), renewed() }: what is wanted, and that it is to be seen as it is meant
- * wouldFlash  whether a show of the catalogue flashes with these settings (own-checks.js)
+ * wouldFlash  whether a show of the catalogue flashes with these settings (own-flash-checks.js)
  * replace()   puts something else in its place
  */
 export function openHeldBack({ show, find, wouldFlash, replace, again_ms = AGAIN_MS }) {

@@ -3,14 +3,14 @@
  * they stand on the picture and below it; on a phone they wait in a menu behind "…".
  */
 import { byId } from '../ui/dom.js';
-import { createFlap } from '../ui/flap.js';
+import { createPopover } from '../ui/popover.js';
 import { isSmall, watchSmall } from '../ui/layout.js';
 
 /** `isAway()` says whether the picture is hidden: then there is nothing to have a menu on. `isFilming()`: a video
  * is being recorded. */
 export function openPictureMenu({ isAway, isFilming }) {
   const menu = byId('moreMenu');
-  const flap = createFlap(menu, byId('more'));
+  const flap = createPopover(menu, byId('more'));
   menu.addEventListener('click', () => {
     // What was pressed is about to be hidden, and whoever uses a keyboard goes on from where the menu was opened.
     if (menu.contains(document.activeElement)) byId('more').focus({ preventScroll: true });

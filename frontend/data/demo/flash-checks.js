@@ -1,11 +1,11 @@
 /* In the online demo, too, nothing may flash if somebody does not want that: what is
  * not known yet is held back until it is checked. The rules are the server's
- * (effects/engine/catalogue/held-back.js, own-checks.js).
+ * (effects/engine/catalogue/held-back.js, own-flash-checks.js).
  */
 import { find, isMeasuring } from '../../../effects/engine/catalogue/catalogue.js';
 import { flashes, secondsOf } from '../../../effects/engine/flashing.js';
 import { openHeldBack, seenOf } from '../../../effects/engine/catalogue/held-back.js';
-import { openOwnChecks } from '../../../shared/own-checks.js';
+import { openOwnFlashChecks } from '../../../shared/own-flash-checks.js';
 
 /** `keeping` as in keeping.js. `changed()` is called when more is known, and `replace()` when what is on
  * flashes and must not be on. */
@@ -13,7 +13,7 @@ export function openFlashChecks({ keeping, changed, replace }) {
   const { book } = keeping;
   // Profiles and recipes are checked one after the other, without holding up the picture, and what somebody
   // tunes before it is put on.
-  const checks = openOwnChecks({
+  const checks = openOwnFlashChecks({
     book: {
       ...book,
       measured(entry, answer) {

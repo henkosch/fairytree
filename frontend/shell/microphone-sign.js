@@ -8,7 +8,7 @@ import { t } from '../ui/i18n.js';
 import { loadSoundSign, placeOf } from '../panels/index.js';
 import { isKnown } from './title.js';
 
-export function openMicrophoneSign({ realTree, sound, trail, side }) {
+export function openMicrophoneSign({ realTree, sound, navigation, side }) {
   const button = byId('microphone');
   const state = () => realTree.state;
   let sign = null; // { goToMicrophone, follow }, once it is there
@@ -37,7 +37,7 @@ export function openMicrophoneSign({ realTree, sound, trail, side }) {
     const who = whose();
     const place = placeOf('music');
     const isThere = side.tool?.id === 'music' && !!byId('toolBox').querySelector(`[data-who=${who}][aria-pressed=true]`);
-    await trail.go(place, { open: 'music', wish: isThere ? null : { microphone: who } });
+    await navigation.go(place, { open: 'music', wish: isThere ? null : { microphone: who } });
     if (isThere) sign?.goToMicrophone(byId('toolBox'));
   };
   return { draw };

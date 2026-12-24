@@ -2,7 +2,7 @@
 import { LIMITS, MOODS } from '../../../effects/engine/recipes/recipe.js';
 import { button, el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed } from '../../ui/rebuild.js';
 import { choices } from './controls.js';
 
 /** `save({ name, mood, id })` keeps it, `redraw(key)` draws the panel anew. `asked` is what was in the form when

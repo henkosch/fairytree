@@ -15,7 +15,7 @@ import { FINGERPRINTS, FLASHING, readRecord } from '../tools/lib/fingerprints.js
 import { treeOf } from '../tools/lib/measure.js';
 import { homeOf } from './help/home.js';
 import { openFlashChecks } from '../server/playback/flash-checks.js';
-import { openOwnChecks } from '../shared/own-checks.js';
+import { openOwnFlashChecks } from '../shared/own-flash-checks.js';
 import { openStore } from '../server/storage/store.js';
 import { eventually } from './help/wait.js';
 
@@ -251,7 +251,7 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
 test('whoever asked before the trees changed gets the answer for the new ones', async () => {
   let flashes = false;
   const answers = [];
-  const checks = openOwnChecks({
+  const checks = openOwnFlashChecks({
     book: { unmeasured: () => null, forgetMeasured() {} },
     isMeasuring: () => false,
     checkEverywhere() {

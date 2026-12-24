@@ -15,7 +15,7 @@ import { now } from '../../shared/node/clock.js';
 import { log } from '../../shared/node/log.js';
 import { openLateness } from '../../shared/lateness.js';
 import { SILENT_S } from '../../effects/engine/hearing/heard.js';
-import { openLine } from '../../effects/engine/hearing/line.js';
+import { openContinuousSound } from '../../effects/engine/hearing/continuous-sound.js';
 import { SILENCE } from '../../effects/engine/hearing/sound.js';
 import { openValues } from '../../effects/engine/hearing/values.js';
 import { isDevice } from './microphone-devices.js';
@@ -45,7 +45,7 @@ export function openTreeSound({ kept, microphones, movesToSound, isPlayed, tell,
   let page = null;               // the same of the page that listens: { listener, lateness, at, told }, `told` up to which
                                  // moment of its own it has said what it hears
   let followed = null;           // 'device' or 'page', whoever was followed last
-  const line = openLine();
+  const line = openContinuousSound();
 
   const speaks = one => !!one && clock() - one.at <= SILENT_S;
   /** Who is followed now, null if nobody speaks. */

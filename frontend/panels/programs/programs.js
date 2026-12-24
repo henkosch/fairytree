@@ -4,7 +4,7 @@
 import { PROJECT } from '../../ui/addresses.js';
 import { button, el, toggle } from '../../ui/dom.js';
 import { current } from '../../ui/i18n.js';
-import { keyed, refill } from '../../ui/refill.js';
+import { keyed, rebuild } from '../../ui/rebuild.js';
 import { arriving } from './arriving.js';
 
 export const title = 'programs.title';
@@ -73,7 +73,7 @@ export function open(box, { connection, page, t }) {
     if (!received || (key === drawn && !isChanged)) return;
     drawn = key;
     if (document.activeElement !== port) port.value = received.port;
-    refill(box, () => [
+    rebuild(box, () => [
       el('p', { className: 'lead' }, t('programs.what')),
       toggle(t('programs.allow'), received.on, on => set({ on })),
       said ? el('p', { className: 'line' }, said) : null,

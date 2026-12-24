@@ -1,5 +1,5 @@
 /* Which version of the page the server has. A page that has been open for days
- * sees by it that there is a newer one, and loads that (frontend/shell/newer.js). */
+ * sees by it that there is a newer one, and loads that (frontend/shell/page-update.js). */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -4,8 +4,8 @@
 import { PROJECT } from '../../ui/addresses.js';
 import { el, icon } from '../../ui/dom.js';
 import { current } from '../../ui/i18n.js';
-import { keyed, refill } from '../../ui/refill.js';
-import { whileSeen } from '../../ui/while-seen.js';
+import { keyed, rebuild } from '../../ui/rebuild.js';
+import { whileVisible } from '../../ui/while-visible.js';
 import { listMicrophones, watchMicrophones, whyNoMicrophone } from './microphone.js';
 import { microphoneChoice, sensitivitySlider } from './controls.js';
 import { listeningOn } from './listening.js';
@@ -32,7 +32,7 @@ export function openHere(box, { connection, page, t }) {
   const says = el('p', { className: 'music-says' });
   says.setAttribute('role', 'status');
   const meter = openMeter(t);
-  const unwatchMeter = whileSeen(meter.element, () => {
+  const unwatchMeter = whileVisible(meter.element, () => {
     const ends = [meter.play(), listening.watchSound(meter.hear)];
     return () => ends.forEach(end => end());
   });
@@ -106,7 +106,7 @@ export function openHere(box, { connection, page, t }) {
     const { now } = listening;
     const why = whyNoMicrophone();
     if (now.phase !== 'on') say('');
-    refill(box, () => [
+    rebuild(box, () => [
       ...(why ? instead(why) : [startButton(now), says, isRelayed() && connection.can.tree ? note('music.relayed') : null]),
       now.note ? el('p', { className: 'music-note', role: 'status' }, t(now.note)) : null,
       ...(now.phase === 'on' ? [meter.element, el('p', { className: 'note' }, t('music.meter_note'))] : []),

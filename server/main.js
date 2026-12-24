@@ -16,7 +16,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { openPlayer } from '../player/index.js';
 import { log, logTo } from '../shared/node/log.js';
-import { onEdit } from '../shared/node/fresh.js';
+import { onEdit } from '../shared/node/hot-reload.js';
 import { goFirst } from '../shared/node/priority.js';
 import { openApi } from './api/api.js';
 import { mayConnect } from './api/guard.js';

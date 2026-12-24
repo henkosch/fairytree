@@ -7,10 +7,10 @@ import { need } from '../ui/i18n.js';
 import { entryOf } from '../own/effects.js';
 import { load } from '../panels/index.js';
 
-export function openEditing({ trail, sheet, current, borrowing, links }) {
-  const inLab = wish => trail.go('mine', { open: 'lab', wish });
-  const inEditor = wish => trail.go('mine', { open: 'code', wish });
-  const colours = id => (sheet.shown?.key === `tune:${id}` ? trail.sheet(null) : sheet.tuneAt(id));
+export function openEditing({ navigation, sheet, current, screenOwner, links }) {
+  const inLab = wish => navigation.go('mine', { open: 'lab', wish });
+  const inEditor = wish => navigation.go('mine', { open: 'code', wish });
+  const colours = id => (sheet.shown?.key === `tune:${id}` ? navigation.sheet(null) : sheet.tuneAt(id));
   const isLayers = show => !!show.effect.defaults.recipe;
 
   /** Opens one of one's own (own/effects.js) where it was made. */
@@ -22,7 +22,7 @@ export function openEditing({ trail, sheet, current, borrowing, links }) {
   }
   /** The button for the colours of what plays. */
   function tuneCurrent() {
-    const { guest } = borrowing;
+    const { guest } = screenOwner;
     if (guest?.tune) return guest.tune();
     if (isLayers(current.show)) inLab({ playing: true });
     else sheet.toggle('tune');

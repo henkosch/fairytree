@@ -6,7 +6,7 @@
 import { copyOf } from '../../../shared/tree-choice.js';
 import { addStyles, button as plain, el, nameInput } from '../../ui/dom.js';
 import { treeName } from '../../ui/names.js';
-import { keyed, refill } from '../../ui/refill.js';
+import { keyed, rebuild } from '../../ui/rebuild.js';
 import { answersFrom, isReal, isSaved, noteRefused, placed, toSave } from './answers.js';
 import { labelOf } from './fields.js';
 import { nameFor, openLights } from './lights.js';
@@ -132,7 +132,7 @@ export function open(box, { connection, view, page, t }) {
     const hasStrings = strings.length > 0;
     const isNew = !had && !page.state()?.look;
     if (trees()) treeField ??= makeTreeField();
-    refill(box, () => [
+    rebuild(box, () => [
       treeField,
       section('setup.lights', troubleAt('top'), ...lights.draw()),
       hasStrings && isNew ? winding.drawSamples() : null,
@@ -200,7 +200,7 @@ export function open(box, { connection, view, page, t }) {
     const known = isPlaced ? [note('setup.maps_done')] : maps.draw(saved);
     const now = button('setup.scan_now', () => page.going.open('scan'), known.length ? 'plain' : 'plain main');
     const later = button('setup.scan_later', () => page.going.up());
-    refill(box, () => [
+    rebuild(box, () => [
       el('p', { className: 'lead' }, t('setup.plays')),
       ...known,
       note(isPlaced ? 'setup.maps_rest' : 'setup.scan_offer'),

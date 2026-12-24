@@ -1,6 +1,6 @@
 /* What can be set, whoever listens: how sensitive the ear is, and which of several microphones it is. */
 import { el, slider } from '../../ui/dom.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed } from '../../ui/rebuild.js';
 
 /** A list of microphones, [{ id, text }], the first with the id '' for whichever there is; `choose(id)` is called for
  * another one. */

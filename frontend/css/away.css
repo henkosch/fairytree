@@ -1,7 +1,7 @@
 /* Without the picture. On a phone it scrolls away with what is below it, and only its
  * bar stays. Where one works on what it shows, and has no real tree to look at,
- * it stays, but takes less room (.keeps-picture, shell/side.js). Somebody who does not want it at all puts it away,
- * everywhere (shell/picture-away.js). --stage and --bar are the heights of the picture with
+ * it stays, but takes less room (.keeps-picture, shell/side-panel.js). Somebody who does not want it at all puts it away,
+ * everywhere (shell/hide-picture.js). --stage and --bar are the heights of the picture with
  * everything on it, and of its bar. */
 body {
   --just-bar: calc(var(--bar, 53px) + var(--safe-top));
@@ -41,7 +41,7 @@ body {
 }
 
 /* Pulled out over what one is reading, and put back again: a button in the bar, while the picture has scrolled away
- * or is pulled out (shell/picture-away.js). */
+ * or is pulled out (shell/hide-picture.js). */
 #pull {
   display: none;
   place-items: center;

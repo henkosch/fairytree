@@ -3,7 +3,7 @@
  * of the tree ('tree'), or the colours of what plays ('tune'). Colours that were
  * asked for at a card open under that card: 'tune:ID'.
  *
- * Which sheet is open is known by the trail; here it is put on the screen.
+ * Which sheet is open is known by the navigation; here it is put on the screen.
  */
 import { same, settings } from '../../effects/engine/catalogue/settings.js';
 import { byId } from '../ui/dom.js';
@@ -22,7 +22,7 @@ const partsOf = key => key?.split(':') ?? [];
 
 /** `side` says where the card of a show stands. `openPanel(module, box)` opens what is in the sheet; it returns
  * what closes it. `letWaitersDraw()`: lists that did not draw themselves anew while it was open may do so. */
-export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
+export function openSheet({ navigation, side, current, openPanel, letWaitersDraw }) {
   const element = byId('sheet');
   // What is in it: { key, id, at, close, from, scroll }. `at` is the show under whose card it stands, if any,
   // `from` had the focus before, and `scroll` is as bring() returns it.
@@ -122,7 +122,7 @@ export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
   /** After the window was turned or got another size it may have to stand somewhere else. What it covers takes
    * no taps and no focus. */
   function fit() {
-    const { sheet: key } = trail.now;
+    const { sheet: key } = navigation.now;
     const hasCard = !!partsOf(key)[1];
     if (shown && hasCard && !!shown.at !== !!cardFor(key)) return show(key);
     coverRest(!!shown && covers());
@@ -141,7 +141,7 @@ export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
       handle.removeEventListener('pointerup', end);
       handle.removeEventListener('pointercancel', end);
       element.style.translate = '';
-      if (now.type === 'pointerup' && now.clientY - from > PULLED_AWAY) trail.sheet(null);
+      if (now.type === 'pointerup' && now.clientY - from > PULLED_AWAY) navigation.sheet(null);
     };
     handle.setPointerCapture(event.pointerId);
     handle.addEventListener('pointermove', move);
@@ -152,13 +152,13 @@ export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
   /** Something else plays, so these are not its colours any more. */
   function closeColours(now, before, why) {
     // On the picture they are those of whatever is chosen here; but this was chosen elsewhere.
-    if (shown?.key === 'tune' && why === 'followed' && now.id !== before.id) trail.sheet(null);
+    if (shown?.key === 'tune' && why === 'followed' && now.id !== before.id) navigation.sheet(null);
     if (!shown?.at || shown.at === now.id || isMoving) return;
     // Only the same under another name: it was just saved, and has a card of its own.
     const isSaved = before.effect === now.effect && same(settings(before), settings(now));
-    trail.sheet(isSaved ? `tune:${now.id}` : null);
+    navigation.sheet(isSaved ? `tune:${now.id}` : null);
   }
-  byId('sheetClose').onclick = byId('sheetBack').onclick = () => trail.sheet(null);
+  byId('sheetClose').onclick = byId('sheetBack').onclick = () => navigation.sheet(null);
   byId('sheetHead').onpointerdown = pull;
   addEventListener('resize', fit);
 
@@ -170,16 +170,16 @@ export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
     /** The news of the current show. */
     hear(what, { show: now, before, why } = {}) {
       if (what === 'plays') closeColours(now, before, why);
-      if (what === 'saved' && shown?.at) trail.sheet(`tune:${now.id}`);
+      if (what === 'saved' && shown?.at) navigation.sheet(`tune:${now.id}`);
     },
     show,
     covers,
-    toggle: id => trail.sheet(trail.now.sheet === id ? null : id),
+    toggle: id => navigation.sheet(navigation.now.sheet === id ? null : id),
     /** Plays a show and opens its colours under its card. What is made of layers has them in the layers. */
     async tuneAt(id) {
       isMoving = true;
       try {
-        if (await current.choose(id)) trail.sheet(current.show.effect.defaults.recipe ? null : `tune:${id}`);
+        if (await current.choose(id)) navigation.sheet(current.show.effect.defaults.recipe ? null : `tune:${id}`);
       } finally {
         isMoving = false;
       }
@@ -197,7 +197,7 @@ export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
       draw();
       if (!at) return;
       if (side.spotOf(at)) goUnder(at);
-      else trail.sheet(null);
+      else navigation.sheet(null);
     },
   };
 }

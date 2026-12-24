@@ -4,7 +4,7 @@
 import { PROJECT } from '../../ui/addresses.js';
 import { el } from '../../ui/dom.js';
 import { current } from '../../ui/i18n.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { openDeviceMeters } from './device-meters.js';
 import { followedOf } from './device-sound.js';
 import { microphoneChoice, sensitivitySlider } from './controls.js';
@@ -99,7 +99,7 @@ export function openDevice(box, { connection, page, t }) {
     const about = isMissing(state) ? nameOfId(device, devices) : nameOf(speaking);
     const says = el('p', { className: 'music-note', role: 'status' }, t(saying, { device: about }));
     const link = el('a', { href: guide, target: '_blank', rel: 'noopener' }, t('music.device_guide'));
-    refill(box, () => [
+    rebuild(box, () => [
       el('p', { className: 'lead' }, t('music.device_what')),
       isUnsaved ? el('p', { className: 'line' }, t('ui.not_saved')) : null,
       says,

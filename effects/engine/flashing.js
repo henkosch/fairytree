@@ -135,7 +135,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 /** The same without holding anything else up: resolves to whether it flashes.
  * `rest` is the pause in ms after every bit of work. */
 export async function flashes(effect, params, seconds = 30, rest = 4) {
-  // In the page, one that somebody wrote: it is drawn elsewhere (frontend/sandbox/fenced.js).
+  // In the page, one that somebody wrote: it is drawn elsewhere (frontend/sandbox/sandboxed-effect.js).
   if (effect.run) return runFlashes(effect.run, strings(), params, { seconds, rest });
   let since = performance.now();
   for (const { score } of watchFlashes(effect, params, { seconds })) {

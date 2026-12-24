@@ -2,7 +2,7 @@
  * timetable is doing, or until when something is only there for a moment.
  */
 import { el, button, slider } from '../ui/dom.js';
-import { refill } from '../ui/refill.js';
+import { rebuild } from '../ui/rebuild.js';
 import { titleOf, groupName } from '../ui/names.js';
 
 const HELD_MS = 1500; // so long after somebody has moved a slider, what the server says is older
@@ -69,7 +69,7 @@ export function createLights(box, { act, t }) {
   }
   const isLit = () => state.show.id !== null || !!state.live;
   const press = () => act.lights({ on: !isLit() });
-  const draw = () => refill(box, () => [powerButton(), brightness(), ...plan(state)]);
+  const draw = () => rebuild(box, () => [powerButton(), brightness(), ...plan(state)]);
   function powerButton() {
     const on = isLit();
     power = el('button', { type: 'button', className: 'power', onclick: press });

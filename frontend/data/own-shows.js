@@ -1,7 +1,7 @@
 /* The effects somebody wrote as files on the server, as shows of this page.
- * Their code runs in the closed box only (sandbox/fenced.js): the page itself
+ * Their code runs in the closed box only (sandbox/sandboxed-effect.js): the page itself
  * never loads it. */
-import { fencedEffect } from '../sandbox/fenced.js';
+import { sandboxedEffect } from '../sandbox/sandboxed-effect.js';
 
 const IMPORTED = /\b(?:from|import)\s*(['"])\.\/(_[\w-]*\.js)\1/g;
 
@@ -32,7 +32,8 @@ const known = new Map(); // id -> { version, effect }
 /** The same effect for as long as it is the same version: that is how the view knows that it goes on. */
 function effectOf({ id, version, file, mood, sound, defaults }) {
   if (known.get(id)?.version !== version) {
-    known.set(id, { version, effect: fencedEffect({ id, mood, sound, defaults, read: () => readAll(version, file) }) });
+    const effect = sandboxedEffect({ id, mood, sound, defaults, read: () => readAll(version, file) });
+    known.set(id, { version, effect });
   }
   return known.get(id).effect;
 }

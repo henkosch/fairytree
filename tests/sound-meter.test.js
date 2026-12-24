@@ -292,7 +292,7 @@ test('the button on the picture is there only while the lights follow a micropho
   const { openMicrophoneSign } = await import('../frontend/shell/microphone-sign.js');
   const sound = { microphone: null };
   const realTree = { connection: { watchSound() {} }, state: null, plays: () => true };
-  const sign = openMicrophoneSign({ realTree, sound, trail: {}, side: {} });
+  const sign = openMicrophoneSign({ realTree, sound, navigation: {}, side: {} });
   const isThere = (by, microphone = null) => {
     realTree.state = { microphone: { by } };
     sound.microphone = microphone;

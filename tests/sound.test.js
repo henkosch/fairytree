@@ -9,12 +9,12 @@ import path from 'node:path';
 import test from 'node:test';
 import { directRun } from '../player/drawing/direct-run.js';
 import { openMixer } from '../player/string/mixer.js';
-import { openInside } from '../effects/engine/inside.js';
+import { openEffectHost } from '../effects/engine/effect-host.js';
 import * as draw from '../effects/engine/draw.js';
-import { openAsked } from '../effects/engine/hearing/asked.js';
+import { openOnDemand } from '../effects/engine/hearing/on-demand.js';
 import { openHeard } from '../effects/engine/hearing/heard.js';
 import { openHearing } from '../effects/engine/hearing/hearing.js';
-import { openLine } from '../effects/engine/hearing/line.js';
+import { openContinuousSound } from '../effects/engine/hearing/continuous-sound.js';
 import { SILENCE } from '../effects/engine/hearing/sound.js';
 import { SONG_S, madeUpSound } from '../effects/engine/hearing/rhythm.js';
 import { openToSound } from '../effects/engine/hearing/to-sound.js';
@@ -96,7 +96,7 @@ test('Swinging Planes does not flash to it, on a tree with one long string neith
 /** The pieces of so many seconds of a sound, on a clock that shows `from` at the beginning. */
 function piecesOf(sound, seconds, from = 0) {
   const ear = openHearing({ rate: RATE });
-  const line = openLine();
+  const line = openContinuousSound();
   const pieces = [];
   for (let i = 0; i < seconds * 50; i++) {
     ear.hear(samplesOf(sound, 0.02, i / 50));
@@ -138,7 +138,7 @@ test('whoever came later, or hears some of it twice, has the same sound', () => 
 });
 
 test('one listener after another makes one line', () => {
-  const line = openLine();
+  const line = openContinuousSound();
   const some = [...MUSIC.slice(300, 400).map(piece => line('a', piece, 0)), ...MUSIC.slice(100, 200).map(piece => line('b', piece, 9))];
   for (const [i, piece] of some.entries()) {
     if (!i) continue;
@@ -226,7 +226,7 @@ for (const isThere of [false, true]) test(`the player draws an effect to what it
     string: 1,
     clock: () => time,
     heard,
-    open: ({ effect }) => directRun(named(effect), livingRoom, { draw, openInside, openToSound }),
+    open: ({ effect }) => directRun(named(effect), livingRoom, { draw, openEffectHost, openToSound }),
     events: { began: show => began.push(show.id), refused: assert.fail, mistake: assert.fail, ended: assert.fail },
   });
   if (isThere) time = 110;
@@ -243,7 +243,7 @@ for (const isThere of [false, true]) test(`the player draws an effect to what it
 test('an effect in a sandbox is asked again and again, one picture at a time', async () => {
   const heard = openHeard();
   heard.add(MUSIC);
-  const inside = openInside();
+  const inside = openEffectHost();
   inside.take({ default: named('lanterns') });
   const asked = [];
   const run = {
@@ -254,7 +254,7 @@ test('an effect in a sandbox is asked again and again, one picture at a time', a
       return { frames: inside.frames({ from, count, params, ...how }) };
     },
   };
-  const pictureAt = openAsked(run, heard);
+  const pictureAt = openOnDemand(run, heard);
   const settled = () => new Promise(done => setImmediate(done));
   assert.equal(pictureAt(10, 110, {}), null);
   assert.equal(pictureAt(10, 110, {}), null);
@@ -358,10 +358,10 @@ test('a tree in the former mode of following music gets that effect as its show,
 
 test('a page that comes later has the beats and the flow of the tree, or both would show something else', () => {
   const pieceOf = (at, number, flow) => ({ ...SILENCE, at, flow, beat: { number, at, strength: 1, high: 0 } });
-  const onTree = openLine();
+  const onTree = openContinuousSound();
   onTree('device', pieceOf(1, 0, 0), 0);
   const told = onTree('device', pieceOf(20, 40, 12), 0);
-  const { beat, flow } = openLine()('tree', told, 100, { isOneLine: true });
+  const { beat, flow } = openContinuousSound()('tree', told, 100, { isOneLine: true });
   assert.deepEqual([beat.number, flow], [40, 12]);
   // Somebody else listens: soon after, it goes on; after a long silence the numbers are its own.
   assert.equal(onTree('page', pieceOf(21, 3, 1), 0).beat.number, 40);

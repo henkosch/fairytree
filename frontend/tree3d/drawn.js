@@ -117,7 +117,7 @@ export function thumb({ id, effect, params, name }) {
   }
   return canvas;
 }
-/** One that somebody wrote draws somewhere else (sandbox/fenced.js), and its picture comes later. */
+/** One that somebody wrote draws somewhere else (sandbox/sandboxed-effect.js), and its picture comes later. */
 function drawStill(canvas, effect, params) {
   const leds = strings().map(string => string.length);
   effect.still(STILL_S, params).then(

@@ -1,5 +1,5 @@
 /* What plays on the screen, and with it on the real tree (frontend/shell/current-show.js,
- * borrowing.js), with a made-up 3D tree and server. */
+ * screen-owner.js), with a made-up 3D tree and server. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import livingRoom from '../shared/trees/living_room.js';
@@ -10,7 +10,7 @@ import { settled } from './help/wait.js';
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { FIRST, find, setOwn, shows } = await import('../effects/engine/catalogue/catalogue.js');
 const { announcer } = await import('../frontend/data/announcer.js');
-const { openBorrowing } = await import('../frontend/shell/borrowing.js');
+const { openScreenOwner } = await import('../frontend/shell/screen-owner.js');
 const { openCurrentShow } = await import('../frontend/shell/current-show.js');
 const { memory } = await import('../frontend/data/storage.js');
 const i18n = await import('../frontend/ui/i18n.js');
@@ -42,14 +42,14 @@ function openPage({ flashing = true, isReal = true } = {}) {
   const news = (page.news = announcer());
   const picture = { isOwn: () => page.isOwn };
   news.listen((what, { show, why } = {}) => page.heard.push([what, show?.id, why]));
-  page.borrowing = openBorrowing({ news, current: () => page.current });
+  page.screenOwner = openScreenOwner({ news, current: () => page.current });
   page.current = openCurrentShow({
     view,
     realTree,
     picture,
     news,
     say: key => page.said.push(key),
-    borrowing: () => page.borrowing,
+    screenOwner: () => page.screenOwner,
     isStill: () => page.isStill,
   });
   /** The connection's news. */
@@ -135,7 +135,7 @@ test('a change that flashes is taken back, and whoever holds the slider keeps it
   await i18n.need('tuning');
   const page = openPage({ flashing: false });
   await page.current.choose('fireflies_3d');
-  // The panel with the colours and the tempo, as it hears of the current show on the page (shell/page.js).
+  // The panel with the colours and the tempo, as it hears of the current show on the page (shell/panel-api.js).
   const watchers = announcer();
   page.news.listen((what, { show, why } = {}) => {
     if (what === 'plays' || what === 'saved') watchers.tell(show, why);
@@ -186,13 +186,13 @@ test('a tool that borrows the screen covers what is chosen elsewhere, and gives 
   const told = [];
   const guest = { name: () => 'Map', left: () => told.push('left') };
   await page.current.choose('candles');
-  page.borrowing.borrow(guest);
+  page.screenOwner.borrow(guest);
   const before = page.played.length;
   page.follow({ show: { id: 'velvet' } });
   // The map stays on the screen.
   assert.equal(page.current.show.id, 'velvet');
   assert.equal(page.played.length, before);
-  page.borrowing.borrow(null);
+  page.screenOwner.borrow(null);
   assert.equal(page.played.at(-1)[0], 'velvet');
   assert.deepEqual(told, ['left']);
   assert.equal(page.heard.at(-1)[0], 'returned');
@@ -203,19 +203,19 @@ test('a tool makes room for what is chosen, but stands aside until it is closed'
   const tool = { name: () => 'Editor' };
   const closed = [];
   const program = { name: () => 'Program', passing: true, close: () => closed.push('program') };
-  page.borrowing.borrow(tool);
+  page.screenOwner.borrow(tool);
   await page.current.choose('candles');
-  assert.equal(page.borrowing.guest, null);
-  assert.equal(page.borrowing.aside, tool);
+  assert.equal(page.screenOwner.guest, null);
+  assert.equal(page.screenOwner.aside, tool);
   assert.equal(page.played.at(-1)[0], 'candles');
-  page.borrowing.borrow(program);
-  assert.equal(page.borrowing.guest, program);
-  assert.equal(page.borrowing.aside, tool);
+  page.screenOwner.borrow(program);
+  assert.equal(page.screenOwner.guest, program);
+  assert.equal(page.screenOwner.aside, tool);
   await page.current.choose('velvet');
-  assert.equal(page.borrowing.guest, null);
-  assert.equal(page.borrowing.aside, tool);
+  assert.equal(page.screenOwner.guest, null);
+  assert.equal(page.screenOwner.aside, tool);
   assert.deepEqual(closed, ['program'], 'nobody else would end it');
-  page.borrowing.borrow(null);
-  assert.equal(page.borrowing.aside, null);
+  page.screenOwner.borrow(null);
+  assert.equal(page.screenOwner.aside, null);
   await settled();
 });

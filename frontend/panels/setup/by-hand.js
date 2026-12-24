@@ -3,7 +3,7 @@
  */
 import { button, el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed } from '../../ui/rebuild.js';
 import { UNKNOWN_LEDS } from './answers.js';
 import { field, ledsInput, openField, said, stepList, wholeNumber } from './fields.js';
 

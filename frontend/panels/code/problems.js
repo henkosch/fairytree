@@ -61,7 +61,7 @@ export function misfit(all, names, t, line) {
     said: t('code.wrong.misfit', { name, the: /^[aeiou]/i.test(name) ? 'Az' : 'A', n: k + 1, what }),
   };
 }
-/** A problem (shared/answers.js) as one sentence. `loop` is for an endless loop whose line was found; `text` is
+/** A problem (shared/sandbox-answers.js) as one sentence. `loop` is for an endless loop whose line was found; `text` is
  * the code. */
 export function explain({ reason, values, message, loop }, t, has, text = message) {
   if (loop) return t('code.wrong.loop');

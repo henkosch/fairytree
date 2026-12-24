@@ -4,9 +4,9 @@
  * answer in time.
  */
 import { refusal } from '../../shared/reasons.js';
-import { readEffect, readFrames, readProblem } from '../../shared/answers.js';
-import { HELPERS, INSIDE, readLibrary } from '../../effects/engine/library.js';
-import { fromServer } from './library.js';
+import { readEffect, readFrames, readProblem } from '../../shared/sandbox-answers.js';
+import { HELPERS, EFFECT_HOST, readSandboxFiles } from '../../effects/engine/sandbox-files.js';
+import { fromServer } from './program-file.js';
 
 export const FPS = 30;
 const TICK_MS = 250;
@@ -23,7 +23,7 @@ const LONGEST_BREATH = 40;
 const LOADING_MS = 15000;
 let library = null;
 
-/** An error with what is wrong as its `problem` (shared/answers.js). */
+/** An error with what is wrong as its `problem` (shared/sandbox-answers.js). */
 const failure = problem => Object.assign(new Error(problem.message || problem.reason), { problem });
 
 function openFrame() {
@@ -137,12 +137,12 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
   document.body.append(frame);
 
   async function start() {
-    library ??= readLibrary(fromServer).catch(e => {
+    library ??= readSandboxFiles(fromServer).catch(e => {
       library = null;
       throw e;
     });
     const [files] = await Promise.all([library, loaded]);
-    const all = { files, helpers: HELPERS, inside: INSIDE, code, beside, question: { layout, bytes: 0 } };
+    const all = { files, helpers: HELPERS, host: EFFECT_HOST, code, beside, question: { layout, bytes: 0 } };
     try {
       await ask(all, () => {}, patience.library);
     } catch (e) {
@@ -158,7 +158,7 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     /** Resolves to what the code exports: { mood, sound, defaults, titles, stories }. */
     ready: queue(start),
     /** `count` pictures of the whole tree from picture `from` on (30 a second), one after the other: { frames, ms }.
-     * `to` is the sound they move to (effects/engine/inside.js); without it that is the made-up rhythm. */
+     * `to` is the sound they move to (effects/engine/effect-host.js); without it that is the made-up rhythm. */
     frames: (from, count, params, { to } = {}) =>
       queue(() => {
         const bytes = 3 * total * count;

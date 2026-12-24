@@ -19,12 +19,12 @@ export function shownOn(realTree) {
 
 /** `codeOnTree()` says whether code written on this page is on the real tree: 'this' that is open, or that
  * 'before'. */
-export function openTitle({ view, realTree, picture, current, borrowing, sound, side, sheet, filming, codeOnTree }) {
+export function openTitle({ view, realTree, picture, current, screenOwner, sound, side, sheet, filming, codeOnTree }) {
   /** What plays, by its name. */
-  const name = () => (borrowing.guest ? borrowing.guest.name() : nameOf(current.show));
+  const name = () => (screenOwner.guest ? screenOwner.guest.name() : nameOf(current.show));
 
   function elsewhere() {
-    const { guest } = borrowing;
+    const { guest } = screenOwner;
     const { state } = realTree;
     const code = codeOnTree();
     if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
@@ -41,12 +41,12 @@ export function openTitle({ view, realTree, picture, current, borrowing, sound, 
    * changed already. */
   function canEdit() {
     const { id } = current.show;
-    if (borrowing.guest || id === null) return false;
+    if (screenOwner.guest || id === null) return false;
     const isOwn = id === NEW || !!find(id)?.name;
     return isOwn && !['lab', 'code'].includes(side.tool?.id) && sheet.shown?.id !== 'tune';
   }
   function drawButtons() {
-    const { guest } = borrowing;
+    const { guest } = screenOwner;
     const { show: now } = current;
     const isLit = now.id !== null;
     byId('where').hidden = !isKnown(realTree) || !!guest;

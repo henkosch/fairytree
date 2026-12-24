@@ -9,7 +9,7 @@ const FADE_S = 1; // when they are not wanted any more
 const HUSH_S = 1.5; // something was chosen here: what still comes is from before that
 
 /** `isStill()`: the picture stands still or is filmed. */
-export function openTreePictures({ view, realTree, news, current, borrowing, isStill }) {
+export function openTreePictures({ view, realTree, news, current, screenOwner, isStill }) {
   let watching = null; // { connection, stop }
   let isCovering = false;
   let hushedUntil = 0;
@@ -18,7 +18,7 @@ export function openTreePictures({ view, realTree, news, current, borrowing, isS
     const { connection, state, going } = realTree;
     const isSeen = !document.hidden && view.isInSight && !isStill();
     return isSeen && !going && !!state?.received?.shown && !!connection.watchPictures && realTree.plays()
-      && current.isInStep() && !borrowing.guest;
+      && current.isInStep() && !screenOwner.guest;
   }
   function uncover(how) {
     if (isCovering) view.uncover(how);

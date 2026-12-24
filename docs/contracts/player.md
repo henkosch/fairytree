@@ -85,7 +85,7 @@ An effect, a brightness or both for 1 to 3600 seconds, and then everything is as
 
 Whoever needs pictures asks a *run* for them: the player, the trial of a new file, the measuring of flashes and the tools. `openEffectRun({ effect, code }, { layout })` in `player/drawing/effect-run.js` makes one, on the tree of that layout, and is the only place that asks where the effect came from. What comes with the program is drawn at once (`player/drawing/direct-run.js`); if there is a `code`, somebody wrote it, and it runs in the sandbox (`player/drawing/sandbox.js`). The types `Run` and `Play` are described there.
 
-- `frames(from, count, params, { fps, string })` resolves to `count` pictures as bytes and how long one took. The box of the page has the same (`frontend/sandbox/box.js`), and the same code answers in all three places: `effects/engine/inside.js`.
+- `frames(from, count, params, { fps, string })` resolves to `count` pictures as bytes and how long one took. The box of the page has the same (`frontend/sandbox/box.js`), and the same code answers in all three places: `effects/engine/effect-host.js`.
 - `play({ string, fps, params, seconds })` is for a player: `at(second)` gives the picture for a moment without waiting. In the sandbox they are made about a second ahead (`player/drawing/prefetch.js`), ten at a time at most. What is late leaves the last one on, and an older one never follows a newer.
 - `tune(params)`: other settings. Pictures with them come from as soon as they can be there; until then the old ones go on. If they do not work, that is an error, and the old ones stay.
 - A show is put on when it is ready. In the sandbox that takes a moment (0.2 s on a PC, a second or two on a small computer): the show before goes on meanwhile, and only then begins to fade. If only the tree or the files are other ones, the same show is drawn afresh in its place without a fade, and one that is still fading out goes on doing so.
@@ -97,7 +97,7 @@ The sandbox around a strange effect, one process for each string that plays it a
 3. Node's own permissions for that process: it may read its own folder, and nothing else. It cannot write, start programs or load addons. From Node 25 on that includes the network: with 22 and 24 only the empty world of 2 is between a strange effect and the network. From Node 26 on it even gives the reading back before the code comes.
 4. Behind both, what is left of Node in that thread is frozen and has its dangerous parts removed (`player/drawing/sandboxed/harden.js`).
 5. Limits: 256 MB of memory; 5 s for an answer (20 s for the first, and in a trial), counted only while this computer works.
-6. Out of it come lines of JSON of a limited length. `shared/answers.js` takes only colours in exactly the number that was asked for, plain settings and short texts.
+6. Out of it come lines of JSON of a limited length. `shared/sandbox-answers.js` takes only colours in exactly the number that was asked for, plain settings and short texts.
 
 The tests of the sandbox (`tests/sandbox.*`) try to get out. If you find another way, add it there first.
 
@@ -115,4 +115,4 @@ One installation runs any number of trees (ten at most), all in one server proce
 - Lights hang on one tree at most. If the files say otherwise at the start, the later tree loses the string, and the log says so. Whoever saves a string that another tree has must say `move: true` with it. It is taken away there first, and played here when the player there has let go.
 - What flashes on any of the trees counts as flashing on all: one answer, on the safe side. Our effects are drawn on one tree after the other (`onTree` in `effects/engine/draw.js`), all in one process and without loading anything twice. Own effects are tried on the layouts of all trees.
 - A tree that cannot be opened is left out: `trees` in the state has it with `failed: true`, the page names it, and the log says why. The others go on.
-- On the page every tree has a connection of its own (`lookAt`), so no late answer about one is taken for another. While the page is on its way to another tree (`frontend/data/going-over.js`), what is tapped waits for that one: it belongs to the tree the chooser names.
+- On the page every tree has a connection of its own (`lookAt`), so no late answer about one is taken for another. While the page is on its way to another tree (`frontend/data/tree-switch.js`), what is tapped waits for that one: it belongs to the tree the chooser names.

@@ -41,7 +41,7 @@
  * The state is the one in docs/api/openapi.json, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
- *   isShutOut      true if that is because Home Assistant does not let the page in just now (entry.js)
+ *   isShutOut      true if that is because Home Assistant does not let the page in just now (sign-in-again.js)
  *   gone           true when this tree was removed
  * The catalogue knows the own shows in it by the time it is told. What the
  * server refuses is an error, with its word for it as `reason`.
@@ -50,7 +50,7 @@ import { setOwn } from '../../effects/engine/catalogue/catalogue.js';
 import { guarded } from './announcer.js';
 import { about, ask, post } from './ask.js';
 import { inBrowser } from './in-browser.js';
-import { openLastSaid } from './last-said.js';
+import { openLastState } from './last-state.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
 import { LOST, OPEN, openPageStream } from './page-stream.js';
@@ -141,7 +141,7 @@ function onServer(first, { tree, all = false, signal }) {
   };
   const watchStream = openPageStream({ of });
   let tell = () => {};
-  const said = openLastSaid(first);
+  const said = openLastState(first);
   let answers = true;
   let isShutOut = false;
   let waiting = null; // the choice that is on its way, or waits for the server
@@ -152,7 +152,7 @@ function onServer(first, { tree, all = false, signal }) {
     setOwn({ ...said.last, effects: ownShows(said.last.effects) });
     tell({ ...said.state(), answers, isShutOut });
   }
-  /** An answer to the question with that number, asked in that turn (last-said.js). */
+  /** An answer to the question with that number, asked in that turn (last-state.js). */
   function hear(answer, number, turn) {
     said.hear(answer, { number, turn, isChoosing: !!waiting });
     answers = true;

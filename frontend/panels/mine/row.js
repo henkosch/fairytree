@@ -1,7 +1,7 @@
 /* A row of the list of one's own effects. */
 import { button, el, iconButton } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed, removing } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/rebuild.js';
 
 /** What stands under the name, with dots between. */
 function facts({ playing, note, unsaved }) {

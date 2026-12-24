@@ -19,13 +19,13 @@ Only values go over all these ways: how loud it is, and the beats. Whoever shows
 | `effects/engine/hearing/rhythm.js` | the made-up rhythm |
 | `effects/engine/hearing/heard.js` | the pieces of the last seconds, and how much of the microphone there is in a moment |
 | `effects/engine/hearing/to-sound.js` | draws an effect to the one or the other, and from one to the other |
-| `effects/engine/hearing/asked.js` | the same for an effect in a sandbox |
+| `effects/engine/hearing/on-demand.js` | the same for an effect in a sandbox |
 | `effects/engine/hearing/calming.js` | makes any pictures so soft that they do not flash |
-| `effects/engine/hearing/line.js` | makes one line of the pieces of several listeners |
-| `effects/engine/hearing/moments.js`, `beats.js` | the ear: how strong each band of pitches is goes in, pieces of sound come out |
+| `effects/engine/hearing/continuous-sound.js` | makes one line of the pieces of several listeners |
+| `effects/engine/hearing/sound-features.js`, `beats.js` | the ear: how strong each band of pitches is goes in, pieces of sound come out |
 | `effects/engine/hearing/scale.js`, `restlessness.js` | [the measure of the room](#the-measure-of-the-room), which the ear learns |
 | `effects/engine/hearing/pitches.js` | which pitches are really there, for effects that give each a place of its own |
-| `effects/engine/hearing/resting.js` | what is made up while a microphone hears nothing |
+| `effects/engine/hearing/idle-sound.js` | what is made up while a microphone hears nothing |
 | `effects/engine/hearing/hearing.js`, `spectrum.js` | the bands from the samples of a microphone. No microphone and no clock, so the tests hear made-up songs (`tools/lib/made-up-song.js`) |
 | `effects/engine/hearing/values.js` | the bands from what a microphone device says |
 | `effects/engine/hearing/strengths.js` | how strong the sound is on a fixed scale, for [the meter](#the-meter) |
@@ -79,9 +79,9 @@ The ear works in pieces of 10 to 25 ms. Each is plain data: `{ at, level, bass, 
 
 - **Everybody puts them together** with `openHeard()`, and asks for the sound of the moment that is drawn. Whoever comes later is told the last ten seconds (`player/supervisor/supervisor.js`).
 - **On which clock:** a page has another one than the server. `shared/lateness.js` says how much later all of it is to be shown: over a cloud address one request takes 60 ms and the next 180, and shown like that the lights would stumble. So all of it is shown as late as nearly all of it comes, at most 0.15 s later than the quickest. At home, where they differ by less than 0.025 s, nothing waits. What was overtaken is left out.
-- **One line:** when another microphone is followed, its numbers and its `flow` go on where those of the one before were (`line.js`). What moves by them would jump. After ten seconds without anybody the next one keeps its own; and a page keeps those of the tree it shows, or it would show other planes and other places than the lights.
+- **One line:** when another microphone is followed, its numbers and its `flow` go on where those of the one before were (`continuous-sound.js`). What moves by them would jump. After ten seconds without anybody the next one keeps its own; and a page keeps those of the tree it shows, or it would show other planes and other places than the lights.
 - **From the rhythm to the microphone** and back it glides in one second: both are drawn, and the pictures blend. If no piece comes for a quarter of a second it gets quiet, and after a second and a half the rhythm is back. `shareAt(moment)` says it, and all who have the same pieces say the same.
-- **In silence** the ear makes up something soft (`resting.js`), so the effect goes on calmly, and the next sound takes its place within a moment. Music and speech are not told apart: that was tried, and it lost the music again and again.
+- **In silence** the ear makes up something soft (`idle-sound.js`), so the effect goes on calmly, and the next sound takes its place within a moment. Music and speech are not told apart: that was tried, and it lost the music again and again.
 - **If nothing may flash**, whoever draws to a microphone draws the whole tree and makes it soft with `calming.js`, before it takes what it shows: nobody can measure beforehand what will be heard. The rhythm needs none of that.
 - **An own effect** in its sandbox gets the pieces, never sound. Its pictures to a microphone are asked for one at a time, so it follows by a picture or two later than ours.
 

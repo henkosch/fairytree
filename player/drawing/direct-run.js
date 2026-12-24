@@ -3,11 +3,11 @@
 
 const FPS = 30;
 
-/** On the tree of that layout, whichever is in use otherwise. `draw` and `openInside` are effects/engine/draw.js
- * and effects/engine/inside.js, as loaded with the effect. */
-export function directRun(effect, layout, { draw, openInside, openToSound }) {
-  const inside = openInside();
-  inside.take({ default: effect });
+/** On the tree of that layout, whichever is in use otherwise. `draw` and `openEffectHost` are effects/engine/draw.js
+ * and effects/engine/effect-host.js, as loaded with the effect. */
+export function directRun(effect, layout, { draw, openEffectHost, openToSound }) {
+  const host = openEffectHost();
+  host.take({ default: effect });
   return {
     leds: draw.onTree(layout, () => draw.strings().map(string => string.length)),
     ready: Promise.resolve({ mood: effect.mood, sound: !!effect.sound, defaults: effect.defaults, titles: {}, stories: {} }),
@@ -15,7 +15,7 @@ export function directRun(effect, layout, { draw, openInside, openToSound }) {
     close() {},
     async frames(from, count, params, { fps = FPS, string } = {}) {
       const began = performance.now();
-      const frames = draw.onTree(layout, () => inside.frames({ from, count, params, fps, string }));
+      const frames = draw.onTree(layout, () => host.frames({ from, count, params, fps, string }));
       return { frames, ms: (performance.now() - began) / count };
     },
     play({ string, params, seconds, start, heard, mayFlash }) {

@@ -4,7 +4,7 @@
 import { PALETTES, coloursFor } from '../../../effects/engine/recipes/palettes.js';
 import { button, el, iconButton, slider } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed, removing } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/rebuild.js';
 
 const TIMES = ['speed', 'size']; // these are so many times the usual
 /** A number as people read it: 60%, 1.5×, 112. */

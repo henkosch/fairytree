@@ -2,7 +2,7 @@
  * next one, so there are no ends to set and no gaps.
  */
 import { button, el, toggle } from '../../ui/dom.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { slotForm } from './form.js';
 import { beginning, slotLine, slotRow, unfinishedRow } from './list.js';
 import { EVERY_DAY } from './words.js';
@@ -124,7 +124,7 @@ export function open(box, { connection, page, t, inside }) {
         isNow: on && slot.id === now,
         onclick: () => edit(slot),
       });
-    refill(box, () => [
+    rebuild(box, () => [
       toggle(t('timetable.on'), on, wanted => send({ on: wanted })),
       hasNoTime ? el('p', { className: 'note' }, t('lights.no_time')) : null,
       el('div', { className: on ? 'rows' : 'rows asleep' }, ...slots.map(rowOf)),

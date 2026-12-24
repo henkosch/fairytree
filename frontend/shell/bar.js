@@ -5,7 +5,7 @@
  * real tree and the screen.
  */
 import { byId, label } from '../ui/dom.js';
-import { createFlap } from '../ui/flap.js';
+import { createPopover } from '../ui/popover.js';
 import { t } from '../ui/i18n.js';
 import { isSmall, scroller, sideScrolls, watchSmall } from '../ui/layout.js';
 
@@ -14,10 +14,10 @@ const SEEN = 0.5; // so much of the switch above the cards has to be in sight to
  * one number decided both, there would be a place where each way of it leads to the other, sixty times a second. */
 const BACK = 0.75;
 
-/** `lights` is the row above the cards (lights.js), `realTree` as in surroundings.js. */
+/** `lights` is the row above the cards (lights.js), `realTree` as in page-shell.js. */
 export function openBar({ lights, realTree }) {
   const { body } = document;
-  const flap = createFlap(byId('barFlap'), byId('barDim'), byId('whereInBar'));
+  const flap = createPopover(byId('barFlap'), byId('barDim'), byId('whereInBar'));
   let row = null; // the switch above the cards, which is made anew now and then
   let isRowAway = false;
   let isNameAway = false; // that of what plays, on the picture

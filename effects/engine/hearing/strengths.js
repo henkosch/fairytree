@@ -1,6 +1,6 @@
 /* How strong the sound is in each of eight bands of pitches, on a fixed scale: for the meter
  * that shows what a microphone really hears (frontend/panels/music/meter.js). The ear
- * (moments.js) measures everything by what is usual in the room, and makes something up in
+ * (sound-features.js) measures everything by what is usual in the room, and makes something up in
  * silence. Nothing of that is in here.
  *
  * A strength is 0 at the bottom of the scale and 1 at its top, evenly in dB.

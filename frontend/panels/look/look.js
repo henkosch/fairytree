@@ -5,7 +5,7 @@
  * made of the tree: a copy each time.
  */
 import { button, el } from '../../ui/dom.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { addSample } from '../../own/samples.js';
 import { copyOf } from '../../../shared/tree-choice.js';
 import { canWiden } from '../../../shared/trees/look.js';
@@ -91,7 +91,7 @@ export function open(box, { connection, page, t }) {
     if (!layout || closed) return;
     const wide = canWiden(layout);
     const scrolled = box.querySelector('.shapes')?.scrollLeft;
-    refill(box, () => [
+    rebuild(box, () => [
       el('p', { className: 'lead' }, t('look.what')),
       ...firFields(look, set, t),
       heightField(look.height, height => move({ height }), t),

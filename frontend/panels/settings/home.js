@@ -5,7 +5,7 @@ import { tidyTreeChoice } from '../../../shared/tree-choice.js';
 import { button, careful, el, icon, nameInput } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
 import { nextName, treeName } from '../../ui/names.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed } from '../../ui/rebuild.js';
 import { samples } from '../../own/samples.js';
 import { sampleRow } from '../tree/cards.js';
 

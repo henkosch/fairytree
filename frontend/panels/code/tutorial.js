@@ -6,7 +6,7 @@ import { current as language, t } from '../../ui/i18n.js';
 import { ownEffects } from '../../own/effects.js';
 import { freeName } from '../../ui/names.js';
 import { FPS } from '../../sandbox/box.js';
-import { fromServer } from '../../sandbox/library.js';
+import { fromServer } from '../../sandbox/program-file.js';
 import { LESSONS } from './lists.js';
 import { SOLUTIONS, TASKS } from './tasks.js';
 import { lessonKey, ownWorks, progress, remember, works } from '../../own/works.js';

@@ -9,7 +9,7 @@ import { button, el } from '../../ui/dom.js';
 import { thumb } from '../../tree3d/drawn.js';
 import { t } from '../../ui/i18n.js';
 import { titleOf } from '../../ui/names.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed } from '../../ui/rebuild.js';
 import { importRecipe } from './files.js';
 import { anySeed } from './layers.js';
 import { freeRecipeName, recipeOf } from './workbench.js';

@@ -4,7 +4,7 @@
 import { PROJECT } from '../../ui/addresses.js';
 import { button, el, toggle } from '../../ui/dom.js';
 import { LANGUAGES, current } from '../../ui/i18n.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { portFor, toSend } from './typed.js';
 
 export const title = 'homeassistant.title';
@@ -65,9 +65,9 @@ export function open(box, { connection, page, t }) {
   }
   function draw() {
     state.hidden = !now.on;
-    refill(state, stateNow);
-    refill(buttons, () => choices({ isOn: now.on && !now.automatic }));
-    refill(itsButtons, () => choices({ isOn: now.on && now.automatic }));
+    rebuild(state, stateNow);
+    rebuild(buttons, () => choices({ isOn: now.on && !now.automatic }));
+    rebuild(itsButtons, () => choices({ isOn: now.on && now.automatic }));
     showIfKept();
     topics.textContent = now.topics;
   }
@@ -121,7 +121,7 @@ export function open(box, { connection, page, t }) {
   }
   const encryption = el('div');
   function drawEncryption() {
-    refill(encryption, () => [
+    rebuild(encryption, () => [
       toggle(t('homeassistant.encrypted'), form.tls, tls => {
         type('tls', tls);
         type('port', portFor(tls, Number(form.port)));

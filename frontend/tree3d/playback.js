@@ -6,7 +6,7 @@
  * strings, null while there are none yet; `moment` is the same on that clock.
  */
 import { drawer } from '../../effects/engine/draw.js';
-import { openAsked } from '../../effects/engine/hearing/asked.js';
+import { openOnDemand } from '../../effects/engine/hearing/on-demand.js';
 import { openHeard } from '../../effects/engine/hearing/heard.js';
 import { openToSound } from '../../effects/engine/hearing/to-sound.js';
 import { openCovering } from '../../shared/covering.js';
@@ -51,7 +51,7 @@ export function openPlayback() {
     return effect.sound ? toSound(effect, params, drawn) : second => drawn(second);
   }
   function toSound(effect, params, drawn) {
-    const asked = effect.run && openAsked(effect.run, heard);
+    const asked = effect.run && openOnDemand(effect.run, heard);
     /** One that somebody wrote is drawn in a box. Its mistakes are shown where it is written. */
     function live(second, sound, moment) {
       if (!asked) return drawn(second, sound);

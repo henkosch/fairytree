@@ -3,7 +3,7 @@
  */
 import { el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed } from '../../ui/rebuild.js';
 
 const MOST_LEDS = 2000;
 /** What every kind of lights has, in words of our own. */

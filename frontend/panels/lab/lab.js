@@ -13,7 +13,7 @@ import { NEW } from '../../../effects/engine/catalogue/recipes.js';
 import { button, el, icon, iconButton } from '../../ui/dom.js';
 import { drafts } from '../../own/drafts.js';
 import { titleOf } from '../../ui/names.js';
-import { focusOn, keyed, refill } from '../../ui/refill.js';
+import { focusOn, keyed, rebuild } from '../../ui/rebuild.js';
 import { openBeginnings } from './beginnings.js';
 import { palettes } from './controls.js';
 import { openKeeping } from './keeping.js';
@@ -120,7 +120,7 @@ export function open(box, { connection, page, t, again, wish }) {
   function drawBar() {
     hasChanges = !!bench.now.recipe && bench.isChanged();
     if (!bench.now.recipe) return bar.replaceChildren();
-    refill(bar, barButtons);
+    rebuild(bar, barButtons);
   }
   function barButtons() {
     const back = keyed('undo', iconButton('undo', t('lab.undo'), undo, { disabled: !bench.canUndo }));
@@ -198,7 +198,7 @@ export function open(box, { connection, page, t, again, wish }) {
   function draw(key) {
     wrong.replaceChildren();
     drawBar();
-    refill(body, () => (bench.now.recipe ? parts() : beginnings.draw()));
+    rebuild(body, () => (bench.now.recipe ? parts() : beginnings.draw()));
     if (key) focusOn(box, key, { preventScroll: key !== 'name' });
   }
 

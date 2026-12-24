@@ -8,7 +8,7 @@ import { dropDraft } from '../../own/drafts.js';
 import { thumb } from '../../tree3d/drawn.js';
 import { ownEffects } from '../../own/effects.js';
 import { ownRow } from './row.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 
 export const title = 'mine.title';
 
@@ -145,7 +145,7 @@ export function open(box, { page, t }) {
     JSON.stringify([ownEffects().map(one => [keyOf(one), one.name, one.unsaved]), page.show.now().id]);
   function draw() {
     listed = known();
-    page.own.drawList(() => refill(list, parts));
+    page.own.drawList(() => rebuild(list, parts));
   }
   /** Not while somebody is being asked something. */
   function follow() {

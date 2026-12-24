@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YRZ+ycyPRrbesG3fo+ydbbfiDhwWoF1rQUNh/AzM7e0=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mV8vWybXJzFbTj3rgnyQ5BJUeWLCnkX2YslvCfFiwhQ=' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Where the code of the effect editor runs</title>
 <script>
 /* Code that somebody typed, or got from a stranger, runs in here and nowhere
@@ -16,7 +16,7 @@
  *
  * It can only answer questions, one answer for each: with a text of limited
  * length, or with exactly as many bytes of colours as were asked for. The page
- * trusts none of them (answers.js). Everything comes through one port.
+ * trusts none of them (sandbox-answers.js). Everything comes through one port.
  *
  * All of this only holds in a frame that belongs to no website. Any page can
  * open this file in another one, and then code would run as if it were ours. So
@@ -52,7 +52,7 @@ function begin(data) {
   worker = new Worker(file(`(${inWorker})()`));
   worker.onmessage = ({ data }) => answered(data);
   worker.onerror = e => { e.preventDefault(); end({ problem: JSON.stringify({ message: e.message || '', reason: 'ended' }) }); };
-  data.question.inside = urls[data.inside];
+  data.question.host = urls[data.host];
 }
 /** How long another worker takes that has nothing to do: long if the whole device is busy. Then the code may only be waiting its turn. */
 function breathe() {
@@ -95,7 +95,7 @@ function inWorker() {
     if (Object.hasOwn(o, key)) try { Object.defineProperty(o, key, { value: undefined }); } catch (e) { /* it has nothing to give */ }
   }
 
-  let inside = null, own = '';
+  let host = null, own = '';
   /** Where in the code it happened: the first place of its own on the way to the error. */
   function placeOf(e) {
     const at = own && typeof e?.stack === 'string' ? e.stack.split(own + ':')[1] : '', [, line, column] = /^(\d+):(\d+)/.exec(at ?? '') ?? [];
@@ -105,20 +105,20 @@ function inWorker() {
   /** The first question brings our library, the second the code, all others want pictures. */
   async function answer(question) {
     try {
-      if (question.inside) {
-        inside = (await import(question.inside)).openInside(question.layout);
+      if (question.host) {
+        host = (await import(question.host)).openEffectHost(question.layout);
         return say({ told: '' });
       }
       if (question.code) {
         own = question.code;
-        const told = inside.take(await import(own));
+        const told = host.take(await import(own));
         taken = true;
         return say({ told });
       }
-      const began = clock(), { buffer } = inside.frames(question);
+      const began = clock(), { buffer } = host.frames(question);
       say({ frames: buffer, ms: (clock() - began) / question.count }, [buffer]);
     } catch (e) {
-      say({ problem: inside ? inside.mistake(e, placeOf(e)) : stringify({ message: String(e) }), unread: !taken && e instanceof SyntaxError });
+      say({ problem: host ? host.mistake(e, placeOf(e)) : stringify({ message: String(e) }), unread: !taken && e instanceof SyntaxError });
     }
   }
 }

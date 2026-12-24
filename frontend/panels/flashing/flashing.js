@@ -1,6 +1,6 @@
 /* One question: may anything flash? */
 import { el, toggle } from '../../ui/dom.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 
 export const title = 'flashing.title';
 
@@ -16,7 +16,7 @@ export function open(box, { connection, page, t }) {
         box.append(note('ui.not_saved'));
       }
     }
-    refill(box, () => [
+    rebuild(box, () => [
       el('p', { className: 'lead' }, t('flashing.what')),
       toggle(t('flashing.never'), never, set),
       note(never ? 'flashing.on' : 'flashing.off'),

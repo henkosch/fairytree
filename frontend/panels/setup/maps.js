@@ -5,7 +5,7 @@
  */
 import { button as plain, el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed } from '../../ui/refill.js';
+import { keyed } from '../../ui/rebuild.js';
 
 const button = (key, onclick, className) => keyed(key, plain(t(key), onclick, className));
 const note = text => el('p', { className: 'note' }, text);

@@ -36,7 +36,7 @@ export default {
   },
 };
 
-const PITCHES = 6; // as many as the ear tells apart (`pitches` in effects/engine/hearing/moments.js)
+const PITCHES = 6; // as many as the ear tells apart (`pitches` in effects/engine/hearing/sound-features.js)
 const WIDTH = TAU / (2 * PITCHES);
 const LEFT = -0.742; // the angle at the left edge of the tree, seen from where the page looks at it
 

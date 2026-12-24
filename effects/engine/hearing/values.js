@@ -4,9 +4,9 @@
  * is finer where it is quiet.
  *
  * Whatever gain they have is all the same here: everything is measured by what is
- * usual in this room (moments.js).
+ * usual in this room (sound-features.js).
  */
-import { openMoments } from './moments.js';
+import { openSoundFeatures } from './sound-features.js';
 
 export const BAND_COUNT = 16;
 /** The bands of WLED: 0 is 43 to 86 Hz, 3 ends at 301, 11 begins at 2412, 15 ends at 9259. */
@@ -36,7 +36,7 @@ const decibels = powers => 10 * Math.log10(powers.reduce((sum, power) => sum + p
 export function openValues({ isOurs }) {
   const kind = isOurs ? OURS : WLED;
   const bands = Array.from({ length: BAND_COUNT }, (_, i) => ({ isDeep: i < DEEP }));
-  const moments = openMoments({ bands, apart: 1, least_db: kind.least_db });
+  const moments = openSoundFeatures({ bands, apart: 1, least_db: kind.least_db });
   let heardAt = null; // on the clock of whoever calls
 
   function hearBytes(bytes, lasts_s) {

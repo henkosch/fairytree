@@ -5,7 +5,7 @@ import { BLOCKS } from '../../../effects/engine/blocks/index.js';
 import { LIMITS, newLayer, settingsOf } from '../../../effects/engine/recipes/recipe.js';
 import { button, el, icon, iconButton } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { keyed, removing } from '../../ui/refill.js';
+import { keyed, removing } from '../../ui/rebuild.js';
 import { openControls } from './controls.js';
 import { dragRow } from './dragging.js';
 import { openPictures, pictureOf } from './pictures.js';

@@ -5,7 +5,7 @@
 import { find, isMeasuring, setOwn, shows } from './catalogue.js';
 import { asShow, openBook } from '../../effects/engine/catalogue/book.js';
 import { same } from '../../effects/engine/catalogue/settings.js';
-import { openOwnChecks } from '../../shared/own-checks.js';
+import { openOwnFlashChecks } from '../../shared/own-flash-checks.js';
 import { log } from '../../shared/node/log.js';
 import { clipsOf, dropClip, saveClip, sweepClips } from './clips.js';
 import { openSerialQueue } from '../lib/serial-queue.js';
@@ -39,7 +39,7 @@ export function openOwnShows({ store, version, player, trees, layouts, marks }) 
   setOwn({ ...kept, effects: ownEffects.shows(), marks: allMarks(), isUnchecked });
   const versionOf = id => ownEffects.code(id)?.version ?? '';
   const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save, note });
-  const checks = openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf, log });
+  const checks = openOwnFlashChecks({ book, checkEverywhere, isMeasuring, versionOf, log });
 
   const notesOf = what => openSaveWithRetry(() => store.write(what, book[what]()));
   const notes = { profiles: notesOf('profiles'), recipes: notesOf('recipes') };
@@ -96,7 +96,7 @@ export function openOwnShows({ store, version, player, trees, layouts, marks }) 
     book, tellCatalogue,
     /** The effects somebody wrote as files (own-effects.js). */
     effects: ownEffects,
-    /** Whether a show flashes on any tree, see openOwnChecks. */
+    /** Whether a show flashes on any tree, see openOwnFlashChecks. */
     wouldFlash: checks.wouldFlash,
     isCalm: checks.isCalm,
     checkAll: checks.checkAll,

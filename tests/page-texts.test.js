@@ -98,7 +98,7 @@ test('every reason why a file of data/effects is not used has its text', async (
       'player/drawing/trial.js',
       'shared/own-effects.js',
       'shared/frame-check.js',
-      'shared/answers.js',
+      'shared/sandbox-answers.js',
       'effects/engine/lib/time.js',
       'player/drawing/sandbox.js',
       'player/drawing/line-protocol.js',

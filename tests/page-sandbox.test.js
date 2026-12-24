@@ -8,8 +8,8 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { settled } from './help/wait.js';
 import { SANDBOX_POLICY } from '../server/api/guard.js';
-import { readEffect, readFrames, readProblem } from '../shared/answers.js';
-import { readLibrary } from '../effects/engine/library.js';
+import { readEffect, readFrames, readProblem } from '../shared/sandbox-answers.js';
+import { readSandboxFiles } from '../effects/engine/sandbox-files.js';
 import { streamOf } from '../frontend/sandbox/stream.js';
 import { flashes, record } from '../frontend/sandbox/recording.js';
 import { tryOut } from '../frontend/panels/code/trial.js';
@@ -167,7 +167,7 @@ test('the frame passes on one answer to each question, and ends a worker that sa
   listeners[0]({ source: {}, ports: [port] });
   assert.equal(port.onmessage, undefined, 'only the page that opened it is listened to');
   listeners[0]({ source: parent, ports: [port] });
-  port.onmessage({ data: { files: [], code: '', helpers: 'h', inside: 'i', question: { bytes: 0 } } });
+  port.onmessage({ data: { files: [], code: '', helpers: 'h', host: 'i', question: { bytes: 0 } } });
   worker.onmessage({ data: { told: '', more: 'x' } });
   assert.deepEqual({ ...port.said[0] }, { told: '' }, 'nothing else goes along');
   port.onmessage({ data: { question: { from: 0, count: 1, bytes: 6 } } });
@@ -177,7 +177,7 @@ test('the frame passes on one answer to each question, and ends a worker that sa
   assert.equal(port.said[2].problem, '{"reason":"rules"}');
   assert.equal(worker.ended, true);
   for (const bad of [{ frames: new ArrayBuffer(7), ms: 1 }, { told: 'x'.repeat(30000) }, { told: 5 }, null, 'x']) {
-    port.onmessage({ data: { files: [], code: '', helpers: 'h', inside: 'i', question: { bytes: 6 } } });
+    port.onmessage({ data: { files: [], code: '', helpers: 'h', host: 'i', question: { bytes: 6 } } });
     worker.onmessage({ data: bad });
     assert.equal(port.said.at(-1).problem, '{"reason":"rules"}');
     assert.equal(worker.ended, true);
@@ -199,7 +199,7 @@ test('in a frame that belongs to a website the file does nothing', async () => {
 });
 
 test('the library is whole, and every file comes after those it needs', async () => {
-  const files = await readLibrary(read);
+  const files = await readSandboxFiles(read);
   const names = files.map(f => f.name);
   for (const { name, text } of files)
     for (const [, other] of text.matchAll(/^(?:import|export)\b[^;]*?from\s*'([^']+)'/gm)) {

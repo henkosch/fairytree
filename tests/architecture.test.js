@@ -101,7 +101,7 @@ test('every part uses only what it may', () => {
 test('packages of others are for the server only, and package.json names each', () => {
   const { dependencies } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   // These two are names of our own for whoever writes an effect, and in the sandbox (player/drawing/sandbox.js).
-  const isOurs = name => ['magic-fairy-tree', 'inside'].includes(name);
+  const isOurs = name => ['magic-fairy-tree', 'effect-host'].includes(name);
   const packagesIn = file => {
     const imports = fs.readFileSync(path.join(ROOT, file), 'utf8').matchAll(/^import (?:[^'";]*from )?'([^']+)';$/gm);
     return [...imports].map(([, name]) => name).filter(name => !name.startsWith('.') && !isBuiltin(name) && !isOurs(name));

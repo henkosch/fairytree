@@ -1,7 +1,7 @@
 /* The tiny meter on the button on the picture (shell/microphone-sign.js), and the way from
  * there to the choice of the microphone.
  */
-import { whileSeen } from '../../ui/while-seen.js';
+import { whileVisible } from '../../ui/while-visible.js';
 import { followedOf, openDeviceSounds } from './device-sound.js';
 import { openMeter } from './meter.js';
 
@@ -34,7 +34,7 @@ export function openSoundSign(button, t) {
     const meter = openMeter(t, { isTiny: true });
     button.querySelector('.meter')?.remove();
     button.append(meter.element);
-    isOver = whileSeen(button, () => {
+    isOver = whileVisible(button, () => {
       const ends = [meter.play(), listen(meter)];
       return () => ends.forEach(end => end());
     });

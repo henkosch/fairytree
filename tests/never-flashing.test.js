@@ -13,7 +13,7 @@ import { openCurrentShow } from '../server/playback/current-show.js';
 import { openStore } from '../server/storage/store.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { seenOf } from '../effects/engine/catalogue/held-back.js';
-import { openOwnChecks } from '../shared/own-checks.js';
+import { openOwnFlashChecks } from '../shared/own-flash-checks.js';
 import { atTempo, same } from '../effects/engine/catalogue/settings.js';
 import { eventually, pause } from './help/wait.js';
 
@@ -175,7 +175,7 @@ test('the players get what the page is told', () => {
 
 test('an own effect with another text is another one: what was known of it does not count', async () => {
   let version = 'a';
-  const checks = openOwnChecks({
+  const checks = openOwnFlashChecks({
     book: { unmeasured: () => null },
     isMeasuring: () => false,
     checkEverywhere: async () => version === 'b',
@@ -255,7 +255,7 @@ test('without a harmless show in its place it is dark, and only as long as nobod
 function checksOf({ checkEverywhere, versionOf, again_ms }) {
   const entry = { id: 'p-1', effect: 'own-x' };
   const measured = [];
-  const checks = openOwnChecks({
+  const checks = openOwnFlashChecks({
     book: {
       unmeasured: isLeftOut => (measured.length || isLeftOut(entry) ? null : { entry, effect: 'own-x', params: {} }),
       measured: (_, flashes) => measured.push(flashes),

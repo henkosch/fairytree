@@ -4,7 +4,7 @@
 import { LARGEST_FILE, fileNameOf, fileTextOf } from '../../../shared/settings-file.js';
 import { button, careful, el } from '../../ui/dom.js';
 import { chooseFile, saveFile } from '../../ui/files.js';
-import { focusOn, keyed, refill } from '../../ui/refill.js';
+import { focusOn, keyed, rebuild } from '../../ui/rebuild.js';
 
 export const title = 'backup.title';
 
@@ -184,7 +184,7 @@ export function open(box, { connection, page, t }) {
     ];
   }
   const content = el('div', { className: 'backup' });
-  const draw = () => refill(content, () => (chosen ? question(chosen) : beginning()));
+  const draw = () => rebuild(content, () => (chosen ? question(chosen) : beginning()));
 
   draw();
   box.append(content);

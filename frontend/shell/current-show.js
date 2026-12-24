@@ -2,7 +2,7 @@
  * unless somebody wants it only here. It is chosen, tuned and saved here, and
  * the screen follows the real tree when something else is chosen elsewhere.
  *
- * It says what happens to it, and the others listen (surroundings.js, in which order):
+ * It says what happens to it, and the others listen (page-shell.js, in which order):
  *
  *   news(what, { show, before, why })
  *   'chosen'      somebody chooses something here, or changes it; it may not play yet
@@ -23,9 +23,9 @@ import { OFF, showOf } from './show.js';
 
 const DRIFT_S = 0.35; // the screen may be so far from the real tree before it is put right
 
-/** `say(key)` tells what went wrong. `borrowing()` knows who has the screen. `isStill()`: the
+/** `say(key)` tells what went wrong. `screenOwner()` knows who has the screen. `isStill()`: the
  * picture stands still or is filmed, so it does not follow the real tree. */
-export function openCurrentShow({ view, realTree, picture, news, say, borrowing, isStill }) {
+export function openCurrentShow({ view, realTree, picture, news, say, screenOwner, isStill }) {
   let here = OFF;
   let lastGood = OFF; // the last one that went on the screen
   let latest = 0; // counts what is chosen here: a newer one wins over one that is still being measured
@@ -39,7 +39,7 @@ export function openCurrentShow({ view, realTree, picture, news, say, borrowing,
   /** Puts a show on the screen, or keeps it for when the guest has gone. `options` are those of view.play. */
   function draw(options, show = here) {
     lastGood = show;
-    if (!borrowing().guest) view.play(show.effect, { ...show.base, ...show.params }, options);
+    if (!screenOwner().guest) view.play(show.effect, { ...show.base, ...show.params }, options);
   }
   function put(id, params, options, why) {
     const show = showOf(id, params);
@@ -76,7 +76,7 @@ export function openCurrentShow({ view, realTree, picture, news, say, borrowing,
       return false;
     }
     if (asked !== latest) return false;
-    borrowing().leave();
+    screenOwner().leave();
     put(id, params, options);
     say('');
     then();

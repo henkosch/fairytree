@@ -1,9 +1,9 @@
 /* What can be put on the trees: the catalogue (effects/engine/catalogue/catalogue.js), with
- * the effects as they are now (shared/node/fresh.js), and with those that somebody made
+ * the effects as they are now (shared/node/hot-reload.js), and with those that somebody made
  * (own-shows.js). The server draws none of them: it knows what they are called, what can be
  * set, and whether they flash.
  */
-import { loadFresh } from '../../shared/node/fresh.js';
+import { loadFresh } from '../../shared/node/hot-reload.js';
 
 let catalogue;                           // the module in use
 let own = {};                            // the owner's profiles, recipes and effects

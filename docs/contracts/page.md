@@ -33,9 +33,9 @@ The page never calls `fetch` for its data. `frontend/data/connection.js` returns
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
 
-In Home Assistant a 401 is not ours: the page stands in a frame there, and Home Assistant lets it in with a cookie that is over 15 minutes after the last request, for example while the phone slept. Only the page around ours can renew it, and it does. So `frontend/data/entry.js` never loads the page again there on a 401. For whoever asked, it is as if nobody had answered; the state has `isShutOut`, the page says so with a button that loads Home Assistant again, and as soon as it is let in it goes on. Loading a newer page asks `GET api/health` first, everywhere.
+In Home Assistant a 401 is not ours: the page stands in a frame there, and Home Assistant lets it in with a cookie that is over 15 minutes after the last request, for example while the phone slept. Only the page around ours can renew it, and it does. So `frontend/data/sign-in-again.js` never loads the page again there on a 401. For whoever asked, it is as if nobody had answered; the state has `isShutOut`, the page says so with a button that loads Home Assistant again, and as soon as it is let in it goes on. Loading a newer page asks `GET api/health` first, everywhere.
 
-If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`effects/engine/catalogue/held-back.js`, `shared/own-checks.js`). It has no flashMonitor: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
+If nothing may flash, the browser form holds back what is not known to be harmless by the same rule as the server (`effects/engine/catalogue/held-back.js`, `shared/own-flash-checks.js`). It has no flashMonitor: what flashes only after the time that is measured is seen there, as on the page's screen when it plays "Only on the screen".
 
 The browser form is used on GitHub Pages, with `?demo`, and when nobody answers `GET api/state`. All addresses are relative, so the page works under any sub-address.
 
@@ -43,7 +43,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 
 ## What the page is put together from
 
-`frontend/main.js` puts up the picture and the show, and as soon as its texts are there `shell/surroundings.js` puts everything around them. Each part keeps what it knows to itself; whoever wants to know something asks it.
+`frontend/main.js` puts up the picture and the show, and as soon as its texts are there `shell/page-shell.js` puts everything around them. Each part keeps what it knows to itself; whoever wants to know something asks it.
 
 | Part | What it knows |
 |---|---|
@@ -53,14 +53,14 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because another light program plays on it |
 | `shell/sound.js` | what the effect on the screen moves to, if it moves to sound: the microphone of this page, or what the real tree hears (`view.hear`) |
 | `shell/microphone-sign.js` | the button on the picture with the tiny meter: there while the tree follows a microphone device or this page listens, and it leads to the choice of the microphone |
-| `shell/borrowing.js` | who has the screen instead of the current show |
-| `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
-| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`). The filter with the note shows what moves to sound, with a line above the cards that leads to the microphone |
+| `shell/screen-owner.js` | who has the screen instead of the current show |
+| `shell/navigation.js`, `shell/side-panel.js`, `shell/sheet.js`, `shell/navigation-bar.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
+| `shell/title.js`, `shell/card-page.js`, `shell/tree-chooser.js`, `shell/error-line.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`). The filter with the note shows what moves to sound, with a line above the cards that leads to the microphone |
 | `shell/bar.js` | what the bar below the picture has on a phone: while the row with the lights is out of sight (`lights-in-bar` on the body) it has the switch and the brightness, and `passed` says that the name of what plays is out of sight, too |
-| `shell/cards.js`, `shell/lights.js`, `shell/playing.js`, `shell/turns.js` | the cards, the row with the switch and the brightness, the buttons back and forward, the line of the group that takes turns: they know nothing of the page. `shell/back-and-forward.js` has what the two buttons need of it |
-| `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js`, `shell/picture-away.js`, `shell/picture-menu.js` | one button or two each, the last one the menu behind "…" on a phone; `shell/buttons.js` has those that only call something |
+| `shell/cards.js`, `shell/lights.js`, `shell/playback-buttons.js`, `shell/rotation-line.js` | the cards, the row with the switch and the brightness, the buttons back and forward, the line of the group that takes turns: they know nothing of the page. `shell/back-and-forward.js` has what the two buttons need of it |
+| `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js`, `shell/hide-picture.js`, `shell/picture-menu.js` | one button or two each, the last one the menu behind "…" on a phone; `shell/buttons.js` has those that only call something |
 
-The current show and whoever borrows the screen tell what happens as `news`: what is said there stands at the top of `current-show.js` and `borrowing.js`, and who hears it, in which order, in `surroundings.js`. After any of it `redraw()` in `surroundings.js` puts everything right that says how things stand.
+The current show and whoever borrows the screen tell what happens as `news`: what is said there stands at the top of `current-show.js` and `screen-owner.js`, and who hears it, in which order, in `page-shell.js`. After any of it `redraw()` in `page-shell.js` puts everything right that says how things stand.
 
 ## Who owns which part of the screen
 
@@ -68,7 +68,7 @@ The current show and whoever borrows the screen tell what happens as `news`: wha
 - The picture has what changes the picture: the choice of the tree lies on it, in the sheet, and the side beside it stays as it is and goes on playing.
 - The colours belong to an effect, so they open where they were asked for: the same sheet under its card (`tune:ID`), or on the picture for what plays. On a phone the sheet always comes from below.
 - The line at the top is always the same: where the link leads, then where one is. At the root of a place there is no link.
-- `frontend/shell/trail.js` knows where one is: `{ place, open, sheet }`. Every place remembers what was open in it; only the effects always begin with the cards. `open` is a tool, and `>` after it one step further, which the panel made by itself (`going.inside`). "Back" goes to what one saw before, the link goes up, and after a reload one is where one was.
+- `frontend/shell/navigation.js` knows where one is: `{ place, open, sheet }`. Every place remembers what was open in it; only the effects always begin with the cards. `open` is a tool, and `>` after it one step further, which the panel made by itself (`going.inside`). "Back" goes to what one saw before, the link goes up, and after a reload one is where one was.
 - What leads to another place goes there, so that its button is lit; it never borrows this one.
 
 ## Panel
@@ -105,7 +105,7 @@ A file in `frontend/panels/` that exports `title` (a text key) and `open(box, { 
 | `going.toColours()` | to the cards, with a word on how one gets other colours |
 | `going.toTree(id)` | to another tree of the home |
 | `going.toSample(sample)`, `going.toNewTree(sample)` | to a sample with its details, and to the making of a real tree of it |
-| **`screen`** | **for a panel that plays something of its own** with `view.play` (`frontend/shell/borrowing.js`) |
+| **`screen`** | **for a panel that plays something of its own** with `view.play` (`frontend/shell/screen-owner.js`) |
 | `screen.borrow(guest)`, `screen.giveBack()` | the page shows the guest's name and leaves the screen alone in between |
 | `screen.isLentTo(guest)` | something that was chosen may have the screen by now |
 | `screen.codeOnTree(ask)` | for the effect editor: `ask()` says whether code written on this page is on the real tree, `this` one that is open or the one `before`, or null |
@@ -120,19 +120,19 @@ A file in `frontend/panels/` that exports `title` (a text key) and `open(box, { 
 | `speak(language)`, `redraw()` | another language; the texts and buttons of the page anew |
 
 - A panel that exports `wide` gets more room. One that exports `keepsPicture` works on what the picture shows: on a phone the picture stays there, a little smaller, instead of scrolling away, unless there is a real tree to look at (`can.tree`). A panel is closed when another place is lit, and opened with `again` when somebody comes back: what they were doing has to outlive it.
-- `frontend/ui/dom.js` has the buttons, sliders and switches, `ui/flap.js` what opens beside a button and goes by itself. A button answers the mouse by itself; one that is only text or a picture is `bare`.
+- `frontend/ui/dom.js` has the buttons, sliders and switches, `ui/popover.js` what opens beside a button and goes by itself. A button answers the mouse by itself; one that is only text or a picture is `bare`.
 - The styles are in `frontend/css/`, read in the order in which `frontend/index.html` names them: a later file may change what an earlier one says. A large panel has its own beside it, which is there only while the panel is open (`addStyles`).
 - What a phone covers at its edges is `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` in the styles, from `css/base.css`; nobody else asks the browser for it. In a frame they are nothing, for whoever has the frame keeps away from the edges already. Home Assistant is asked for the whole screen, and tells how much of it is covered (`framed.js`).
 - What has the focus is always marked and never lies behind something. What was opened has it on its title: there the mark is only seen by who came by keys (`by-keys` at the body). `tests/page-in-chrome.real.js` walks through the page with real keys (`press` in `tools/lib/chrome.js`).
-- A panel draws itself anew with `refill(box, () => children)` (`frontend/ui/refill.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is. `removing(key, control)` is for a button that removes something at once: pressed twice it does not remove the next one.
+- A panel draws itself anew with `rebuild(box, () => children)` (`frontend/ui/rebuild.js`) whenever something has changed: what has the focus keeps it, selected text stays selected, and what somebody has opened stays open. Where the order or the name of a control may change, `keyed(key, control)` says which one it is. `removing(key, control)` is for a button that removes something at once: pressed twice it does not remove the next one.
 - A panel is `frontend/panels/<name>/<name>.js`; what it is put together from is beside it. In each large one there is one file that knows what is worked on and nothing of buttons: `lab/workbench.js`, `setup/answers.js`, `code/writing.js`.
 
 ## Back and forward
 
-`frontend/shell/playing.js` has the two buttons beside the name of what plays, and `turns.js` the line of the group that takes turns; `past.js` is the list behind them, without a page, and `steps.js` says what a step in it is.
+`frontend/shell/playback-buttons.js` has the two buttons beside the name of what plays, and `rotation-line.js` the line of the group that takes turns; `playback-history.js` is the list behind them, without a page, and `history-steps.js` says what a step in it is.
 
 - One step is whatever was on the screen under one `key`: an effect however it is tuned, a recipe that is being written (by its name), a program from the editor (by its key; the steps of the tutorial are one). Turns of a group and what is chosen on another phone are steps, too, if this page showed them.
-- Fifty steps are kept in this tab. The browser's own "back" is about panels (`trail.js`), not about this.
+- Fifty steps are kept in this tab. The browser's own "back" is about panels (`navigation.js`), not about this.
 - What one goes back to plays as it is now, with the changes this browser made to it last (those of a link or another phone as they were), and never opens a panel. What is gone, or flashes when nothing may, is skipped. The buttons say where they lead; if that does not play after all, one stays where one is, and is told. It reaches the real tree exactly when choosing a card would.
 - A program plays on this screen without its editor (`frontend/shell/replay.js`), in the same closed box. If the editor is still open with it, it goes on there.
 - "Next" at the end of the list: the server's next one while a group takes turns, otherwise the next card as they are filtered. While a group takes turns, only its own effects are gone forward to.

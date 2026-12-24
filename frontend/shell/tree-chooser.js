@@ -7,10 +7,11 @@ import { treeName } from '../ui/names.js';
 
 const ALL = 'all';
 
-/** `parts` are those of surroundings.js; `follow(state)` hears the news of a connection, `redraw()` draws the
+/** `parts` are those of page-shell.js; `follow(state)` hears the news of a connection, `redraw()` draws the
  * page anew. */
 export function openTreeChooser(parts) {
-  const { realTree, picture, current, trail, side, sheet, places, filming, trouble, follow, redraw } = parts;
+  const { realTree, picture, current, navigation, side, sheet, navigationBar, filming, errorLine } = parts;
+  const { follow, redraw } = parts;
   const select = byId('trees');
   function drawNames(trees, usable) {
     const names = [...usable.map(({ id }) => [id, treeName(trees, id)]), [ALL, t('ui.all_trees')]];
@@ -28,7 +29,7 @@ export function openTreeChooser(parts) {
   async function lookAt(id, all) {
     const { state } = realTree;
     const isFirst = id === state?.trees?.[0].id;
-    if (id !== state?.tree && sheet.shown?.id === 'tune') trail.sheet(null);
+    if (id !== state?.tree && sheet.shown?.id === 'tune') navigation.sheet(null);
     current.choosing(); // what is still being measured was chosen for the tree before
     const onItsWay = realTree.goTo(isFirst ? null : id, all);
     redraw();
@@ -36,7 +37,7 @@ export function openTreeChooser(parts) {
     try {
       arrived = await onItsWay;
     } catch (e) {
-      trouble.say('ui.server_gone');
+      errorLine.say('ui.server_gone');
       redraw();
       return;
     }
@@ -48,9 +49,9 @@ export function openTreeChooser(parts) {
     side.close();
     picture.comeHome();
     arrived.connection.watch(follow);
-    places.draw();
+    navigationBar.draw();
     // A tool that is not about the tree goes on where it was.
-    if (!realTree.going) await trail.again({ again: !isAboutTree });
+    if (!realTree.going) await navigation.again({ again: !isAboutTree });
     if (hadFocus) select.focus({ preventScroll: true });
   }
   select.onchange = () => {

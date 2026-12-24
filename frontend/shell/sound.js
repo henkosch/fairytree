@@ -6,7 +6,7 @@
  * the picture is scrolled away or shows something else than the real tree.
  */
 import { find } from '../../effects/engine/catalogue/catalogue.js';
-import { openLine } from '../../effects/engine/hearing/line.js';
+import { openContinuousSound } from '../../effects/engine/hearing/continuous-sound.js';
 import { openLateness } from '../../shared/lateness.js';
 
 const seconds = () => performance.now() / 1000;
@@ -14,10 +14,10 @@ const seconds = () => performance.now() / 1000;
 /** Whether a show moves to sound; null is dark. */
 export const isToSound = id => id !== null && !!find(id)?.effect.sound;
 
-export function openSound({ view, realTree, current, borrowing, news, redraw }) {
+export function openSound({ view, realTree, current, screenOwner, news, redraw }) {
   let microphone = null; // of this page: { watchSound }, for the meter on the picture
   let watching = null; // { connection, stop }
-  const line = openLine();
+  const line = openContinuousSound();
 
   /** Shows what somebody hears, its times `late_s` later on the clock of this page. Returns that. */
   function hear(from, pieces, late_s, how) {
@@ -37,7 +37,7 @@ export function openSound({ view, realTree, current, borrowing, news, redraw }) 
   }
   function isWanted() {
     const { connection, state, going } = realTree;
-    const isSeen = !document.hidden && view.isInSight && !microphone && !borrowing.guest;
+    const isSeen = !document.hidden && view.isInSight && !microphone && !screenOwner.guest;
     const isThere = !going && realTree.plays() && !!connection.watchHeard && !!state?.microphone?.by;
     return isSeen && isThere && current.isInStep() && isToSound(current.show.id);
   }

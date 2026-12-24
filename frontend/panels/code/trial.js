@@ -18,7 +18,7 @@ export function treeOf(layout) {
 }
 
 /** Looks at what is in a box as it begins, at picture number `now`, and later. Resolves to { made }, what the program
- * exports, or to { problem, at }: what is wrong (shared/answers.js), and at which picture. */
+ * exports, or to { problem, at }: what is wrong (shared/sandbox-answers.js), and at which picture. */
 export async function tryOut(box, now, { mayFlash }) {
   let at = 0;
   try {

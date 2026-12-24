@@ -82,7 +82,7 @@ export function streamOf(box, params, tell, { sound = false } = {}) {
       sound,
       defaults: {},
       leds: box.leds,
-      /** For pictures to a microphone, which nobody can ask for ahead (effects/engine/hearing/asked.js). */
+      /** For pictures to a microphone, which nobody can ask for ahead (effects/engine/hearing/on-demand.js). */
       run: { leds: box.leds, frames: (from, count, _, how) => box.frames(from, count, params, how) },
       /** null as long as no picture has come at all. */
       colors(t, { string }) {

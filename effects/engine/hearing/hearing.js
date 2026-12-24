@@ -1,10 +1,10 @@
 /* Listens to music: samples go in, and out comes what the lights need to know of
- * this moment (moments.js).
+ * this moment (sound-features.js).
  *
  * It knows no microphone and no clock: time is the number of samples. So a test
  * hears a made-up song just as the page hears a real one.
  */
-import { openMoments } from './moments.js';
+import { openSoundFeatures } from './sound-features.js';
 import { openSpectrum } from './spectrum.js';
 
 /** The parts of the sound, in Hz. A phone hears little of the lowest notes. */
@@ -34,7 +34,7 @@ export function openHearing({ rate }) {
     return { name, from: Math.max(1, first), to: Math.max(pitchOf(to), first + 1) };
   });
   const bands = bandsOf(pitchOf);
-  const moments = openMoments({ bands, apart: 2 });
+  const moments = openSoundFeatures({ bands, apart: 2 });
   let strongest = null; // each band at its strongest since somebody asked, in dB
   let filled = 0; // samples of the piece that is being filled
 

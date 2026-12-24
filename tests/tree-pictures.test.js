@@ -176,12 +176,12 @@ async function pageAround() {
     cover: bytes => now.seen.push(bytes) > 0,
     uncover: how => now.seen.push(how),
   };
-  const borrowing = { guest: null };
+  const screenOwner = { guest: null };
   const pictures = openTreePictures({
-    view, realTree, news, borrowing, current: { isInStep: () => now.isInStep }, isStill: () => now.isStill,
+    view, realTree, news, screenOwner, current: { isInStep: () => now.isInStep }, isStill: () => now.isStill,
   });
   return Object.assign(now, {
-    news, view, borrowing, pictures,
+    news, view, screenOwner, pictures,
     say(state) {
       realTree.state = { ...realTree.state, ...state };
       states.tell();
@@ -210,7 +210,7 @@ test('the page asks only while there may be something to see, and somebody looks
     [() => (page.view.isInSight = false), () => (page.view.isInSight = true)],
     [() => (page.isStill = true), () => (page.isStill = false)],
     [() => (page.isInStep = false), () => (page.isInStep = true)],
-    [() => (page.borrowing.guest = {}), () => (page.borrowing.guest = null)],
+    [() => (page.screenOwner.guest = {}), () => (page.screenOwner.guest = null)],
   ];
   for (const [away, back] of changes) {
     away();

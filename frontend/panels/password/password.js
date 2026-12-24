@@ -1,7 +1,7 @@
 /* A password for the page: whoever opens it at home has to know it then. */
 import { SHORTEST } from '../../../shared/password.js';
 import { button, careful, el } from '../../ui/dom.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 
 export const title = 'password.title';
 
@@ -64,7 +64,7 @@ export function open(box, { connection, page, t }) {
     if (isSet === !!page.state()?.password) return;
     isSet = !!page.state()?.password;
     state.textContent = t(isSet ? 'password.on' : 'password.off');
-    refill(buttons, () => {
+    rebuild(buttons, () => {
       const save = button(t(isSet ? 'password.change' : 'password.set'), null, 'plain main');
       save.type = 'submit';
       return [save, isSet ? careful(t('password.remove'), t('password.sure'), () => change(null)) : null];

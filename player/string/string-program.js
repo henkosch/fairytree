@@ -34,7 +34,7 @@ import { createDimmer } from '../../shared/dimmer.js';
 import { USUAL_RATE } from '../../shared/frame-rate.js';
 import { applyGivenNow } from '../../shared/given.js';
 import { now, sleep, until } from '../../shared/node/clock.js';
-import { onEdit } from '../../shared/node/fresh.js';
+import { onEdit } from '../../shared/node/hot-reload.js';
 import { goFirst } from '../../shared/node/priority.js';
 import { withTimeouts } from '../drivers/lib/driver-timeouts.js';
 import { OURS, findDrivers } from '../drivers/index.js';

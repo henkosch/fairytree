@@ -3,7 +3,7 @@ import { byId } from '../ui/dom.js';
 import { t } from '../ui/i18n.js';
 import { nameOf } from './show.js';
 
-export function openSharing({ current, borrowing, links }) {
+export function openSharing({ current, screenOwner, links }) {
   async function offer(url, title) {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try {
@@ -24,7 +24,7 @@ export function openSharing({ current, borrowing, links }) {
     byId('sharedLink').select();
   }
   async function share() {
-    const { guest } = borrowing;
+    const { guest } = screenOwner;
     if (!guest) return offer(links.of(current.show), nameOf(current.show));
     const url = await guest.link();
     if (url) offer(url, guest.name());
@@ -38,7 +38,7 @@ export function openSharing({ current, borrowing, links }) {
     offer,
     /** A link to what does not play any more is put away. */
     draw() {
-      if (!borrowing.guest && byId('sharedLink').value !== links.of(current.show)) byId('shared').hidden = true;
+      if (!screenOwner.guest && byId('sharedLink').value !== links.of(current.show)) byId('shared').hidden = true;
     },
   };
 }

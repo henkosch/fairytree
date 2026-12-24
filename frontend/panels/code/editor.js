@@ -2,7 +2,7 @@
  * tutorial and the pages beside it get to know each other here.
  */
 import { current as language, t } from '../../ui/i18n.js';
-import { fromServer } from '../../sandbox/library.js';
+import { fromServer } from '../../sandbox/program-file.js';
 import { guestFor } from './guest.js';
 import { openOutside } from './outside.js';
 import { phrasesIn } from './phrases.js';

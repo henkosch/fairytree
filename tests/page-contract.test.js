@@ -1,5 +1,5 @@
 /* What the panels get of the page is what the document promises
- * (frontend/shell/page.js, docs/contracts/page.md). */
+ * (frontend/shell/panel-api.js, docs/contracts/page.md). */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import test from 'node:test';
 
 const ROOT = path.join(import.meta.dirname, '..');
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-const { openPage } = await import('../frontend/shell/page.js');
+const { openPanelApi } = await import('../frontend/shell/panel-api.js');
 
 /** Something that has every member that is asked for: a function that returns nothing. */
 const anything = () => new Proxy({}, { get: () => () => {} });
@@ -15,9 +15,9 @@ const PARTS = [
   'realTree',
   'picture',
   'current',
-  'borrowing',
+  'screenOwner',
   'sound',
-  'trail',
+  'navigation',
   'side',
   'sheet',
   'editing',
@@ -25,7 +25,7 @@ const PARTS = [
   'links',
   'does',
 ];
-const page = openPage({
+const page = openPanelApi({
   ...Object.fromEntries(PARTS.map(name => [name, anything()])),
   codeOnTree() {},
   watchShow() {},
@@ -60,7 +60,7 @@ test('panels use only what there is', () => {
     .filter(file => file.endsWith('.js') && !file.startsWith('vendor'));
   for (const file of files) {
     const code = fs.readFileSync(path.join(folder, file), 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*$/gm, '');
-    for (const [, name] of code.matchAll(/(?<![\w/]|\w\.)page\.(\w+(?:\.\w+)?)/g)) {
+    for (const [, name] of code.matchAll(/(?<![\w/-]|\w\.)page\.(\w+(?:\.\w+)?)/g)) {
       assert.ok(isKnown(name), `${file}: page.${name}`);
     }
   }

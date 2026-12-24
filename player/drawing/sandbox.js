@@ -8,7 +8,7 @@
  *      folder it was started from, and nothing else.
  *   4. It has limits: memory, and time for an answer.
  *   5. Out of it come lines of text of a limited length. They are checked here,
- *      and made into colours, numbers and short texts (shared/answers.js).
+ *      and made into colours, numbers and short texts (shared/sandbox-answers.js).
  *
  * This is a strong sandbox, not a proof: Node says itself that 2 and 3 are not
  * made to stop somebody who knows a mistake in Node. docs/security.md tells
@@ -18,8 +18,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { goAlong, goLast } from '../../shared/node/priority.js';
-import { readEffect, readFrames, readProblem } from '../../shared/answers.js';
-import { HELPERS, INSIDE, readLibrary } from '../../effects/engine/library.js';
+import { readEffect, readFrames, readProblem } from '../../shared/sandbox-answers.js';
+import { HELPERS, EFFECT_HOST, readSandboxFiles } from '../../effects/engine/sandbox-files.js';
 import { why } from '../../shared/reasons.js';
 import { playPrefetched } from './prefetch.js';
 import { openLineProtocol } from './line-protocol.js';
@@ -43,7 +43,7 @@ export const FLAGS = [
 ];
 const MEMORY_MB = 256;
 const FPS = 30;
-const LONGEST_TEXT = 60000;              // of an answer that is no picture: more than answers.js takes
+const LONGEST_TEXT = 60000;              // of an answer that is no picture: more than sandbox-answers.js takes
 /** How long an answer may take. Who plays has pictures for a second only, and cannot wait long. */
 const START_S = 20;
 const FRAMES_S = 5;
@@ -108,8 +108,8 @@ export function openSandbox({ id, file, files }, layout, { background = false, p
   }
 
   async function start() {
-    const library = await readLibrary(readOurs);
-    const imports = { 'magic-fairy-tree': HELPERS, inside: INSIDE };
+    const library = await readSandboxFiles(readOurs);
+    const imports = { 'magic-fairy-tree': HELPERS, 'effect-host': EFFECT_HOST };
     try {
       await ask({ library, imports, layout, file, files }, { patience_s: START_S });
     } catch (e) {

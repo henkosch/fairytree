@@ -18,7 +18,7 @@ function openLanguages(speak) {
 }
 
 /** `does` is what they do with the whole page: speak(language), showTree(changes), together(on), redraw(). */
-export function openButtons({ view, trail, sheet, fullScreen, editing, filming, does }) {
+export function openButtons({ view, navigation, sheet, fullScreen, editing, filming, does }) {
   openLanguages(does.speak);
   byId('pause').onclick = () => {
     filming.abort();
@@ -31,15 +31,15 @@ export function openButtons({ view, trail, sheet, fullScreen, editing, filming, 
   byId('together').onclick = () => does.together(true);
   byId('only').onclick = () => does.together(false);
   byId('mine').onclick = () => does.showTree({ tree: null });
-  byId('offerYes').onclick = () => trail.go('settings', { open: 'setup' });
-  byId('toolBack').onclick = trail.up;
+  byId('offerYes').onclick = () => navigation.go('settings', { open: 'setup' });
+  byId('toolBack').onclick = navigation.up;
   const useKeys = areUsed => document.body.classList.toggle('by-keys', areUsed);
   document.addEventListener('keydown', () => useKeys(true), { capture: true });
   document.addEventListener('pointerdown', () => useKeys(false), { capture: true });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    if (sheet.shown) trail.sheet(null);
+    if (sheet.shown) navigation.sheet(null);
     else if (fullScreen.isOn()) fullScreen.end();
-    else trail.up();
+    else navigation.up();
   });
 }

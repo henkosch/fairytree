@@ -1,7 +1,7 @@
 /* What stands beside the text: one of six pages, each drawn by a file in tabs/. */
 import { el } from '../../ui/dom.js';
 import { t } from '../../ui/i18n.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 
 export const TABS = ['lessons', 'examples', 'helpers', 'settings', 'check', 'files'];
 
@@ -19,7 +19,7 @@ export function openTabs(first) {
   function draw() {
     if (!pages) return;
     for (const button of buttons) button.setAttribute('aria-pressed', button.value === open);
-    refill(panel, () => pages[open].draw());
+    rebuild(panel, () => pages[open].draw());
   }
   function show(name) {
     open = name;

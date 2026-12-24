@@ -10,8 +10,8 @@
  * second.
  */
 import { KINDS, openMessages } from '../../shared/messages.js';
-import { openSteady } from '../../shared/steady.js';
-import { signInAgain } from './entry.js';
+import { openJitterBuffer } from '../../shared/jitter-buffer.js';
+import { signInAgain } from './sign-in-again.js';
 
 const RATES = [30, 15, 8, 4]; // messages a second, on ever slower ways
 const LATE_S = 0.7; // so much later than the quickest one is too late,
@@ -102,7 +102,7 @@ export function openPageStream({ of }) {
     const stopping = new AbortController();
     const messagesIn = openMessages();
     const noteDelay = openPaceWatch();
-    const steady = openSteady({ show: message => tell('pictures', message), clock: seconds });
+    const steady = openJitterBuffer({ show: message => tell('pictures', message), clock: seconds });
     const mine = {
       stop() {
         clearTimeout(patience);

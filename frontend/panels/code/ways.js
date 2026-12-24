@@ -5,7 +5,7 @@ import { chooseFile } from '../../ui/files.js';
 import { current as language, t } from '../../ui/i18n.js';
 import { ownEffects } from '../../own/effects.js';
 import { freeName, titleOf } from '../../ui/names.js';
-import { fromServer } from '../../sandbox/library.js';
+import { fromServer } from '../../sandbox/program-file.js';
 import { LARGEST } from '../../own/code-links.js';
 import { titled } from './source.js';
 import { fileOf, standingAlone } from './standing-alone.js';

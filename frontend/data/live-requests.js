@@ -2,7 +2,7 @@
  * "Live pictures". The connection hands this out as `connection.live`, for the tree it
  * is about. Nothing here ever holds code: pictures are all the server gets.
  */
-import { signInAgain } from './entry.js';
+import { signInAgain } from './sign-in-again.js';
 
 /** `of(path)` is the whole address of a request, with the tree in it. `changed` is called when it began or ended. */
 export function liveRequests(of, changed) {

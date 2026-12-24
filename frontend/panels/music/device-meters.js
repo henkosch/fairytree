@@ -2,7 +2,7 @@
  * sees that it works, and which one it is, by making a noise beside it.
  */
 import { el } from '../../ui/dom.js';
-import { whileSeen } from '../../ui/while-seen.js';
+import { whileVisible } from '../../ui/while-visible.js';
 import { openDeviceRows } from './device-rows.js';
 import { openDeviceSounds } from './device-sound.js';
 import { openMeter } from './meter.js';
@@ -41,7 +41,7 @@ export function openDeviceMeters({ connection, t, nameOf, isFollowed, sensitivit
     for (const row of list.takeGone(performance.now())) row.stop();
     arrange();
   }
-  const close = whileSeen(box, () => {
+  const close = whileVisible(box, () => {
     for (const row of list.rows()) row.stop = row.meter.play();
     see(null);
     const ends = [none.play(), connection.watchSound(see)];

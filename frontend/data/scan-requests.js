@@ -1,7 +1,7 @@
 /* What the scan asks of the server: see docs/contracts/scan.md, Requests. The
  * connection hands this out as `connection.scan`, for the tree it is about.
  */
-import { signInAgain } from './entry.js';
+import { signInAgain } from './sign-in-again.js';
 
 const PIECE = 2e6; // bytes sent at once: what is lost when the phone locks its screen
 const PATIENCE_MS = 60e3; // for one piece

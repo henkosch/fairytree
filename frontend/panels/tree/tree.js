@@ -7,7 +7,7 @@
  */
 import { pictureOf } from '../../../shared/tree-choice.js';
 import { button, careful, el, nameInput } from '../../ui/dom.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { addSample, removeSample, saveSample, unkept } from '../../own/samples.js';
 import { memory } from '../../data/storage.js';
 import { firFields, paced } from './fields.js';
@@ -154,7 +154,7 @@ export function open(box, { connection, view, page, t }) {
     if (!box.isConnected || thisTime !== latest) return;
     shown = whatIsThere();
     shownId = now.id;
-    refill(box, () => [
+    rebuild(box, () => [
       treeRow({ now, realLayout, state: page.state(), choose, makeNew: () => makeNew() }),
       unkept ? line(t('tree.not_kept')) : null,
       said ? line(said) : null,

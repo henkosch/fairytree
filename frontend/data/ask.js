@@ -1,5 +1,5 @@
 /* One question to the server, or something for it. */
-import { signInAgain } from './entry.js';
+import { signInAgain } from './sign-in-again.js';
 
 const PATIENCE_MS = 5000; // for an answer
 

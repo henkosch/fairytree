@@ -1,17 +1,17 @@
-/* The buttons back and forward know nothing of the page (playing.js): here they
+/* The buttons back and forward know nothing of the page (playback-buttons.js): here they
  * get what they need of it, and hear what is on the screen.
  */
-import { openPlaying } from './playing.js';
+import { openPlaybackButtons } from './playback-buttons.js';
 
 /** `send(act)` does something with the real tree's connection, `choose(id)` is what a tap on a card does,
  * `redraw()` draws the page anew. */
 export function openBackAndForward(parts) {
-  const { view, realTree, picture, current, borrowing, trouble, links, cards } = parts;
-  const { chooser, places, editing, filming, send, choose, redraw } = parts;
-  const playing = openPlaying({
+  const { view, realTree, picture, current, screenOwner, errorLine, links, cards } = parts;
+  const { cardPage, navigationBar, editing, filming, send, choose, redraw } = parts;
+  const playing = openPlaybackButtons({
     view,
     choose,
-    say: trouble.say,
+    say: errorLine.say,
     here: () => current.show,
     attempt: current.goBackTo,
     choosing: current.choosing,
@@ -19,11 +19,11 @@ export function openBackAndForward(parts) {
     state: () => realTree.state,
     inStep: () => current.isInStep() && !realTree.all,
     layout: picture.layout,
-    guest: () => borrowing.guest,
-    aside: () => borrowing.aside,
-    borrow: borrowing.borrow,
-    leaveGuest: borrowing.leave,
-    ended: borrowing.end,
+    guest: () => screenOwner.guest,
+    aside: () => screenOwner.aside,
+    borrow: screenOwner.borrow,
+    leaveGuest: screenOwner.leave,
+    ended: screenOwner.end,
     wake() {
       filming.abort();
       view.pause(false);
@@ -32,8 +32,8 @@ export function openBackAndForward(parts) {
     next: () => send(to => to.next()),
     stopTurns: () => send(to => to.rotate(false, realTree.state.group)),
     openGroup(id) {
-      chooser.openGroup(id);
-      places.toCards();
+      cardPage.openGroup(id);
+      navigationBar.toCards();
       redraw();
     },
     linkTo: links.carrying,
@@ -41,15 +41,15 @@ export function openBackAndForward(parts) {
   });
 
   picture.watch(() => {
-    if (borrowing.guest?.passing) playing.again();
+    if (screenOwner.guest?.passing) playing.again();
   });
   return {
     /** The news of the current show: what is on the screen is a step that one can go back to. */
     hear(what, { why } = {}) {
-      const isTold = ['plays', 'tuned', 'saved'].includes(what) && !borrowing.guest;
+      const isTold = ['plays', 'tuned', 'saved'].includes(what) && !screenOwner.guest;
       if (isTold || what === 'borrowed') playing.note({ isFollowing: why === 'followed' });
       if (what === 'returned' || what === 'ended') playing.returned();
-      if (what === 'restricted' && borrowing.guest?.passing) playing.again(0);
+      if (what === 'restricted' && screenOwner.guest?.passing) playing.again(0);
     },
     note: playing.note,
     draw: playing.draw,

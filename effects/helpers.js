@@ -1,5 +1,5 @@
 /* What an effect can use, ours and yours: import { glow, settle } from 'magic-fairy-tree'.
- * Whoever runs the effect hands this file in under that name (effects/engine/library.js).
+ * Whoever runs the effect hands this file in under that name (effects/engine/sandbox-files.js).
  * What each is for: AGENTS.md. This list is a promise: it may grow a little, but
  * nothing leaves it, for somebody's effect may use it.
  */

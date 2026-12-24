@@ -4,10 +4,10 @@
  */
 import livingRoom from '../../../shared/trees/living_room.js';
 import { el, toggle } from '../../ui/dom.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { treeName } from '../../ui/names.js';
 import { openFeed } from './feed.js';
-import { signedOut } from '../../data/entry.js';
+import { signedOut } from '../../data/sign-in-again.js';
 
 const AGAIN_MS = 1500; // so soon the editor is back if it is only opened again
 const SAID = {
@@ -99,7 +99,7 @@ export function onTree({ connection, page, t, seconds }) {
       if (on) start();
       heard();
     }
-    refill(box, () => [toggle(name, !!running, switchTo)]);
+    rebuild(box, () => [toggle(name, !!running, switchTo)]);
   }
   async function start() {
     addEventListener('pagehide', leave);

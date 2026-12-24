@@ -20,9 +20,9 @@
  * - A mistake somewhere among several: they are asked for once more, one by one up
  *   to the number `singly`. The one with the mistake says so when it is due.
  * - An effect that moves to sound gets the made-up rhythm this way. What a microphone
- *   hears nobody knows ahead, so then each picture is asked for when it is due (asked.js).
+ *   hears nobody knows ahead, so then each picture is asked for when it is due (on-demand.js).
  */
-import { openAsked } from '../../effects/engine/hearing/asked.js';
+import { openOnDemand } from '../../effects/engine/hearing/on-demand.js';
 import { sleep } from '../../shared/node/clock.js';
 import { openToSound } from './built-in-effects.js';
 
@@ -122,12 +122,12 @@ export function playPrefetched(run, { string, fps, params, seconds, start, heard
     isPrepared = true;
   }
   function followSound() {
-    const asked = openAsked(run, heard);
+    const onDemand = openOnDemand(run, heard);
     toSound = openToSound({
       heard, mayFlash, which: [string - 1],
       draw(second, which, sound, moment) {
         if (!sound) return [pictureAt(second)];
-        const all = asked(second, moment, params);
+        const all = onDemand(second, moment, params);
         return all && which.map(s => all[s]);
       },
     });

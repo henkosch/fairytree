@@ -9,7 +9,7 @@ import { button, el } from '../../ui/dom.js';
 import { keepChanges, oldChangesTo } from '../../own/drafts.js';
 import { titleOf } from '../../ui/names.js';
 import { profileBar } from './profile-bar.js';
-import { refill } from '../../ui/refill.js';
+import { rebuild } from '../../ui/rebuild.js';
 import { controls, shuffle } from '../../ui/setting-controls.js';
 
 export const title = 'tuning.title';
@@ -75,7 +75,7 @@ export function open(box, { connection, page, t }) {
       row(button(t('tuning.to_lab'), () => page.going.open('lab', { playing: true }), 'plain main')),
     ];
   }
-  const draw = () => refill(box, parts);
+  const draw = () => rebuild(box, parts);
   function parts() {
     if (show.id === null) return [el('p', { className: 'note' }, titleOf(null))];
     const own = show.effect.defaults;

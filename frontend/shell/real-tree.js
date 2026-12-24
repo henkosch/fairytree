@@ -4,20 +4,20 @@
  */
 import { announcer } from '../data/announcer.js';
 import { memory } from '../data/storage.js';
-import { openGoingOver } from '../data/going-over.js';
+import { openTreeSwitch } from '../data/tree-switch.js';
 
 /** It knows nothing until begin() is called with the connection the page starts with. */
 export function openRealTree() {
-  let goingOver = null;
+  let treeSwitch = null;
   let connection = null;
   let state = null;
   let all = false;
   const listeners = announcer();
   return {
-    /** `ending` ends the first connection when another takes its place (data/going-over.js). */
+    /** `ending` ends the first connection when another takes its place (data/tree-switch.js). */
     begin(first, ending, toAll) {
       connection = first;
-      goingOver = openGoingOver(first, ending);
+      treeSwitch = openTreeSwitch(first, ending);
       all = toAll;
     },
     get connection() {
@@ -32,7 +32,7 @@ export function openRealTree() {
     },
     /** Where the page is on its way to: { tree, all }, or null. */
     get going() {
-      return goingOver?.going ?? null;
+      return treeSwitch?.going ?? null;
     },
     /** Whether there are real lights, and not only the picture. */
     plays: () => !!connection?.can.tree,
@@ -40,9 +40,9 @@ export function openRealTree() {
     mustNotFlash: () => state?.flashing === false,
 
     /** The connection of the tree that the chooser names. */
-    there: () => goingOver.there(),
+    there: () => treeSwitch.there(),
     /** Does something with it: act(connection). */
-    send: act => (goingOver.going ? goingOver.there().then(act) : act(connection)),
+    send: act => (treeSwitch.going ? treeSwitch.there().then(act) : act(connection)),
 
     /** The connection's news. */
     take(now) {
@@ -60,7 +60,7 @@ export function openRealTree() {
     /** Goes over to the tree with that id; null is the first. Resolves to { connection, layout }, to null if
      * somebody chose yet another one meanwhile, and to an error if it cannot be reached. */
     async goTo(id, toAll) {
-      const arrived = await goingOver.go({ tree: id, all: toAll });
+      const arrived = await treeSwitch.go({ tree: id, all: toAll });
       if (!arrived) return null;
       ({ connection } = arrived);
       state = null;
