@@ -16,6 +16,7 @@ export default {
   different: 'Die beiden Passwörter stimmen nicht überein.',
   saved: 'Gespeichert. Auf allen anderen Geräten muss jetzt das neue Passwort eingegeben werden.',
   removed: 'Das Passwort ist entfernt.',
-  forgotten: 'Falls du es vergisst: Auf dem Computer, der den Baum steuert, entfernt es dieser Befehl im Ordner des Programms: node tools/password.js --remove (bei Docker mit docker compose exec tree davor).',
+  forgotten: 'Falls du es vergisst: Auf dem Computer, der den Baum steuert, lässt es sich entfernen.',
+  forgotten_how: 'So geht das (auf Englisch)',
   forgotten_home_assistant: 'Falls du es vergisst: Öffne den Baum in Home Assistant und lege hier ein neues fest.',
 };

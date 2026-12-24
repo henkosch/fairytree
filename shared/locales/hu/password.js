@@ -16,6 +16,7 @@ export default {
   different: 'A kettő nem egyezik.',
   saved: 'Elmentve. A többi eszközön mostantól az új jelszót kell megadni.',
   removed: 'A jelszó törölve.',
-  forgotten: 'Ha elfelejted: a fát futtató gépen, a program mappájában ez a parancs törli: node tools/password.js --remove (Dockerben elé kell írni: docker compose exec tree).',
+  forgotten: 'Ha elfelejted, a fát futtató gépen törölheted.',
+  forgotten_how: 'Így kell',
   forgotten_home_assistant: 'Ha elfelejted, nyisd meg a fát a Home Assistantban, és adj meg itt egy másikat.',
 };

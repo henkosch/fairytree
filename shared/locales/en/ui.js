@@ -1,5 +1,6 @@
 /* The page's own texts in English. */
 export default {
+  skip: 'Skip to the content',
   tree_3d: 'The tree in 3D. Drag to look around it.',
   around: 'Drag the picture to look around.',
   no_3d: 'This browser cannot draw the tree in 3D.',

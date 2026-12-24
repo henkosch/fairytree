@@ -1,6 +1,8 @@
 /* A password for the page: whoever opens it at home has to know it then. */
 import { SHORTEST } from '../../../shared/password.js';
+import { PROJECT } from '../../ui/addresses.js';
 import { button, careful, el } from '../../ui/dom.js';
+import { current } from '../../ui/i18n.js';
 import { rebuild } from '../../ui/rebuild.js';
 
 export const title = 'password.title';
@@ -58,6 +60,14 @@ export function open(box, { connection, page, t }) {
     said,
   );
 
+  /** What to do about a forgotten one. The way out is a command, so it is in the guide and not here. */
+  function forgotten() {
+    if (withHomeAssistant) return paragraph('password.forgotten_home_assistant');
+    const href = `${PROJECT}/blob/main/docs/security${current() === 'hu' ? '.hu.md#jelsz%C3%B3val' : '.md#with-a-password'}`;
+    const text = paragraph('password.forgotten');
+    text.append(' ', el('a', { href, target: '_blank', rel: 'noopener' }, t('password.forgotten_how')));
+    return text;
+  }
   const withHomeAssistant = !!page.state()?.home_assistant;
   let isSet = null;
   function draw() {
@@ -76,7 +86,7 @@ export function open(box, { connection, page, t }) {
     ...(withHomeAssistant ? [paragraph('password.home_assistant')] : []),
     state,
     form,
-    paragraph(withHomeAssistant ? 'password.forgotten_home_assistant' : 'password.forgotten'),
+    forgotten(),
   );
   return page.listen(draw);
 }

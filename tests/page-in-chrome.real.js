@@ -7,7 +7,7 @@ import http from 'node:http';
 import path from 'node:path';
 import test from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
-import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
+import { PAGE_IS_READY, answerInstead, click, copyInsteadOfSharing, openPlace, openTool } from '../tools/lib/in-page.js';
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
 import * as panels from '../frontend/panels/index.js';
 import { LANGUAGES } from '../frontend/ui/i18n.js';
@@ -265,6 +265,35 @@ test('with real keys: to a card, play it, its colours, the timetable and back, a
   await stop(tree.server);
 });
 
+test('a link leads the keyboard past the picture, and Escape puts a shared link away', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      for (const size of [{ width: 1280, height: 850 }, PHONE]) {
+        const page = await open('?demo#show=candles', { ...size, before: copyInsteadOfSharing() });
+        await page.wait(PAGE_IS_READY);
+        const { step } = walkerOn(page);
+        await step('Tab');
+        await page.press('Enter');
+        await page.wait(HAS_FOCUS('#side'));
+        assert.equal(await page.run('location.hash'), '#show=candles', 'the address still says what plays');
+        await step('Tab');
+        assert.equal(await page.run(`document.querySelector('#side').contains(document.activeElement)`), true);
+
+        const button = size.phone ? '#more' : '#share';
+        if (size.phone) await page.run(click('#more'));
+        await page.run(`document.querySelector('#share').focus()`);
+        await page.press('Enter');
+        await page.wait(HAS_FOCUS('#sharedLink'));
+        await page.press('Escape');
+        await page.wait(`document.querySelector('#shared').hidden && ${HAS_FOCUS(button)}`);
+        await assertNoErrors(page);
+      }
+    },
+    { home: url },
+  );
+});
+
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 /** Files and nothing else, as on GitHub Pages: { url, asked, held }. What is in `held` never comes. */
 async function serveFiles(t) {
@@ -351,9 +380,16 @@ test('loaded again, the page shows the place its menu names, whatever else is st
       await assertStarted(page);
       await page.run(openPlace('mine'));
       await page.wait(`document.querySelector('#toolBox').childElementCount > 0`);
+      const isMarked = `document.querySelector('#places [value=mine]')?.hasAttribute('aria-current')`;
+      const areCardsThere = `!document.querySelector('#chooser').hidden`;
+      held.add('/frontend/panels/mine/mine.js');
+      await page.run(`location.reload()`);
+      await page.wait(`!!document.body && !document.body.classList.contains('ready') && ${isMarked}`);
+      assert.equal(await page.run(areCardsThere), false, 'no cards while its own page is on its way');
+
+      held.clear();
       held.add('/frontend/panels/lab/lab.js');
       await page.run(`location.reload()`);
-      const isMarked = `document.querySelector('#places [value=mine]')?.hasAttribute('aria-current')`;
       const isShown = `document.querySelector('#chooser')?.hidden && document.querySelector('#toolBox').childElementCount > 0`;
       const isLoading = `!!document.body && !document.body.classList.contains('ready')`;
       await page.wait(`${isLoading} && ${isMarked} && ${isShown}`);
@@ -519,9 +555,11 @@ test('on a phone the lights can be switched and dimmed from the bar, wherever on
     async open => {
       const phone = await open('?demo', PHONE);
       await phone.wait(PAGE_IS_READY);
-      assert.equal(await phone.run(isSeen('#barPower')), false, 'the row above the cards is in sight');
-      await phone.run(`document.scrollingElement.scrollTop = 900`);
       await phone.wait(isSeen('#barPower'));
+      assert.equal(await phone.run(isSeen('.lights')), false, 'without a real tree they are in the bar at once');
+      await phone.run(`document.scrollingElement.scrollTop = 900`);
+      await phone.wait(isSeen('#nowInBar'));
+      assert.equal(await phone.run(isSeen('#barPower')), true);
       assert.ok((await phone.run(`document.querySelector('#bar').offsetHeight`)) < 60, 'it takes no more room');
       await phone.run(click('#barPower'));
       await phone.wait(`document.querySelector('.lights .power').getAttribute('aria-checked') === 'false'`);
@@ -571,6 +609,8 @@ test('the bar takes the lights over once, and does not go to and fro where the s
       // Only with real lights the bar has the choice where to play, and another height without it.
       const phone = await open('./', { ...PHONE, before: answerInstead({}, HAS_LIGHTS) });
       await phone.wait(`${PAGE_IS_READY} && document.querySelector('#where').checkVisibility()`);
+      const isInBar = `document.querySelector('#barPower').checkVisibility()`;
+      assert.equal(await phone.run(isInBar), false, 'the row above the cards is in sight');
       assert.equal(await phone.run(TURNS_OF_THE_BAR), 0);
       assert.equal(await phone.run(`document.body.classList.contains('lights-in-bar')`), true);
     },

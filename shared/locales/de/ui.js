@@ -1,5 +1,6 @@
 /* The page's own texts in German. */
 export default {
+  skip: 'Zum Inhalt springen',
   tree_3d: 'Der Baum in 3D. Zieh daran, um dich umzusehen.',
   around: 'Zieh am Bild, um dich umzusehen.',
   no_3d: 'Dieser Browser kann den Baum nicht in 3D zeichnen.',
