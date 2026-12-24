@@ -24,11 +24,11 @@ A kezelőfelület szövegei a `shared/locales` mappában vannak, nyelvenként k�
     npm test
     node server.js --no-players
 
-A Node 22.15-ös vagy újabb változata kell hozzá. Az `npm ci` a szerver néhány csomagját tölti le; a kezelőfelületnek, a lejátszónak és az effekteknek nincs külső függőségük. A `--no-players` kapcsolóval csak a kezelőfelület indul el, a program nem kommunikál a füzérekkel.
+A Node 22.15-ös vagy újabb változata kell hozzá. Az `npm ci` a szerver néhány csomagját és az `npm run lint` eszközét tölti le; a kezelőfelületnek, a lejátszónak és az effekteknek nincs külső függőségük. A `--no-players` kapcsolóval csak a kezelőfelület indul el, a program nem kommunikál a füzérekkel.
 
 - A mappák a program részei: `frontend`, `server`, `player`, `effects` és `shared`. Mindegyikben van egy rövid, angol `README.md`. A kód szerkezetét az [architecture.md](docs/architecture.md) mutatja be egy oldalon: mi fut, mi hol van, melyik szó mit jelent. Innen érhetők el a részek közötti megállapodások is.
 - Nagyobb változtatás előtt nyiss egy issue-t, hogy ne dolgozzon ugyanazon több ember.
-- A kód legyen egyszerű és olvasható. A megjegyzések az okokat írják le, angolul. Újabb külső csomagot ne használj: a szerverben a Fastify és a sémáit ellenőrző Ajv az egyetlen. Az `npm run lint` megtalálja a szokásos hibákat; ehhez egy eszközt tölt le az internetről.
+- A kód legyen egyszerű és olvasható. A megjegyzések az okokat írják le, angolul. Újabb külső csomagot ne használj: a szerverben a Fastify és a sémáit ellenőrző Ajv az egyetlen. Az `npm run lint` megtalálja a szokásos hibákat; az eszköze csak a fejlesztéshez kell.
 - A kódban sehol ne vizsgáld, hogy valami `undefined`-e: ami kimaradhat, annak a szétbontásnál adj alapértéket, vagy használd a [shared/given.js](shared/given.js) függvényeit. Nálunk a „semmi” értéke mindig `null`.
 - A felhasználóknak szóló leírások angolul és magyarul is megvannak, azonos felépítéssel. Mindkét változatot módosítsd. Ha az egyik nyelven nem tudod megírni, jelezd a pull requestben. A fejlesztői leírások angol nyelvűek.
 - Személyes adat ne kerüljön a tárolóba. Az `npm run privacy` megkeresi a hálózati címeket és az eszközazonosítókat.

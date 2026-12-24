@@ -24,11 +24,11 @@ All texts of the page are in `shared/locales`, a folder for each language, a fil
     npm test
     node server.js --no-players
 
-You need Node 22.15 or newer. `npm ci` gets the few packages of the server; the page, the player and the effects have none. With `--no-players` it only shows the page and leaves all lights alone.
+You need Node 22.15 or newer. `npm ci` gets the few packages of the server and the tool behind `npm run lint`; the page, the player and the effects have none. With `--no-players` it only shows the page and leaves all lights alone.
 
 - The folders are the parts of the program: `frontend`, `server`, `player`, `effects` and `shared`. Each has a short `README.md`, and [the map of the code](docs/architecture.md) is one page: what runs, what is where, and the words we use. It leads to the agreements between the parts.
 - Before larger work open an issue, so that two people do not do the same.
-- Keep it simple and readable. Comments say why, in plain English. No more packages, please: Fastify in the server, with the checker of its schemas, is the only one. `npm run lint` finds the usual slips; it is fetched from the internet for that.
+- Keep it simple and readable. Comments say why, in plain English. No more packages, please: Fastify in the server, with the checker of its schemas, is the only one. `npm run lint` finds the usual slips; its tool is only for whoever develops.
 - Nobody asks whether something is `undefined`: what may be left out gets a default in the destructuring, or goes through [shared/given.js](shared/given.js). Our own "nothing" is `null`.
 - Documents for people who use the program are in English and Hungarian (`.hu.md`), built alike. If you do not speak Hungarian, say so in the pull request, and somebody will help. What only programmers read is in English.
 - Nothing private belongs into the repository: `npm run privacy` looks for addresses and device ids.
