@@ -91,10 +91,14 @@ export function openOrders({ home, names, clock = now }) {
     await playForAMoment(home, [tree], { show, brightness, seconds });
   }
   async function lightForGood(tree, { on, brightness, effect = null }) {
-    // First the brightness: so nobody is dazzled by what comes on.
-    if (brightness) tree.setBrightness(brightness);
-    if (effect !== null) await play(tree, effect);
-    else if (on && isMeantToStayOn(tree, brightness)) switchAll([tree], true);
+    try {
+      // First the brightness: so nobody is dazzled by what comes on.
+      if (brightness) tree.setBrightness(brightness);
+    } finally {
+      // Also if that could not be kept: it is no brighter than before then.
+      if (effect !== null) await play(tree, effect);
+      else if (on && isMeantToStayOn(tree, brightness)) switchAll([tree], true);
+    }
   }
   /** Home Assistant says ON whenever it sets the brightness. Only lights that are off, and stay it, are meant. */
   function isMeantToStayOn(tree, brightness) {

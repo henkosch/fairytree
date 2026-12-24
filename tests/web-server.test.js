@@ -1,9 +1,11 @@
 /* What the web server does with every request, before and after its route: who may ask, what may be in it, and what is
  * said if it may not. Nothing listens at a port here; what comes in pieces or never ends is in guard.real.js. */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import test from 'node:test';
 import { findTrees, holdToOneHome } from '../server/api/api.js';
+import { ORDER, openOrders } from '../server/home-assistant/orders.js';
 import { Refused, withBytes } from '../server/lib/http.js';
 import { openWebServer } from '../server/api/web-server.js';
 import * as schemas from '../server/api/schemas/index.js';
@@ -177,6 +179,29 @@ test('settings are restored while a request is under way: it is told so, and one
   const answers = await Promise.all(others.map(({ answer }) => answer));
   const tooLate = [409, { error: 'changed meanwhile' }];
   assert.deepEqual(answers, [tooLate, tooLate, [200, { ok: true }]]);
+});
+
+test('on a full disk the lights go off all the same, and nothing flashes any more; the error is told afterwards', async t => {
+  const { web, home, store } = await openWeb(t), ask = asking(web), tree = home.treeOf('1');
+  const order = openOrders({ home, names: () => ({ shows: [], groups: [], none: '' }) });
+  await ask('POST', '/api/lights', '{"brightness":60,"flashing":true}');
+  home.saveNow();                        // or the next brightness would be taken for the end of a slider
+  // Nothing can be written over a folder, just as on a full disk.
+  fs.mkdirSync(store.pathOf('settings.json.tmp'));
+  const now = () => [tree.shown().id !== null, tree.state().brightness, home.mayFlash()];
+  for (const brightness of [30, 90]) {
+    tree.switchLights(true);
+    const all = JSON.stringify({ brightness, flashing: false, fps: 10, on: false });
+    assert.deepEqual(await ask('POST', '/api/lights', all), [507, 'not saved']);
+    assert.deepEqual(now(), [false, 30, false], `${brightness} %: only what is darker or calmer holds`);
+  }
+  // The same by the broker: an effect that is asked for comes, though its brightness could not be kept.
+  await assert.rejects(order(tree, ORDER.LIGHT, '{"state":"ON","brightness":20,"effect":"sea"}'), NotSaved);
+  assert.deepEqual([tree.shown().id, tree.state().brightness], ['sea', 20]);
+  await order(tree, ORDER.LIGHT, 'OFF');
+  await assert.rejects(order(tree, ORDER.LIGHT, '{"state":"ON","brightness":80}'), NotSaved);
+  assert.deepEqual(now(), [true, 20, false]);
+  fs.rmdirSync(store.pathOf('settings.json.tmp'));
 });
 
 test('a route returns what is sent, or throws why not', async t => {

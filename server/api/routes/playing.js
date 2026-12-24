@@ -2,7 +2,7 @@
 import { find, isMeasuring } from '../../shows/catalogue.js';
 import { need } from '../../lib/http.js';
 import { playForAMoment, playOn, switchAll } from '../../playback/play-on-trees.js';
-import { applyGiven } from '../../../shared/given.js';
+import { applyGivenNow } from '../../../shared/given.js';
 import { log } from '../../../shared/node/log.js';
 
 const MOST_NUMBERS = 2000;
@@ -12,17 +12,17 @@ const isPlain = params => Object.values(params).every(value => {
   return typeof value === 'boolean' || Number.isFinite(value);
 });
 
-/** Does it for all of them, also if one is an error; that is told afterwards. */
-function eachOf(targets, act) {
-  const errors = [];
-  for (const target of targets) {
-    try {
-      act(target);
-    } catch (e) {
-      errors.push(e);
-    }
-  }
-  if (errors.length) throw errors[0];
+/** For what has to be done also if something before it is an error: with a full disk, too, the lights can be switched off.
+ * `begin(act)` begins with it at once; `done()` waits for all of them, and only then the first error is told. */
+function openAllOfThem() {
+  const all = [];
+  return {
+    begin: act => all.push((async () => act())()),
+    async done() {
+      const failed = (await Promise.allSettled(all)).find(({ status }) => status === 'rejected');
+      if (failed) throw failed.reason;
+    },
+  };
 }
 
 export async function playing(app, { home, state }) {
@@ -46,12 +46,14 @@ export async function playing(app, { home, state }) {
     return state(tree);
   });
   app.post('/lights', async ({ body, tree, targets }) => {
-    await applyGiven(body, {
-      brightness: percent => eachOf(targets, target => target.setBrightness(percent)),
-      flashing: mayFlash => home.allowFlashing(mayFlash),
-      fps: rate => home.setFps(rate),
-      on: isOn => switchAll(targets, isOn),
+    const { begin, done } = openAllOfThem();
+    applyGivenNow(body, {
+      brightness: percent => targets.forEach(target => begin(() => target.setBrightness(percent))),
+      flashing: mayFlash => begin(() => home.allowFlashing(mayFlash)),
+      fps: rate => begin(() => home.setFps(rate)),
+      on: isOn => begin(() => switchAll(targets, isOn)),
     });
+    await done();
     return state(tree);
   });
   app.post('/rotate', async ({ body: { on, group }, tree }) => {
