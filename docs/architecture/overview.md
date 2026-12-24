@@ -10,7 +10,7 @@
 |---|---|---|
 | **Frontend** | The page in the browser: screens, 3D tree, editors | `frontend/` |
 | **Server** | Decides **what** plays and **when**. It has all settings | `server/` |
-| **Player** | Brings it to the lights. Nobody else talks to the strings, and nobody else runs effects written by strangers | `player/` |
+| **Player** | Brings it to the lights. Nobody else talks to the strings. Effects written by strangers run here behind a fence, and in the page in its closed box; the server runs none | `player/` |
 | **Effects** | All effects: the time in, colours out. They do not run by themselves; the other three use them | `effects/` |
 | **Shared** | Types, rules, sample trees, mathematics | `shared/` |
 

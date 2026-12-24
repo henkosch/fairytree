@@ -5,7 +5,7 @@
  * with one tree always had them is known here (belongings) and in the list, and
  * nowhere else.
  */
-import { hide, log } from '../shared/node/log.js';
+import { hideLights, log } from '../shared/node/log.js';
 import { isReal, sameLights } from '../shared/same-lights.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
 import { find } from './catalogue.js';
@@ -21,7 +21,6 @@ import { openTree } from './tree.js';
 import { FIRST_TREE, MOST_TREES, openTreeList } from './tree-list.js';
 
 export { FIRST_TREE };
-const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 
 /**
  * dataFolder  its files (store.js)
@@ -173,7 +172,7 @@ export function openHome(dataFolder, { version, plays, player }) {
   }
   /** Has all trees played on their lights. */
   function play() {
-    for (const tree of trees) tree.play();
+    for (const tree of trees) tree.allowPictures();
     return tellStrings();
   }
 
@@ -203,7 +202,7 @@ export function openHome(dataFolder, { version, plays, player }) {
       const tree = open(id);
       if (tree) log('a tree more:', id);
       if (tree && plays) {
-        tree.play();
+        tree.allowPictures();
         tellStrings();
       }
       own.effects.again();

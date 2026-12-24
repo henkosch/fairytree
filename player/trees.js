@@ -1,39 +1,42 @@
 /* The trees of the home, and what hangs on them. Each has a supervisor, which plays on its
- * strings (keeper.js), and a lookout for what may not be seen (lookout.js). Here is what
+ * strings (supervisor.js), and a lookout for what may not be seen (lookout.js). Here is what
  * concerns several of them: lights go from one tree to another, or two strings are in each
  * other's way (overlaps.js).
  */
-import { log } from '../shared/node/log.js';
+import { hideLights, log } from '../shared/node/log.js';
 import { isReal, placeOf, sameLights, withFound } from '../shared/same-lights.js';
 import { checkFlashing } from './flash-check.js';
-import { openSupervisor } from './keeper.js';
 import { openLookout } from './lookout.js';
-import { asTold, isAside, setAside } from './overlaps.js';
+import { setAside, wouldFight } from './overlaps.js';
+import { openSupervisor } from './supervisor.js';
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** `drivers`: a promise of all there are. `tell(event)`: see player-api.md, where all that follows is described, too. */
-export function openTrees({ drivers, tell }) {
+/** `drivers`: a promise of all there are, `folder` has those of the owner's own. `tell(event)`: see player-api.md, where all that follows is described, too. */
+export function openTrees({ drivers, folder, tell }) {
   /** Those that are open, id -> {
    *   supervisor, lookout, label, layout, show
-   *   strings   what is to hang on it; null as long as nobody has said it, for then nothing is played
+   *   wanted    the strings that are to hang on it; null as long as nobody has said it, for then nothing is played
    *   given     the same as the supervisor has it, with those marked that are not played (overlaps.js)
-   *   inPlace   a promise: it plays on them
-   *   opened    another object whenever it was opened }
+   *   opened    another object whenever it was opened
+   *   closed    a promise once it is being closed: its lights are free }
    * Of two strings in each other's way the one on the tree that was opened earlier is played. */
   const trees = new Map();
-  const closing = new Set();             // promises: trees that are just giving their lights back
+  /** The lights that a tree is just letting go of: { tree, string, isGone: a promise, gone() }. Whoever gets them waits for
+   * that, and for nothing else. */
+  const leaving = new Set();
 
   function newTree(id, label) {
-    const tree = { label, layout: null, show: null, strings: null, given: [], inPlace: null, opened: null };
+    const tree = { label, layout: null, show: null, wanted: null, given: [], opened: null, closed: null };
     tree.supervisor = openSupervisor([], {
-      drivers, label,
+      drivers, folder, label,
       found(what) {
-        tree.strings = withFound(tree.strings, what);
+        hideLights([what]);
+        tree.wanted = withFound(tree.wanted, what);
         tree.given = withFound(tree.given, what);
         tell({ type: 'stringFound', tree: id, ...what });
       },
-      changed: strings => tell({ type: 'strings', tree: id, strings: strings.map(asTold) }),
+      changed: strings => tell({ type: 'strings', tree: id, strings }),
       mistake: what => tell({ type: 'effectFailed', ...what }),
       stuck: what => tell({ type: 'effectBlocked', ...what }),
     });
@@ -51,15 +54,49 @@ export function openTrees({ drivers, tell }) {
     look(tree);
   }
 
-  /** Has a tree play on these strings, as soon as they are free. */
-  function give(tree, strings, areFree) {
-    if (isSame(tree.given, strings)) return;
-    tree.given = strings;
-    tree.inPlace = tree.supervisor.configure(strings, areFree);
+  /** Notes that a tree lets go of these strings, of those it was given. */
+  function noteLeaving(tree, strings) {
+    return strings.map(string => {
+      const { promise: isGone, resolve } = Promise.withResolvers(), one = { tree, string, isGone };
+      one.gone = () => {
+        leaving.delete(one);
+        resolve();
+      };
+      leaving.add(one);
+      return one;
+    });
+  }
+  /** Has some trees play on other strings: a Map of tree -> what it is given. Resolves when they do. */
+  async function give(changes, all) {
+    const has = (strings, wanted) => strings.some(one => !one.isAside && sameLights(one, wanted));
+    const ways = [...changes].map(([tree, next]) => {
+      const before = tree.given;
+      const goings = noteLeaving(tree, before.filter(one => !one.isAside && !has(next, one)));
+      tree.given = next;
+      return { tree, before, next, goings };
+    });
+    // Only now it is known what all of them let go of.
+    await Promise.all(ways.map(async ({ tree, before, next, goings }) => {
+      const isTaken = before.map(one => isReal(one) && [...trees.values()].some(other => other !== tree && has(other.given, one)));
+      const areFree = next.map(entry => Promise.all(
+        [...leaving].filter(one => one.tree !== tree && !entry.isAside && wouldFight(one.string, entry, all)).map(({ isGone }) => isGone),
+      ));
+      try {
+        await tree.supervisor.configure(next, {
+          isTaken: i => isTaken[i],
+          areFree: i => areFree[i],
+          left: i => goings.find(({ string }) => string === before[i])?.gone(),
+        });
+      } finally {
+        // If the tree was closed meanwhile, its lights are free when that is done.
+        await tree.closed;
+        for (const one of goings) one.gone();
+      }
+    }));
   }
   function noteAside(tree, strings) {
     strings.forEach((string, i) => {
-      const isNew = isAside(string) && !(tree.given[i] && isAside(tree.given[i]));
+      const isNew = string.isAside && !tree.given[i]?.isAside;
       if (isNew) log(`[${tree.label}string ${i + 1}] not played: another string has a part of its controller`);
     });
   }
@@ -69,7 +106,7 @@ export function openTrees({ drivers, tell }) {
     const own = trees.get(id), others = [...trees.values()].filter(tree => tree !== own);
     const isHere = one => placeOf(one) === placeOf(string), isThere = one => isReal(one) && sameLights(one, string);
     for (const tree of own ? [own, ...others] : others) {
-      const i = tree.strings?.findIndex(tree === own ? isHere : isThere) ?? -1;
+      const i = tree.wanted?.findIndex(tree === own ? isHere : isThere) ?? -1;
       if (i >= 0) return { supervisor: tree.supervisor, i };
     }
     return undefined;
@@ -85,6 +122,8 @@ export function openTrees({ drivers, tell }) {
       trees.set(id, tree);
       tree.opened = {};
       setLayout(id, layout);
+      // Whoever begins from the beginning knows nothing of how they are. An event never comes in the middle of a command.
+      if (tree.given.length) queueMicrotask(() => tree.supervisor.tellState(true));
     },
     setLayout,
     setShow(id, show) {
@@ -94,24 +133,20 @@ export function openTrees({ drivers, tell }) {
       tree.supervisor.setShow(show);
       look(tree);
     },
-    /** Lights that go to another tree are let go of first where they were, and so are those of a tree that is closed. */
-    async setStrings(wanted) {
+    /** Resolves when the trees that this changes play on their strings. */
+    async setStrings(strings) {
+      hideLights(Object.values(strings).flat());
       const all = await drivers;
-      for (const [id, tree] of trees) tree.strings = wanted[id] ?? tree.strings;
-      const hung = [...trees.values()].filter(({ strings }) => strings);
-      const toPlay = setAside(hung.map(({ strings }) => strings), all);
-      const isElsewhere = (one, mine) => (
-        isReal(one) && hung.some((tree, k) => tree !== mine && toPlay[k].some(other => sameLights(one, other)))
-      );
-      hung.forEach((tree, k) => noteAside(tree, toPlay[k]));
-      const losing = hung.filter(tree => tree.given.some(one => isElsewhere(one, tree)));
-      for (const tree of losing) give(tree, tree.given.filter(one => !isElsewhere(one, tree)));
-      const waits = [...closing, ...losing.map(({ inPlace }) => inPlace)];
-      const areFree = waits.length ? Promise.allSettled(waits) : null;
-      hung.forEach((tree, k) => give(tree, toPlay[k], areFree));
-      await Promise.all(hung.map(({ inPlace }) => inPlace));
-      // Whoever waits for this knows how they are as soon as it is done.
+      for (const [id, tree] of trees) tree.wanted = strings[id] ?? tree.wanted;
+      const hung = [...trees.values()].filter(({ wanted }) => wanted);
+      const playable = setAside(hung.map(({ wanted }) => wanted), all);
+      hung.forEach((tree, k) => noteAside(tree, playable[k]));
+      const changes = new Map(hung.map((tree, k) => [tree, playable[k]]).filter(([tree, next]) => !isSame(tree.given, next)));
+      const isDone = give(changes, all);
+      // Whoever asks meanwhile, or as soon as it is done, knows how they are.
       for (const { supervisor } of hung) supervisor.tellState(true);
+      await isDone;
+      for (const { supervisor } of changes.keys()) supervisor.tellState(true);
     },
     /** Resolves when its lights are free. */
     async close(id) {
@@ -119,9 +154,13 @@ export function openTrees({ drivers, tell }) {
       if (!tree) return;
       trees.delete(id);
       tree.lookout.close();
-      const closed = tree.supervisor.close();
-      closing.add(closed);
-      await closed.finally(() => closing.delete(closed));
+      const goings = noteLeaving(tree, tree.given);
+      try {
+        tree.closed = tree.supervisor.close(entry => goings.find(({ string }) => sameLights(string, entry))?.gone());
+        await tree.closed;
+      } finally {
+        for (const one of goings) one.gone();
+      }
     },
     /** Whether an effect flashes on a tree (flash-check.js); null if the tree was closed or opened anew meanwhile. */
     checkFlashing(id, what) {

@@ -19,8 +19,7 @@ export function openLightsAround(drivers) {
     const lists = await Promise.all((await drivers).map(async driver => {
       try {
         const found = await driver.discover(where);
-        // A driver that somebody wrote may answer anything: what JSON cannot hold does not get out.
-        return JSON.parse(JSON.stringify(found.map(one => ({ driver: driver.id, ...one }))));
+        return found.map(one => ({ driver: driver.id, ...one }));
       } catch (e) {
         if (e.code === 'EADDRINUSE') isPortTaken = true;
         else log(`search for ${driver.id}:`, e.message);

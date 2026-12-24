@@ -41,14 +41,12 @@ const { values: options } = parseArgs({ options: {
 if (options.log) logTo(path.resolve(options.log));
 
 const store = openStore(path.resolve(options.data || path.join(ROOT, 'data')));
-// Drivers of the owner's own: the player looks there (player/drivers/index.js).
-const ownDrivers = store.pathOf('drivers');
-if (!process.env.TREE_DRIVERS && fs.existsSync(ownDrivers)) process.env.TREE_DRIVERS = ownDrivers;
 
 goFirst();
 const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const plays = !options['no-players'];
-const player = openPlayer({ onEvent: event => home.hear(event) });
+const inData = store.pathOf('drivers'), ownDrivers = process.env.TREE_DRIVERS || (fs.existsSync(inData) ? inData : undefined);
+const player = openPlayer({ onEvent: event => home.hear(event), drivers: ownDrivers });
 const home = openLastingHome(store, { version, plays, player });
 onEdit(() => log('effects reloaded'), log);
 

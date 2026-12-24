@@ -77,24 +77,25 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
     unmeasured: (layout()?.strings ?? []).flatMap((string, i) => (string.guessed ? [i] : [])),
   });
 
-  /** The entries for what the page says, or Refused, as entriesOf does it. */
-  async function entriesHere(given) {
-    const { entriesOf, know, isInTheWay } = await openEntryCheck(player), entries = await entriesOf(given);
-    const refused = (i, key, reason, more) => new Refused(400, 'string', { string: i, key, ...more, reason });
-    // Lights hang on one tree only. Somebody has to say that they hang here now.
-    for (const [i, entry] of entries.entries()) {
-      const theirs = given[i].move === true ? null : elsewhere(entry);
-      if (theirs) throw refused(i, 'elsewhere', 'it is on another tree', { tree: theirs });
-    }
+  const refused = (i, key, reason, tree) => new Refused(400, 'string', { string: i, key, tree, reason });
+  /** Lights hang on one tree only. Somebody has to say that they hang here now. */
+  function refuseThoseElsewhere(given, entries) {
+    entries.forEach((entry, i) => {
+      const tree = given[i].move === true ? undefined : elsewhere(entry);
+      if (tree) throw refused(i, 'elsewhere', 'it is on another tree', tree);
+    });
+  }
+  /** For each of these entries the other tree on which a string uses a part of the same controller, or nothing. A string
+   * that is one of these comes over here, and so makes way there. */
+  async function whoIsInTheWay(entries) {
     const others = onOtherTrees();
-    // A string of another tree that is one of these comes over here, and so makes way there.
-    const staysInTheWay = (other, entry) => isInTheWay(entry, other) && !entries.some(one => sameLights(one, other));
-    await know(others.flatMap(({ strings: hung }) => hung));
-    for (const [i, entry] of entries.entries()) {
-      const theirs = others.find(({ strings: hung }) => hung.some(other => staysInTheWay(other, entry)));
-      if (theirs) throw refused(i, 'overlaps', 'a string of another tree has a part of it', { tree: theirs.id });
-    }
-    return entries;
+    const staying = others.flatMap(({ id: tree, strings: hung }) => hung.map(string => ({ tree, string })))
+      .filter(({ string }) => !entries.some(one => sameLights(one, string)));
+    const overlaps = await player.findOverlaps([...entries, ...staying.map(({ string }) => string)]);
+    // Somebody may have set up another tree meanwhile.
+    if (hashOf(others) !== hashOf(onOtherTrees())) return whoIsInTheWay(entries);
+    const first = entries.length;
+    return entries.map((_, i) => staying[overlaps[i].find(n => n >= first) - first]?.tree);
   }
   /** Whether the strings or the layout are others by now. If this one is not played any more the whole tree is another
    * one: it was restored from a file meanwhile. */
@@ -102,9 +103,14 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
 
   async function save({ revision: known, strings: given, wound, anew }) {
     if (!drivers) await askForDrivers();
-    const entries = await entriesHere(given), leds = entries.map(ledsOf), isWoundAnew = !!wound && entries.length > 0;
+    const { entriesOf } = await openEntryCheck(player), entries = await entriesOf(given);
+    const leds = entries.map(ledsOf), isWoundAnew = !!wound && entries.length > 0, inTheWay = await whoIsInTheWay(entries);
+    // From here on nothing waits, so nobody can come in between: another page may be setting up the same lights.
+    refuseThoseElsewhere(given, entries);
+    inTheWay.forEach((tree, i) => {
+      if (tree) throw refused(i, 'overlaps', 'a string of another tree has a part of it', tree);
+    });
     if (areTooMany(leds)) throw new Refused(400, 'too many LEDs');
-    // From here on nothing waits, so nobody can come in between.
     if (isChanged(known)) throw new Refused(409, 'changed meanwhile', { now: present() });
     // Measuring takes ten minutes: it is only thrown away for somebody who says so.
     if (isWoundAnew && isMeasured() && anew !== true) throw new Refused(409, 'measured', { now: present() });

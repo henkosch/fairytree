@@ -48,8 +48,8 @@ On the page `frontend/shell/card.js` hears the tap, `cards.js` hands it on, and 
 4. `server/program.js` (`pick`): who decides from now on, the timetable, somebody, or a group that takes turns; and how long until the next one.
 5. `server/show.js` (`set`): this is what is on. It is kept, and everybody who has asked for it is told (`onChange`).
 6. `server/tree.js` is one of them: two lines hand the show and the brightness to the player (`setShow`, `setBrightness` of `player/index.js`).
-7. `player/trees.js` knows the tree, and has the pictures looked at if nothing may flash (`lookout.js`); its supervisor (`player/keeper.js`) sends the show to the process of each string (`player/string-process.js`).
-8. `player/player.js`, the program of that process, blends into it with `player/mixer.js`, draws up to 30 pictures a second, and hands them to the driver.
+7. `player/trees.js` knows the tree, and has the pictures looked at if nothing may flash (`lookout.js`); its supervisor (`player/supervisor.js`) sends the show to the process of each string (`player/string-process.js`).
+8. `player/string-program.js`, the program of that process, blends into it with `player/mixer.js`, draws up to 30 pictures a second, and hands them to the driver.
 
 The timetable and a group that takes turns begin at step 4, and so does an own effect that is gone: something else plays. One that has changed begins at step 6. The answer to the page is the new state, right after step 7.
 
@@ -115,12 +115,12 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | where the LEDs are, sample trees | `shared/trees/` | [layout.md](contracts/layout.md) |
 | the app for Home Assistant | `packaging/homeassistant/`, `packaging/docker/start-in-container.js`, `server/guard.js` | |
 | another kind of lights | `player/drivers/`; what several of them need: `player/drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
-| pace, fades, brightness | `player/player.js`, `player/mixer.js`, `shared/dimmer.js` | [player.md](contracts/player.md) |
+| pace, fades, brightness | `player/string-program.js`, `player/mixer.js`, `shared/dimmer.js` | [player.md](contracts/player.md) |
 | what the server and the player say to each other | `player/index.js`; the server's side: `server/tree.js`, `server/home.js` (`hear`) | [player-api.md](architecture/player-api.md) |
 | lights that are gone, or have another address | `player/string-lights.js`; when they are asked: `player/light-watch.js` | [player.md](contracts/player.md) |
-| two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `player/overlaps.js` | [driver.md](contracts/driver.md) |
+| two strings on the same part of a controller | `player/overlaps.js`; who asks: `server/setup.js`, `server/settings-check.js`, and `player/trees.js` if the files say so | [driver.md](contracts/driver.md) |
 | a player that crashes or hangs | `player/string-process.js` | [player.md](contracts/player.md) |
-| what lights show when nothing comes from us, and that off is off | `player/player.js`; when they are asked: `player/string-lights.js` | [player.md](contracts/player.md), [driver.md](contracts/driver.md) |
+| what lights show when nothing comes from us, and that off is off | `player/string-program.js`; when they are asked: `player/string-lights.js` | [player.md](contracts/player.md), [driver.md](contracts/driver.md) |
 | why a string is dark | the state's `detail`, the log | [guide](guide.md#why-is-a-string-dark) |
 | the strings of a tree, where their LEDs are, how it looks | `server/setup.js`, `server/entries.js`, `server/strings.js`, `server/points.js`, `server/lights-map.js`, `server/decoration.js` | [http.md](contracts/http.md), [layout.md](contracts/layout.md) |
 | which lights are on the network, letting one blink, what the drivers ask for | `player/lights-around.js`, `player/about-drivers.js` | [player-api.md](architecture/player-api.md), [driver.md](contracts/driver.md) |
@@ -168,4 +168,4 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | held back | what somebody or something put on, but is not seen, because nothing may flash and nobody knows yet whether it does (`effects/engine/catalogue/held-back.js`) |
 | measuring pattern | a show for measuring the tree or its LEDs, such as the one that is filmed: nobody chooses it for its looks |
 | sender | the page that sends pictures of an effect somebody is writing (`server/live.js`) |
-| supervisor | the part of the player that starts the processes of one tree's strings and watches their lights (`player/keeper.js`) |
+| supervisor | the part of the player that starts the processes of one tree's strings and watches their lights (`player/supervisor.js`) |

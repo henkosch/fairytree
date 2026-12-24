@@ -1,38 +1,37 @@
 /* Two strings that write to the same part of a controller would fight over it: two
- * players, one set of LEDs. The setup refuses that (server/setup.js). But the files may say
+ * processes, one set of LEDs. The setup refuses that (server/setup.js). But the files may say
  * so all the same, from an older version or changed by hand. Then the later one is
- * set aside: it stays in the files as it is, but nobody plays on it, and the page
- * says why (`overlaps`).
- *
- * The supervisor gets it as a string whose driver does not exist, and never starts
- * a player for it. So it keeps its number, and the others their places on the tree.
+ * set aside, `isAside`: it stays in the files as it is and keeps its number, so the others
+ * keep their places on the tree, but nobody plays on it, and the page says why (`overlaps`).
  */
 import { sameId, sameLights } from '../shared/same-lights.js';
 
-/** What stands before the driver of a string that is set aside. */
-const ASIDE = 'overlaps ';
-export const isAside = ({ driver }) => driver.startsWith(ASIDE);
-const aside = entry => ({ ...entry, driver: ASIDE + entry.driver });
-/** An entry as it is in the file, from one that the supervisor has. */
-const asKept = entry => (isAside(entry) ? { ...entry, driver: entry.driver.slice(ASIDE.length) } : entry);
-/** What the server is told about a string, from what the supervisor says about it. */
-export const asTold = string => (isAside(string) ? { ...asKept(string), detail: 'overlaps' } : string);
-
+/** The parts of a controller that a string uses up, as its driver says. */
+function partsOf(string, drivers) {
+  try {
+    return (drivers.find(driver => driver.id === string.driver)?.occupies?.(string) ?? []).map(String);
+  } catch {
+    return [];                           // settings that make no sense: that is said by itself
+  }
+}
 /** Whether two strings would write over each other, as far as their driver knows. */
 function isInTheWay(a, b, drivers) {
-  const { occupies } = drivers.find(driver => driver.id === a.driver);
-  return !!occupies && a.driver === b.driver && occupies(a).some(part => occupies(b).includes(part));
+  if (a.driver !== b.driver) return false;
+  const parts = partsOf(a, drivers);
+  return partsOf(b, drivers).some(part => parts.includes(part));
 }
-function wouldFight(a, b, drivers) {
+/** For each of these strings the numbers of the others, from 0, that use a part of the same controller. */
+export const overlapsAmong = (strings, drivers) => strings.map((one, i) => (
+  strings.flatMap((other, k) => (k !== i && isInTheWay(one, other, drivers) ? [k] : []))
+));
+
+/** Whether two strings cannot be played at the same time: they are the same lights, or in each other's way. */
+export function wouldFight(a, b, drivers) {
   if (a.address && sameLights(a, b)) return true;
   // Two that are known to be different: one of the addresses is an old one, and it will be looked for.
   const isOneBox = sameId(a.id, b.id);
   if (a.id && b.id && !isOneBox) return false;
-  try {
-    return isInTheWay(a, isOneBox ? { ...b, address: a.address } : b, drivers);
-  } catch (e) {
-    return false;                        // settings that make no sense, or no driver: that is said by itself
-  }
+  return isInTheWay(a, isOneBox ? { ...b, address: a.address } : b, drivers);
 }
 /** `trees`: the entries of each tree, [[entry]]. Returns the same for the supervisors, with those set aside that an
  * earlier one is in the way of. */
@@ -40,7 +39,7 @@ export function setAside(trees, drivers) {
   const played = [];
   const isFree = entry => !played.some(other => wouldFight(other, entry, drivers));
   return trees.map(entries => entries.map(entry => {
-    if (!isFree(entry)) return aside(entry);
+    if (!isFree(entry)) return { ...entry, isAside: true };
     played.push(entry);
     return entry;
   }));

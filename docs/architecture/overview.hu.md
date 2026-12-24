@@ -10,7 +10,7 @@
 |---|---|---|
 | **Frontend** | Az oldal a böngészőben: képernyők, 3D fa, szerkesztők | `frontend/` |
 | **Szerver** | Eldönti, **mi** menjen és **mikor**. Minden beállítás nála van | `server/` |
-| **Lejátszó** | Kiteszi a fényekre. Csak ő beszél a füzérekkel, és csak nála fut mások effektkódja | `player/` |
+| **Lejátszó** | Kiteszi a fényekre. Csak ő beszél a füzérekkel. Mások effektkódja nála elzárva fut, az oldalon pedig a saját zárt dobozában; a szerver egyet sem futtat | `player/` |
 | **Effektek** | Az összes effekt: idő be, színek ki. Nem fut magától, a másik három használja | `effects/` |
 | **Közös** | Típusok, szabályok, mintafák, matematika | `shared/` |
 

@@ -172,9 +172,9 @@ test('everything is saved, everything is changed, everything comes back, and the
   await home.playing(2);
   await eventually('all play again', () => lamps.every(flowing));
   // The second string is on the tree before and after. It has another place in the order now, so its lights are begun
-  // with once more, which one sees for a tenth of a second.
+  // with once more, and get their faint colour first: that is seen for about half a second.
   const own_ms = longestOwn(two, restored);
-  assert.ok(own_ms < 500, `they were given back for ${Math.round(own_ms)} ms`);
+  assert.ok(own_ms < 700, `they were given back for ${Math.round(own_ms)} ms`);
   await ownIsReady('snow.js');
   assert.ok(!fs.existsSync(path.join(DATA, 'effects', 'rain.js')));
 

@@ -8,7 +8,7 @@ import { runFlashes } from '../effects/engine/flashing.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openRun } from './run.js';
 
-/** A layout that breaks the effects is as good as none: then it is the living-room tree, as in player.js. */
+/** A layout that breaks the effects is as good as none: then it is the living-room tree, as in string-program.js. */
 export function usable(layout) {
   try {
     placesOf(layout);

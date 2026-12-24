@@ -236,8 +236,8 @@ test('a string that is not to be played for now does not make its player fall', 
   const { tree, lamps } = await twoStrings(t);
   const entries = lamps.map(({ id, address }) => ({ driver: 'govee', id, address, leds: 200 }));
   const [player] = tree.players();
-  // So it is told of one that another string is in the way of (server/overlaps.js).
-  await tree.configure([{ ...entries[0], driver: 'overlaps govee' }, entries[1]]);
+  // So it is told of one that another string is in the way of (player/overlaps.js).
+  await tree.configure([{ ...entries[0], isAside: true }, entries[1]]);
   await pause(2500);
   assert.equal(tree.players()[0], player, 'it is still the same one');
   forget(lamps);

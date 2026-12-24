@@ -24,12 +24,12 @@ function openPauses(pace) {
 }
 
 /**
- * lights       of the string (string-lights.js)
- * player       plays on them (string-process.js); it ends when the string is not wanted any more
- * say          writes into the log
- * isClosing()  whether everything ends
+ * lights         of the string (string-lights.js)
+ * stringProcess  plays on them (string-process.js); it ends when the string is not wanted any more
+ * say            writes into the log
+ * isClosing()    whether everything ends
  */
-export function openWatch({ lights, player, pace, say, isClosing }) {
+export function openWatch({ lights, stringProcess, pace, say, isClosing }) {
   const pauses = openPauses(pace);
   let next = null;                       // other lights are to take the place of these, see changeTo()
   let isLeaving = false;                 // nobody wants this string any more
@@ -48,7 +48,7 @@ export function openWatch({ lights, player, pace, say, isClosing }) {
   /** Before other lights take the place of these: a player that was killed or hangs cannot give them back,
    * so it is done here. Meanwhile something else may be wanted: then they stay. */
   async function giveBackForPlayer() {
-    await player.endIfHung();
+    await stringProcess.endIfHung();
     await lights.giveBack(() => !!next?.release);
   }
   /** First the lights of now are let go, and only then the next ones are waited for. So two strings that swap their
@@ -57,7 +57,7 @@ export function openWatch({ lights, player, pace, say, isClosing }) {
     const { entry, release, letGo, areFree, done } = next;
     if (!lights.areThese(entry)) {
       if (!release) await lights.letGo();
-      else if (!player.isHearing()) await giveBackForPlayer();
+      else if (!stringProcess.isHearing()) await giveBackForPlayer();
       letGo();
       await areFree;
     }
@@ -93,9 +93,9 @@ export function openWatch({ lights, player, pace, say, isClosing }) {
       const result = await ask();
       if (!isOver() && !next && !isWoken) await pause(pauses.after(result));
     }
-    await player.end();
+    await stringProcess.end();
     // The same at the end.
-    if (!player.hasSaidGoodbye()) await lights.giveBack(() => !staysOurs);
+    if (!stringProcess.hasSaidGoodbye()) await lights.giveBack(() => !staysOurs);
     lights.close();
     next?.letGo();
     next?.done();
@@ -121,7 +121,7 @@ export function openWatch({ lights, player, pace, say, isClosing }) {
     leave(isTaken) {
       isLeaving = true;
       staysOurs = isTaken;
-      player.retire();
+      stringProcess.retire();
       endPause();
       return ended;
     },

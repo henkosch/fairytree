@@ -8,7 +8,7 @@ import { driver, pass, world } from './help/pretended-world.js';
 import { withFound } from '../shared/same-lights.js';
 
 const { withLimits } = await import('../player/driver-limits.js');
-const { openSupervisor } = await import('../player/keeper.js');
+const { openSupervisor } = await import('../player/supervisor.js');
 const drivers = withLimits([driver]);
 
 const ENTRIES = [

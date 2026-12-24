@@ -38,7 +38,10 @@ test('the players of strings that stay are the same ones, and a page that watche
       return new Promise(done => page.resume().on('end', done));
     };
     const isSentOn = watching();
-    await own.reopen(() => store.write('settings', { brightness: 50 }), assert.fail);
+    const isReopened = own.reopen(() => store.write('settings', { brightness: 50 }), assert.fail);
+    await null;
+    assert.equal(own.treeOf('1').state().strings.length, 2, 'nobody hears in between that there are none');
+    await isReopened;
     await pause(1500);
     assert.ok([one, two].every(flowing));
     assert.equal(said.filter(line => /answering/.test(line)).length, 2, `each was begun with once: ${said.join('\n')}`);
