@@ -1,5 +1,5 @@
-/* What trying code on the real tree asks of the server: see docs/contracts/http.md,
- * Requests. The connection hands this out as `connection.live`, for the tree it
+/* What trying code on the real tree asks of the server: see docs/api/openapi.json,
+ * "Live pictures". The connection hands this out as `connection.live`, for the tree it
  * is about. Nothing here ever holds code: pictures are all the server gets.
  */
 /** Whether a password was set or changed, so the page loads again and asks for it. */
