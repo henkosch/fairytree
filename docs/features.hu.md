@@ -145,8 +145,8 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 ## Biztonság és adatvédelem
 
-- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 86 effektből ilyen 9.
-- Egy kapcsoló minden villogást távol tart a fától, bárhonnan indulna: kézzel, időzítéssel, a Home Assistantból, más fényprogramból, zenére vagy saját effektben. Ez segítség, nem orvosi garancia.
+- A gyorsan villogó effekteket jelölés mutatja a kártyájukon; a 86 effektből ilyen 18.
+- Egy kapcsoló minden villogást távol tart a fától, bárhonnan indulna: kézzel, időzítéssel, a Home Assistantból, más fényprogramból vagy saját effektben. A zenére mozgók megmaradnak, csak az ütések helyett lágyan erősödik fel a fényük. Ez segítség, nem orvosi garancia.
 - Az oldalnak legalább 8 karakteres jelszó adható, az oldalon vagy egy paranccsal; ha elfelejted, ugyanaz a parancs törli.
 - A Home Assistantban csak az nyithatja meg az oldalt, aki oda belépett, hacsak meg nem nyitod az otthoni hálózat felé is.
 - Minden az otthonodban fut: nincs regisztráció, nincs felhő, és a program semmit nem küld az internetre.

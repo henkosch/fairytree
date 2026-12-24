@@ -46,7 +46,6 @@ export function openTrees({ drivers, folder, tell }) {
     });
     tree.flashMonitor = openFlashMonitor({
       onFlash: what => tell({ type: 'flashes', tree: id, ...what }),
-      isHeard: () => tree.heard.shareAt(now()) === 1,
     });
     return tree;
   }

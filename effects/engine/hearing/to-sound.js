@@ -1,7 +1,7 @@
 /* Draws an effect that moves to sound (sound.js): to what a microphone hears, or to the
- * made-up rhythm if there is none, and one blends into the other. Where nothing may flash the
- * pictures to a microphone are made soft (calming.js), for nobody knows what will be heard.
- * The made-up rhythm needs none of that: everybody knows it, and it was looked at before.
+ * made-up rhythm if there is none, and one blends into the other. These effects are made to
+ * be bright and to leap with the music, whatever that does. So where nothing may flash, all
+ * that is seen of them is made soft (calming.js).
  */
 import { strings } from '../draw.js';
 import { openCalming } from './calming.js';
@@ -17,24 +17,24 @@ const mixed = (from, to, share) =>
  * that of the show, `moment` the same on the clock of the microphone. */
 export function openToSound({ heard, mayFlash, which, draw }) {
   let calm = null;
+  /** The pictures of some strings as they are meant: to the microphone, to the rhythm, or some of both. */
+  function drawn(second, moment, some) {
+    const share = heard.shareAt(moment);
+    const madeUp = share < 1 ? draw(second, some) : null;
+    const live = share > 0 ? draw(second, some, heard.at(moment), moment) : null;
+    return live && madeUp ? mixed(madeUp, live, share) : (live ?? madeUp);
+  }
   /** What is seen of a string alone depends on all of them. */
-  function calmed(second, sound, moment) {
-    const pictures = draw(second, strings().map((_, s) => s), sound, moment);
+  function calmed(second, moment) {
+    const pictures = drawn(second, moment, strings().map((_, s) => s));
     if (!pictures) return null;
     calm ??= openCalming(strings());
     const soft = calm(pictures, second);
     return which.map(s => soft[s]);
   }
   return (second, moment) => {
-    const share = heard.shareAt(moment);
-    const madeUp = share < 1 ? draw(second, which) : null;
-    if (share === 0) {
-      calm = null;
-      return madeUp;
-    }
-    const sound = heard.at(moment);
-    const live = mayFlash() ? draw(second, which, sound, moment) : calmed(second, sound, moment);
-    if (!live || !madeUp) return live ?? madeUp;
-    return mixed(madeUp, live, share);
+    if (!mayFlash()) return calmed(second, moment);
+    calm = null;
+    return drawn(second, moment, which);
   };
 }

@@ -204,7 +204,7 @@ Az **Effektíró** JavaScript-szerkesztő azoknak, akik szívesen programoznak. 
 
 A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program ezért méri, melyik effekt villog, és ezeket a kártyájukon jelzi.
 
-A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be a füzéreken. Ha a program nem tudja többé elolvasni a beállításait, akkor sem játszik le semmit, ami villog, mert nem tudni, mit választottál. A mérés segítség, nem orvosi garancia.
+A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. A zenére mozgó effektek megmaradnak: ilyenkor lágyan mennek, az ütések helyett szelíden erősödik fel a fényük. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be a füzéreken. Ha a program nem tudja többé elolvasni a beállításait, akkor sem játszik le semmit, ami villog, mert nem tudni, mit választottál. A mérés segítség, nem orvosi garancia.
 
 ## Zenére mozgó effektek
 
@@ -222,7 +222,7 @@ Ha figyel egy mikrofon, azt követik: a telefonodét vagy a számítógépedét,
 - **Leállítás:** az oldal akkor is tovább figyel, ha egy másik részére lépsz, vagy másik effektet választasz; ezt a képen egy gomb jelzi apró sávokkal. A **Figyelés leállítása** gombra vagy az oldal bezárásakor kapcsol ki a mikrofon. A telefon nem figyeli tovább a zenét, ha elsötétül a képernyője; ha a böngésző engedi, az oldal ébren tartja.
 - **Ha többen figyelnek:** a fa azt a mikrofonos eszközt követi, amelyet kiválasztottál hozzá; ha ilyen nincs, a figyelő telefont vagy számítógépet; ha az sincs, bármelyik eszközt, amelyik küld. Két telefon közül az első számít, és ezt az oldal is kiírja.
 
-A hangot a böngésző dolgozza fel. Nem készül felvétel, és a hang nem kerül ki onnan: a fa csak annyit tud meg, milyen hangosak a mély, a középső és a magas hangok, és mikor jön egy ütés. Ha letiltottad a villogó effekteket, az ütések helyett lágyan erősödik fel a fény.
+A hangot a böngésző dolgozza fel. Nem készül felvétel, és a hang nem kerül ki onnan: a fa csak annyit tud meg, milyen hangosak a mély, a középső és a magas hangok, és mikor jön egy ütés. Ezek közül a legtöbb gyors zenére villog, és meg is van jelölve. Ha letiltottad a villogó effekteket, ezek akkor is megmaradnak, csak az ütések helyett lágyan erősödik fel a fény.
 
 **Ha nincs mikrofon.** A böngészők csak biztonságos kapcsolaton, vagyis https címen adnak mikrofont egy oldalnak, vagy azon a gépen, amelyen a program fut. Otthon az oldal többnyire http címen nyílik meg, ezért ott nem tudja figyelni a zenét. Ezek a megoldások működnek:
 

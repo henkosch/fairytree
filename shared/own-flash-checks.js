@@ -93,7 +93,7 @@ export function openOwnFlashChecks({ book, checkEverywhere, isMeasuring, version
   }
   /** What is known by now, null if that is not enough. */
   function told(show, changes) {
-    if (isMeasuring(show.id)) return false;
+    if (isMeasuring(show.id) || show.effect.sound) return false; // to sound it is drawn softly
     const answer = known.get(keyOf(show, changes)) ?? null;
     if (answer) return true;
     const isInCatalogue = show.measured && (show.flashes || !Object.keys(changes).length);

@@ -6,8 +6,12 @@
  * the first one sent, 30 a second, and the server says which one is due on the
  * tree now. They are made a little ahead of that, so the tree shows the same
  * moment as the screen (timeline.js). Every change (another version, another
- * setting, a gap) blends in from the last picture that was sent.
+ * setting, a gap) blends in from the last picture that was sent. Where nothing may flash, an
+ * effect that moves to sound is made soft here, as the player does it with those it draws.
  */
+import { placesOf } from '../../../effects/engine/draw.js';
+import { pictureOf } from '../../../effects/engine/flashing.js';
+import { openCalming } from '../../../effects/engine/hearing/calming.js';
 import { FPS, openBox } from '../../sandbox/box.js';
 import { flashes, record } from '../../sandbox/recording.js';
 import { openBlending, openTimeline } from './timeline.js';
@@ -46,7 +50,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
   const ticker = openTicker();
   const blending = openBlending(size);
 
-  let version = null; // what is on the tree: { box, busy, ms, said }
+  let version = null; // what is on the tree: { box, busy, ms, said, calm }
   let trying = null; // the box of a newer one that has to show first what it can do
   let settings = {};
   let turn = 0;
@@ -87,8 +91,18 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
         one.busy = false;
       });
     const made = await Promise.race([asked, ticker.wait(LATE)]);
-    if (made) one.ms += (made.ms - one.ms) / 4;
-    return made?.frames ?? null;
+    if (!made) return null;
+    one.ms += (made.ms - one.ms) / 4;
+    return one.calm && !mayFlash() ? softened(made.frames, from, one.calm) : made.frames;
+  }
+  /** The same pictures, number `from` the first of them, as openCalming() lets them be seen. */
+  function softened(frames, from, calm) {
+    const soft = new Uint8Array(frames.length);
+    for (let at = 0; at < frames.length; at += size) {
+      const pictures = calm(pictureOf(frames.subarray(at, at + size), leds), (from + at / size) / FPS);
+      soft.set(pictures.flat(2), at);
+    }
+    return soft;
   }
   /** Asks the server for the tree. Resolves to how much ahead the pictures may come, or to null if it is over. */
   async function begin() {
@@ -159,10 +173,11 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
       touched = performance.now();
       trying?.close();
       const box = (trying = openBox(text, layout, { leds }));
+      let made;
       try {
-        await box.ready;
+        made = await box.ready;
         await box.frames(Math.round((seconds() ?? 0) * FPS), 3, settings);
-        if (!mayFlash() && (await flashes(await record(box, settings, { seconds: 15 }), layout)))
+        if (!made.sound && !mayFlash() && (await flashes(await record(box, settings, { seconds: 15 }), layout)))
           throw Object.assign(new Error(), { flashing: true });
       } catch (e) {
         box.close();
@@ -173,7 +188,7 @@ export function openFeed({ requests, layout, seconds, mayFlash, tell, ended }) {
       if (thisTurn !== turn) return box.close();
       const before = version;
       trying = null;
-      version = { box, busy: false, ms: 0 };
+      version = { box, busy: false, ms: 0, calm: made.sound ? openCalming(placesOf(layout)) : null };
       blending.change();
       before?.box.close();
       if (!before) feed();

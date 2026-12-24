@@ -35,7 +35,8 @@ function measured(effect, prints) {
     // Of these pictures: if it draws others one day, it has to be measured again.
     kept: { score: Number(score.toFixed(2)), at: Number(at.toFixed(1)), frames: prints.join(' ') },
     words: words.join(', '),
-    advice: needsMark === Boolean(effect.flashes) ? '' : adviceFor(effect.id, needsMark),
+    // One that moves to sound may flash to a song and not to the made-up rhythm (tests/music.test.js).
+    advice: needsMark === Boolean(effect.flashes) || (effect.sound && !needsMark) ? '' : adviceFor(effect.id, needsMark),
   };
 }
 function adviceFor(id, needsMark) {

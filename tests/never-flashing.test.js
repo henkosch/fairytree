@@ -161,6 +161,17 @@ test('on a tree with so few LEDs that even the first show flashes, something els
   assert.ok(seen().id === null || !find(seen().id).flashes, seen().id);
 });
 
+test('effects to music stay, marked or not, tuned or not: they are drawn softly', async t => {
+  const { home, tree, seen, play } = homeWith(t, NEVER);
+  const { isMarked, flashes, measured } = find('sheets');
+  assert.deepEqual({ isMarked, flashes, measured }, { isMarked: true, flashes: false, measured: true });
+  await play({ id: 'sheets', params: { seed: 7 } });
+  assert.deepEqual([seen().id, seen().params], ['sheets', { seed: 7 }]);
+  await tree.become({ look: { fir: 'spruce' }, layout: treeOf('1x50') });
+  assert.equal(seen().id, 'sheets', 'also on a tree where nothing was measured yet');
+  assert.equal(await home.own.wouldFlash(find('sheets'), { seed: 8 }), false);
+});
+
 test('the players get what the page is told', () => {
   const store = { read: () => null, write() {} };
   let isAllowed = false;

@@ -19,7 +19,7 @@ export async function replay({ work, noted = work, text }, { layout, mayFlash, f
   try {
     made = await box.ready;
     await box.frames(0, 3, {});
-    if (!mayFlash && (await flashes(await record(box, {}, { seconds: 15 }), layout))) {
+    if (!mayFlash && !made.sound && (await flashes(await record(box, {}, { seconds: 15 }), layout))) {
       box.close();
       return { problem: 'flashing' };
     }

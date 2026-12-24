@@ -204,7 +204,7 @@ The **Effect editor** is for those who want to program, in JavaScript. Open it w
 
 Fast flashing can trigger seizures in people with photosensitive epilepsy. The program therefore measures which effects flash, and marks them on their cards.
 
-Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. If the program cannot read its settings any more, it also plays nothing that flashes, because nobody knows what you chose. The measurement is a help, not a medical guarantee.
+Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. The effects that move to music stay: they are drawn softly then, and their beats become swells. While an effect plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. If the program cannot read its settings any more, it also plays nothing that flashes, because nobody knows what you chose. The measurement is a help, not a medical guarantee.
 
 ## Effects that move to music
 
@@ -222,7 +222,7 @@ They follow a microphone, if one listens: that of your phone or computer, or **[
 - **The end:** the page listens on when you go to another part of it or choose another effect; a button with tiny bars on the picture shows that it does. Press **Stop listening**, or close the page, and the microphone is off. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
 - **Several who listen:** the tree follows the microphone device you chose for it, otherwise the phone or computer that listens, otherwise any device that sends. Of two phones the first one counts; the page says so.
 
-The sound is worked out in the browser. It is not recorded and not sent anywhere: the tree is only told how loud the deep, the middle and the high notes are, and when there is a beat. If you chose never to play flashing effects, the beats become soft swells.
+The sound is worked out in the browser. It is not recorded and not sent anywhere: the tree is only told how loud the deep, the middle and the high notes are, and when there is a beat. Most of these effects flash to fast music and have the mark for it. If you chose never to play flashing effects, they stay, and the beats become soft swells.
 
 **When there is no microphone.** Browsers give a page the microphone only over a secure connection, that is over https, or on the very computer that the page comes from. At home the page is usually opened over http, and then it cannot listen. What works:
 

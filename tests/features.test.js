@@ -33,7 +33,7 @@ function numberIn(folder, name) {
 }
 const inMood = mood => shows().filter(({ effect }) => effect.mood === mood).length;
 const TO_SOUND = shows().filter(({ effect }) => effect.sound);
-const flashing = shows().filter(show => show.flashes).length;
+const flashing = shows().filter(show => show.isMarked).length;
 const { node } = JSON.parse(read('package.json')).engines;
 
 /** What has to stand there, in both languages. */

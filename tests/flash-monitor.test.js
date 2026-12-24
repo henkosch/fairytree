@@ -14,7 +14,7 @@ const DARK = () => 0;
 const FLICKER = number => (Math.floor(number / 4) % 2 ? 230 : 0);
 
 /** A run whose pictures are of one grey, `greyOf(number)`. It notes which numbers it was asked for. */
-function runOf(greyOf, { hangs = false } = {}) {
+function runOf(greyOf, { hangs = false, sound = false } = {}) {
   const asked = [];
   let end;
   const ended = new Promise((_, reject) => {
@@ -24,6 +24,7 @@ function runOf(greyOf, { hangs = false } = {}) {
   const run = {
     leds,
     asked,
+    ready: Promise.resolve({ sound }),
     closed: null,
     async frames(from, count) {
       if (hangs) return ended;
@@ -41,12 +42,11 @@ function runOf(greyOf, { hangs = false } = {}) {
 const isInOrder = numbers => numbers.every((number, i) => number === numbers[0] + i);
 
 /** A flash monitor, and what it is told and says. `runs` has what draws each effect. */
-function lookoutOn(t, runs, isHeard) {
+function lookoutOn(t, runs) {
   const opened = [];
   const flashed = [];
   let shown;
   const flashMonitor = openFlashMonitor({
-    isHeard,
     onFlash: ({ id }) => flashed.push(id),
     open({ effect }) {
       opened.push(effect);
@@ -105,14 +105,16 @@ test('while an effect hangs, the next show is looked at all the same', async t =
   assert.deepEqual(flashed, ['wild']);
 });
 
-test('while a microphone is followed nobody looks at the made-up rhythm, and afterwards somebody does again', async t => {
-  let isHeard = true;
+test('what moves to sound is not looked at, for it is made soft when it is drawn', async t => {
+  const music = runOf(FLICKER, { sound: true });
   const wild = runOf(FLICKER);
-  const { put, flashed } = lookoutOn(t, { wild }, () => isHeard);
-  put('wild', {}, now() - 5);
-  await pause(600);
-  assert.deepEqual([wild.asked, flashed], [[], []]);
-  isHeard = false;
-  await eventually('it is found', () => flashed.length, 2000);
-  assert.ok(wild.asked[0] >= 5.5 * 30, 'it begins with what is due by now');
+  const { put, noticed, opened, flashed } = lookoutOn(t, { music, wild });
+  put('music');
+  await pause(400);
+  noticed();
+  await pause(100);
+  assert.deepEqual([music.asked, flashed, opened], [[], [], ['music']]);
+  put('wild');
+  await eventually('the next one is', () => flashed.length, 2000);
+  assert.deepEqual(flashed, ['wild']);
 });

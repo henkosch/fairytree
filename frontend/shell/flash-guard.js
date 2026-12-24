@@ -10,7 +10,7 @@ const MEASURED_S = 15; // how much of a show is looked at to say whether it flas
 /** Resolves to whether a show would flash. `isOwnTree`: it is shown on the tree that the page is about, and that
  * one ours are measured on. */
 async function wouldFlash(show, isOwnTree) {
-  if (show.id === null || isMeasuring(show.id)) return false;
+  if (show.id === null || isMeasuring(show.id) || show.effect.sound) return false; // to sound it is drawn softly
   const { flashes: isMarked, measured = true } = find(show.id) || {};
   const isTuned = Object.keys(show.params).length > 0;
   if (measured && isMarked) return true;

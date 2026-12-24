@@ -21,7 +21,10 @@
  *   to the number `singly`. The one with the mistake says so when it is due.
  * - An effect that moves to sound gets the made-up rhythm this way. What a microphone
  *   hears nobody knows ahead, so then each picture is asked for when it is due (on-demand.js).
+ *   Its pictures are those of the whole tree: where nothing may flash they are made soft, and that
+ *   takes all of them (to-sound.js).
  */
+import { pictureOf } from '../../effects/engine/flashing.js';
 import { openOnDemand } from '../../effects/engine/hearing/on-demand.js';
 import { sleep } from '../../shared/node/clock.js';
 import { openToSound } from './built-in-effects.js';
@@ -42,7 +45,7 @@ export function playPrefetched(run, { string, fps, params, seconds, start, heard
   let singly = 0;                        // up to this number they are asked for one by one, to find a mistake
   let each_ms = TOGETHER_MS;             // how long one takes, with the way there and back
   let tuned = null;                      // settings that have not proved themselves yet: { params, resolve, reject }
-  let last = { number: -1, picture: [] };
+  let last = { number: -1, picture: new Uint8Array(0) };
   let closed = false;
   let isPrepared = false;                // it has begun
   let toSound = null;                    // for an effect that moves to sound (to-sound.js)
@@ -53,7 +56,7 @@ export function playPrefetched(run, { string, fps, params, seconds, start, heard
   async function ask(from, count, settings) {
     const began = performance.now();
     try {
-      const { frames } = await run.frames(from, count, settings, { fps, string });
+      const { frames } = await run.frames(from, count, settings, { fps, ...(!toSound && { string }) });
       const size = frames.length / count;
       return Array.from({ length: count }, (_, k) => frames.subarray(k * size, (k + 1) * size));
     } finally {
@@ -126,13 +129,12 @@ export function playPrefetched(run, { string, fps, params, seconds, start, heard
     toSound = openToSound({
       heard, mayFlash, which: [string - 1],
       draw(second, which, sound, moment) {
-        if (!sound) return [pictureAt(second)];
-        const all = onDemand(second, moment, params);
+        const all = sound ? onDemand(second, moment, params) : pictureOf(pictureAt(second), run.leds);
         return all && which.map(s => all[s]);
       },
     });
   }
-  /** What was asked for ahead. */
+  /** What was asked for ahead: the bytes of the string, or to sound of the whole tree. */
   function pictureAt(second) {
     const wanted = Math.round(second * fps);
     let number = last.number;
@@ -141,11 +143,11 @@ export function playPrefetched(run, { string, fps, params, seconds, start, heard
     else if (run.closed) throw run.closed;
     for (const one of pictures.keys()) if (one <= number) pictures.delete(one);
     if (last.picture instanceof Error) throw last.picture;
-    return coloursOf(last.picture);
+    return last.picture;
   }
   return {
     ready: prepare(),
-    at: second => (toSound ? toSound(second, start + second)[0] : pictureAt(second)),
+    at: second => (toSound ? toSound(second, start + second)[0] : coloursOf(pictureAt(second))),
     tune(changed) {
       tuned?.resolve();                  // nobody waits for those any more
       const { promise, resolve, reject } = Promise.withResolvers();

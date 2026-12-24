@@ -145,8 +145,8 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 ## Safety and privacy
 
-- Effects that flash fast are marked on their cards; of the 86 these are 9.
-- One switch keeps everything that flashes off the tree, whoever asks for it: by hand, by timetable, from Home Assistant, from other light programs, to music and in effects of your own. It is a help, not a medical guarantee.
+- Effects that flash fast are marked on their cards; of the 86 these are 18.
+- One switch keeps everything that flashes off the tree, whoever asks for it: by hand, by timetable, from Home Assistant, from other light programs, and in effects of your own. Those that move to music stay, with soft swells instead of beats. It is a help, not a medical guarantee.
 - The page can have a password of at least 8 characters, set on the page or with a command, which also takes it away if you forget it.
 - In Home Assistant only those who have signed in there can open the page, unless you open it to the home network.
 - Everything runs at your home: there is no account and no cloud, and the program sends nothing to the internet.

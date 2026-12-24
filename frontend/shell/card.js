@@ -102,7 +102,7 @@ export function createCard(show, { act, again }) {
       part('.kind').dataset.mood = effect.mood ?? '';
       part('.sounds').hidden = !effect.sound;
       part('.sounds span').textContent = t('ui.to_sound');
-      part('.flash').textContent = show.flashes ? t('ui.flashes') : '';
+      part('.flash').textContent = show.isMarked ? t('ui.flashes') : '';
       star.setAttribute('aria-label', t('ui.favourite', { title }));
       pencil.title = t('ui.edit_it', { name: title });
       pencil.setAttribute('aria-label', pencil.title);

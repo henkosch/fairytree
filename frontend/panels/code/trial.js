@@ -25,7 +25,8 @@ export async function tryOut(box, now, { mayFlash }) {
     const made = await box.ready;
     if (made.sound) await box.frames(0, 1, {}, { to: JUST_BEGUN });
     for (at of [0, now, now + LATER_S * FPS]) await box.frames(at, LOOKED_AT, {});
-    const isRefused = !mayFlash() && (await flashes(await record(box, {}, { seconds: MEASURED_S }), box.layout));
+    // To sound it is drawn softly where nothing may flash.
+    const isRefused = !made.sound && !mayFlash() && (await flashes(await record(box, {}, { seconds: MEASURED_S }), box.layout));
     return isRefused ? { problem: { flashing: true }, at } : { made };
   } catch (e) {
     return { problem: e.problem ?? { message: e.message }, at };

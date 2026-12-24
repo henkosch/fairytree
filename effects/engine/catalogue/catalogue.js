@@ -164,31 +164,41 @@ export function setOwn(lists) {
 const ownShows = () =>
   Object.keys(OWN)
     .flatMap(kind => (own[kind] || []).map(OWN[kind]))
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(withMark);
+
+/** One that moves to sound is drawn softly where nothing may flash (hearing/to-sound.js). So nothing speaks against it
+ * there, though it may carry the mark. */
+function withMark(show) {
+  const { flashes, effect } = show;
+  return { ...show, isMarked: flashes, ...(effect.sound && { flashes: false, measured: true }) };
+}
 
 /** What an id stands for, or null if there is no such show:
  *   effect   what draws it
  *   params   the settings it changes of the effect's own
  *   name     what its owner called it. What has none is ours, and has its name in the texts
  *   titles, stories   of an effect somebody wrote, by language: { en: '...' }
- *   flashes  whether it flashes
+ *   flashes  whether it would flash where nothing may: then it cannot be on there
+ *   isMarked whether it flashes where that is allowed: its card says so
  *   measuring true for a pattern that measures the tree
  *   measured false if nobody has measured it yet (one's own, or any on a new tree): then `flashes` is a guess */
 export function find(id) {
   const effect = builtIn(id);
   if (effect) {
     const isKnown = effect.measuring || effect.flashes || effect === STARTER || !own.isUnchecked?.(id);
-    return {
+    return withMark({
       id,
       effect,
       params: {},
       flashes: marked(effect),
       measured: !!isKnown,
       ...(effect.measuring && { measuring: true }),
-    };
+    });
   }
   const kind = Object.keys(OWN).find(k => own[k]?.some(x => x.id === id));
-  return kind ? OWN[kind](own[kind].find(x => x.id === id)) : null;
+  const mine = kind && OWN[kind](own[kind].find(x => x.id === id));
+  return mine ? withMark(mine) : null;
 }
 /** All settings of a show, before anybody tunes it. */
 export const settingsOf = ({ effect, params }) => ({ ...effect.defaults, ...params });

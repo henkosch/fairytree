@@ -53,7 +53,8 @@ All of it is in [the measure of the room](#the-measure-of-the-room): 0 is what i
 An effect keeps nothing: what a beat did a moment ago is worked out from its `age`, and chance comes from its `number`. So it may be drawn at any pace, and whoever draws it at the same moment draws the same. The tests ask of each of ours:
 
 - few bright lights, and an average below that of a lamp; never dark for long in silence;
-- below the rule of `effects/engine/flashing.js` to the made-up rhythm, and to songs of 130 and 174 beats a minute, although flashing may be allowed: hits are local, and they fade slowly.
+- a clear leap at a beat and a glide after it, and nothing that trembles between two beats: what moves all the time goes by `carriedBy(sound)`, and what gets louder and softer by the average of the last third of a second;
+- where nothing may flash, below the rule of `effects/engine/flashing.js` as it is seen there, made soft: on our own tree and on one with 50 LEDs, to the whole made-up rhythm and to songs of 130 and 174 beats a minute. Where flashing is allowed that rule does not hold them back. Those that then flash to the rhythm or to one of the songs of the tests carry the mark `flashes: true`, and the card says so.
 
 ## The measure of the room
 
@@ -72,7 +73,7 @@ No strength in dB is written down from which on a sound counts: one microphone g
 
 `madeUpSound(second)` is a function of the time since the effect began and nothing else, so every string and every page has the same, and nothing is sent. A song of 70 seconds at 110 beats a minute, again and again: four phrases, each with drums and bass, soft bells without bass, a snare that drives it on, and a fill that leads to the next one. No two are alike: the drums play for four to thirteen seconds, the bells for two to eight, and the tempo breathes by a few hundredths. High and low strokes take turns, so that effects which send them different ways reach the whole tree. What is struck between two beats is weak: more than two strong strokes in a second would flash. It is worked out once, in about 40 ms.
 
-It is what the clips are filmed to, what `npm run check` and `npm run sheet` use, and what the effect editor and the trial of an own effect hear. That it does not flash is measured as with every effect, also on small trees.
+It is what the clips are filmed to, what `npm run check` and `npm run sheet` use, and what the effect editor and the trial of an own effect hear. How much each flashes to it is measured as with every effect, also on small trees.
 
 ## A piece of sound
 
@@ -83,7 +84,7 @@ The ear works in pieces of 10 to 25 ms. Each is plain data: `{ at, level, bass, 
 - **One line:** when another microphone is followed, its numbers and its `flow` go on where those of the one before were (`continuous-sound.js`). What moves by them would jump. After ten seconds without anybody the next one keeps its own; and a page keeps those of the tree it shows, or it would show other planes and other places than the lights.
 - **From the rhythm to the microphone** and back it glides in one second: both are drawn, and the pictures blend. If no piece comes for a quarter of a second it gets quiet, and after a second and a half the rhythm is back. `shareAt(moment)` says it, and all who have the same pieces say the same.
 - **In silence** the ear makes up something soft (`idle-sound.js`), so the effect goes on calmly, and the next sound takes its place within a moment. Music and speech are not told apart: that was tried, and it lost the music again and again.
-- **If nothing may flash**, whoever draws to a microphone draws the whole tree and makes it soft with `calming.js`, before it takes what it shows: nobody can measure beforehand what will be heard. The rhythm needs none of that.
+- **If nothing may flash**, whoever draws such an effect, to a microphone or to the rhythm, draws the whole tree and makes it soft with `calming.js`, before it takes what it shows. So none of them is held back or hidden, with the mark or without it, and none has to be checked: for the catalogue `flashes` is false, and `isMarked` says what the card says. `openToSound` does that for the lights and the 3D tree, `panels/code/feed.js` for what somebody tries on the real tree while writing it. The videos on the cards of the marked ones stand still then: they show the effect as it is where it may flash.
 - **An own effect** in its sandbox gets the pieces, never sound. Its pictures to a microphone are asked for one at a time, so it follows by a picture or two later than ours.
 
 ## Whom a tree follows

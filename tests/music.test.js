@@ -11,11 +11,17 @@ import { openExternalPictures } from '../player/string/external-pictures.js';
 import { openJitterBuffer } from '../shared/jitter-buffer.js';
 import { drawer, onTree, strings } from '../effects/engine/draw.js';
 import { openCalming } from '../effects/engine/hearing/calming.js';
+import { openHeard } from '../effects/engine/hearing/heard.js';
+import { SONG_S } from '../effects/engine/hearing/rhythm.js';
+import { openToSound } from '../effects/engine/hearing/to-sound.js';
 import { openPageEar } from '../effects/engine/hearing/page-ear.js';
 import { openPitches } from '../effects/engine/hearing/pitches.js';
 import { openSpectrum } from '../effects/engine/hearing/spectrum.js';
 import { flashWatcher } from '../effects/engine/flashing.js';
 import { EFFECTS } from '../effects/index.js';
+import livingRoom from '../shared/trees/living_room.js';
+import { FLASHING, readRecord } from '../tools/lib/fingerprints.js';
+import { treeOf } from '../tools/lib/measure.js';
 
 const FPS = 30;
 const TO_SOUND = EFFECTS.filter(effect => effect.sound);
@@ -229,7 +235,7 @@ test('they are dim in silence, and few lights are bright', () => {
   });
   for (const { effect, lights, bright } of seen) {
     const music = lights.slice(5 * FPS, 10 * FPS);
-    assert.ok(Math.max(...music) > 15 && Math.max(...music) < 110, `${effect.id}: ${Math.max(...music)}`);
+    assert.ok(Math.max(...music) > 15 && Math.max(...music) < 120, `${effect.id}: ${Math.max(...music)}`);
     assert.ok(Math.max(...bright) < 0.35, `${effect.id}: ${Math.max(...bright)}`);
     const quiet = lights.slice(15 * FPS);
     const average = list => list.reduce((sum, light) => sum + light, 0) / list.length;
@@ -237,25 +243,63 @@ test('they are dim in silence, and few lights are bright', () => {
   }
 });
 
-/** For each effect the worst score of the flashing rule while it follows a sound; from 1 on it flashes. `openChange()`
- * makes a function that changes the pictures of one before they are looked at. */
-function scoresOf(sound, seconds, openChange = () => picture => picture) {
-  const scores = TO_SOUND.map(effect => ({ effect, watch: flashWatcher(strings()), change: openChange(), worst: 0 }));
-  listen(sound, seconds, (now, time) => {
-    for (const one of scores) {
-      const picture = one.change(drawTo(now, one.effect, time), time);
-      one.worst = Math.max(one.worst, one.watch(picture, time * FPS).score);
-    }
-  });
-  return scores.map(({ effect, worst }) => [effect.id, worst]);
-}
-test('at 130 and at 174 beats a minute none of them counts as flashing', () => {
-  const small = throughPhone(song({ bpm: 130 }));
-  const sounds = { song: song({ bpm: 130 }), clicks: clicks({ bpm: 130 }), 'fast song': song({ bpm: 174 }), 'from a phone': small };
-  for (const [name, sound] of Object.entries(sounds)) {
-    for (const [id, score] of scoresOf(sound, 25)) assert.ok(score < 1, `${id}, ${name}: ${score.toFixed(2)}`);
+const SONGS = {
+  song: song({ bpm: 130 }), clicks: clicks({ bpm: 130 }), 'fast song': song({ bpm: 174 }),
+  'from a phone': throughPhone(song({ bpm: 130 })),
+};
+test('those that flash to a song carry the mark that says so, and the others do not', () => {
+  const worst = Object.fromEntries(TO_SOUND.map(({ id }) => [id, readRecord(FLASHING)[id].score]));
+  for (const sound of Object.values(SONGS)) {
+    const watched = TO_SOUND.map(effect => ({ effect, watch: flashWatcher(strings()) }));
+    listen(sound, 25, (now, time) => {
+      for (const { effect, watch } of watched) {
+        worst[effect.id] = Math.max(worst[effect.id], watch(drawTo(now, effect, time), time * FPS).score);
+      }
+    });
   }
+  for (const { id, flashes } of TO_SOUND) assert.equal(!!flashes, worst[id] >= 1, `${id}: ${worst[id].toFixed(2)}`);
 });
+
+/** What is seen of the effects where nothing may flash, to what is heard or to the made-up rhythm: the worst score of
+ * the flashing rule for each, and how bright one of its lights gets. */
+function calmedScores(seconds, heard = openHeard()) {
+  return TO_SOUND.map(effect => {
+    const drawers = strings().map((_, s) => drawer(effect, {}, s + 1));
+    const which = [...strings().keys()];
+    const pictures = openToSound({
+      heard, which, mayFlash: () => false, draw: (second, some, sound) => some.map(s => drawers[s](second, sound)),
+    });
+    const watch = flashWatcher(strings());
+    let worst = 0;
+    let brightest = 0;
+    for (let i = 0; i < seconds * FPS; i++) {
+      const picture = pictures(i / FPS, i / FPS);
+      worst = Math.max(worst, watch(picture, i).score);
+      if (i % 5 === 0) brightest = Math.max(brightest, ...picture.flat(2));
+    }
+    return { id: effect.id, worst, brightest };
+  });
+}
+/** All that is heard of a song. */
+function heardOf(sound, seconds) {
+  const heard = openHeard();
+  listen(sound, seconds, (_, __, hearing) => heard.add([hearing.piece]));
+  return heard;
+}
+for (const [size, layout] of [['our own tree', livingRoom], ['a small one', treeOf('1x50')]]) {
+  test(`where nothing may flash none of them does, on ${size}, to the made-up rhythm and to songs`, () => {
+    onTree(layout, () => {
+      const seen = { 'the rhythm': calmedScores(SONG_S) };
+      for (const name of ['song', 'fast song']) seen[name] = calmedScores(20, heardOf(SONGS[name], 20));
+      for (const [name, scores] of Object.entries(seen)) {
+        for (const { id, worst, brightest } of scores) {
+          assert.ok(worst < 1, `${id}, ${name}: ${worst.toFixed(2)}`);
+          assert.ok(brightest > 40, `${id}, ${name}, is still there: ${brightest}`);
+        }
+      }
+    });
+  });
+}
 
 // The four parties: each is moved by something else in the music.
 const PIECE_S = 512 / RATE;
@@ -403,8 +447,6 @@ test('where nothing may flash, whatever is drawn is made so soft that it does no
       assert.ok(brightest > 5, 'it is not simply dark');
     }
   }
-  const scores = scoresOf(song({ bpm: 175 }), 15, () => openCalming(strings()));
-  for (const [id, score] of scores) assert.ok(score < 1, id);
 });
 
 // ------------------------------------------------- pictures of other light programs, made even

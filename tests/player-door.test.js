@@ -6,7 +6,6 @@ import path from 'node:path';
 import { setTimeout as really } from 'node:timers/promises';
 import test, { beforeEach } from 'node:test';
 import { pass, world } from './help/pretended-world.js';
-import { SILENCE } from '../effects/engine/hearing/sound.js';
 
 const drivers = path.join(import.meta.dirname, 'help', 'pretended-drivers');
 const { openPlayer } = await import('../player/index.js');
@@ -104,25 +103,22 @@ test('whatever the document names is there, and nothing else; and only plain dat
   await close(player, '1');
 });
 
-test('what would flash without the microphone stays while that is followed', async () => {
+test('an effect to music stays, for it is drawn softly; another one that will flash is told of', async () => {
   const { player, of } = await playing();
-  async function listen(seconds) {
-    for (let i = 0; i < 5 * seconds; i++) {
-      player.setSound('1', [{ ...SILENCE, at: 1000 + world.time }]);
-      await pass(0.2);
+  // The flash monitor rests in real time.
+  async function look(isEnough) {
+    for (let i = 0; i < 40 && !isEnough(); i++) {
+      await really(50);
+      await pass(1);
     }
   }
-  await listen(3);
+  player.setShow('1', show('sheets', { mayFlash: false }));
+  await look(() => of('flashes').length);
+  assert.deepEqual(of('flashes'), []);
   player.setShow('1', show('storm', { mayFlash: false }));
-  await listen(80);
-  const early = of('flashes').length;
-  // The flash monitor rests in real time.
-  for (let i = 0; i < 40 && !of('flashes').length; i++) {
-    await really(50);
-    await pass(1);
-  }
+  await look(() => of('flashes').length);
   await close(player, '1');
-  assert.deepEqual([early, of('flashes').length], [0, 1], 'only when nobody listens any more');
+  assert.deepEqual(of('flashes').map(({ id }) => id), ['storm']);
 });
 
 test('nothing is shared: what somebody changes afterwards, on either side, the other one never sees', async () => {

@@ -1,5 +1,5 @@
-/* For a home in which nothing may flash: makes pictures that follow music so soft that
- * they never do. A beat becomes a swell. They cannot be measured beforehand as those of
+/* For a home in which nothing may flash: makes the pictures of effects that move to sound so
+ * soft that they never do. A beat becomes a swell. They cannot be measured beforehand as those of
  * other effects are, for nobody knows what will be played; so every picture is looked
  * at with the rule itself (effects/engine/flashing.js) before anybody sees it.
  */

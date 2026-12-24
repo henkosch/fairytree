@@ -143,7 +143,9 @@ test('the marks of the flashing effects are true', () => {
     assert.ok(recorded[id], `${id} is new: npm run record -- ${id}`);
     const { score, at, frames } = recorded[id];
     assert.equal(frames, prints[id].join(' '), `${id} draws other pictures now: npm run record -- ${id}`);
-    assert.equal(Boolean(effect.flashes), score >= 1, `the mark "flashes" of ${id} is wrong: its score is ${score}`);
+    // One that moves to sound may flash to a song and not to the made-up rhythm (music.test.js).
+    const isRight = effect.sound ? score < 1 || effect.flashes : Boolean(effect.flashes) === score >= 1;
+    assert.ok(isRight, `the mark "flashes" of ${id} is wrong: its score is ${score}`);
     if (score < 0.6) continue; // the rest is measured again where it flashed most
     let last;
     for (last of watchFlashes(effect, {}, { from: Math.max(0, at - 2), seconds: 2.2 }));

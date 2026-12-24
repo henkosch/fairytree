@@ -7,7 +7,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { directRun } from '../player/drawing/direct-run.js';
+import { playPrefetched } from '../player/drawing/prefetch.js';
 import { openMixer } from '../player/string/mixer.js';
 import { openEffectHost } from '../effects/engine/effect-host.js';
 import * as draw from '../effects/engine/draw.js';
@@ -18,14 +20,14 @@ import { openContinuousSound } from '../effects/engine/hearing/continuous-sound.
 import { SILENCE } from '../effects/engine/hearing/sound.js';
 import { SONG_S, madeUpSound } from '../effects/engine/hearing/rhythm.js';
 import { openToSound } from '../effects/engine/hearing/to-sound.js';
-import { flashWatcher, secondsOf, watchFlashes } from '../effects/engine/flashing.js';
+import { flashWatcher, secondsOf } from '../effects/engine/flashing.js';
 import { EFFECTS } from '../effects/index.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openLateness } from '../shared/lateness.js';
 import { migrateOldMusic } from '../server/trees/old-music-migration.js';
 import { openStore } from '../server/storage/store.js';
-import { treeOf } from '../tools/lib/measure.js';
 import { RATE, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
+import { pause } from './help/wait.js';
 
 const FPS = 30;
 const named = id => EFFECTS.find(effect => effect.id === id);
@@ -80,15 +82,8 @@ test('no phrase of it is like another, high strokes come as often as low ones, a
   assert.ok(strong.every((at, i) => i < 2 || at - strong[i - 2] > 0.99), 'no more than two strong ones in a second');
 });
 
-test('Swinging Planes does not flash to it, on a tree with one long string neither', () => {
-  const layout = treeOf('1x200');
-  draw.onTree(layout, () => {
-    let most = 0;
-    for (const { score } of watchFlashes(named('swinging_planes'), {}, { from: 100, seconds: 40 })) most = score;
-    assert.ok(most < 1, `${most}`);
-  });
-  // Whole ones: nobody can be asked for half a picture.
-  assert.equal(secondsOf(30, true), Math.ceil(SONG_S), 'and a check sees the whole song');
+test('a check of an effect that moves to it sees the whole song', () => {
+  assert.equal(secondsOf(30, true), Math.ceil(SONG_S));
   assert.equal(secondsOf(30, false), 30);
 });
 
@@ -171,7 +166,7 @@ const differs = (one, other) => one.flat(2).reduce((sum, value, i) => sum + Math
 
 test('without a microphone an effect has the rhythm, with one the music, and in between some of both', () => {
   const heard = openHeard();
-  const effect = named('swinging_planes');
+  const effect = named('lanterns');
   const pictures = drawTo(effect, heard);
   const alone = draw.strings().map((_, s) => draw.drawer(effect, {}, s + 1)(7));
   assert.deepEqual(pictures(7, 100), alone);
@@ -199,15 +194,15 @@ test('every string by itself, at any pace, shows what the whole tree shows', () 
   }
 });
 
-test('where nothing may flash the music is made soft, for all strings alike', () => {
+test('where nothing may flash all is made soft, for all strings alike, also from the rhythm to the music', () => {
   const heard = openHeard();
-  heard.add(piecesOf(song({ bpm: 170 }), 20, 100));
+  heard.add(piecesOf(song({ bpm: 170 }), 16, 104)); // before that and afterwards it is the rhythm
   for (const id of ['ripples', 'equalizer_music', 'bass_drop_music']) {
     const soft = { mayFlash: () => false };
     const [whole, first] = [drawTo(named(id), heard, soft), drawTo(named(id), heard, { ...soft, which: [0] })];
     const watch = flashWatcher(draw.strings());
     let brightest = 0;
-    for (let i = 0; i < 18 * FPS; i++) {
+    for (let i = 0; i < 24 * FPS; i++) {
       const picture = whole(i / FPS, 100 + i / FPS);
       assert.ok(watch(picture, i).score < 1, id);
       brightest = Math.max(brightest, ...picture.flat(2));
@@ -268,6 +263,44 @@ test('an effect in a sandbox is asked again and again, one picture at a time', a
   await settled();
   assert.throws(() => pictureAt(10.3, 110.3, {}), /a mistake/);
   assert.ok(pictureAt(10.3, 110.3, {}), 'and then it goes on');
+});
+
+test('behind a fence, too, a string has its share of the whole tree, made soft where nothing may flash', async () => {
+  const effect = named('sheets');
+  const host = openEffectHost();
+  host.take({ default: effect });
+  const run = {
+    ready: Promise.resolve({ sound: true }),
+    leds: draw.strings().map(string => string.length),
+    frames: async (from, count, params, how) => ({ frames: host.frames({ from, count, params, ...how }) }),
+  };
+  /** The pictures of string 2 in the first second and a half, by the real clock. */
+  async function played(mayFlash) {
+    const began = performance.now();
+    const seconds = () => (performance.now() - began) / 1000;
+    const how = { string: 2, fps: FPS, params: {}, seconds, start: 0, heard: openHeard(), mayFlash };
+    const play = playPrefetched(run, how);
+    await play.ready;
+    const pictures = [];
+    while (seconds() < 1.5) {
+      const second = seconds();
+      pictures.push({ number: Math.round(second * FPS), colours: play.at(second).map(colour => [...colour]) });
+      await pause(30);
+    }
+    play.close();
+    return pictures;
+  }
+  const asItIs = draw.drawer(effect, {}, 2);
+  for (const { number, colours } of await played(() => true)) {
+    // On a busy computer the one before may still be there.
+    const due = [0, 1, 2, 3].map(before => asItIs(Math.max(0, number - before) / FPS));
+    assert.ok(due.some(picture => isDeepStrictEqual(picture, colours)), `picture ${number}`);
+  }
+  const soft = await played(() => false);
+  const brightest = ({ colours }) => Math.max(...colours.flat());
+  assert.equal(soft[0].colours.length, run.leds[1]);
+  assert.ok(brightest(soft[0]) < 60, 'it begins softly');
+  assert.ok(brightest(soft.at(-1)) > 60, 'and is there');
 });
 
 test('in silence every effect goes on softly', () => {

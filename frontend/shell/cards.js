@@ -8,7 +8,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Whether the card of one may stay for the other: the texts and the picture are the same. */
 function isAlike(a, b) {
-  const partsOf = show => JSON.stringify([show.name, show.flashes, show.params, show.titles, show.stories]);
+  const partsOf = show => JSON.stringify([show.name, show.isMarked, show.params, show.titles, show.stories]);
   return a.effect === b.effect && partsOf(a) === partsOf(b);
 }
 
@@ -32,7 +32,9 @@ export function createCards(box, { act, clipOf }) {
     for (const { target, isIntersecting: isInSight, intersectionRatio } of entries) {
       const card = cards.get(target.closest('.card').dataset.id);
       if (card?.shot !== target) continue; // removed a moment ago
-      card.seen({ isInSight, mayPlay: intersectionRatio >= PLAYS_FROM && !calm.matches });
+      // Its video is as bright as the effect is where it may flash.
+      const mayMove = !calm.matches && (state.flashing || !card.show.isMarked);
+      card.seen({ isInSight, mayPlay: intersectionRatio >= PLAYS_FROM && mayMove });
     }
   }
   function lookAgain(shot) {
@@ -101,6 +103,7 @@ export function createCards(box, { act, clipOf }) {
   }
   /** Draws what has changed. Returns how many cards are shown. */
   function draw(changes = {}) {
+    const mightFlash = state.flashing;
     state = { ...state, ...changes };
     if (changes.shows) sync(changes.shows);
     let count = 0;
@@ -114,6 +117,7 @@ export function createCards(box, { act, clipOf }) {
         isOnTree: id === state.tree,
       });
     }
+    if (state.flashing !== mightFlash) for (const { shot } of cards.values()) lookAgain(shot);
     putUnder();
     return count;
   }
