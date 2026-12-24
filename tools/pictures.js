@@ -32,12 +32,12 @@ const EVENING = 18;
 const ENDINGS = { en: '.jpg', hu: '.hu.jpg' };
 
 // ---------------------------------------------------------- the moving one
-/** Side by side, and from which second on: where they are full of light. */
+/** Side by side, and from which second on: something happens then. */
 const SIDE_BY_SIDE = [
-  { id: 'blades', from: 5 },
-  { id: 'blaze_gusty', from: 43.9 },
+  { id: 'smoke_puff', from: 18 },
+  { id: 'candles_drafty', from: 15 },
+  { id: 'elves', from: 6 },
   { id: 'flood', from: 5 },
-  { id: 'echoes_3d', from: 4.2 },
 ];
 const FPS = 15;
 const LENGTH_S = 6;
