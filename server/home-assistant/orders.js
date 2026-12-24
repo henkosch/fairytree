@@ -5,6 +5,7 @@ import { now } from '../../shared/node/clock.js';
 import { find } from '../catalogue.js';
 import { log } from '../../shared/node/log.js';
 import { Refused } from '../http.js';
+import { applyGivenNow } from '../../shared/given.js';
 import { LONGEST_S, isMomentLength } from '../moment.js';
 import { playForAMoment, playOn, switchAll } from '../play-on.js';
 
@@ -15,23 +16,9 @@ export const ORDER = {
 const DIMMEST = 5, BRIGHTEST = 100;
 /** A scene that is brought back sends its orders at the same time, and they come in any order. */
 const TOGETHER_S = 2;
-const isText = value => typeof value === 'string';
 const isOn = text => text.trim().toUpperCase() === 'ON', isOff = text => text.trim().toUpperCase() === 'OFF';
 const wrong = what => new Refused(400, what);
 
-/** What each part of an object from Home Assistant asks for, in our words. If it makes no sense it is left out. */
-const ASKS_FOR = {
-  state: state => ({ on: !isOff(String(state)) }),
-  brightness: percent => Number.isFinite(percent) && {
-    brightness: Math.min(BRIGHTEST, Math.max(DIMMEST, Math.round(percent))),
-  },
-  effect: name => isText(name) && { effect: name },
-  flash(seconds) {
-    // Without the time it would be for good, and that is what nobody wants of a party.
-    if (seconds !== 0 && !isMomentLength(seconds)) throw wrong(`flash is a number of seconds, 1 to ${LONGEST_S}, or 0`);
-    return { seconds };
-  },
-};
 /** What is asked of the light: { on, brightness, effect, seconds }, each only if something is said about it. Home
  * Assistant sends an object, { state: 'ON', brightness: 40, effect: 'Candles', flash: 5 }; ON and OFF alone are fine,
  * too. No `seconds` at all, `flash` 0, are the end of what is there for a moment. */
@@ -42,8 +29,24 @@ export function lightOrder(text) {
     asked = JSON.parse(text);
   } catch (e) { /* refused below */ }
   if (!asked || typeof asked !== 'object') throw wrong('it is neither ON nor OFF nor an object');
-  const parts = Object.keys(ASKS_FOR).filter(part => Object.hasOwn(asked, part));
-  return Object.assign({}, ...parts.map(part => ASKS_FOR[part](asked[part])));
+  const order = {};
+  applyGivenNow(asked, {
+    state(said) {
+      order.on = !isOff(String(said));
+    },
+    brightness(percent) {
+      if (Number.isFinite(percent)) order.brightness = Math.min(BRIGHTEST, Math.max(DIMMEST, Math.round(percent)));
+    },
+    effect(name) {
+      if (typeof name === 'string') order.effect = name;
+    },
+    flash(seconds) {
+      // Without the time it would be for good, and that is what nobody wants of a party.
+      if (seconds !== 0 && !isMomentLength(seconds)) throw wrong(`flash is a number of seconds, 1 to ${LONGEST_S}, or 0`);
+      order.seconds = seconds;
+    },
+  });
+  return order;
 }
 /** The one that is meant, by its name or by its id. */
 const idOf = (list, asked) => (list.find(one => one.name === asked) ?? list.find(one => one.id === asked))?.id;
@@ -82,14 +85,14 @@ export function openOrders({ home, names, clock = now }) {
     lastOff.set(tree, { at: clock(), since: tree.shownSince() });
   }
   /** Without an effect it is about what is on. */
-  async function lightForAMoment(tree, { effect, brightness, seconds }) {
-    const show = isText(effect) ? showCalled(effect) : null;
+  async function lightForAMoment(tree, { effect = null, brightness, seconds }) {
+    const show = effect === null ? null : showCalled(effect);
     await playForAMoment(home, [tree], { show, brightness, seconds });
   }
-  async function lightForGood(tree, { on, brightness, effect }) {
+  async function lightForGood(tree, { on, brightness, effect = null }) {
     // First the brightness: so nobody is dazzled by what comes on.
     if (brightness) tree.setBrightness(brightness);
-    if (isText(effect)) await play(tree, effect);
+    if (effect !== null) await play(tree, effect);
     else if (on && isMeantToStayOn(tree, brightness)) switchAll([tree], true);
   }
   /** Home Assistant says ON whenever it sets the brightness. Only lights that are off, and stay it, are meant. */

@@ -34,7 +34,7 @@ const turnsFile = id => (id === FIRST_TREE ? 'favourites' : 'tree');
 // ------------------------------------------------------------------- reading
 function treeNow({ id, name }, store, { brightness }) {
   const { rotate, group } = store.read(turnsFile(id)), { on, slots } = store.read('timetable');
-  const [look, strings, layout] = ['look', 'strings', 'layout'].map(store.read);
+  const look = store.read('look'), strings = store.read('strings'), layout = store.read('layout');
   return {
     id,
     ...(name && { name }),
@@ -87,10 +87,11 @@ export function settingsNow(store, version, notSaved = () => ({})) {
 
 // ------------------------------------------------------------------- writing
 const takeAway = (store, name) => (store.has(name) ? [store.asGone(name)] : []);
-/** The change that gives a file this value. One with nothing in it is not to be there; null is something (layout_before). */
-function put(store, name, value) {
-  const isEmpty = value !== null && !Object.keys(value ?? {}).length;
-  return isEmpty ? takeAway(store, name) : [store.asChange(name, value)];
+/** The change that gives a file this value. If there is none, or nothing in it, the file is taken away. Null is a value:
+ * the ready-made tree in layout_before. */
+function putOrTakeAway(store, name, value = {}) {
+  const hasValue = value === null || Object.keys(value).length > 0;
+  return hasValue ? [store.asChange(name, value)] : takeAway(store, name);
 }
 /** Without its list whatever is left of a scan is deleted when the home is opened (sweepScans in scan-videos.js). */
 const noScan = store => ['scans/list', 'scans/map'].flatMap(name => takeAway(store, name));
@@ -104,10 +105,10 @@ function forgetScan(store, strings) {
  * But lights that are off stay off. `notSaved`: what is on, if that is not in the file yet. */
 function putShow(store, isHere, isDark, notSaved) {
   const shown = isHere ? notSaved ?? store.read('show') : null;
-  const asItIs = isHere && !notSaved ? [] : put(store, 'show', notSaved);
+  const asItIs = isHere && !notSaved ? [] : putOrTakeAway(store, 'show', notSaved);
   if (!isDark || shown?.id === null) return asItIs;
   const last = shown && { id: shown.id, params: shown.params ?? {} };
-  return put(store, 'show', { id: null, params: {}, since: new Date().toISOString(), last });
+  return [store.asChange('show', { id: null, params: {}, since: new Date().toISOString(), last })];
 }
 function putTree(tree, store, { groups, isHere, isDark, notSaved }) {
   const { id, timetable, turns, strings = [], look, layout, layout_before: before } = tree;
@@ -119,15 +120,15 @@ function putTree(tree, store, { groups, isHere, isDark, notSaved }) {
   };
   return [
     // Those of the first tree are written with what holds for the home (putHome).
-    ...(isFirst ? put(store, 'favourites', favourites) : put(store, 'tree', { ...lights, ...rotation })),
+    ...(isFirst ? putOrTakeAway(store, 'favourites', favourites) : putOrTakeAway(store, 'tree', { ...lights, ...rotation })),
     // In the dark its slot of now must not switch the lights on; the next one does what it says.
-    ...put(store, 'timetable', timetable && { ...timetable, seen, ...(isDark && untouchedSlot(timetable, Date.now())) }),
+    ...putOrTakeAway(store, 'timetable', timetable && { ...timetable, seen, ...(isDark && untouchedSlot(timetable, Date.now())) }),
     ...putShow(store, isHere, isDark, notSaved.show),
-    ...put(store, 'look', look),
+    ...putOrTakeAway(store, 'look', look),
     ...forgetScan(store, strings),
-    ...put(store, 'strings', strings),
-    ...put(store, 'layout', layout),
-    ...put(store, 'layout_before', before),
+    ...putOrTakeAway(store, 'strings', strings),
+    ...putOrTakeAway(store, 'layout', layout),
+    ...putOrTakeAway(store, 'layout_before', before),
   ];
 }
 function putHome({ home, trees }, store) {
@@ -151,7 +152,7 @@ function putEffects(wanted, store) {
   if (!files.length) return [];
   // What an earlier trial showed holds for the very same text only, and for what it shares with others.
   const isSame = ([, { good }]) => !!good && Object.entries(good.files).every(([file, text]) => wanted[file] === text);
-  return [...files, ...put(store, 'own_effects', Object.fromEntries(Object.entries(kept).filter(isSame)))];
+  return [...files, ...putOrTakeAway(store, 'own_effects', Object.fromEntries(Object.entries(kept).filter(isSame)))];
 }
 
 /** The changes, for writeAll of the store, that make the data folder what `settings` say; they have been checked.
@@ -163,15 +164,15 @@ export function changesFor(settings, store, isDark, notSaved = () => ({})) {
   const isSeveral = names.length > 1 || !!names[0].name || store.has('trees');
   return [
     ...putHome(settings, store),
-    ...put(store, 'trees', isSeveral ? names : []),
+    ...putOrTakeAway(store, 'trees', isSeveral ? names : []),
     ...trees.flatMap(tree => (
       putTree(tree, list.storeOf(tree.id), {
         groups, isHere: list.has(tree.id), isDark: isDark(tree), notSaved: notSaved(tree.id),
       })
     )),
     ...gone.flatMap(id => noScan(list.storeOf(id))),
-    ...put(store, 'profiles', profiles),
-    ...put(store, 'recipes', recipes),
+    ...putOrTakeAway(store, 'profiles', profiles),
+    ...putOrTakeAway(store, 'recipes', recipes),
     ...putEffects(effects, store),
   ];
 }

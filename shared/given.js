@@ -8,6 +8,9 @@ const isGiven = value => value !== undefined;
 /** Only the parts that are there. */
 export const given = parts => Object.fromEntries(Object.entries(parts).filter(([, value]) => isGiven(value)));
 
+/** Whether something is as it should be, or was left out: `isFineIfGiven(mood, its => MOODS.includes(its))`. */
+export const isFineIfGiven = (value, isFine) => !isGiven(value) || isFine(value);
+
 /** Does what belongs to each part that is there, one after the other, in the order of `acts`:
  * `await applyGiven(body, { fps: rate => home.setFps(rate) })`. */
 export async function applyGiven(parts, acts) {

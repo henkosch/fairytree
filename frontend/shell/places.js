@@ -23,7 +23,7 @@ export function openPlaces({ trail, realTree, sheet, fullScreen }) {
     if (id === now.place && now.open) return trail.up();
     if (id === now.place) return scroller().scrollTo({ top: 0, behavior: 'smooth' });
     // The colours stay behind: what plays may be another one there.
-    trail.go(id, { sheet: !sheet.covers() && now.sheet === 'tree' ? 'tree' : null });
+    trail.goBackTo(id, { sheet: !sheet.covers() && now.sheet === 'tree' ? 'tree' : null });
   }
   /** To the cards, whatever else was left open there. */
   function toCards() {

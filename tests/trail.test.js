@@ -48,27 +48,27 @@ function page({ loaded = false, panel = () => {} } = {}) {
 
 test('every place remembers what was open in it', async () => {
   const { trail, shown, is } = page();
-  await trail.go('mine');
+  await trail.goBackTo('mine');
   await trail.go('mine', { open: 'code', wish: 'mine.js' });
-  await trail.go('plan');
+  await trail.goBackTo('plan');
   assert.equal(is(), 'plan');
   assert.equal(trail.openIn('mine'), 'code');
   assert.equal(trail.openIn('settings'), null);
-  await trail.go('mine');
+  await trail.goBackTo('mine');
   // As it was left.
   assert.equal(is(), 'mine/code');
   assert.equal(shown.at(-1), 'mine/code again');
   // To the root: from now on that is where it was left.
   trail.up();
   await rest();
-  await trail.go('effects');
-  await trail.go('mine');
+  await trail.goBackTo('effects');
+  await trail.goBackTo('mine');
   assert.equal(is(), 'mine');
 });
 
 test('back goes to what one saw before, the link goes up', async () => {
   const { trail, shown, is } = page();
-  await trail.go('mine');
+  await trail.goBackTo('mine');
   await trail.go('mine', { open: 'lab' });
   // Here up is where one came from: it is the same step.
   trail.up();
@@ -119,7 +119,7 @@ test('what lies on the picture leaves the rest alone', async () => {
   assert.equal(at, 1);
   // On a wide screen it may stay while one goes on beside it.
   await trail.sheet('tree');
-  await trail.go('plan', { sheet: 'tree' });
+  await trail.goBackTo('plan', { sheet: 'tree' });
   trail.sheet(null);
   await rest();
   assert.equal(is(), 'plan');
@@ -136,7 +136,7 @@ test('a panel goes in by itself, and leaving that is its own business', async ()
       if (isInside(now.open) && goesIn) its.inside(() => ups.push('again'));
     },
   });
-  await trail.go('plan');
+  await trail.goBackTo('plan');
   trail.inside(() => ups.push('first'));
   trail.inside(() => ups.push('drawn anew'));
   const drawn = shown.length;
@@ -151,17 +151,17 @@ test('a panel goes in by itself, and leaving that is its own business', async ()
   assert.equal(is(), 'plan');
   assert.deepEqual(shown.slice(drawn), ['plan/>+tree again', 'plan/> again']);
   trail.inside(() => ups.push('second'));
-  await trail.go('mine');
-  await trail.go('plan');
+  await trail.goBackTo('mine');
+  await trail.goBackTo('plan');
   assert.equal(is(), 'plan/>', 'and is remembered inside, too');
   trail.up();
   await rest();
   assert.equal(ups.at(-1), 'again');
   // What it was in is not there any more.
   trail.inside(() => {});
-  await trail.go('mine');
+  await trail.goBackTo('mine');
   goesIn = false;
-  await trail.go('plan');
+  await trail.goBackTo('plan');
   await rest();
   assert.equal(is(), 'plan');
 });
@@ -173,7 +173,7 @@ test('a tool can go in one step, too: up leads through it to the place', async (
       if (isInside(now.open)) its.inside(() => ups.push('to the list'));
     },
   });
-  await trail.go('plan');
+  await trail.goBackTo('plan');
   // Straight to one of the groups: the list is above it, and "back" is still where one came from.
   await trail.go('effects', { open: insideOf('groups'), wish: 'g-1' });
   assert.equal(is(), 'effects/groups>');
@@ -183,10 +183,10 @@ test('a tool can go in one step, too: up leads through it to the place', async (
   assert.equal(is(), 'effects/groups');
   trail.up();
   assert.equal(is(), 'effects');
-  await trail.go('mine');
+  await trail.goBackTo('mine');
   await trail.go('effects', { open: 'groups' });
-  await trail.go('mine');
-  await trail.go('effects');
+  await trail.goBackTo('mine');
+  await trail.goBackTo('effects');
   assert.equal(is(), 'effects', 'the cards, whatever was open in front of them');
 });
 
@@ -218,9 +218,9 @@ test('loaded again one is where one was, and the other places have not forgotten
 
 test('whoever taps faster than a panel loads ends where they tapped last', async () => {
   const { trail, shown, is } = page();
-  trail.go('mine');
+  trail.goBackTo('mine');
   trail.go('settings', { open: 'scan' });
-  await trail.go('plan');
+  await trail.goBackTo('plan');
   // And nothing else is opened on the way.
   assert.equal(is(), 'plan');
   assert.deepEqual(shown, ['plan']);

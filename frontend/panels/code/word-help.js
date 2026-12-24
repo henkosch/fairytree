@@ -19,7 +19,7 @@ export function openWordHelp({ line, isLesson }) {
   let saysNext = false; // whether the line says how to get to the next argument
 
   function describe(found, text, top) {
-    const value = found?.kind === 'setting' && defaultsIn(text, top)[found.name];
+    const value = found?.kind === 'setting' ? defaultsIn(text, top)[found.name] : null;
     return { t, has, inLesson: isLesson(), written: found && text.slice(found.from, found.to), value };
   }
   function say(...what) {

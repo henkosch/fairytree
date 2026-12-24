@@ -17,6 +17,7 @@
  * The words are the `detail` in the state. All that can make a string dark is in
  * docs/guide.md, "Why is a string dark?".
  */
+import { applyGivenNow } from '../shared/given.js';
 import { now, sleep } from '../shared/node/clock.js';
 import { sameId } from '../shared/same-lights.js';
 
@@ -77,14 +78,14 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
   let entry = firstEntry;
   let driver;                            // its kind of lights, once they were opened
   let light = null;                      // the driver's string
-  let session = null;                    // what the lights gave us and only one process can hold, such as a login
+  let handedOver = {};                   // { session }: what the lights gave us and only one process can hold, such as a login
   let known = nothingKnown();
   const timeout = 1000 * pace.answer;
 
   function closeLight() {
     light?.close();
     light = null;
-    session = null;
+    handedOver = {};
   }
   function hold(isOn) {
     if (known.isHeld === isOn) return;
@@ -204,8 +205,9 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });
     return BEGUN;
   }
-  async function oursAnswered({ detail, ready, on, unsure = false, session: itsSession = null }, askedAt) {
-    if (stringProcess.stats().off) return offAnswered({ on, unsure, session: itsSession });
+  async function oursAnswered(health, askedAt) {
+    const { detail, ready, on, unsure = false } = health;
+    if (stringProcess.stats().off) return offAnswered(health);
     known.shining = 0;
     // One that is off shows nothing, whatever it says of our pictures.
     const isShown = ready !== false && on !== false;
@@ -213,7 +215,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     const isInVain = known.restarts >= IN_VAIN;
     const { isBack, isNew } = noteWell(detail || (isInVain ? 'not shown' : ''), unsure);
     hold(false);
-    share(itsSession);
+    applyGivenNow(health, { session: share });
     // They need a moment. Telling them again meanwhile would only throw them back.
     const isEarly = askedAt - known.begunAt < LIT_UP_S - EARLY_S;
     if (isEarly && !isBack) return isNew ? THERE : WELL;
@@ -228,10 +230,10 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
   }
   /** Ours are off, and the lights themselves should be. After a power cut, or if somebody has switched them on in
    * their own app, they shine by themselves. */
-  async function offAnswered({ on, unsure, session: itsSession }) {
-    const { isBack, isNew } = noteWell('', unsure);
+  async function offAnswered(health) {
+    const { on, unsure = false } = health, { isBack, isNew } = noteWell('', unsure);
     hold(false);
-    share(itsSession);
+    applyGivenNow(health, { session: share });
     known.shining = on ? known.shining + 1 : 0;
     known.blank = known.restarts = 0;
     if (!on) return isNew ? THERE : WELL;
@@ -243,11 +245,11 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     }
     return TROUBLE;
   }
-  /** What they gave us with their answer; null if that was nothing. */
-  function share(itsSession) {
-    if (itsSession === null || JSON.stringify(itsSession) === JSON.stringify(session)) return;
-    session = itsSession;
-    stringProcess.tell({ session });
+  /** What they gave us with their answer. A driver takes it back with null. */
+  function share(session) {
+    if (JSON.stringify({ session }) === JSON.stringify(handedOver)) return;
+    handedOver = { session };
+    stringProcess.tell(handedOver);
   }
 
   return {
@@ -324,7 +326,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     close: closeLight,
     entry: () => entry,
     /** What a new player has to know of them. */
-    forPlayer: () => ({ config: entry, ...(session !== null && { session }), hold: known.isHeld }),
+    forPlayer: () => ({ config: entry, ...handedOver, hold: known.isHeld }),
     /** `seen`: when they last answered, on our clock; null if they never did. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,

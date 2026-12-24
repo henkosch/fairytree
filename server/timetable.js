@@ -39,13 +39,14 @@ export function cleanSlots(slots) {
 }
 
 export const isSameSlot = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const GONE = 'gone';
 /** Whoever changes a slot, or removes it, says how it `was` when they opened it. Null if it is still so, or already
- * as they want it: `wanted`, nothing for gone. Otherwise somebody else was faster, and it is { now }: how it is
- * now, null if there is none any more. */
-export function meanwhile(slots, was, wanted) {
+ * as they want it: `wanted`, left out if it is to be gone. Otherwise somebody else was faster, and it is { now }: how it
+ * is now, null if there is none any more. */
+export function meanwhile(slots, was, wanted = GONE) {
   const now = slots.find(slot => slot.id === was?.id) ?? null;
   const [before, after] = [was, wanted].map(slot => slot && cleanSlot(slot));
-  const isAsWanted = now ? isSameSlot(now, after) : !wanted;
+  const isAsWanted = now ? isSameSlot(now, after) : wanted === GONE;
   return isAsWanted || (now && isSameSlot(now, before)) ? null : { now };
 }
 

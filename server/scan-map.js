@@ -28,13 +28,13 @@ function mirrorOf({ other, told }) {
 export function openMap(store) {
   const kept = store.has('scans/list') ? store.read('scans/map') : null;
   let map = kept?.layout ? kept : null;
-  let last = { told: map?.told };        // the direction, for as long as there is no layout to keep it with
+  let lastTold = map?.told ?? null;      // the direction, for as long as there is no layout to keep it with
   const save = () => tryWrite(store, 'scans/map', map ?? {});
   const inUse = () => store.read('layout');
 
-  /** Which way the wire goes round, if somebody said it. It is kept with the layout,
+  /** Which way the wire goes round, null if nobody said it. It is kept with the layout,
    * whether it was said here or when setting up the lights: the last word counts. */
-  const direction = () => inUse()?.wound?.clockwise ?? last.told;
+  const direction = () => inUse()?.wound?.clockwise ?? lastTold;
   /** The map. If it may as well be its mirror image: the one that goes round as somebody said by now. */
   function asTold() {
     const clockwise = direction();
@@ -60,14 +60,14 @@ export function openMap(store) {
     fits: leds => map !== null && isSame(map.layout.strings.map(string => string.points.length), leds),
     /** The solver made it of these videos, and was told this direction. */
     take(found, videos, told) {
-      map = { of: idsOf(videos), told, ...found };
+      map = { of: idsOf(videos), ...(isSaid(told) && { told }), ...found };
       save();
       turnAsTold();                      // it may have been said again meanwhile
     },
     /** It is of no use any more, and neither is what was said about it. */
     forget() {
       map = null;
-      last = {};
+      lastTold = null;
     },
     /** Somebody looked, and says which way it goes. */
     settle(clockwise) {
@@ -79,7 +79,7 @@ export function openMap(store) {
         if (layout && isMeant) changes.push(store.asChange(name, { ...layout, wound: { ...layout.wound, clockwise } }));
       }
       store.writeAll(changes);
-      last = { told: clockwise };
+      lastTold = clockwise;
       turnAsTold();
     },
     /** A layout with what the owner said about the winding. Where that is the other way

@@ -657,7 +657,7 @@ test('two people change the timetable at the same time', () => {
     names().map(n => n.slice(-5)),
     ['08:00', '13:00', '16:00', '22:30'],
   );
-  assert.equal(tree.program.setTimetable({ slot: {} }), false);
+  assert.equal(tree.program.setTimetable({ slot: null }), false);
   assert.equal(tree.by().slots.length, 4);
 });
 

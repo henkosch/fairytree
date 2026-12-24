@@ -8,6 +8,7 @@
  */
 import { now } from '../shared/node/clock.js';
 import { same } from '../effects/engine/catalogue/settings.js';
+import { given } from '../shared/given.js';
 import { log } from '../shared/node/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
@@ -262,12 +263,6 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     const taking = takingTurns();
     return taking && turns.pool(taking.group).includes(show.get().id) ? 'group' : 'hand';
   }
-  /** The slots with one that is added, or changed, or removed (its id). */
-  function slotsWith(slot, remove) {
-    const others = slots.filter(({ id }) => id !== remove && id !== slot?.id);
-    return slot ? [...others, slot] : others;
-  }
-
   /** For the page. */
   function state() {
     const taking = takingTurns(), slot = slotNow();
@@ -389,8 +384,10 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     /** All slots, or one to be added or changed (`slot`) or removed (its id), so
      * two people do not undo each other's changes. False if they make no sense.
      * The slot of this moment starts at once if it is another one now. */
-    setTimetable({ on = isOn, slots: list = slots, slot, remove }) {
-      const wanted = cleanSlots(slot || remove ? slotsWith(slot, remove) : list);
+    setTimetable({ on = isOn, slots: list = slots, slot, remove = null }) {
+      const added = Object.values(given({ slot })), isOne = added.length > 0 || remove !== null;
+      const others = slots.filter(({ id }) => id !== remove && id !== slot?.id);
+      const wanted = cleanSlots(isOne ? [...others, ...added] : list);
       if (!wanted) return false;
       const isNone = !on || !wanted.length;
       keep({ on: !!on, slots: wanted, ...(isNone && NO_SLOT) });

@@ -29,7 +29,7 @@ export function renamed(params, defaults) {
   const out = {};
   for (const [name, value] of Object.entries(params ?? {})) {
     const isOld = !Object.hasOwn(defaults, name) && Object.hasOwn(FORMER, name);
-    const now = isOld && FORMER[name].find(one => Object.hasOwn(defaults, one));
+    const now = isOld ? FORMER[name].find(one => Object.hasOwn(defaults, one)) : null;
     // Who has both the old name and the new one means the new one.
     if (!now) out[name] = value;
     else if (!Object.hasOwn(params, now)) out[now] = value;

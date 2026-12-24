@@ -31,11 +31,19 @@ const RULES = {
   'max-statements-per-line': ['error', { max: 1 }],
 };
 
+const NO_UNDEFINED = [
+  "Identifier[name='undefined']",
+  "BinaryExpression[left.operator='typeof'] > Literal[value='undefined']",
+].map(selector => ({
+  selector,
+  message: 'Give it a default in the destructuring, or use shared/given.js; our own nothing is null.',
+}));
+
 export default [
   { ignores: ['frontend/vendor/**', 'data/**', 'node_modules/**', '.packages-*/**'] },
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...EVERYWHERE } }, rules: RULES },
   // What may be left out is the business of shared/given.js. The tests may ask whether something is not there.
-  { files: ['**/*.js'], ignores: ['shared/given.js', 'tests/**'], rules: { 'no-undefined': 'error' } },
+  { files: ['**/*.js'], ignores: ['shared/given.js', 'tests/**'], rules: { 'no-restricted-syntax': ['error', ...NO_UNDEFINED] } },
   { files: ['server.js', 'packaging/**', 'server/**', 'player/**', 'shared/node/**', 'tools/**', 'tests/**', 'eslint.config.js'], languageOptions: { globals: { ...NODE } } },
   { files: ['frontend/**', 'tests/**', 'tools/**'], languageOptions: { globals: { ...BROWSER } } },
 ];

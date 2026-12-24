@@ -81,7 +81,7 @@ export function openSetup({ id, strings, layout, places, place, player, isPlayed
   /** Lights hang on one tree only. Somebody has to say that they hang here now. */
   function refuseThoseElsewhere(given, entries) {
     entries.forEach((entry, i) => {
-      const tree = given[i].move !== true && elsewhere(entry);
+      const tree = given[i].move === true ? null : elsewhere(entry);
       if (tree) throw refused(i, 'elsewhere', 'it is on another tree', tree);
     });
   }

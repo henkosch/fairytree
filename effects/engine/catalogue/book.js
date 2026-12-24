@@ -22,7 +22,7 @@ const newId = kind => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
 export const cleanName = name => cleaned(name).slice(0, LONGEST);
 const isText = v => typeof v === 'string' && v.length <= 100;
 /** A profile or group that somebody saves without an id is a new one. */
-const isNew = entry => !Object.hasOwn(entry, 'id');
+const isNew = ({ id = null }) => id === null;
 
 /** `groups` is { groups, rotate, group, suggested }: rotate says whether they
  * take turns while nothing else decides, and group which one. `save(what)` is

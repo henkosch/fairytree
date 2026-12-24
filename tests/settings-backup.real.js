@@ -252,14 +252,14 @@ test('a file that cannot be used changes nothing, and says why', { timeout: 1200
     await refused(() => ({}), 400, { error: 'not ours' }, sendTo);
     await refused(() => '[1', 400, {}, sendTo);
     await refused(o => ({ ...o, format: 2, version: '3.1.0' }), 400, { error: 'newer', version: '3.1.0' }, sendTo);
-    await refused(o => void (o.trees[1].strings = [{ driver: 'nobody' }]), 400, { part: 'strings', tree: '2' }, sendTo);
-    await refused(o => void (o.trees[0].strings[1].address = '8.8.8.8'), 400, { part: 'strings', tree: '1' }, sendTo);
-    await refused(o => void (o.effects['../../server.js'] = ''), 400, { error: 'part', part: 'effects' }, sendTo);
+    await refused(o => { o.trees[1].strings = [{ driver: 'nobody' }]; }, 400, { part: 'strings', tree: '2' }, sendTo);
+    await refused(o => { o.trees[0].strings[1].address = '8.8.8.8'; }, 400, { part: 'strings', tree: '1' }, sendTo);
+    await refused(o => { o.effects['../../server.js'] = ''; }, 400, { error: 'part', part: 'effects' }, sendTo);
   }
   // Nothing can be written over a folder, just as on a full disk.
   const inTheWay = path.join(DATA, 'profiles.json.next');
   fs.mkdirSync(inTheWay);
-  await refused(o => void (o.home.fps = 10), 507, { error: 'not saved' });
+  await refused(o => { o.home.fps = 10; }, 507, { error: 'not saved' });
   fs.rmdirSync(inTheWay);
   assert.equal((await get('state')).fps, file.home.fps);
   await home.playing(1);

@@ -11,7 +11,7 @@ import { Refused } from './http.js';
  * Null for one tree: there is nothing to be said. */
 function commonStart(trees, id) {
   if (trees.length < 2) return null;
-  const ahead = id && trees.find(tree => tree.shown().id === id);
+  const ahead = id === null ? null : trees.find(tree => tree.shown().id === id);
   return ahead ? ahead.shownSince() : now();
 }
 /** Of the changes to a show's settings those that it knows, and as far as they may go. */

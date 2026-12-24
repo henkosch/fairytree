@@ -10,7 +10,7 @@
 import { BLOCKS } from '../blocks/index.js';
 import { choice, number } from '../blocks/settings.js';
 import { LONGEST_NAME, cleanName } from '../../../shared/clean-name.js';
-import { applyGivenNow, given } from '../../../shared/given.js';
+import { given, isFineIfGiven } from '../../../shared/given.js';
 
 /** How a layer meets the layers below it:
  * add       its light is added
@@ -71,7 +71,7 @@ function readRecipe(input, bad) {
   const { id, name, mood, layers } = input;
   if (typeof id !== 'string' || !/^r-[a-z0-9][a-z0-9_-]{0,40}$/.test(id)) bad('id');
   if (!cleanName(name) || cleanName(name).length > LIMITS.name) bad('name', { max: LIMITS.name });
-  applyGivenNow(input, { mood: its => MOODS.includes(its) || bad('mood', { options: MOODS.join(', ') }) });
+  if (!isFineIfGiven(mood, its => MOODS.includes(its))) bad('mood', { options: MOODS.join(', ') });
   onlyKnown(input, ['id', 'name', 'mood', 'layers'], (_, more) => bad('unknown_part', more));
   if (!Array.isArray(layers) || !layers.length) return bad('no_layers');
   if (layers.length > LIMITS.layers) return bad('too_many_layers', { max: LIMITS.layers });

@@ -119,7 +119,7 @@ export function openShow(store, find, others = {}) {
      * `mayFlash`, the player looks out for that while it plays. */
     forPlayers() {
       const { id: itsId, params: tuned } = seen(), show = itsId === null ? null : find(itsId);
-      const effect = show && show.effect.id, code = effect && codeOf(effect);
+      const effect = show && show.effect.id, code = show ? codeOf(effect) : null;
       const blend_s = isGentle() ? BLEND_S : 0;
       const itsStart = cover?.start ?? start;
       return {

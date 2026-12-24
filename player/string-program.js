@@ -32,7 +32,7 @@
 import { openHeard } from '../effects/engine/hearing/heard.js';
 import { createDimmer } from '../shared/dimmer.js';
 import { USUAL_RATE } from '../shared/frame-rate.js';
-import { applyGiven } from '../shared/given.js';
+import { applyGivenNow } from '../shared/given.js';
 import { now, sleep, until } from '../shared/node/clock.js';
 import { onEdit } from '../shared/node/fresh.js';
 import { goFirst } from '../shared/node/priority.js';
@@ -137,7 +137,8 @@ const mixer = openMixer({
 });
 
 // ------------------------------------------------------------ what it is told
-async function openLight({ config, session = null, release }) {
+async function openLight(told) {
+  const { config, release } = told;
   const driver = drivers.find(d => d.id === config.driver);
   const next = config.isAside ? null : await driver?.open(config);
   if (release && !held) await giveBack();
@@ -148,7 +149,7 @@ async function openLight({ config, session = null, release }) {
   light = next ?? null;
   if (!light) return;
   raw = !!config.raw;
-  if (session !== null) light.adopt?.(session);
+  applyGivenNow(told, { session: its => light.adopt?.(its) });
   keepPace();
   countAnew();
 }
@@ -198,30 +199,21 @@ async function hold(on) {
 }
 async function hear() {
   const told = news;
-  let anew = !!told.edited;
+  const { config, layout, show, light: brightness, fps, start, hold: isToHold = null, edited = false, blink } = told;
+  const isLayoutNew = Object.hasOwn(told, 'layout');         // null is the ready-made tree
   news = {};
-  await applyGiven(told, {
-    light: ({ level, over_s }) => dimmer.set(level, over_s, now()),
-    fps(wanted) {
-      most = wanted;
-    },
-    layout(next) {
-      standOn(next);
-      anew = true;
-    },
-  });
-  if (told.config) await openLight(told);
-  else await applyGiven(told, { session: adopt });
-  const next = told.show ?? (anew && mixer.newest());
+  if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
+  if (fps) most = fps;
+  if (isLayoutNew) standOn(layout);
+  if (config) await openLight(told);
+  else applyGivenNow(told, { session: adopt });
+  const anew = edited || isLayoutNew;
+  const next = show ?? (anew && mixer.newest());
   // It may take a moment to get ready. What is on goes on meanwhile.
   if (next) mixer.show(next, { anew });
-  await applyGiven(told, {
-    hold,
-    start: tellAgain,
-    blink() {
-      blinkUntil = now() + BLINK_S;
-    },
-  });
+  if (isToHold !== null) await hold(isToHold);
+  if (start) await tellAgain();
+  if (blink) blinkUntil = now() + BLINK_S;
 }
 
 // ------------------------------------------------- the lights without our pictures
