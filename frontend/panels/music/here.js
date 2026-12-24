@@ -109,7 +109,7 @@ export function openHere(box, { connection, page, t }) {
     refill(box, () => [
       ...(why ? instead(why) : [startButton(now), says, isRelayed() && connection.can.tree ? note('music.relayed') : null]),
       now.note ? el('p', { className: 'music-note', role: 'status' }, t(now.note)) : null,
-      ...(now.phase === 'on' ? [meter.element, el('p', { className: 'note' }, `${t('music.meter_note')} ${t('music.meter_marks')}`)] : []),
+      ...(now.phase === 'on' ? [meter.element, el('p', { className: 'note' }, t('music.meter_note'))] : []),
       ...(why ? [] : whichOne(now)),
       ...(why ? [] : sensitivitySlider(t, now.sensitivity, listening.setSensitivity)),
       el('p', { className: 'note music-private' }, t('music.private')),

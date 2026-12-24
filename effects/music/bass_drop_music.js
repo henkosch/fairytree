@@ -98,7 +98,7 @@ function waveOf({ number, age, strength, bass, drop }, settings) {
     colour: mix(chance.random() < 0.5 ? settings.hot : settings.cold, settings.burst, drop),
     front: reach * (1 - decay(age, slows_s)) + 1.5 * age,
     speed: (reach / slows_s) * decay(age, slows_s),
-    light: bass * (0.48 + 0.28 * strength + 0.06 * drop) * rise(age, -0.01, 0.06 + 0.1 * drop) * (1 - rise(age, 0.15, 1.1 + 1.1 * drop)),
+    light: bass * (0.42 + 0.26 * strength + 0.06 * drop) * rise(age, -0.01, 0.06 + 0.1 * drop) * (1 - rise(age, 0.15, 1.1 + 1.1 * drop)),
   };
 }
 function paintWave(picture, places, drum, time, settings) {

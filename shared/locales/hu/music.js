@@ -40,7 +40,6 @@ export default {
   meter_deep: 'mély',
   meter_high: 'magas',
   meter_note: 'Ezt hallja valójában a mikrofon.',
-  meter_marks: 'A fények csak azt követik, ami a kis jelek fölé ér. A jeleket az érzékenység mozgatja.',
   meter_waiting: 'Várakozás a kapcsolatra …',
   device_port: 'A fát vezérlő gépen egy másik program már figyeli az ilyen eszközöket. Zárd be azt a programot.',
   device_flood: 'Túl sok adat érkezik a hálózatról. Néhány másodperc múlva újra próbálkozik.',

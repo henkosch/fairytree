@@ -114,6 +114,27 @@ export const ballad =
     const drum = 0.5 * kick(since(time, 2 * beat_s)) + 0.25 * snare(since(time, 2 * beat_s, beat_s), time);
     return loud * (drum + 0.25 * Math.sin(TAU * note * time) + 0.35 * swells * chord);
   };
+/** A Christmas song without a drum: a melody of bells, a soft bass on every second beat, and chords that hold. */
+export const carol =
+  ({ bpm = 100, loud = 0.4 } = {}) =>
+  time => {
+    const beat_s = 60 / bpm;
+    const note_s = beat_s / 2;
+    const number = Math.floor(time / note_s);
+    const pitch = 392 * 2 ** ([0, 4, 7, 12, 9, 7, 4, 5, 2, 7, 11, 14, 12, 7, 4, 0][number % 16] / 12);
+    const age = since(time, note_s);
+    const bell = [1, 2, 3, 5.4, 8.2].reduce((sum, up) => sum + fading(age, 0.3 / up) * Math.sin(TAU * pitch * up * age) / up, 0) / 2;
+    const deep = [98, 65.4, 73.4, 98][Math.floor(time / (4 * beat_s)) % 4];
+    const bass = fading(since(time, 2 * beat_s), 0.4) * Math.sin(TAU * deep * time);
+    const chord = [2, 2.5, 3].reduce((sum, up) => sum + Math.sin(TAU * deep * up * time), 0) / 3;
+    const accent = [1, 0.4, 0.7, 0.5][number % 4];
+    return loud * (0.6 * accent * bell + 0.35 * bass + 0.05 * chord);
+  };
+/** A sound in a room that is never quite silent: as a microphone hears it that is `level_db` below as loud as can be. */
+export const inRoom = (sound, { level_db = -62 } = {}) => {
+  const room = rain({ level_db });
+  return time => sound(time) + room(time);
+};
 /** A sound as the small loudspeaker of a phone plays it: hardly anything below `hertz`. It has to be asked for one moment
  * after the other. (Two high passes of the second order, robert bristow-johnson's cookbook.) */
 export const throughPhone = (sound, { hertz = 300 } = {}) => {

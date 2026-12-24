@@ -25,7 +25,9 @@ Az oldalon nyomd meg a kártyák fölötti hangjegyes gombot, majd a **Zene és 
 
 - **Nem érkezik semmi:** a sávok laposak és szürkék. [Mit tegyél?](#ha-nem-jön-semmi)
 - **Csend van:** a sávok alacsonyak, de látszanak: az eszköz működik.
-- **Hall valamit:** a sávok együtt ugrálnak a hanggal. A fények csak azt követik, ami a kis jelek fölé ér; a jeleket az **érzékenység** mozgatja.
+- **Hall valamit:** a sávok együtt ugrálnak a hanggal, és a fények követik.
+
+A fa magától megszokja a szobádat: megtanulja, milyen ott a csend, és milyen hangos nálad a zene, bárhol áll az eszköz, és bármit hallgatsz. Egy ventilátor vagy páraelszívó néhány másodperc múlva már csendnek számít. Az **érzékenység** középen szinte mindenkinek jó. Feljebb véve egy hangnak kevésbé kell kiemelkednie abból, ami mindig hallatszik, lejjebb véve jobban.
 
 Ha több eszköz küld, mindegyiknek saját sávjai vannak: tapsolj az egyik mellett, és látod, melyik az. Amíg a fények mikrofont követnek, a fa képén is van egy gomb apró sávokkal; ez a mikrofon kiválasztásához visz.
 
@@ -106,7 +108,7 @@ A WLED az egész hálózatnak küld. Ha a fát vezérlő gép másik hálózaton
 | Mikrofonos eszköztől nem érkezik semmi | Be van kapcsolva az eszköz, és a küldés is? A Voice PE-n erre a *Send music to the tree* kapcsoló való. Jó a cím? Nem változott meg? Adj a fát vezérlő gépnek állandó címet a routeren. Dockerben a gép saját hálózata kell (`network_mode: host`), ahogy a `compose.yml` fájlunkban van |
 | A kiválasztott eszköztől most nem érkezik semmi | Be van kapcsolva az eszköz, és a küldés is? Ha másikat szeretnél, válaszd ki a listából. Ha egy WLED-es eszköz új címet kap, a fának az új eszköz: adj neki állandó címet a routeren |
 | Egy Voice PE csak címmel szerepel a listában, név nélkül | A kiegészítés régebbi változata fut rajta: telepítsd újra az ESPHome Device Builderben |
-| Az eszköz elérhető, és csend van, pedig szól a zene | Ha a sávok alacsonyak maradnak, tedd közelebb a hangszóróhoz. Ha mozognak, de nem érnek a jelek fölé, vedd feljebb az érzékenységet |
+| Az eszköz elérhető, és csend van, pedig szól a zene | Ha a sávok alacsonyak maradnak, tedd közelebb a hangszóróhoz. Ha mozognak, a fények viszont alig, vedd feljebb az érzékenységet |
 | Egy másik program már figyeli az ilyen eszközöket | A fát vezérlő gépen egy másik program használja a 11988-as portot, például a LedFx. Zárd be |
 | A fa csendben is mozog | Vedd lejjebb az érzékenységet. WLED-nél emeld a *Squelch* értékét |
 

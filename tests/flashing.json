@@ -376,8 +376,8 @@
  },
  "ripples": {
   "score": 0.67,
-  "at": 26,
-  "frames": "12e8031ea3d3c722 abc43469e14ddb4a"
+  "at": 26.1,
+  "frames": "d4c90b0f43683545 023b34939f25d2ad"
  },
  "sparks": {
   "score": 0.67,
@@ -411,13 +411,13 @@
  },
  "bass_drop_music": {
   "score": 0.67,
-  "at": 6.6,
-  "frames": "153573bba8614b8c b521d13f0fde43a5"
+  "at": 16.4,
+  "frames": "4d4039f9aceda287 0816af4e7b9fafe8"
  },
  "disco_music": {
-  "score": 0.67,
-  "at": 87.6,
-  "frames": "0fc3b4529f7066fe d5aa408978d0a8e5"
+  "score": 0.55,
+  "at": 87.3,
+  "frames": "0ecf89e261efc24c 036a070b956c0b6a"
  },
  "swinging_planes": {
   "score": 0.67,

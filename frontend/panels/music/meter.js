@@ -1,5 +1,5 @@
 /* A small meter: eight bars, from the deep pitches to the high ones, that jump with what a
- * microphone really hears. A fine mark on each says from where on the lights follow it.
+ * microphone really hears.
  */
 import { el } from '../../ui/dom.js';
 import { BARS, openBars } from './bars.js';
@@ -13,7 +13,7 @@ const SAYS = {
 };
 
 /** `isTiny`: for the button on the picture, without words. Returns { element, hear, connect, play }: hear(sound)
- * takes the sound of a moment (effects/engine/hearing/strengths.js), connect(isThere) says whether anything can come, and play() lets it move until what that returns is called. */
+ * takes the sound of a moment (bars.js), connect(isThere) says whether anything can come, and play() lets it move until what that returns is called. */
 export function openMeter(t, { isTiny = false } = {}) {
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const bars = openBars({ isCalm });
@@ -24,27 +24,23 @@ export function openMeter(t, { isTiny = false } = {}) {
   const words = isTiny ? null : el('p', {}, el('span', {}, t('music.meter_deep')), says, el('span', {}, t('music.meter_high')));
   // Inside a button there may be no block.
   const element = el(isTiny ? 'span' : 'div', { className: isTiny ? 'meter tiny' : 'meter' }, box, words);
-  const drawn = columns.map(() => ({}));
+  const drawn = columns.map(() => '');
 
   /** Only what has changed: it is drawn many times a second. */
-  function put(column, i, name, value) {
-    const text = value.toFixed(2);
-    if (drawn[i][name] === text) return;
-    drawn[i][name] = text;
-    column.style.setProperty(name, text);
+  function put(height, i) {
+    const text = height.toFixed(2);
+    if (drawn[i] === text) return;
+    drawn[i] = text;
+    columns[i].style.setProperty('--height', text);
   }
   function draw(time, lasts_s) {
-    const { state, heights, countsFrom } = bars.look(time, lasts_s);
+    const { state, heights } = bars.look(time, lasts_s);
     if (element.dataset.state !== state) {
       element.dataset.state = state;
       // No role: a screen reader says it to whoever comes here, and not every time it changes.
       if (words) says.textContent = t(SAYS[state]);
     }
-    element.classList.toggle('marked', !!countsFrom);
-    columns.forEach((column, i) => {
-      put(column, i, '--height', heights[i]);
-      put(column, i, '--from', countsFrom?.[i] ?? 0);
-    });
+    heights.forEach(put);
   }
   draw(seconds(), 0);
   return {

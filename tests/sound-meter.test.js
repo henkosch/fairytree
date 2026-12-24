@@ -12,66 +12,52 @@ import { RATE, rain, samplesOf, silence, song } from '../tools/lib/made-up-song.
 import { openShared } from '../frontend/data/shared-stream.js';
 import { openBars } from '../frontend/panels/music/bars.js';
 import { openDeviceRows } from '../frontend/panels/music/device-rows.js';
-import { followedOf, soundOf } from '../frontend/panels/music/device-sound.js';
+import { followedOf, openDeviceSounds } from '../frontend/panels/music/device-sound.js';
 import { openMeterFeed } from '../frontend/panels/music/meter-feed.js';
 import { openHearing } from '../effects/engine/hearing/hearing.js';
-import { openValues } from '../effects/engine/hearing/values.js';
-import { measureOfDevice, measureOfPage } from '../effects/engine/hearing/strengths.js';
+import { strengthsOfDevice, strengthsOfPage } from '../effects/engine/hearing/strengths.js';
 import { KINDS, openMessages } from '../shared/messages.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
 /** The highest that each of the eight bars gets in three seconds of a sound. */
-function highest(open, sound, measure) {
+function highest(open, sound) {
   const device = open(sound);
   const most = Array(8).fill(0);
   for (let time = 0; time < 3; time += device.step_s) {
-    measure.soundOf(device.next().subarray(18, 34), 0).strengths.forEach((strength, i) => (most[i] = Math.max(most[i], strength)));
+    const strengths = strengthsOfDevice({ isOurs: open === openOurs, bytes: device.next().subarray(18, 34) });
+    strengths.forEach((strength, i) => (most[i] = Math.max(most[i], strength)));
   }
   return most;
 }
 
 test('the scale is a fixed one: loud is high, a quiet room low, and silence nothing', () => {
-  const measure = measureOfDevice({ isOurs: true });
-  const marks = measure.soundOf(Array(16).fill(0), 0).countsFrom;
-  const [loud, soft, room, none] = [song(), song({ loud: 0.05 }), rain({ level_db: -65 }), silence()].map(sound => highest(openOurs, sound, measure));
-  assert.ok(loud.every((strength, i) => strength > marks[i] && strength > soft[i] + 0.1), 'as loud as it is, and not as is usual here');
-  assert.ok(room.every((strength, i) => strength > 0.02 && strength < marks[i] + 0.06), `${room}`);
+  const [loud, soft, room, none] = [song(), song({ loud: 0.05 }), rain({ level_db: -65 }), silence()].map(sound => highest(openOurs, sound));
+  assert.ok(loud.every((strength, i) => strength > 0.3 && strength > soft[i] + 0.1), 'as loud as it is, and not as is usual here');
+  assert.ok(room.every(strength => strength > 0.02 && strength < 0.4), `${room}`);
   assert.deepEqual(none, Array(8).fill(0), 'nothing is made up');
-  const wled = highest(openWled, song(), measureOfDevice({ isOurs: false }));
+  const wled = highest(openWled, song());
   assert.ok(Math.max(...wled) > 0.9 && wled.every(strength => strength >= 0 && strength <= 1));
 });
 
-test('the sensitivity moves the marks and not the bars', () => {
-  const { soundOf: ofOurs } = measureOfDevice({ isOurs: true });
-  const [low, usual, high] = [-1, 0, 1].map(sensitivity => ofOurs(Array(16).fill(14), sensitivity));
-  assert.deepEqual(low.strengths, high.strengths);
-  usual.countsFrom.forEach((mark, i) => assert.ok(low.countsFrom[i] > mark && mark > high.countsFrom[i]));
-  assert.deepEqual([low, high].map(({ isHeard }) => isHeard), [false, true]);
-});
-
-test('WLED has no marks, and whether it hears something goes by the ear and its sensitivity all the same', () => {
-  const { soundOf: ofWled } = measureOfDevice({ isOurs: false });
-  /** Whether the ear takes anything of the same sound for more than silence. */
-  function earTakes(bytes, sensitivity) {
-    const ear = openValues({ isOurs: false });
-    ear.setSensitivity(sensitivity);
-    for (let time = 0; time < 20; time += 0.023) ear.hear(new Uint8Array(16), time);
-    for (let time = 20; time < 20.1; time += 0.023) ear.hear(bytes, time);
-    const { level, bass, middle, treble } = ear.now(20.1);
-    return Math.max(level, bass, middle, treble) > 0.4; // resting.js stays below that
-  }
-  const murmur = Uint8Array.of(0, 0, 0, 40, 60, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-  const voice = Uint8Array.of(0, 0, 60, 90, 100, 90, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-  const weak = Uint8Array.from({ length: 16 }, (_, band) => (band < 3 ? 0 : 70)); // middle and high ones
-  const music = Uint8Array.of(120, 110, 90, 60, 60, 50, 40, 40, 30, 30, 0, 0, 0, 0, 0, 0);
-  for (const [bytes, sensitivity, isHeard] of [
-    [murmur, 0, false], [murmur, 1, false], [weak, 0, false], [weak, 0.5, true], [voice, -0.5, false], [voice, 0, true], [voice, 1, true],
-    [music, -0.5, true], [music, -1, false], [new Uint8Array(16), 1, false],
-  ]) {
-    const sound = ofWled(bytes, sensitivity);
-    assert.equal(sound.countsFrom, null);
-    assert.equal(sound.isHeard, isHeard, `${bytes} at ${sensitivity}`);
-    assert.equal(earTakes(bytes, sensitivity), isHeard, `the ear: ${bytes} at ${sensitivity}`);
+test('it is said that a device hears something when the lights would follow that, and not of a room alone', () => {
+  for (const open of [openOurs, openWled]) {
+    let time = 0;
+    const soundOf = openDeviceSounds({ clock: () => time });
+    /** In how many of the pieces of so many seconds something is heard. */
+    function shareHeard(sound, seconds) {
+      const device = open(sound);
+      let heard = 0;
+      let looks = 0;
+      for (const end = time + seconds; time < end; looks++) {
+        time += device.step_s;
+        const bands = [...device.next().subarray(18, 34)];
+        if (soundOf({ id: 'it', ours: open === openOurs, bands }, 0).isHeard) heard++;
+      }
+      return heard / looks;
+    }
+    shareHeard(rain({ level_db: -50 }), 5);
+    assert.ok(shareHeard(rain({ level_db: -50 }), 10) < 0.05, open.name);
+    assert.ok(shareHeard(song(), 10) > 0.8, open.name);
   }
 });
 
@@ -79,22 +65,20 @@ test('the page measures its own microphone by the same scale, the strongest sinc
   const hearing = openHearing({ rate: RATE });
   assert.equal(hearing.takeStrongest(), null);
   hearing.hear(samplesOf(song(), 1));
-  const { soundOf: ofPage } = measureOfPage(hearing.bandCount);
-  const strengths = bands_db => ofPage(bands_db, 0).strengths;
-  const bars = strengths(hearing.takeStrongest());
+  const bars = strengthsOfPage(hearing.takeStrongest());
   assert.equal(bars.length, 8);
   assert.ok(Math.max(...bars) > 0.6);
   assert.equal(hearing.takeStrongest(), null, 'nothing has come since');
   hearing.hear(new Float32Array(2000));
   hearing.takeStrongest(); // the end of the song is still in it
   hearing.hear(new Float32Array(2000));
-  assert.deepEqual(strengths(hearing.takeStrongest()), Array(8).fill(0));
+  assert.deepEqual(strengthsOfPage(hearing.takeStrongest()), Array(8).fill(0));
 });
 
 test('three states can be told apart: nothing arrives, it is quiet, it hears something', () => {
   const bars = openBars();
   const say = (strength, time) =>
-    bars.hear({ strengths: Array(8).fill(strength), countsFrom: null, isHeard: strength > 0.4 }, time);
+    bars.hear({ strengths: Array(8).fill(strength), isHeard: strength > 0.4 }, time);
   assert.deepEqual([bars.look(0, 0).state, bars.look(0, 0).heights[0]], ['nothing', 0]);
   say(0, 1);
   const quiet = bars.look(1, 0.02);
@@ -117,7 +101,7 @@ test('without a connection the meter does not say that the microphone sends noth
   assert.equal(bars.look(1, 0).state, 'waiting');
   bars.connect(true);
   assert.equal(bars.look(1, 0).state, 'nothing');
-  bars.hear({ strengths: Array(8).fill(1), countsFrom: null, isHeard: true }, 2);
+  bars.hear({ strengths: Array(8).fill(1), isHeard: true }, 2);
   bars.connect(false);
   assert.equal(bars.look(2.1, 0.1).state, 'waiting');
 });
@@ -155,19 +139,11 @@ test('a device with a new address stays the followed one, and what is gone goes,
   assert.deepEqual(list.rows().map(row => row.of), ['0a1b2c']);
 });
 
-test('nothing is said of marks while only WLED sends, which has none', () => {
-  const list = openDeviceRows({ add: () => ({}), isFollowed: () => false });
-  list.see({ id: '192.0.2.6', ours: false }, 0);
-  assert.equal(list.haveMarks(), false);
-  list.see({ id: '0a1b2c', ours: true }, 0);
-  assert.equal(list.haveMarks(), true);
-});
-
 test('with less motion the bars follow slowly, and say the same', () => {
   const bars = openBars({ isCalm: true });
   let before = 0;
   for (let i = 1; i <= 60; i++) {
-    bars.hear({ strengths: Array(8).fill(i % 6 ? 0.1 : 0.9), countsFrom: null, isHeard: i % 6 === 0 }, i / 30);
+    bars.hear({ strengths: Array(8).fill(i % 6 ? 0.1 : 0.9), isHeard: i % 6 === 0 }, i / 30);
     const { state, heights } = bars.look(i / 30, 1 / 30);
     assert.equal(state, i < 6 ? 'quiet' : 'hears');
     assert.ok(Math.abs(heights[0] - before) < 0.06);
@@ -307,7 +283,7 @@ test('the meter on the picture is that of the device the tree follows', () => {
   assert.equal(followedOf(devices, { device: null, from: '192.0.2.6' }), devices[1]);
   assert.equal(followedOf(devices, { device: '0a1b2c', from: '192.0.2.6' }), devices[0]);
   assert.equal(followedOf(devices, { device: '4d5e6f', from: '192.0.2.6' }), undefined);
-  assert.equal(soundOf(devices[0], 0).countsFrom.length, 8);
+  assert.equal(openDeviceSounds()(devices[0], 0).strengths.length, 8);
 });
 
 test('the button on the picture is there only while the lights follow a microphone that can be shown', async () => {

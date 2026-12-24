@@ -17,6 +17,9 @@ const PARTS = {
 /** The bands in which the beats are looked for, each as much higher than the one before. */
 const BANDS = { count: 18, from: 40, to: 11000, deep: 200 };
 
+/** What is so weak, 90 dB below as loud as can be, no microphone hears. */
+const LEAST_POWER = 1e-9;
+
 const PIECE_S = 0.0107; // so long a piece of sound is about, at every sample rate
 
 /** `rate` is how many samples make a second. */
@@ -40,7 +43,7 @@ export function openHearing({ rate }) {
     const decibels = ({ from, to }) => {
       let power = 0;
       for (let i = from; i < to; i++) power += strengths[i] ** 2;
-      return 10 * Math.log10(power + 1e-12);
+      return power === 0 ? -Infinity : 10 * Math.log10(power + LEAST_POWER);
     };
     const bands_db = bands.map(decibels);
     strongest = strongest ? strongest.map((db, i) => Math.max(db, bands_db[i])) : bands_db;
@@ -71,7 +74,6 @@ export function openHearing({ rate }) {
       }
     },
     setSensitivity: moments.setSensitivity,
-    bandCount: bands.length,
     /** How strong each band was at its strongest since this was asked last, in dB; null if nothing was heard at all.
      * For the meter (strengths.js): it is what the microphone gives, in no measure of the room. */
     takeStrongest() {
@@ -89,6 +91,10 @@ export function openHearing({ rate }) {
     },
     get quiet_s() {
       return moments.quiet_s;
+    },
+    /** Whether anything stands out of the quiet of the room just now. */
+    get isHeard() {
+      return moments.isHeard;
     },
     /** How loud it has been lately, 0 to 1, without what is made up in silence. */
     get loudness() {

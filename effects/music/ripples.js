@@ -25,7 +25,7 @@ function paintRing(picture, places, { number, age, strength, high }, time, setti
   const reach = FARTHEST * (0.5 + 0.5 * strength);
   const front = reach * (1 - decay(age, 0.55));
   const speed = (reach / 0.55) * decay(age, 0.55);
-  const light = 0.85 * strength * (1 - rise(age, 0.15, LASTS_S));
+  const light = 0.66 * strength * (1 - rise(age, 0.15, LASTS_S));
   places.forEach((place, index) => {
     const behind = front - distance(place, point); // below 0: it has not come so far
     if (behind < -4) return;

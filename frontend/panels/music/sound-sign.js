@@ -2,7 +2,7 @@
  * there to the choice of the microphone.
  */
 import { whileSeen } from '../../ui/while-seen.js';
-import { followedOf, soundOf } from './device-sound.js';
+import { followedOf, openDeviceSounds } from './device-sound.js';
 import { openMeter } from './meter.js';
 
 /** Puts it into the button. Returns follow(source), which says what it shows from now on: { watchSound }, the
@@ -15,6 +15,7 @@ export function openSoundSign(button, t) {
     const { watchSound, connection, state } = source;
     if (watchSound) return watchSound(meter.hear);
     meter.connect(false);
+    const soundOf = openDeviceSounds();
     return connection.watchSound(devices => {
       meter.connect(devices !== null);
       if (!devices) return;

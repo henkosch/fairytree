@@ -40,7 +40,6 @@ export default {
   meter_deep: 'tief',
   meter_high: 'hoch',
   meter_note: 'So viel hört das Mikrofon wirklich.',
-  meter_marks: 'Die Lichter folgen nur dem, was über die kleinen Marken reicht. Die Empfindlichkeit verschiebt sie.',
   meter_waiting: 'Warten auf die Verbindung …',
   device_port: 'Ein anderes Programm auf dem Computer, der den Baum steuert, hört schon auf solche Geräte. Beende dieses Programm.',
   device_flood: 'Aus dem Netz kommt viel zu viel an. In ein paar Sekunden wird es noch einmal versucht.',

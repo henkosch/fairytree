@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  RATE, ballad, clicks, noise, rain, rumble, samplesOf, silence, song, speech, throughPhone,
+  RATE, ballad, carol, clicks, inRoom, noise, rain, rumble, samplesOf, silence, song, speech, throughPhone,
 } from '../tools/lib/made-up-song.js';
 import { openReceived } from '../player/received.js';
 import { openSteady } from '../shared/steady.js';
@@ -162,10 +162,10 @@ test('somebody who talks makes no more beats than syllables, and no sound breaks
   });
 });
 
-test('the sensitivity decides what is too soft to count', () => {
-  const whisper = song({ loud: 0.002 });
-  assert.ok(heardIn(whisper, { sensitivity: -1 }).average.level < 0.01);
-  assert.ok(heardIn(whisper, { sensitivity: 1 }).average.level > 0.15);
+test('the sensitivity decides by how much something has to stand out of the room', () => {
+  const loudAt = sensitivity => heardIn(inRoom(carol({ loud: 0.006 })), { sensitivity }).average.level;
+  const [low, usual, high] = [-1, 0, 1].map(loudAt);
+  assert.ok(low < usual - 0.08 && usual < high - 0.08, `${low} ${usual} ${high}`);
 });
 
 test('what was heard a moment ago can be asked for, and in silence something soft goes on', () => {
@@ -310,7 +310,7 @@ test('music without bass has all the places of the pitches, in the same order, a
   const softly = time => Math.sin(2 * Math.PI * time) ** 2;
   const melody = time => 0.3 * softly(time) * Math.sin(2 * Math.PI * tones[Math.floor(2 * time) % 4] * time);
   listen(melody, 30, ({ pitches }, time) => {
-    if (time > 27 && time % 0.5 > 0.25 && time % 0.5 < 0.3) loudest.push([Math.floor(2 * time) % 4, pitches.indexOf(Math.max(...pitches))]);
+    if (time > 27 && time % 0.5 > 0.25 && time % 0.5 < 0.3) loudest.push([Math.floor(2 * time) % 4, pitches.findIndex(loud => loud > 0.85 * Math.max(...pitches))]);
   });
   const places = tones.map((_, i) => loudest.find(([tone]) => tone === i)[1]);
   assert.deepEqual(places, places.toSorted());
