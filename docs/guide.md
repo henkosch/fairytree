@@ -249,6 +249,7 @@ With two or more trees, choose at the top of the page which one to control. **Al
 | What you see | What to do |
 |---|---|
 | The page does not open on the phone | In Home Assistant: is the app *Magic Fairy Tree* running? Its page and its **Log** say so. Otherwise: the phone must be on the same network, not on the guest network. On Windows allow Node.js in the firewall. |
+| Only “401: Unauthorized” in Home Assistant | Home Assistant has let its own access to the page run out, which happens when nobody has looked at it for a while. Load Home Assistant again in the browser; on a phone close its app completely and open it again. Before that, if the tree is still there and only a line says that the page has to be let in again, wait a moment, or press the button below it. |
 | The page says a string does not answer | It has no power or no Wi-Fi. As soon as it is back, the program goes on by itself. |
 | The search does not find a string | That the string and the computer are on the same network, and with Govee LAN Control in the Govee Home app. Close the Twinkly app: only one program can talk to those lights. In Home Assistant the integration *Govee lights local* keeps Govee strings to itself: [disable it](install.md#govee-lights-that-home-assistant-has-already). *Lights not found?* in the setup has the steps for every kind. |
 | Red shows as green or blue on the tree | In the setup, under *More settings* of that string, choose another order of the colours. With WLED it is set in WLED itself. |

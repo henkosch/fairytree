@@ -13,6 +13,13 @@
 
 An ordinary light string blinks along its wire. Magic Fairy Tree knows where every single bulb hangs, so the whole tree becomes the stage: flames leap up through the branches, northern lights drift across them, blades of light cut through, and a little steam train climbs to the star.
 
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/trees.jpg">
+  <img src="docs/pictures/trees.webp" alt="Four trees side by side, each with an effect that moves through it: blades of light, flames in the wind, a rising tide and ice chimes" width="100%">
+</picture>
+</p>
+
 - **Over seventy effects**, from quiet candles to a thunderstorm. Recolour them, or invent your own.
 - **Your phone is the remote control**, with a tree in 3D that shows what the real one is playing.
 - **It lives in your home**, in Home Assistant or on any small computer. Free, open source, no account, no cloud.
@@ -97,6 +104,14 @@ Every way step by step, also Docker, and how it starts by itself: **[Installatio
 A new kind of lights takes a single file; there is a [template and a guide](docs/drivers.md).
 
 Real lights were driven so far from Home Assistant OS and from Windows. On Linux, Mac and in Docker the installation was checked with simulated strings.
+
+## How it fits together
+
+<a href="docs/architecture/architecture.svg?raw=true"><img src="docs/architecture/architecture.svg" alt="The parts, from top to bottom: the page in the browser of a phone or computer talks to the server, the server to the player, and the player to the light strings. Home Assistant, a microphone device and other light programs join at the server." width="100%"></a>
+
+**The page** on your phone or computer shows the tree and lets you choose. **The server**, on the computer at your home, decides what plays and when, and keeps all settings. **The player** draws the pictures and sends them to the light strings. Home Assistant, a microphone device for music and other light programs such as LedFx join from outside: they all talk to the server, and none of them to the lights directly.
+
+On a phone, tap the picture to see it large. In detail: **[Architecture](docs/architecture/overview.md)**.
 
 ## Documentation
 

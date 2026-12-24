@@ -108,6 +108,8 @@ export default {
   strings_not_shown: 'They answer, but do not show the picture: {names}. The program keeps trying. Perhaps a firewall is in the way, or their own settings refuse it.',
   no_player: 'The program cannot play on: {names}. It keeps trying. The log says why.',
   server_gone: 'The computer that runs the tree does not answer.',
+  shut_out: 'Home Assistant has to let this page in again. It usually does so by itself within a minute.',
+  shut_out_reload: 'Reload Home Assistant',
   tree_refused: 'The tree did not change. Try it again.',
   no_flashing: 'This would flash, and flashing is switched off in the settings.',
   stopped: '"{title}" flashes, so it was taken off the tree.',
