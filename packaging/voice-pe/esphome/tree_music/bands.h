@@ -20,7 +20,7 @@
 //
 // A band is 254 times the square root of its amplitude, 1 being as loud as can be: so a
 // byte is enough for whispers and for drums. The tree takes it back from there
-// (web/music/values.js).
+// (effects/music/values.js).
 #pragma once
 
 #include <algorithm>

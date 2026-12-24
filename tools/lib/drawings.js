@@ -1,18 +1,18 @@
 /* For the tools that draw shows without a page: our effects and recipes, and
  * those somebody made: own-NAME is data/effects/NAME.js, and a name that ends
  * in .json is a file with a recipe of the effect lab. music-NAME is one of the
- * effects that follow music (web/music), with a made-up song at 120 beats a minute, and
+ * effects that follow music (effects/music), with a made-up song at 120 beats a minute, and
  * music-NAME@phone with the same song out of the loudspeaker of a phone. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { find, isMeasuring, layoutInUse, setOwn, shows, useLayout } from '../../player/effects.js';
 import { effectsOf, idOf, readTexts } from '../../player/own-files.js';
 import { openRun } from '../../player/run.js';
-import { placesOf, strings } from '../../web/effects/draw.js';
-import { checkRecipe } from '../../web/effects/recipes/recipe.js';
-import { flashWatcher, pictureOf, runFlashes } from '../../web/shared/flashing.js';
-import { openHearing } from '../../web/music/hearing.js';
-import { MUSIC_EFFECTS, drawMusic } from '../../web/music/index.js';
+import { placesOf, strings } from '../../effects/draw.js';
+import { checkRecipe } from '../../effects/recipes/recipe.js';
+import { flashWatcher, pictureOf, runFlashes } from '../../shared/flashing.js';
+import { openHearing } from '../../effects/music/hearing.js';
+import { MUSIC_EFFECTS, drawMusic } from '../../effects/music/index.js';
 import { RATE, samplesOf, song, throughPhone } from './made-up-song.js';
 
 const USUAL_DATA = path.join(import.meta.dirname, '..', '..', 'data');

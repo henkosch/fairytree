@@ -1,6 +1,6 @@
 /* The shows of a group taking turns: which one is next, and when. Whether a group
  * takes turns at all is decided in program.js. */
-import { nextOf } from '../web/shared/book.js';
+import { nextOf } from '../shared/book.js';
 
 const REMEMBERED = 10;                   // shows: none of the last few comes again
 /** Each time up to a fifth more or less, so it never looks like a machine. */

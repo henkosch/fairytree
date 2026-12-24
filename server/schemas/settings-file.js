@@ -1,7 +1,7 @@
 /* All settings as one file: saving it, looking into one, and going back to it. What the file is for, and why it is as it
  * is: docs/contracts/settings-file.md. See index.js. */
-import { RATES } from '../../web/shared/frame-rate.js';
-import { MUSIC_EFFECTS } from '../../web/music/index.js';
+import { RATES } from '../../shared/frame-rate.js';
+import { MUSIC_EFFECTS } from '../../effects/music/index.js';
 import { LANGUAGES } from '../home-assistant/names.js';
 import { FORMAT, PROGRAM } from '../settings-check.js';
 import { NOT_SAVED, NOT_SIGNED_IN, REFUSED, TREE_ID } from './answers.js';

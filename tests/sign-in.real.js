@@ -60,7 +60,7 @@ test("instead of the page comes the sign-in page, in the browser's language", as
   assert.match((await tree.raw('GET', '/', { 'accept-language': 'hu', cookie: 'language=../en' })).body, /Belépés/);
   assert.match((await tree.raw('GET', '/', { 'accept-language': 'hu', cookie: 'language=xx' })).body, /Belépés/);
   assert.doesNotMatch(page.body, /<script|style=|undefined/);
-  assert.equal((await tree.raw('GET', '/sign-in.css')).status, 200);
+  assert.equal((await tree.raw('GET', '/frontend/css/sign-in.css')).status, 200);
 });
 
 test('signing in, and cookies that are not ours', async () => {
@@ -193,7 +193,7 @@ test('settings beyond repair keep the door closed, and say how to open it', asyn
   const page = await tree.raw('GET', '/', { 'accept-language': 'hu' });
   assert.equal(page.status, 503);
   assert.match(page.body, /Megsérült[^]*password\.js --remove/);
-  assert.equal((await tree.raw('GET', '/sign-in.css')).status, 200);
+  assert.equal((await tree.raw('GET', '/frontend/css/sign-in.css')).status, 200);
   assert.match(tree.said(), /settings\.json is damaged/);
   assert.equal(await tool([], 'a new password\n'), 0);
   assert.equal((await tree.raw('GET', '/api/state')).status, 401);

@@ -14,7 +14,7 @@ What did you do, what did you expect, what happened instead? The same form asks 
 
 ## Improve the texts
 
-All texts of the page are in `web/locales`, a folder for each language, a file for each part of the page. Change what is wrong, run `npm test`, and send it. Translate the stories as stories, not word for word.
+All texts of the page are in `shared/locales`, a folder for each language, a file for each part of the page. Change what is wrong, run `npm test`, and send it. Translate the stories as stories, not word for word.
 
 ## Write code
 
@@ -43,16 +43,16 @@ The tests have to pass, and need no lights:
 
 Try it first as a file of your own, in `data/effects` or in the effect editor of the page: [AGENTS.md](AGENTS.md) says how, and what looks good on a real tree. To let it come with the program:
 
-1. Put the file into the folder of its family, `web/effects/calm/tide.js` for example, with an `id`: the name of the file. Import the helpers from `'../helpers.js'`, and nothing else: people open it in the effect editor to learn from it.
-2. Add it to `web/effects/index.js`: a line with the import, and its name in the list.
-3. Write its name, text and story into `web/locales/en/effects.js`, under its id. In every other language too, or `tide: 'TO TRANSLATE'` if you do not speak it.
-4. Give it a place among the cards: `SHOWCASE` in `web/shared/catalogue.js`.
+1. Put the file into the folder of its family, `effects/calm/tide.js` for example, with an `id`: the name of the file. Import the helpers from `'../helpers.js'`, and nothing else: people open it in the effect editor to learn from it.
+2. Add it to `effects/index.js`: a line with the import, and its name in the list.
+3. Write its name, text and story into `shared/locales/en/effects.js`, under its id. In every other language too, or `tide: 'TO TRANSLATE'` if you do not speak it.
+4. Give it a place among the cards: `SHOWCASE` in `shared/catalogue.js`.
 5. `npm run record -- tide` records what it draws and measures whether it flashes. If it says so, add `flashes: true`.
 6. `npm run check -- tide` and `npm run sheet -- tide` show how it looks without a tree, `npm run check -- tide --tree 1x50,3x100` on others.
 7. `npm test` says what is still missing.
 8. `npm run clips -- tide` films the card's video. It needs Chrome and ffmpeg; if you have none, leave it to us.
 
-A recipe of the effect lab goes into `web/effects/recipes/index.js` instead of the first two steps. When you change an effect on purpose, step 5 is needed again: `tests/frames.json` holds a fingerprint of what each one draws, so a change nobody meant shows up.
+A recipe of the effect lab goes into `effects/recipes/index.js` instead of the first two steps. When you change an effect on purpose, step 5 is needed again: `tests/frames.json` holds a fingerprint of what each one draws, so a change nobody meant shows up.
 
 ## Add a driver
 
@@ -66,13 +66,13 @@ For lights the program does not know yet:
 
 ## Add a language
 
-1. Copy the folder `web/locales/en` to `web/locales/fr`, for example: the two letters of the language.
-2. Add it to `LANGUAGES` in `web/app/ui/i18n.js`, with its name in the language itself.
+1. Copy the folder `shared/locales/en` to `shared/locales/fr`, for example: the two letters of the language.
+2. Add it to `LANGUAGES` in `frontend/ui/i18n.js`, with its name in the language itself.
 3. Translate. What you leave for later is `'TO TRANSLATE'`: a single text, or a whole file (`export default 'TO TRANSLATE';`). The page shows English there. Only `sign_in.js` has to be complete. `code.js` and `helpers.js` are the effect editor for programmers: they are half of the work, and can well wait.
 4. The names of the effects have to be all different, because Home Assistant lists them. `\u00ad` in a long one says where it may be parted.
 5. The setup steps of each kind of lights are in `player/drivers/*.js` and `player/drivers/lib/`, beside the English ones (`fr: [...]`), and the setting of the Home Assistant app in `packaging/homeassistant/translations`.
 6. `npm test` lists what is still to be translated, and finds what is missing.
-7. Look at the page in your language, also at the width of a phone (320 pixels): long words need room. Try a shorter word first; the last resort is a rule for `:lang(fr)` in `web/app/css`.
+7. Look at the page in your language, also at the width of a phone (320 pixels): long words need room. Try a shorter word first; the last resort is a rule for `:lang(fr)` in `frontend/css`.
 
 The documents stay in English and Hungarian for now, and the page links to the English ones.
 

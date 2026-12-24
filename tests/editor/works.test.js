@@ -1,4 +1,4 @@
-/* What somebody writes is kept in the browser (web/app/own/works.js):
+/* What somebody writes is kept in the browser (frontend/own/works.js):
  * whatever other tabs do, however little room there is, and without running
  * anything by itself that is not known to be good. */
 import assert from 'node:assert/strict';
@@ -12,7 +12,7 @@ import {
   starting,
   wentWell,
   works,
-} from '../../web/app/own/works.js';
+} from '../../frontend/own/works.js';
 
 /** A browser's storage for one test: { stored, room }. What it holds, and how many letters fit. */
 function openStorage(t, content = {}) {
@@ -189,7 +189,7 @@ test('as soon as there is room everything is kept', t => {
 test('a program that took the page down does not run by itself again', async t => {
   openStorage(t, { works: [work('b')] });
   // The page that ran it is gone, with all it knew; this one is loaded anew.
-  const pageBefore = await import('../../web/app/own/works.js?gone');
+  const pageBefore = await import('../../frontend/own/works.js?gone');
   pageBefore.starting('b', { by: 'picture' });
   assert.equal(endedBadly('b'), true);
   wentWell();

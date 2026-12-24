@@ -8,13 +8,13 @@ import { eventually, pause, settled } from './help/wait.js';
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 globalThis.document = { hidden: false, addEventListener() {} };
 globalThis.location = new URL('http://localhost:1234/');
-const { connect, lookAt } = await import('../web/app/data/connection.js');
-const { openGoingOver } = await import('../web/app/data/going-over.js');
+const { connect, lookAt } = await import('../frontend/data/connection.js');
+const { openGoingOver } = await import('../frontend/data/going-over.js');
 const { layoutInUse, strings, useLayout } = await import('../player/effects.js');
 const { openRun } = await import('../player/run.js');
-const { runFlashes } = await import('../web/shared/flashing.js');
+const { runFlashes } = await import('../shared/flashing.js');
 const { treeOf } = await import('../tools/lib/measure.js');
-const { placesOf } = await import('../web/effects/draw.js');
+const { placesOf } = await import('../effects/draw.js');
 
 const simulated = { driver: 'simulated', ok: true };
 const real = { driver: 'govee', ok: true };

@@ -8,11 +8,11 @@
 
 | Part | What it answers for | Where | Today |
 |---|---|---|---|
-| **Frontend** | The page in the browser: screens, 3D tree, editors | `frontend/` | `web/app` |
+| **Frontend** | The page in the browser: screens, 3D tree, editors | `frontend/` | `frontend` |
 | **Server** | Decides **what** plays and **when**. It has all settings | `server/` | `server`, `scan` |
 | **Player** | Brings it to the lights. Nobody else talks to the strings, and nobody else runs effects written by strangers | `player/` | `player`, `drivers`, and a part of `server` |
-| **Effects** | All effects: the time in, colours out. They do not run by themselves; the other three use them | `effects/` | `web/effects`, `web/music` |
-| **Shared** | Types, rules, sample trees, mathematics | `shared/` | `web/shared`, `web/trees`, `common` |
+| **Effects** | All effects: the time in, colours out. They do not run by themselves; the other three use them | `effects/` | `effects`, `effects/music` |
+| **Shared** | Types, rules, sample trees, mathematics | `shared/` | `shared`, `shared/trees`, `common` |
 
 ## The channels
 

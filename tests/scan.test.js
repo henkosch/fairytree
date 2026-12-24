@@ -12,8 +12,8 @@ import { haveFfmpeg } from '../server/scan/ffmpeg.js';
 import { TREES, compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { solve } from '../server/scan/solve.js';
 import { film } from '../tools/lib/made-up-film.js';
-import markedTree from '../web/trees/marked.js';
-import naturalTree from '../web/trees/natural.js';
+import markedTree from '../shared/trees/marked.js';
+import naturalTree from '../shared/trees/natural.js';
 
 const viewsOf = (truth, sides, see) =>
   phonesAround(truth, sides, { seed: 3 }).map((cam, k) => viewOf(truth, cam, { seed: k, ...see }));

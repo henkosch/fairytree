@@ -5,16 +5,16 @@ import test from 'node:test';
 import { fakePage } from './help/fake-page.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { need, t, has } = await import('../web/app/ui/i18n.js');
-const { doubtAbout, troubleOf } = await import('../web/app/panels/code/problems.js');
-const { loadParser } = await import('../web/app/panels/code/syntax.js');
+const { need, t, has } = await import('../frontend/ui/i18n.js');
+const { doubtAbout, troubleOf } = await import('../frontend/panels/code/problems.js');
+const { loadParser } = await import('../frontend/panels/code/syntax.js');
 await loadParser();
-const { openHistory } = await import('../web/app/panels/lab/history.js');
-const { read } = await import('../web/app/panels/lab/files.js');
+const { openHistory } = await import('../frontend/panels/lab/history.js');
+const { read } = await import('../frontend/panels/lab/files.js');
 const { addLights, answersFrom, hasLights, hasString, isSaved, ledsOf, noteRefused, placed, toSave } = await import(
-  '../web/app/panels/setup/answers.js'
+  '../frontend/panels/setup/answers.js'
 );
-const { openMaps } = await import('../web/app/panels/setup/maps.js');
+const { openMaps } = await import('../frontend/panels/setup/maps.js');
 await need('code');
 
 // ------------------------------------------------------------------- the lab
@@ -239,7 +239,7 @@ test('a program that runs may still be told of something that no tree could show
 
 // --------------------------------------------------------------- other light programs
 test('what another light program sends is said with what can be done about it', async () => {
-  const { arriving } = await import('../web/app/panels/programs/arriving.js');
+  const { arriving } = await import('../frontend/panels/programs/arriving.js');
   await need('programs');
   const all = { from: '192.0.2.5', leds: 450, sent: { first: 0, leds: 450 }, trouble: null, why: null };
   const said = changes => {

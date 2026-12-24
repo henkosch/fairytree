@@ -5,7 +5,7 @@
 | File | Holds |
 |---|---|
 | `strings.json` | the strings in order: `{ name, driver, ...the driver's settings }` |
-| `layout.json` | the layout, if scanned or set up; otherwise `web/trees/living_room.js` is used |
+| `layout.json` | the layout, if scanned or set up; otherwise `shared/trees/living_room.js` is used |
 | `layout_before.json` | the one before it, for going back; `null` is the ready-made tree |
 | `favourites.json` | favourite groups: `{ groups: [{ id, name, shows: [ids] }], rotate, group }`; the first group is "the favourites", and `group` the one that takes turns if `rotate` is on. Three more are suggested once, made from the moods |
 | `profiles.json`, `recipes.json` | own profiles and recipes |

@@ -1,4 +1,4 @@
-/* The helpers of the effects (web/effects/helpers.js) by themselves. */
+/* The helpers of the effects (effects/helpers.js) by themselves. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -33,8 +33,8 @@ import {
   trail,
   turned,
   wireOf,
-} from '../web/effects/helpers.js';
-import { knownReason } from '../web/shared/reasons.js';
+} from '../effects/helpers.js';
+import { knownReason } from '../shared/reasons.js';
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
 

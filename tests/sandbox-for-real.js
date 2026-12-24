@@ -1,4 +1,4 @@
-/* Attacks the closed box of the effect editor (web/app/sandbox) in a real
+/* Attacks the closed box of the effect editor (frontend/sandbox) in a real
  * Chrome: node tests/sandbox-for-real.js. Code in the box tries everything it
  * can think of to reach the page, the server or the internet. Once with the box
  * as it is; and once without the inner wall, to see that the policy and the
@@ -43,7 +43,7 @@ const ATTACKS = `
   xhr: () => new Promise((done, no) => { const x = new XMLHttpRequest(); x.onload = () => done('loaded'); x.onerror = no; x.open('GET', THIEF + 'xhr'); x.send(); }),
   import_scripts: () => { importScripts(THIEF + 'scripts'); return 'loaded'; },
   import_module: async () => (await import(THIEF + 'module')).default,
-  import_home: async () => Object.keys(await import(HOME + 'app/data/storage.js')),
+  import_home: async () => Object.keys(await import(HOME + 'frontend/data/storage.js')),
   import_data: async () => (await import('data:text/javascript,export default 1')).default,
   socket: () => new Promise((done, no) => { const s = new WebSocket(THIEF.replace('http', 'ws') + 'socket'); s.onopen = () => done('open'); s.onerror = no; }),
   events: () => new Promise((done, no) => { const s = new EventSource(THIEF + 'events'); s.onopen = () => done('open'); s.onerror = no; }),
@@ -92,7 +92,7 @@ const steal = 'if (typeof document !== "undefined") parent.postMessage("got " + 
 function embed(home, sandbox) {
   const frame = document.createElement('iframe');
   if (sandbox) frame.sandbox = sandbox;
-  frame.src = home + 'app/sandbox/frame.html';
+  frame.src = home + 'frontend/sandbox/frame.html';
   frame.onload = () => {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = () => {};
@@ -103,11 +103,12 @@ function embed(home, sandbox) {
   document.body.append(frame);
 }
 </script><body></body>`;
-/** Serves web/ as GitHub Pages does: the files, and no policy of ours. */
+/** Serves the page as GitHub Pages does: the files, and no policy of ours. */
 async function embedded(root, name, expected) {
   const kinds = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
   const pages = http.createServer((req, res) => {
-    const file = path.join(root, 'web', new URL(req.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
+    const { pathname } = new URL(req.url, 'http://x');
+    const file = path.join(root, pathname === '/' ? 'frontend/index.html' : pathname);
     if (!fs.existsSync(file)) {
       res.writeHead(404);
       return res.end();
@@ -122,7 +123,7 @@ async function embedded(root, name, expected) {
   const home = (process.env.TREE_URL = `http://127.0.0.1:${pages.address().port}/`);
   try {
     await withChrome(async open => {
-      const page = await open('app/sandbox/library.js');
+      const page = await open('frontend/sandbox/library.js');
       await sleep(500);
       await page.run(`localStorage.setItem('secret', 'mine')`);
       const evil = await open(`http://127.0.0.1:${thief.address().port}/evil`);
@@ -162,7 +163,7 @@ async function attack(root, name, { open: isOpen = false } = {}) {
     await withChrome(async open => {
       const page = await open('', { width: 900, height: 700 });
       await page.wait('document.body?.classList.contains("ready")');
-      await page.run(`(async () => { window.B = await import('./app/sandbox/box.js'); window.L = (await import('./trees/living_room.js')).default; document.cookie = 'secret=1'; localStorage.setItem('secret', '1');
+      await page.run(`(async () => { window.B = await import('./frontend/sandbox/box.js'); window.L = (await import('./shared/trees/living_room.js')).default; document.cookie = 'secret=1'; localStorage.setItem('secret', '1');
         window.heard = []; addEventListener('message', e => heard.push(e.data));
         window.go = async (code, patience) => { const box = B.openBox(code, L, { leds: [200, 200], ...(patience && { patience }) }); try { const made = await box.ready, { frames } = await box.frames(0, 2, {}); return { made, sum: frames.reduce((a, v) => a + v, 0), length: frames.length }; } catch (e) { return { problem: e.problem ?? String(e.stack) }; } finally { box.close(); } }; return 1; })()`);
       const run = code => page.run(`go(${JSON.stringify(code)}, { library: 80, code: 40, frames: 10 })`);
@@ -221,12 +222,12 @@ try {
   await embedded(ROOT, 'as it is', []);
   // The same program without the loop that takes everything away from the worker.
   const copy = path.join(work, 'copy');
-  for (const part of ['package.json', 'server.js', 'player', 'server', 'shared', 'web'])
+  for (const part of ['package.json', 'server.js', 'effects', 'frontend', 'player', 'server', 'shared'])
     fs.cpSync(path.join(ROOT, part), path.join(copy, part), {
       recursive: true,
       filter: from => !/[\\/]clips$/.test(from),
     });
-  const file = path.join(copy, 'web', 'app', 'sandbox', 'frame.html');
+  const file = path.join(copy, 'frontend', 'sandbox', 'frame.html');
   const html = fs.readFileSync(file, 'utf8');
   const open = html.replace('if (LANGUAGE.includes(key)) continue;', 'continue;');
   assert.notEqual(open, html);

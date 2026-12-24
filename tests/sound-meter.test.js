@@ -9,15 +9,15 @@ import { openMessageStreams } from '../server/message-stream.js';
 import { openSoundTopic } from '../server/sound-meter.js';
 import { openSoundPort, readSound } from '../server/sound-port.js';
 import { RATE, rain, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
-import { openShared } from '../web/app/data/shared-stream.js';
-import { openBars } from '../web/app/panels/music/bars.js';
-import { openDeviceRows } from '../web/app/panels/music/device-rows.js';
-import { followedOf, soundOf } from '../web/app/panels/music/device-sound.js';
-import { openMeterFeed } from '../web/app/panels/music/meter-feed.js';
-import { openHearing } from '../web/music/hearing.js';
-import { openValues } from '../web/music/values.js';
-import { measureOfDevice, measureOfPage } from '../web/music/strengths.js';
-import { KINDS, openMessages } from '../web/shared/messages.js';
+import { openShared } from '../frontend/data/shared-stream.js';
+import { openBars } from '../frontend/panels/music/bars.js';
+import { openDeviceRows } from '../frontend/panels/music/device-rows.js';
+import { followedOf, soundOf } from '../frontend/panels/music/device-sound.js';
+import { openMeterFeed } from '../frontend/panels/music/meter-feed.js';
+import { openHearing } from '../effects/music/hearing.js';
+import { openValues } from '../effects/music/values.js';
+import { measureOfDevice, measureOfPage } from '../effects/music/strengths.js';
+import { KINDS, openMessages } from '../shared/messages.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
 /** The highest that each of the eight bars gets in three seconds of a sound. */
@@ -313,7 +313,7 @@ test('the meter on the picture is that of the device the tree follows', () => {
 test('the button on the picture is there only while the lights follow a microphone that can be shown', async () => {
   const button = { hidden: true };
   globalThis.document = { getElementById: () => button, documentElement: { lang: 'en' } };
-  const { openMicrophoneSign } = await import('../web/app/shell/microphone-sign.js');
+  const { openMicrophoneSign } = await import('../frontend/shell/microphone-sign.js');
   const borrowing = { guest: null };
   const realTree = { connection: { watchSound() {} }, state: { music_device: { shown: false } }, plays: () => true };
   const sign = openMicrophoneSign({ realTree, borrowing, trail: {}, side: {} });

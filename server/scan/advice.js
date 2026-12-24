@@ -1,5 +1,5 @@
 /* What would help the scan most, as words the page has texts for
- * (web/locales/<language>/scan.js).
+ * (shared/locales/<language>/scan.js).
  */
 import { enough } from './start.js';
 

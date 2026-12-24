@@ -1,8 +1,8 @@
 /* The timetable and the program, on a made-up clock. */
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
-import { FIRST, find, isMeasuring, setOwn, shows } from '../web/shared/catalogue.js';
-import { nextOf, openBook } from '../web/shared/book.js';
+import { FIRST, find, isMeasuring, setOwn, shows } from '../shared/catalogue.js';
+import { nextOf, openBook } from '../shared/book.js';
 import { openProgram } from '../server/program.js';
 import { endOldPattern } from '../server/scan-pattern.js';
 import { openShow } from '../server/show.js';

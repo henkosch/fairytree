@@ -1,5 +1,5 @@
 /* Choosing what is on, and how bright. See index.js. */
-import { RATES } from '../../web/shared/frame-rate.js';
+import { RATES } from '../../shared/frame-rate.js';
 import { LONGEST_S } from '../moment.js';
 import { ALL, NEW_STATE, NOT_SAVED, NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
@@ -10,7 +10,7 @@ export const requests = {
     summary: 'Puts a show on, tunes the one that is on, or turns the lights off',
     description: 'The same `id` again changes the settings where the effect is now, without starting it over: ' +
       'that is tuning. If nothing may flash, the show is checked first, which may take some seconds.\n\n' +
-      'Which ids there are: those of the effects that come with the program are in their files in `web/effects` ' +
+      'Which ids there are: those of the effects that come with the program are in their files in `effects` ' +
       '(`candles`, `aurora`), and no request lists them; those of what somebody made are in the state.',
     querystring: { type: 'object', properties: { ...TREE, ...ALL } },
     body: {

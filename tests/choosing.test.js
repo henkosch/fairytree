@@ -5,7 +5,7 @@ import test from 'node:test';
 import { openChoosing } from '../server/choosing.js';
 import { Refused, outsideHome, respond, takesBytes, wholeBody } from '../server/http.js';
 import { openRequests } from '../server/requests.js';
-import { find } from '../web/shared/catalogue.js';
+import { find } from '../shared/catalogue.js';
 import { eventually, pause } from './help/wait.js';
 
 /** A tree that writes down what its parts are asked. */

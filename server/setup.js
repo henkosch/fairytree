@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import dns from 'node:dns/promises';
 import { findDrivers } from '../player/drivers/index.js';
-import naturalTree from '../web/trees/natural.js';
+import naturalTree from '../shared/trees/natural.js';
 import { withLimits } from '../shared/node/driver-limits.js';
 import { log } from '../shared/node/log.js';
 import { aboutDrivers, areTooMany, entriesOf, entryOf, isAt, isInTheWay } from './entries.js';

@@ -5,7 +5,7 @@
  * picture.
  */
 import { now } from '../shared/node/clock.js';
-import { KINDS, messageOf } from '../web/shared/messages.js';
+import { KINDS, messageOf } from '../shared/messages.js';
 import { openTopic } from './message-stream.js';
 
 const LOST_END_S = 1.5;                  // so slowly pictures fade whose end nobody saw

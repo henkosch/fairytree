@@ -6,11 +6,11 @@ import { button, element, fakePage } from './help/fake-page.js';
 import { settled } from './help/wait.js';
 import { findDrivers } from '../player/drivers/index.js';
 import { aboutDrivers } from '../server/entries.js';
-import { LANGUAGES } from '../web/app/ui/i18n.js';
+import { LANGUAGES } from '../frontend/ui/i18n.js';
 
 fakePage();
-const i18n = await import('../web/app/ui/i18n.js');
-const { byHand } = await import('../web/app/panels/setup/by-hand.js');
+const i18n = await import('../frontend/ui/i18n.js');
+const { byHand } = await import('../frontend/panels/setup/by-hand.js');
 await i18n.need('setup');
 const drivers = await aboutDrivers(await findDrivers());
 

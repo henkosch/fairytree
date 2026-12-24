@@ -8,8 +8,8 @@ import { FakeArtnet, FakeE131 } from './help/fake-dmx.js';
 import { FakeWled } from './help/fake-wled.js';
 import { freePorts } from './help/pretended-lights.js';
 import { eventually, pause } from './help/wait.js';
-import { find } from '../web/shared/catalogue.js';
-import { drawer, useTree } from '../web/effects/draw.js';
+import { find } from '../shared/catalogue.js';
+import { drawer, useTree } from '../effects/draw.js';
 
 const [mdns, web, ddp, justDdp, sacn, node, reply] = await freePorts(7);
 Object.assign(process.env, {

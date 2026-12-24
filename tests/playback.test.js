@@ -1,10 +1,10 @@
 /* What plays on the 3D tree, and how one effect blends into the next
- * (web/app/tree3d/playback.js), without anything of 3D. */
+ * (frontend/tree3d/playback.js), without anything of 3D. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { useTree } from '../web/effects/draw.js';
-import livingRoom from '../web/trees/living_room.js';
-import { openPlayback } from '../web/app/tree3d/playback.js';
+import { useTree } from '../effects/draw.js';
+import livingRoom from '../shared/trees/living_room.js';
+import { openPlayback } from '../frontend/tree3d/playback.js';
 
 useTree(livingRoom);
 const SIZES = livingRoom.strings.map(({ points }) => points.length);

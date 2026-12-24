@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- This page is at the top, beside the folders frontend, effects and shared: its links begin there. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magic Fairy Tree</title>
+<meta name="description" content="Bring your Christmas tree to life. Try all the light effects on a tree in 3D: candles, northern lights, fireflies, snowfall and many more.">
+<meta name="theme-color" content="#0d1511">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Magic Fairy Tree">
+<meta property="og:description" content="Bring your Christmas tree to life. Try all the light effects on a tree in 3D.">
+<meta property="og:url" content="https://henkosch.github.io/magic-fairy-tree/">
+<meta property="og:image" content="https://henkosch.github.io/magic-fairy-tree/frontend/icons/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="frontend/icons/icon.png" sizes="96x96">
+<link rel="icon" href="frontend/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="frontend/icons/touch-icon.png">
+<script src="frontend/framed.js"></script>
+<link rel="stylesheet" href="frontend/css/base.css">
+<link rel="stylesheet" href="frontend/css/stage.css">
+<link rel="stylesheet" href="frontend/css/sheet.css">
+<link rel="stylesheet" href="frontend/css/side.css">
+<link rel="stylesheet" href="frontend/css/panels.css">
+<link rel="stylesheet" href="frontend/css/lab.css">
+<link rel="stylesheet" href="frontend/css/wide.css">
+<link rel="stylesheet" href="frontend/css/mouse.css">
+<link rel="stylesheet" href="frontend/css/alone.css">
+<link rel="stylesheet" href="frontend/css/playing.css">
+<link rel="stylesheet" href="frontend/css/away.css">
+<link rel="stylesheet" href="frontend/css/meter.css">
+<link rel="modulepreload" href="frontend/vendor/three/three.module.min.js">
+<link rel="modulepreload" href="frontend/tree3d/view3d.js">
+<link rel="modulepreload" href="effects/index.js">
+<link rel="modulepreload" href="shared/trees/living_room.js">
+<script type="module" src="frontend/main.js"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><path d="M4 7h11v10H4zM15 11l5-3v8l-5-3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v10H7z"/></symbol>
+  <symbol id="i-grow" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 7l4-4 4 4M5 12v7h14v-7"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-brush" viewBox="0 0 24 24"><path d="M20 4c-5 1.5-9 5-11 9l2 2c4-2 7.5-6 9-11zM8.5 14.5c-2 0-3 1.5-3 3S5 20 3.5 20c4 1 7.5-.5 7.5-3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.800 1.800M16.200 16.200L18 18M18 6l-1.800 1.800M7.800 16.200L6 18"/><circle cx="12" cy="12" r="6"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5zM3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17h6M10 20h4M9 17c0-2-3-3.5-3-7.5a6 6 0 0 1 12 0c0 4-3 5.5-3 7.5"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-flash" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
+  <symbol id="i-speech" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 4v8M7.5 6.8a7.5 7.5 0 1 0 9 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600L18 18M18 6l-1.400 1.400M7.400 16.600L6 18"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.7 3.4M6 7.4A15.5 15.5 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 3.8-.8"/></symbol>
+  <symbol id="i-first" viewBox="0 0 24 24"><path d="M6.5 5.5v13M18 5.5L9.5 12l8.5 6.5z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-4"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10.3 11v5M13.7 11v5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16.5 4.5l3 3L9 18zM14 7l3 3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></symbol>
+  <symbol id="i-fir" viewBox="0 0 24 24"><path d="M12 3l4.5 6H14l4 5h-3l4.5 5h-15L9 14H6l4-5H7.5zM12 19v2.5"/></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M3.500 11.500L12 4l8.500 7.500M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></symbol>
+  <symbol id="i-microphone" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="10.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="9.500" rx="2"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14v2.500"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" stroke-width="2.6"/></symbol>
+</svg>
+
+<div class="stage" id="stage">
+  <div class="tree" id="tree" role="img" data-t-label="ui.tree_3d">
+    <p id="no3d" class="note" data-t="ui.no_3d" hidden></p>
+  </div>
+  <p class="around" id="around" aria-hidden="true" data-t="ui.around" hidden></p>
+  <header class="title">
+    <h1>Magic Fairy Tree</h1>
+    <select id="trees" data-t-label="ui.trees" hidden></select>
+    <div class="playing-now"><button class="round" id="back" type="button" disabled><svg aria-hidden="true"><use href="#i-back"/></svg></button><button class="round" id="next" type="button" disabled><svg aria-hidden="true"><use href="#i-back"/></svg></button><p id="now" aria-live="polite"></p><button class="round" id="edit" type="button" hidden><svg aria-hidden="true"><use href="#i-pen"/></svg></button></div>
+    <div class="turning" id="turning" hidden><button class="bare" id="turnsGroup" type="button"></button><span id="turnsLeft"></span><button class="round" id="turnsOff" type="button"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <p id="elsewhere"></p>
+    <p id="another" hidden><span data-t="ui.another_tree"></span> <button class="bare" id="mine" type="button" data-t="ui.my_tree"></button></p>
+  </header>
+  <div class="corner">
+    <div class="languages" id="languages" role="group" data-t-label="ui.language"></div>
+    <button class="sound-sign" id="microphone" type="button" data-t-label="ui.microphone" hidden><svg aria-hidden="true"><use href="#i-microphone"/></svg></button>
+  </div>
+  <div class="controls">
+    <button class="worded" id="shape" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.shape"><svg aria-hidden="true"><use href="#i-fir"/></svg><span data-t="ui.shape"></span></button>
+    <button class="worded" id="film" type="button" data-t-label="ui.film"><svg aria-hidden="true"><use href="#i-film"/></svg><span data-t="ui.film"></span></button>
+    <button class="worded" id="hide" type="button" data-t-label="ui.picture_hide"><svg aria-hidden="true"><use href="#i-eye-off"/></svg><span data-t="ui.picture_hide"></span></button>
+    <button class="round" id="pause" type="button" data-t-label="ui.pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <button class="round" id="full" type="button" data-t-label="ui.full"><svg aria-hidden="true"><use href="#i-grow"/></svg></button>
+    <button class="round" id="more" type="button" aria-expanded="false" aria-controls="moreMenu" data-t-label="ui.more"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
+  </div>
+  <div class="menu" id="moreMenu" role="group" data-t-label="ui.more" hidden></div>
+  <div class="notes">
+    <div class="trouble">
+      <p id="trouble" role="status"></p>
+      <button class="plain" id="reloadOuter" type="button" data-t="ui.shut_out_reload" hidden></button>
+    </div>
+    <div class="shared" id="shared" hidden>
+      <p id="sharedText" role="status"></p>
+      <button class="round" id="sharedClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <input id="sharedLink" readonly data-t-label="ui.share">
+    </div>
+    <div class="filmed" id="filmed" hidden>
+      <video id="filmVideo" muted loop autoplay playsinline hidden></video>
+      <div>
+        <p id="filmedText" role="status"></p>
+        <a id="filmFile" data-t="ui.film_save" hidden></a>
+      </div>
+      <button class="round" id="filmedClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+  <div class="sheetback" id="sheetBack" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-labelledby="sheetTitle" hidden>
+    <header id="sheetHead"><i aria-hidden="true"></i><h2 id="sheetTitle" tabindex="-1"></h2><button class="round" id="sheetClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="tool" id="sheetBox"></div>
+  </section>
+  <div class="bar" id="bar">
+    <div class="switch" id="where" role="group" data-t-label="ui.where" hidden>
+      <button id="together" type="button" data-t="ui.together"></button>
+      <button id="only" type="button" data-t="ui.only_here"></button>
+    </div>
+    <button class="power" id="barPower" type="button" role="switch" aria-checked="false" data-t-label="lights.switch"><svg aria-hidden="true"><use href="#i-power"/></svg></button>
+    <button class="dim bare" id="barDim" type="button" aria-expanded="false" aria-controls="barFlap"><svg aria-hidden="true"><use href="#i-sun"/></svg><span></span></button>
+    <button class="bare" id="whereInBar" type="button" aria-expanded="false" aria-controls="barFlap" hidden></button>
+    <div class="flap" id="barFlap" role="group" data-t-label="lights.switch" hidden><div id="barSlider"></div></div>
+    <button class="bare" id="nowInBar" type="button"><span></span><small></small></button>
+    <button class="wide" id="tune" type="button" aria-expanded="false" aria-controls="sheet" data-t-label="ui.tune"><svg aria-hidden="true"><use href="#i-tune"/></svg><span data-t="ui.tune"></span></button>
+    <button class="bare" id="pull" type="button" data-t-label="ui.picture_show"><svg aria-hidden="true"><use href="#i-fir"/></svg></button>
+    <span class="space"></span>
+    <button class="worded" id="share" type="button" data-t-label="ui.share"><svg aria-hidden="true"><use href="#i-share"/></svg><span data-t="ui.share"></span></button>
+  </div>
+</div>
+
+<nav class="places" id="places" data-t-label="ui.places"></nav>
+
+<main class="side" id="side">
+  <div id="chooser">
+    <p class="intro" id="intro" hidden><span data-t="ui.intro"></span> <a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.intro_own"></a></p>
+    <div class="offer" id="offer" hidden>
+      <p data-t="ui.offer"></p>
+      <button class="plain main" id="offerYes" type="button" data-t="ui.offer_yes"></button>
+      <button class="plain" id="offerLater" type="button" data-t="ui.offer_later"></button>
+    </div>
+    <div class="broken" id="broken" role="status" hidden><p id="brokenOne"></p><details id="brokenAll"><summary><span id="brokenFirst"></span><b id="brokenMore"></b></summary><p id="brokenList"></p></details></div>
+    <div class="lights" id="lights" hidden></div>
+    <h2 class="unseen" data-t="ui.effects"></h2>
+    <form class="search" id="search" role="search" hidden>
+      <svg aria-hidden="true"><use href="#i-find"/></svg>
+      <input id="searchText" type="search" enterkeyhint="search" autocomplete="off" data-t-label="ui.find_what">
+      <button class="round" id="searchClose" type="button" data-t-label="ui.find_close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="unseen" id="searchSays" role="status"></p>
+    </form>
+    <div class="filter" id="filter" role="group" data-t-label="ui.mood">
+      <div class="moods" id="moods">
+        <button type="button" data-mood="" data-t="ui.mood_all"></button>
+        <button type="button" data-mood="calm" data-t="ui.mood_calm"></button>
+        <button type="button" data-mood="party" data-t="ui.mood_party"></button>
+        <button type="button" data-mood="night" data-t="ui.mood_night"></button>
+      </div>
+      <button class="chip" id="find" type="button" data-t-label="ui.find"><svg aria-hidden="true"><use href="#i-find"/></svg><span data-t="ui.find"></span></button>
+    </div>
+    <button class="favourites" id="favourites" type="button" aria-expanded="false" aria-controls="favouritesBox"><svg aria-hidden="true"><use href="#i-star"/></svg><span data-t="ui.favourites_groups"></span><small id="turnsSay"></small></button>
+    <div id="favouritesBox" hidden>
+      <div class="groups" id="groups" role="group" data-t-label="groups.title"></div>
+      <div class="turns">
+        <button class="bare" id="rotate" type="button" role="switch" aria-checked="false"><i aria-hidden="true"></i><span data-t="ui.turns"></span></button>
+        <button class="plain with-icon" id="editGroup" type="button"><svg aria-hidden="true"><use href="#i-pen"/></svg><span data-t="groups.edit"></span></button>
+        <p class="note" id="turnsNote"></p>
+      </div>
+    </div>
+    <button class="favourites leads" id="followMusic" type="button" hidden><svg aria-hidden="true"><use href="#i-note"/></svg><span data-t="ui.follow_music"></span></button>
+    <div class="hint" id="hint" role="status" hidden><p data-t="ui.hint"></p><button class="round" id="hintClose" type="button" data-t-label="ui.close"><svg aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <div class="cards" id="cards"><button class="tile" id="musicTile" type="button" hidden><svg aria-hidden="true"><use href="#i-note"/></svg><b data-t="ui.follow_music"></b></button></div>
+    <p class="note" id="none" hidden></p>
+    <button class="plain" id="searchClear" type="button" data-t="ui.find_clear" hidden></button>
+    <p class="project" id="project" hidden><a href="https://github.com/henkosch/magic-fairy-tree" data-t="ui.project"></a></p>
+  </div>
+
+  <section class="tool" id="tool" aria-labelledby="toolTitle" hidden>
+    <header class="heading"><button class="back bare" id="toolBack" type="button"><svg aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
+      <h2 id="toolTitle" tabindex="-1"></h2></header>
+    <p class="playing" id="toolTree" hidden></p>
+    <div id="toolBox"></div>
+  </section>
+</main>
+</body>
+</html>

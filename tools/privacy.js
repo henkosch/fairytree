@@ -42,7 +42,7 @@ const PATTERNS = {
 };
 const PRIVATE_WORDS = path.join(ROOT, '.private-words');
 /** What others have written, with the addresses they chose to have in it. */
-const VENDOR = 'web/vendor';
+const VENDOR = 'frontend/vendor';
 
 function ownPatterns() {
   if (!fs.existsSync(PRIVATE_WORDS)) return {};

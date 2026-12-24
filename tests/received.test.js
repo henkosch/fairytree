@@ -10,7 +10,7 @@ import { openReceived as openPlayerSide } from '../player/received.js';
 import { listenAt, readPacket } from '../server/ddp.js';
 import { isFromHome } from '../server/home-addresses.js';
 import { openReceived } from '../server/received.js';
-import { flashWatcher } from '../web/shared/flashing.js';
+import { flashWatcher } from '../shared/flashing.js';
 
 test('a packet is read as the specification says, and everything else is nothing', () => {
   const read = (...given) => {

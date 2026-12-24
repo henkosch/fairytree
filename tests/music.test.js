@@ -9,16 +9,16 @@ import {
 } from '../tools/lib/made-up-song.js';
 import { openReceived } from '../player/received.js';
 import { openLive } from '../server/live.js';
-import { openSteady } from '../web/shared/steady.js';
-import { onTree, placesOf, strings } from '../web/effects/draw.js';
-import { openCalming } from '../web/music/calming.js';
-import { openHearing } from '../web/music/hearing.js';
-import { MUSIC_EFFECTS, drawMusic, findMusicEffect } from '../web/music/index.js';
-import { openPitches } from '../web/music/pitches.js';
-import { openSpectrum } from '../web/music/spectrum.js';
-import { flashWatcher } from '../web/shared/flashing.js';
-import { EFFECTS } from '../web/effects/index.js';
-import { LANGUAGES } from '../web/app/ui/i18n.js';
+import { openSteady } from '../shared/steady.js';
+import { onTree, placesOf, strings } from '../effects/draw.js';
+import { openCalming } from '../effects/music/calming.js';
+import { openHearing } from '../effects/music/hearing.js';
+import { MUSIC_EFFECTS, drawMusic, findMusicEffect } from '../effects/music/index.js';
+import { openPitches } from '../effects/music/pitches.js';
+import { openSpectrum } from '../effects/music/spectrum.js';
+import { flashWatcher } from '../shared/flashing.js';
+import { EFFECTS } from '../effects/index.js';
+import { LANGUAGES } from '../frontend/ui/i18n.js';
 
 const FPS = 30;
 /** Hears `seconds` of a sound and calls look(sound of this moment, seconds) thirty times a second. */
@@ -192,7 +192,7 @@ test('they have a list of their own, and the usual effects know nothing of them'
   assert.equal(findMusicEffect('gone'), MUSIC_EFFECTS[0]);
   assert.ok(!EFFECTS.some(effect => MUSIC_EFFECTS.includes(effect)));
   for (const language of Object.keys(LANGUAGES)) {
-    const { effects } = (await import(`../web/locales/${language}/music.js`)).default;
+    const { effects } = (await import(`../shared/locales/${language}/music.js`)).default;
     assert.deepEqual(Object.keys(effects).sort(), ids.toSorted());
     for (const { title, story } of Object.values(effects)) assert.ok(title && story);
   }
@@ -622,7 +622,7 @@ test('by way of the internet they come unevenly and are shown evenly, the newest
 });
 
 test('the real tree gets as many pictures as its lights show, and a beat at once', async () => {
-  const { openBand } = await import('../web/app/panels/music/band.js');
+  const { openBand } = await import('../frontend/panels/music/band.js');
   for (const fps of [10, 20, 30]) {
     const sent = [];
     const band = openBand({
@@ -645,7 +645,7 @@ test('the real tree gets as many pictures as its lights show, and a beat at once
 });
 
 test('after three minutes without music it is over', async () => {
-  const { openBand } = await import('../web/app/panels/music/band.js');
+  const { openBand } = await import('../frontend/panels/music/band.js');
   let ended = 0;
   const band = openBand({
     rate: RATE,
@@ -701,7 +701,7 @@ function pretendBrowser(t, { starts = Promise.resolve(), allowed = Promise.resol
   return log;
 }
 const forever = new Promise(() => {});
-const { openMicrophone } = await import('../web/app/panels/music/microphone.js');
+const { openMicrophone } = await import('../frontend/panels/music/microphone.js');
 const soon = () => new Promise(done => setImmediate(done));
 
 test('whoever stops while the sound is still starting gets the microphone back at once', async t => {

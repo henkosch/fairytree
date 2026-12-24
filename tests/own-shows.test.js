@@ -1,10 +1,10 @@
 /* The effects of data/effects in the page: their code is only read, and handed to the closed box. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ownShows } from '../web/app/data/own-shows.js';
+import { ownShows } from '../frontend/data/own-shows.js';
 import { eventually } from './help/wait.js';
-import { flashes } from '../web/shared/flashing.js';
-import { strings } from '../web/effects/draw.js';
+import { flashes } from '../shared/flashing.js';
+import { strings } from '../effects/draw.js';
 
 const snow = version => ({
   id: 'own-snow',

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { log } from '../shared/node/log.js';
 import { FIRST_TREE } from './home.js';
 import {
-  HEADERS, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,
+  HEADERS, PAGE, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,
 } from './guard.js';
 import { Refused, failed, isNamedSo, respond, send, sendFile, takesBytes } from './http.js';
 import { isSignedIn } from './password.js';
@@ -20,10 +20,10 @@ const isPage = address => /^\/[^/]*$/.test(address);
 /**
  * store, home   store.js, home.js
  * handlerOf     finds who answers a request of the page (api.js)
- * web           the folder of the page's files
+ * root          the folder of the program: which files of it the page is made of says guard.js
  * Returns the function that answers a request.
  */
-export function openRequests({ store, home, handlerOf, web }) {
+export function openRequests({ store, home, handlerOf, root }) {
   const signIn = openSignIn();
   let isDamaged = false;                 // the settings, when they were last read
   /** The settings, or an error to be told if nobody can read them. They are read at every request,
@@ -77,7 +77,7 @@ export function openRequests({ store, home, handlerOf, web }) {
     if (address.startsWith(API)) return send(res, 503, { error: trouble });
     // The page that says so has a picture and a style.
     const isPart = isPublic(address) && isPlainPath(address) && /\.(css|svg)$/.test(address);
-    return isPart ? sendFile(req, res, path.join(web, address)) : damagedPage(req, res);
+    return isPart ? sendFile(req, res, path.join(root, address)) : damagedPage(req, res);
   }
   /** Who answers a request of the page, by what there is now: { handler, about }. */
   async function find(req, url, encrypted) {
@@ -115,7 +115,10 @@ export function openRequests({ store, home, handlerOf, web }) {
     );
     if (address.startsWith(OWN_CLIPS)) return sendFrom(store.pathOf('clips'), address.slice(OWN_CLIPS.length));
     const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
-    if (!name) return sendFrom(web, address === '/' ? 'index.html' : address);
+    if (!name) {
+      if (address === '/' || address === '/index.html') return sendFrom(root, PAGE);
+      return isPublic(address) ? sendFrom(root, address) : notFound();
+    }
     const text = home.own.effects.text(version, name);
     // As a text and not as a program: the page may only run it in its closed box.
     return text === undefined ? notFound() : send(res, 200, text, 'text/plain; charset=utf-8');

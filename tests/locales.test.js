@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { TO_TRANSLATE } from '../web/app/ui/i18n.js';
-import { EFFECTS } from '../web/effects/index.js';
-import { RECIPES } from '../web/effects/recipes/index.js';
+import { TO_TRANSLATE } from '../frontend/ui/i18n.js';
+import { EFFECTS } from '../effects/index.js';
+import { RECIPES } from '../effects/recipes/index.js';
 
-const LOCALES = path.join(import.meta.dirname, '..', 'web', 'locales');
+const LOCALES = path.join(import.meta.dirname, '..', 'shared', 'locales');
 const textsOf = async (language, file) =>
   (await import(pathToFileURL(path.join(LOCALES, language, file)).href)).default;
 /** Every text with its key, 'candles.title' for one inside another: [[key, text], ...]. */
@@ -28,7 +28,7 @@ for (const language of fs.readdirSync(LOCALES)) {
       const isMarked = key => marked.some(mark => mark === '' || key === mark || key.startsWith(`${mark}.`));
       const there = texts.map(([key]) => key).filter(key => !marked.includes(key));
 
-      const place = `web/locales/${language}/${file}`;
+      const place = `shared/locales/${language}/${file}`;
       const missing = english.filter(key => !there.includes(key) && !isMarked(key));
       assert.deepEqual(missing, [], `${place} lacks them; if you do not speak ${language}, write '${TO_TRANSLATE}'`);
       const leftOver = there.filter(key => !english.includes(key));
@@ -43,7 +43,7 @@ for (const language of fs.readdirSync(LOCALES)) {
 test('the sign-in page is complete in every language, for no other stands in there', async () => {
   for (const language of fs.readdirSync(LOCALES)) {
     const texts = listOf(await textsOf(language, 'sign_in.js')).map(([, text]) => text);
-    assert.ok(!texts.includes(TO_TRANSLATE), `web/locales/${language}/sign_in.js`);
+    assert.ok(!texts.includes(TO_TRANSLATE), `shared/locales/${language}/sign_in.js`);
   }
 });
 
@@ -51,8 +51,8 @@ test('every effect has its texts, and no text is left over', async () => {
   const texts = await textsOf('en', 'effects.js');
   const ids = [...EFFECTS.map(effect => effect.id), ...RECIPES.map(recipe => recipe.id), 'r-new'];
   for (const id of ids) {
-    assert.ok(texts[id]?.title, `${id} needs web/locales/en/effects.js`);
-    assert.ok(texts[id].text, `${id} needs web/locales/en/effects.js`);
+    assert.ok(texts[id]?.title, `${id} needs shared/locales/en/effects.js`);
+    assert.ok(texts[id].text, `${id} needs shared/locales/en/effects.js`);
   }
   const leftOver = Object.keys(texts).filter(id => !ids.includes(id));
   assert.deepEqual(leftOver, []);
@@ -63,7 +63,7 @@ test('until a text is translated, the page shows the English one', async t => {
   const { candles } = texts;
   t.after(() => Object.assign(texts, { candles }));
   globalThis.document ??= { documentElement: {} };
-  const i18n = await import('../web/app/ui/i18n.js');
+  const i18n = await import('../frontend/ui/i18n.js');
   await i18n.use('hu');
   const english = (await textsOf('en', 'effects.js')).candles.title;
   assert.notEqual(i18n.t('effects.candles.title'), english);

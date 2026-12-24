@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { strings } from '../player/effects.js';
-import { pictureOf } from '../web/shared/flashing.js';
+import { pictureOf } from '../shared/flashing.js';
 import { drawingOf, inWords, label, putUp } from './lib/drawings.js';
 import { treeOf } from './lib/measure.js';
 import { writePng } from './lib/png.js';
@@ -83,7 +83,7 @@ const sheetHeight = rows * (HEIGHT + GAP);
 const sheet = new Float32Array(sheetWidth * sheetHeight * 3);
 
 // -------------------------------------------------------------- the tree
-// From the same side as the page's drawings (web/app/tree3d/drawn.js).
+// From the same side as the page's drawings (frontend/tree3d/drawn.js).
 const toTheRight = ({ x, y }) => 0.676 * y - 0.737 * x;
 const towardsUs = ({ x, y }) => 0.676 * x + 0.737 * y;
 const leds = strings();

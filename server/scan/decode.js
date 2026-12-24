@@ -14,8 +14,8 @@
  *   glare   how many pixels are burnt out white around a light; a small dot has a few
  */
 import fs from 'node:fs';
-import { SCAN, codeFor } from '../../web/effects/measuring/scan.js';
-import { mod } from '../../web/effects/lib/math.js';
+import { SCAN, codeFor } from '../../effects/measuring/scan.js';
+import { mod } from '../../effects/lib/math.js';
 import { FPS, ScanError, play } from './frames.js';
 import { brightest, peaksOf, RING } from './dots.js';
 import { follow, inFrame, nearestMove, overlay } from './motion.js';

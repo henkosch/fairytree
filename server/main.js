@@ -1,4 +1,4 @@
-/* Serves the page (web/) on the home network, plays the show on the tree, and
+/* Serves the page (frontend/) on the home network, plays the show on the tree, and
  * keeps the settings.
  *
  *   node server.js [--port 8765] [--data FOLDER] [--no-players] [--film] [--log FILE]
@@ -7,7 +7,7 @@
  * --data        where the settings are kept (or TREE_DATA; otherwise data/ beside server.js)
  * --no-players  only serves the page and touches no lights, for working on
  *               effects while another computer runs the tree
- * --film        takes new clips of the built-in effects into web/clips
+ * --film        takes new clips of the built-in effects into frontend/clips
  * --log         also writes the log into this file
  */
 import fs from 'node:fs';
@@ -26,7 +26,7 @@ import { pageVersion } from './page-version.js';
 import { openRequests } from './requests.js';
 import { openStore } from './store.js';
 
-const ROOT = path.join(import.meta.dirname, '..'), WEB = path.join(ROOT, 'web');
+const ROOT = path.join(import.meta.dirname, '..');
 /** A long video over a weak Wi-Fi takes its time. */
 const LONGEST_REQUEST_MS = 3600e3;
 
@@ -52,10 +52,10 @@ onEdit(() => log('effects reloaded'), log);
 
 const link = openLink({ home, store, version, plays });
 const handlerOf = openApi({
-  home, store, version, page: pageVersion(WEB), plays, link,
-  filmFolder: options.film ? path.join(WEB, 'clips') : null,
+  home, store, version, page: pageVersion(ROOT), plays, link,
+  filmFolder: options.film ? path.join(ROOT, 'frontend', 'clips') : null,
 });
-const server = http.createServer(openRequests({ store, home, handlerOf, web: WEB }));
+const server = http.createServer(openRequests({ store, home, handlerOf, root: ROOT }));
 server.requestTimeout = LONGEST_REQUEST_MS;
 server.on('connection', socket => mayConnect(socket) || socket.destroy());
 server.on('error', e => {

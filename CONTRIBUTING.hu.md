@@ -14,7 +14,7 @@ A legnagyobb segítség, ha megírod, milyen típusú füzérrel próbáltad a p
 
 ## Szövegek javítása
 
-A kezelőfelület szövegei a `web/locales` mappában vannak, nyelvenként külön mappában, a felület részei szerint külön fájlokban. Javítsd ki, ami hibás, futtasd le az `npm test` parancsot, és küldd el. Az effektek történeteinél a hangulat fontosabb, mint a szó szerinti fordítás.
+A kezelőfelület szövegei a `shared/locales` mappában vannak, nyelvenként külön mappában, a felület részei szerint külön fájlokban. Javítsd ki, ami hibás, futtasd le az `npm test` parancsot, és küldd el. Az effektek történeteinél a hangulat fontosabb, mint a szó szerinti fordítás.
 
 ## Fejlesztés
 
@@ -43,16 +43,16 @@ Minden teszt legyen sikeres. Egyikhez sem kell füzér:
 
 Először saját fájlként próbáld ki, a `data/effects` mappában vagy a kezelőfelület effektírójában. Az [AGENTS.md](AGENTS.md) leírja, hogyan, és azt is, mi mutat jól egy valódi fán. Ha a programmal együtt jelenjen meg:
 
-1. Tedd a fájlt a megfelelő csoport mappájába, például `web/effects/calm/tide.js`, és adj neki `id`-t: ez a fájl neve. A segédfüggvényeket a `'../helpers.js'` fájlból importáld, mást ne: az effektszerkesztőben mások is megnyitják, hogy tanuljanak belőle.
-2. Vedd fel a `web/effects/index.js` fájlba: egy sor az importnak, és a neve a listában.
-3. Írd be a nevét, a leírását és a történetét a `web/locales/en/effects.js` fájlba, az azonosítója alá. A többi nyelven is, vagy ha azt nem beszéled: `tide: 'TO TRANSLATE'`.
-4. Adj neki helyet a kártyák között: `SHOWCASE` a `web/shared/catalogue.js` fájlban.
+1. Tedd a fájlt a megfelelő csoport mappájába, például `effects/calm/tide.js`, és adj neki `id`-t: ez a fájl neve. A segédfüggvényeket a `'../helpers.js'` fájlból importáld, mást ne: az effektszerkesztőben mások is megnyitják, hogy tanuljanak belőle.
+2. Vedd fel a `effects/index.js` fájlba: egy sor az importnak, és a neve a listában.
+3. Írd be a nevét, a leírását és a történetét a `shared/locales/en/effects.js` fájlba, az azonosítója alá. A többi nyelven is, vagy ha azt nem beszéled: `tide: 'TO TRANSLATE'`.
+4. Adj neki helyet a kártyák között: `SHOWCASE` a `shared/catalogue.js` fájlban.
 5. Az `npm run record -- tide` rögzíti, mit rajzol, és megméri, villog-e. Ha a parancs kéri, írd bele: `flashes: true`.
 6. Az `npm run check -- tide` és az `npm run sheet -- tide` fa nélkül is megmutatja, milyen, az `npm run check -- tide --tree 1x50,3x100` pedig más fákon.
 7. Az `npm test` megmondja, mi hiányzik még.
 8. Az `npm run clips -- tide` elkészíti a kártya videóját. Chrome és ffmpeg kell hozzá; ha nincs, ezt hagyd ránk.
 
-Az effektműhelyben készült recept az első két lépés helyett a `web/effects/recipes/index.js` fájlba kerül. Ha egy effektet szándékosan módosítasz, az 5. lépést ismételd meg: a `tests/frames.json` minden effekt ujjlenyomatát tartalmazza, így a nem szándékos változás kiderül.
+Az effektműhelyben készült recept az első két lépés helyett a `effects/recipes/index.js` fájlba kerül. Ha egy effektet szándékosan módosítasz, az 5. lépést ismételd meg: a `tests/frames.json` minden effekt ujjlenyomatát tartalmazza, így a nem szándékos változás kiderül.
 
 ## Új illesztőprogram
 
@@ -66,13 +66,13 @@ Olyan füzérhez, amelyet a program még nem ismer:
 
 ## Új nyelv
 
-1. Másold le a `web/locales/en` mappát például `web/locales/fr` néven: ez a nyelv kétbetűs kódja.
-2. Vedd fel a `LANGUAGES` listába a `web/app/ui/i18n.js` fájlban, a saját nyelvén írt nevével.
+1. Másold le a `shared/locales/en` mappát például `shared/locales/fr` néven: ez a nyelv kétbetűs kódja.
+2. Vedd fel a `LANGUAGES` listába a `frontend/ui/i18n.js` fájlban, a saját nyelvén írt nevével.
 3. Fordítsd le a szövegeket. Amit későbbre hagysz, az legyen `'TO TRANSLATE'`: egyetlen szöveg vagy egy egész fájl (`export default 'TO TRANSLATE';`). Ott a felület az angolt mutatja. Csak a `sign_in.js` fájlnak kell teljesnek lennie. A `code.js` és a `helpers.js` a programozóknak szóló Effektíró szövege: ez a munka fele, és nyugodtan várhat.
 4. Az effektek neve mind különböző legyen, mert a Home Assistant is felsorolja őket. Hosszú szóban a `\u00ad` jelöli, hol választható el.
 5. Az egyes füzérfajták beállításának lépései a `player/drivers/*.js` fájlokban és a `player/drivers/lib/` mappában vannak, az angol szöveg mellett (`fr: [...]`), a Home Assistant-alkalmazás beállítása pedig a `packaging/homeassistant/translations` mappában.
 6. Az `npm test` felsorolja, mi vár még fordításra, és megtalálja, ami hiányzik.
-7. Nézd meg a felületet a saját nyelveden, telefon szélességében is (320 képpont): a hosszú szavaknak hely kell. Először keress rövidebb szót; ha nincs, jöhet egy `:lang(fr)` szabály a `web/app/css` mappában.
+7. Nézd meg a felületet a saját nyelveden, telefon szélességében is (320 képpont): a hosszú szavaknak hely kell. Először keress rövidebb szót; ha nincs, jöhet egy `:lang(fr)` szabály a `frontend/css` mappában.
 
 A leírások egyelőre angolul és magyarul készülnek, a felület ilyenkor az angolra mutat.
 

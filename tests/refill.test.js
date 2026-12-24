@@ -1,14 +1,14 @@
 /* A panel is drawn anew while somebody uses it: they must not notice
- * (web/app/ui/refill.js). */
+ * (frontend/ui/refill.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { element, fakePage } from './help/fake-page.js';
 
 fakePage();
-const i18n = await import('../web/app/ui/i18n.js');
-const { button, el } = await import('../web/app/ui/dom.js');
-const { keyed, refill, removing } = await import('../web/app/ui/refill.js');
-const { openLights } = await import('../web/app/panels/setup/lights.js');
+const i18n = await import('../frontend/ui/i18n.js');
+const { button, el } = await import('../frontend/ui/dom.js');
+const { keyed, refill, removing } = await import('../frontend/ui/refill.js');
+const { openLights } = await import('../frontend/panels/setup/lights.js');
 await i18n.need('setup');
 
 const inputOf = (box, key) => box.querySelector(`[data-key="${key}"]`);

@@ -7,8 +7,8 @@ import { EventEmitter } from 'node:events';
 import test from 'node:test';
 import { openMessageStreams, openTopic } from '../server/message-stream.js';
 import { openPictureTopic } from '../server/picture-stream.js';
-import { announcer } from '../web/app/data/announcer.js';
-import { KINDS, messageOf, openMessages } from '../web/shared/messages.js';
+import { announcer } from '../frontend/data/announcer.js';
+import { KINDS, messageOf, openMessages } from '../shared/messages.js';
 
 test('messages are read as they were written, however they are cut up', () => {
   const sent = [
@@ -158,7 +158,7 @@ test('one by one is possible, and there is a limit to the pages', t => {
 async function pageAround() {
   const listeners = [];
   globalThis.document = { hidden: false, addEventListener: (_, tell) => listeners.push(tell) };
-  const { openTreePictures } = await import('../web/app/shell/tree-pictures.js');
+  const { openTreePictures } = await import('../frontend/shell/tree-pictures.js');
   const now = { seen: [], see: null, asked: 0, isStill: false, isInStep: true };
   const news = announcer();
   const states = announcer();

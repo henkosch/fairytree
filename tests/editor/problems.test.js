@@ -1,11 +1,11 @@
-/* What is wrong is said in plain words (web/app/panels/code/problems.js). */
+/* What is wrong is said in plain words (frontend/panels/code/problems.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { check } from '../../web/app/panels/code/checks.js';
-import { numberedPlaces } from '../../web/app/panels/code/fitting.js';
-import { explain, isUnknown, missingHelper, troubleOf } from '../../web/app/panels/code/problems.js';
-import { loadParser } from '../../web/app/panels/code/syntax.js';
-import { checkFrame } from '../../web/shared/frame-check.js';
+import { check } from '../../frontend/panels/code/checks.js';
+import { numberedPlaces } from '../../frontend/panels/code/fitting.js';
+import { explain, isUnknown, missingHelper, troubleOf } from '../../frontend/panels/code/problems.js';
+import { loadParser } from '../../frontend/panels/code/syntax.js';
+import { checkFrame } from '../../shared/frame-check.js';
 import { MISTAKES } from './browser-mistakes.js';
 import { englishText, hasText } from './english.js';
 
@@ -49,7 +49,7 @@ test('a helper that is gone is told as that, with what to use', () => {
 });
 
 test('every helper of the first version is still there, or is told what became of it', async () => {
-  const helpers = await import('../../web/effects/helpers.js');
+  const helpers = await import('../../effects/helpers.js');
   for (const name of HELPERS_BEFORE) {
     if (name in helpers) continue;
     const message = `The requested module 'x' does not provide an export named '${name}'`;

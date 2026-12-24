@@ -12,9 +12,9 @@ import { eventually, pause } from './help/wait.js';
 import govee from '../player/drivers/govee.js';
 import { now } from '../shared/node/clock.js';
 import { recentLog } from '../shared/node/log.js';
-import { drawer, useTree } from '../web/effects/draw.js';
-import { EFFECTS } from '../web/effects/index.js';
-import livingRoom from '../web/trees/living_room.js';
+import { drawer, useTree } from '../effects/draw.js';
+import { EFFECTS } from '../effects/index.js';
+import livingRoom from '../shared/trees/living_room.js';
 
 const FPS = 30;
 const SIMULATED = [{ driver: 'simulated', leds: 5 }];

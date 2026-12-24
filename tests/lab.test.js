@@ -4,19 +4,19 @@ import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { contrast, cut, flashes, flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
-import { BLOCKS } from '../web/effects/blocks/index.js';
-import { fromLink, tidy, toLink } from '../web/shared/settings.js';
-import { packRecipe, unpackRecipe } from '../web/shared/recipes.js';
-import { drawer, strings, useTree } from '../web/effects/draw.js';
-import { EFFECTS } from '../web/effects/index.js';
-import { fromRecipe } from '../web/effects/recipes/layers.js';
-import { BLENDS, LIMITS, checkRecipe, cleanName, newLayer, settingsOf } from '../web/effects/recipes/recipe.js';
-import { Random } from '../web/effects/lib/random.js';
-import { RECIPES } from '../web/effects/recipes/index.js';
-import { PALETTES, recolour } from '../web/effects/recipes/palettes.js';
-import { surprise } from '../web/effects/recipes/surprise.js';
-import livingRoom from '../web/trees/living_room.js';
-import naturalTree from '../web/trees/natural.js';
+import { BLOCKS } from '../effects/blocks/index.js';
+import { fromLink, tidy, toLink } from '../shared/settings.js';
+import { packRecipe, unpackRecipe } from '../shared/recipes.js';
+import { drawer, strings, useTree } from '../effects/draw.js';
+import { EFFECTS } from '../effects/index.js';
+import { fromRecipe } from '../effects/recipes/layers.js';
+import { BLENDS, LIMITS, checkRecipe, cleanName, newLayer, settingsOf } from '../effects/recipes/recipe.js';
+import { Random } from '../effects/lib/random.js';
+import { RECIPES } from '../effects/recipes/index.js';
+import { PALETTES, recolour } from '../effects/recipes/palettes.js';
+import { surprise } from '../effects/recipes/surprise.js';
+import livingRoom from '../shared/trees/living_room.js';
+import naturalTree from '../shared/trees/natural.js';
 
 const FPS = 30;
 const recipe = (...layers) => ({ id: 'r-test', name: 'Test', layers });
@@ -343,7 +343,7 @@ test('names are plain, readable text', () => {
 
 test('everything in the lab has its texts, and none is left over', async () => {
   const load = async file =>
-    (await import(pathToFileURL(path.join(import.meta.dirname, '../web/locales/en', file)).href)).default;
+    (await import(pathToFileURL(path.join(import.meta.dirname, '../shared/locales/en', file)).href)).default;
   const lab = await load('lab.js');
   const effects = await load('effects.js');
   const settings = BLOCKS.flatMap(b => settingsOf(b.id));
@@ -365,7 +365,7 @@ test('everything in the lab has its texts, and none is left over', async () => {
     lab.options,
     settings.flatMap(d => (d.key !== 'blend' && d.options) || []),
   );
-  const source = fs.readFileSync(path.join(import.meta.dirname, '../web/effects/recipes/recipe.js'), 'utf8');
+  const source = fs.readFileSync(path.join(import.meta.dirname, '../effects/recipes/recipe.js'), 'utf8');
   same(
     lab.problems,
     [...source.matchAll(/(?:bad\(|problem: )'(\w+)'/g)].map(m => m[1]),

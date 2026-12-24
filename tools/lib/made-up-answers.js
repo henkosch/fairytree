@@ -2,7 +2,7 @@
  * strings that are found, and a tree that was filmed. Nothing here looks for
  * real lights.
  */
-import livingRoom from '../../web/trees/living_room.js';
+import livingRoom from '../../shared/trees/living_room.js';
 
 /** Two strings on a network that belongs to nobody (192.0.2.x is kept for documents). */
 export const SETUP = {

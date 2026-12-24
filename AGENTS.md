@@ -11,9 +11,9 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | Where | What |
 |---|---|
 | `data/effects/` | effects somebody wrote for their own tree: **your file goes here**; make the folder if it is missing, it does not come with the program. If the program runs as an app of Home Assistant, it is `effects` in [the app's own folder](docs/install.md#updates-backups-and-your-files) |
-| `web/effects/` | the effects that come with the program, a file for each family: good ones to learn from are named below |
-| `web/effects/recipes/index.js` | effects made of layers, as data |
-| `web/effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
+| `effects/` | the effects that come with the program, a file for each family: good ones to learn from are named below |
+| `effects/recipes/index.js` | effects made of layers, as data |
+| `effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
 | `player/drivers/` | one file for each kind of lights |
 | `docs/architecture.md` | the map of the code, on one page |
 | `docs/contracts/` | what the parts have agreed on |
@@ -69,7 +69,7 @@ The blocks and their settings, each with its range and (its usual value); the la
 | `sparkle` | `colors` 1–6, `speed` 0.2–2 (1), `amount` 0–1 (0.5), `gather` 0–1 (0.3) | `add`, 1 |
 | `beat` | `colors` 1–6, `bpm` 50–116 (108), `shape` whole / up / out / sides, `linger` 0–1 (0.4) | `mask`, 0.8 |
 
-What they look like is said in `web/locales/en/lab.js`. Only `windows` stays in one place: with `count` 1 and `asleep` 0 it is a single lamp, and another `seed` puts it elsewhere. `candles` are always at least ten. Values of 1 for `speed` and `size` are how a block looks best.
+What they look like is said in `shared/locales/en/lab.js`. Only `windows` stays in one place: with `count` 1 and `asleep` 0 it is a single lamp, and another `seed` puts it elsewhere. `candles` are always at least ten. Values of 1 for `speed` and `size` are how a block looks best.
 
 Save it anywhere, for example as `data/my-lake.json`: nothing looks for it there. The person opens it on the page ("My effects", "From layers", "Open a file") and saves it under a name; from then on it has a card. The file is not needed any more.
 
@@ -187,9 +187,9 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
 - **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
 
-First look whether there is one already: the titles and stories of all effects are in `web/locales/en/effects.js`. If so, tell the person, and make yours different on purpose.
+First look whether there is one already: the titles and stories of all effects are in `shared/locales/en/effects.js`. If so, tell the person, and make yours different on purpose.
 
-Worth reading before a larger one, the easy ones first: `web/effects/night/lullaby.js` (a walk with a trail, by night), `web/effects/shapes/blades.js` (one event after the other), `web/effects/party/lasers.js` (a beat), `web/effects/nature/blaze.js` (fire, and gusts that fan it), `web/effects/nature/sea.js` (a surface that lives), `web/effects/classic/starforge.js` (an event with a before and an after), `web/effects/calm/steam_train.js` (a whole story). They use the same helpers as yours: copy one, and all it needs is `'magic-fairy-tree'` in place of `'../helpers.js'` in its import. (The few that are built on another effect import that, too: open those in the effect editor, where it is all in one text.)
+Worth reading before a larger one, the easy ones first: `effects/night/lullaby.js` (a walk with a trail, by night), `effects/shapes/blades.js` (one event after the other), `effects/party/lasers.js` (a beat), `effects/nature/blaze.js` (fire, and gusts that fan it), `effects/nature/sea.js` (a surface that lives), `effects/classic/starforge.js` (an event with a before and an after), `effects/calm/steam_train.js` (a whole story). They use the same helpers as yours: copy one, and all it needs is `'magic-fairy-tree'` in place of `'../helpers.js'` in its import. (The few that are built on another effect import that, too: open those in the effect editor, where it is all in one text.)
 
 They all read from the top down, and so should yours: a sentence or two what one sees; the settings; `colors` as an outline in words, what there is and in which order it is painted; then each part as a small function, `paintSmoke`, `paintStar`. A number has a name, or a word beside it that says what it is, and its unit if that is not plain.
 
@@ -376,11 +376,11 @@ Read [docs/architecture.md](docs/architecture.md) first: it is one page, and lea
 
 - No packages. Node, ES modules, and what the browser has.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
-- Code in `web/effects`, `web/trees` and parts of `web/app` runs in the browser and in Node: no `fs`, no `document` there.
-- Whatever people read is in `web/locales`, English, German and Hungarian, never in the code. If you do not write good German or Hungarian, write `'TO TRANSLATE'` instead of that text: the page shows the English one, and the tests list it.
+- Code in `effects`, `shared/trees` and parts of `frontend` runs in the browser and in Node: no `fs`, no `document` there.
+- Whatever people read is in `shared/locales`, English, German and Hungarian, never in the code. If you do not write good German or Hungarian, write `'TO TRANSLATE'` instead of that text: the page shows the English one, and the tests list it.
 - Documents for people have a Hungarian twin (`.hu.md`) with the same headings.
-- A new helper needs a line in the table above, with the same arguments an entry in `web/app/panels/code/lists.js`, and its words in `web/locales/*/helpers.js`. The tests say what is missing.
-- An effect that comes with the program is a file in a folder of `web/effects`, a line in `web/effects/index.js`, its texts, its place in `web/shared/catalogue.js`, `npm run record -- NAME` to record what it draws and whether it flashes, and `npm run clips -- NAME` for its video. CONTRIBUTING.md has the steps.
+- A new helper needs a line in the table above, with the same arguments an entry in `frontend/panels/code/lists.js`, and its words in `shared/locales/*/helpers.js`. The tests say what is missing.
+- An effect that comes with the program is a file in a folder of `effects`, a line in `effects/index.js`, its texts, its place in `shared/catalogue.js`, `npm run record -- NAME` to record what it draws and whether it flashes, and `npm run clips -- NAME` for its video. CONTRIBUTING.md has the steps.
 - Add tests for what you build. `npm test` is quick, for while you work: made-up clocks, nothing started. `npm run test:real` starts servers and players and watches the real clock, one file after the other (`tests/*.real.js`, some minutes). Both have to pass; neither needs lights or the internet. `npm run privacy` looks for addresses and device ids: nothing private belongs into the repository. In one test never put a mock on a method that has one already (`t.mock.method`): Node 22 takes them away in the order in which they came, so the first one stays there for all tests that follow.
 - Try it for real before you call it done: `node server.js --no-players`, and look at the page at the width of a phone too.
 - Never send anything to real lights in a test, and never stop a server you did not start: it may be playing somebody's tree.

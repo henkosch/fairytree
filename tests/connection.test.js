@@ -12,8 +12,8 @@ globalThis.document = {
     this.look = then;
   },
 };
-const { connect } = await import('../web/app/data/connection.js');
-const { find, shows } = await import('../web/shared/catalogue.js');
+const { connect } = await import('../frontend/data/connection.js');
+const { find, shows } = await import('../shared/catalogue.js');
 
 const METHODS = [
   'backup',

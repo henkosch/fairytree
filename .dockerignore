@@ -3,9 +3,10 @@
 !package.json
 !LICENSE
 !server.js
+!effects
+!frontend
 !packaging
 !player
 !server
 !shared
 !tools
-!web

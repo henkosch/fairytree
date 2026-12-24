@@ -1,11 +1,11 @@
-/* A program in a link: #code=... (web/app/own/code-links.js). */
+/* A program in a link: #code=... (frontend/own/code-links.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { exampleFile, readWeb } from '../help/editor.js';
-import { LARGEST, packCode, unpackCode } from '../../web/app/own/code-links.js';
-import { codeIn } from '../../web/shared/settings.js';
+import { exampleFile, readOurs } from '../help/editor.js';
+import { LARGEST, packCode, unpackCode } from '../../frontend/own/code-links.js';
+import { codeIn } from '../../shared/settings.js';
 
-const TEXT = `${await readWeb(exampleFile('lost_star'))}// árvíztűrő 🎄\n`;
+const TEXT = `${await readOurs(exampleFile('lost_star'))}// árvíztűrő 🎄\n`;
 const PACKED = await packCode(TEXT);
 
 test('a program goes into a link and comes back', async () => {

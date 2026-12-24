@@ -15,13 +15,13 @@
  */
 import { randomUUID } from 'node:crypto';
 import { now, sleep } from '../shared/node/clock.js';
-import { flashWatcher } from '../web/shared/flashing.js';
-import { placesOf } from '../web/effects/draw.js';
-import livingRoom from '../web/trees/living_room.js';
+import { flashWatcher } from '../shared/flashing.js';
+import { placesOf } from '../effects/draw.js';
+import livingRoom from '../shared/trees/living_room.js';
 import { log } from '../shared/node/log.js';
 import { Refused } from './http.js';
 import { coloursOf, openQuickWay } from './quick-way.js';
-import { openSteady } from '../web/shared/steady.js';
+import { openSteady } from '../shared/steady.js';
 
 const FPS = 30;
 const LEAD_S = 0.8;              // so long before its time a picture should be here
@@ -29,8 +29,8 @@ const MOST_AHEAD_S = 3;          // no picture may come earlier than this
 const MOST_AT_ONCE = 30;         // pictures in one request
 const SILENT_S = 3;              // without new pictures it is over
 const MOST_LEFT_OUT = 300;       // so many numbers may be missing between two quick pictures, and not more
-/** Whatever comes. The effect editor gives up after two hours without a change (web/app/panels/code/feed.js), and music
- * after three minutes of quiet (web/app/panels/music/band.js); but nobody ends what goes on and on. */
+/** Whatever comes. The effect editor gives up after two hours without a change (frontend/panels/code/feed.js), and music
+ * after three minutes of quiet (frontend/panels/music/band.js); but nobody ends what goes on and on. */
 const LONGEST_S = 12 * 3600;
 const LISTEN_MS = 500;
 const FADE_S = 1;                // how long the players take to go back to the show (player/live.js)

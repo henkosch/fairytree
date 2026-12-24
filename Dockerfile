@@ -6,13 +6,14 @@ RUN apk add --no-cache ffmpeg
 
 WORKDIR /tree
 COPY package.json LICENSE server.js ./
+COPY effects effects
+COPY frontend frontend
 COPY packaging/docker packaging/docker
 COPY packaging/homeassistant/app-settings.js packaging/homeassistant/
 COPY player player
 COPY server server
 COPY shared shared
 COPY tools tools
-COPY web web
 
 # A new volume takes over the owner of this folder.
 RUN mkdir /data && chown node:node /data

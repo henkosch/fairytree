@@ -11,7 +11,7 @@ import net from 'node:net';
 import { listenAtPort } from './listening.js';
 import { log } from '../shared/node/log.js';
 import { now } from '../shared/node/clock.js';
-import { BAND_COUNT } from '../web/music/values.js';
+import { BAND_COUNT } from '../effects/music/values.js';
 
 /** Theirs: `audioSyncPort`, and the group in connectUDPSoundSync() (usermods/audioreactive_v1/audio_reactive.cpp). */
 export const SOUND_PORT = 11988;
@@ -25,7 +25,7 @@ const LATELY_S = 600;                    // and so long it can still be chosen
 /** `struct audioSyncPacket` in WLED: char header[6]; uint8 reserved1[2]; float sampleRaw, sampleSmth; uint8 samplePeak,
  * reserved2; uint8 fftResult[16]; uint16 reserved3; float FFT_Magnitude, FFT_MajorPeak. */
 const SIZE = 44, HEADER = Buffer.from('00002\0', 'latin1'), COUNT = 17, BANDS = 18, KIND = 34, NAME = 36;
-/** Ours writes this where WLED has nothing: the bands are finer (web/music/values.js), and `reserved2` counts. */
+/** Ours writes this where WLED has nothing: the bands are finer (effects/music/values.js), and `reserved2` counts. */
 const OURS = Buffer.from('MT', 'latin1');
 /** The name of one of ours, in the place of the two last numbers: "0a1", a zero, "b2c", a zero. */
 const NAME_FORM = /^([0-9a-f]{3})\0([0-9a-f]{3})\0$/;

@@ -6,7 +6,7 @@
 import { findDrivers, placeOf } from '../player/drivers/index.js';
 import { withLimits } from '../shared/node/driver-limits.js';
 import { log } from '../shared/node/log.js';
-import { USUAL_RATE } from '../web/shared/frame-rate.js';
+import { USUAL_RATE } from '../shared/frame-rate.js';
 import { openWatch } from './light-watch.js';
 import { openPlayer } from './player-process.js';
 import { LIT_UP_S, openStringLights } from './string-lights.js';

@@ -3,9 +3,9 @@
  * take the points along: otherwise each string plays another one's part.
  */
 import { placeOf, sameId } from '../player/drivers/index.js';
-import livingRoom from '../web/trees/living_room.js';
-import { widened } from '../web/trees/look.js';
-import naturalTree from '../web/trees/natural.js';
+import livingRoom from '../shared/trees/living_room.js';
+import { widened } from '../shared/trees/look.js';
+import naturalTree from '../shared/trees/natural.js';
 
 const USUAL_LEDS = 200;
 export const ledsOf = entry => entry.leds ?? USUAL_LEDS;
@@ -58,7 +58,7 @@ export function carryOver(layout, before, after) {
 
 /** The layout to play on: the stored one, with points for every string. Null is
  * the ready-made tree, if its strings are as long as ours. What was not measured
- * is as wide as its owner says (web/trees/look.js). */
+ * is as wide as its owner says (shared/trees/look.js). */
 export function layoutFor(stored, entries, width) {
   if (stored) return widened(carryOver(stored, entries, entries), width);
   const leds = entries.map(ledsOf), ready = livingRoom.strings.map(string => string.points.length);

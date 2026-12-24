@@ -6,7 +6,7 @@
  * At the end the picture that is shown stands still and fades: what is still
  * waiting may be just what somebody wanted to end.
  */
-import { blend, coloursOf, smooth } from '../web/shared/blend.js';
+import { blend, coloursOf, smooth } from '../shared/blend.js';
 
 const FPS = 30;
 const IN_S = 1;                          // the fade from the show to them

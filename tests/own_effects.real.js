@@ -10,9 +10,9 @@ import { openHome } from '../server/home.js';
 import { openStore } from '../server/store.js';
 import { flashesOf, picturesOf, withCode } from './help/own-code.js';
 import { flips, light, movement, proper, treeOf } from '../tools/lib/measure.js';
-import { BLOCKS } from '../web/effects/blocks/index.js';
-import { checkRecipe } from '../web/effects/recipes/recipe.js';
-import * as helpers from '../web/effects/helpers.js';
+import { BLOCKS } from '../effects/blocks/index.js';
+import { checkRecipe } from '../effects/recipes/recipe.js';
+import * as helpers from '../effects/helpers.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 

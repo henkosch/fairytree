@@ -1,20 +1,20 @@
-/* What plays on the screen, and with it on the real tree (web/app/shell/current-show.js,
+/* What plays on the screen, and with it on the real tree (frontend/shell/current-show.js,
  * borrowing.js), with a made-up 3D tree and server. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import livingRoom from '../web/trees/living_room.js';
-import { useTree } from '../web/effects/draw.js';
+import livingRoom from '../shared/trees/living_room.js';
+import { useTree } from '../effects/draw.js';
 import { element, fakePage } from './help/fake-page.js';
 import { settled } from './help/wait.js';
 
 globalThis.localStorage = { getItem: () => null, setItem() {} };
-const { FIRST, find, setOwn, shows } = await import('../web/shared/catalogue.js');
-const { announcer } = await import('../web/app/data/announcer.js');
-const { openBorrowing } = await import('../web/app/shell/borrowing.js');
-const { openCurrentShow } = await import('../web/app/shell/current-show.js');
-const { memory } = await import('../web/app/data/storage.js');
-const i18n = await import('../web/app/ui/i18n.js');
-const tuning = await import('../web/app/panels/tune/tune.js');
+const { FIRST, find, setOwn, shows } = await import('../shared/catalogue.js');
+const { announcer } = await import('../frontend/data/announcer.js');
+const { openBorrowing } = await import('../frontend/shell/borrowing.js');
+const { openCurrentShow } = await import('../frontend/shell/current-show.js');
+const { memory } = await import('../frontend/data/storage.js');
+const i18n = await import('../frontend/ui/i18n.js');
+const tuning = await import('../frontend/panels/tune/tune.js');
 useTree(livingRoom);
 
 /** A page with a tree: `played` is what the 3D tree was told, `sent` what went to the real one. */

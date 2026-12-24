@@ -13,9 +13,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-    paths-ignore: ['docs/pictures/**', 'web/clips/**']
+    paths-ignore: ['docs/pictures/**', 'frontend/clips/**']
   pull_request:
-    paths-ignore: ['docs/pictures/**', 'web/clips/**']
+    paths-ignore: ['docs/pictures/**', 'frontend/clips/**']
 permissions:
   contents: read
 concurrency:

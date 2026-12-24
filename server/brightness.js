@@ -3,7 +3,7 @@
  * brightness; the other two are one answer for the whole home.
  */
 import { log } from '../shared/node/log.js';
-import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
+import { RATES, USUAL_RATE } from '../shared/frame-rate.js';
 import { saveInto } from './store.js';
 import { openUntilKept } from './until-kept.js';
 

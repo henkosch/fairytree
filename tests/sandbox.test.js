@@ -8,15 +8,15 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { settled } from './help/wait.js';
 import { SANDBOX_POLICY } from '../server/guard.js';
-import { readEffect, readFrames, readProblem } from '../web/shared/answers.js';
-import { readLibrary } from '../web/shared/library.js';
-import { streamOf } from '../web/app/sandbox/stream.js';
-import { flashes, record } from '../web/app/sandbox/recording.js';
-import { tryOut } from '../web/app/panels/code/trial.js';
+import { readEffect, readFrames, readProblem } from '../shared/answers.js';
+import { readLibrary } from '../shared/library.js';
+import { streamOf } from '../frontend/sandbox/stream.js';
+import { flashes, record } from '../frontend/sandbox/recording.js';
+import { tryOut } from '../frontend/panels/code/trial.js';
 import { treeOf } from '../tools/lib/measure.js';
 
-const WEB = path.join(import.meta.dirname, '..', 'web');
-const read = async name => fs.readFileSync(path.join(WEB, name), 'utf8');
+const ROOT = path.join(import.meta.dirname, '..');
+const read = async name => fs.readFileSync(path.join(ROOT, name), 'utf8');
 const rules = f => assert.throws(f, e => e.known?.reason === 'rules');
 
 test('pictures are taken only in the size that was asked for', () => {
@@ -114,7 +114,7 @@ test('a mistake is a short text, a reason we know, and a place that can exist', 
 });
 
 test('the frame has its own policy, and what the server adds fits it', async () => {
-  const html = (await read('app/sandbox/frame.html')).replaceAll('\r', '');
+  const html = (await read('frontend/sandbox/frame.html')).replaceAll('\r', '');
   const [, policy] = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html);
   const scripts = [...html.matchAll(/<script>([^]*?)<\/script>/g)];
   assert.equal(scripts.length, 1);
@@ -125,12 +125,12 @@ test('the frame has its own policy, and what the server adds fits it', async () 
     'after a change in frame.html this hash has to stand in its policy',
   );
   assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script>'));
-  assert.doesNotMatch(await read('app/sandbox/box.js'), /sandbox', '(?!allow-scripts'\))/);
+  assert.doesNotMatch(await read('frontend/sandbox/box.js'), /sandbox', '(?!allow-scripts'\))/);
   assert.equal(SANDBOX_POLICY, `${policy}; frame-ancestors 'self'; sandbox allow-scripts`);
 });
 
 test('the frame passes on one answer to each question, and ends a worker that says more', async () => {
-  const [, script] = /<script>([^]*)<\/script>/.exec(await read('app/sandbox/frame.html'));
+  const [, script] = /<script>([^]*)<\/script>/.exec(await read('frontend/sandbox/frame.html'));
   const parent = {};
   const listeners = [];
   let worker = null;
@@ -185,7 +185,7 @@ test('the frame passes on one answer to each question, and ends a worker that sa
 });
 
 test('in a frame that belongs to a website the file does nothing', async () => {
-  const [, script] = /<script>([^]*)<\/script>/.exec(await read('app/sandbox/frame.html'));
+  const [, script] = /<script>([^]*)<\/script>/.exec(await read('frontend/sandbox/frame.html'));
   const parent = {};
   const port = { postMessage: () => assert.fail() };
   for (const origin of ['https://henkosch.github.io', 'http://localhost:8765', undefined]) {

@@ -14,7 +14,7 @@ const OWN_MB = 120;
 const memoryMb = Number(process.argv[2]);
 
 const say = (answer, done) => process.stdout.write(JSON.stringify(answer) + '\n', done);
-/** The last word: a `reason` as in web/shared/reasons.js. */
+/** The last word: a `reason` as in shared/reasons.js. */
 const end = reason => say({ end: reason }, () => process.exit());
 
 const resourceLimits = { maxOldGenerationSizeMb: memoryMb };

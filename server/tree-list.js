@@ -5,7 +5,7 @@
  * are about one tree. What all of them share stays where it is.
  */
 import fs from 'node:fs';
-import { cleanName } from '../web/shared/book.js';
+import { cleanName } from '../shared/book.js';
 
 /** The first tree is always there. Its files lie in the data folder itself, so it cannot be removed. */
 export const FIRST_TREE = '1';

@@ -9,7 +9,7 @@
  */
 import dgram from 'node:dgram';
 import { pathToFileURL } from 'node:url';
-import { openSpectrum } from '../../web/music/spectrum.js';
+import { openSpectrum } from '../../effects/music/spectrum.js';
 import { ballad, song } from '../../tools/lib/made-up-song.js';
 import { until } from '../../shared/node/clock.js';
 

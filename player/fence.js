@@ -8,7 +8,7 @@
  *      folder it was started from, and nothing else.
  *   4. It has limits: memory, and time for an answer.
  *   5. Out of it come lines of text of a limited length. They are checked here,
- *      and made into colours, numbers and short texts (web/shared/answers.js).
+ *      and made into colours, numbers and short texts (shared/answers.js).
  *
  * This is a strong fence, not a proof: Node says itself that 2 and 3 are not
  * made to stop somebody who knows a mistake in Node. docs/security.md tells
@@ -18,20 +18,20 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { goAlong, goLast } from '../shared/node/priority.js';
-import { readEffect, readFrames, readProblem } from '../web/shared/answers.js';
-import { HELPERS, INSIDE, readLibrary } from '../web/shared/library.js';
-import { why } from '../web/shared/reasons.js';
+import { readEffect, readFrames, readProblem } from '../shared/answers.js';
+import { HELPERS, INSIDE, readLibrary } from '../shared/library.js';
+import { why } from '../shared/reasons.js';
 import { playAhead } from './ahead.js';
 import { openQuestions } from './questions.js';
 import { lineOfMistake } from './spelling.js';
 
 const FOLDER = path.join(import.meta.dirname, 'fenced');
-const WEB = path.join(import.meta.dirname, '..', 'web');
+const ROOT = path.join(import.meta.dirname, '..');
 /** Node 25 and newer also forbid the network with these. Before, only wall 2 does. */
 const PERMISSIONS = [
   '--permission',
   `--allow-fs-read=${FOLDER}${path.sep}`,
-  `--allow-fs-read=${path.join(import.meta.dirname, '..', 'package.json')}`,
+  `--allow-fs-read=${path.join(ROOT, 'package.json')}`,
   '--allow-worker',
 ];
 /** Exported for the test that looks what is forbidden with them. */
@@ -49,7 +49,7 @@ const START_S = 20;
 const FRAMES_S = 5;
 const FRAMES_IN_BACKGROUND_S = 20;
 
-const readWeb = name => fs.promises.readFile(path.join(WEB, name), 'utf8');
+const readOurs = name => fs.promises.readFile(path.join(ROOT, name), 'utf8');
 
 /** It hears nothing of our own surroundings: they may hold names and passwords. */
 function startProcess(background) {
@@ -106,7 +106,7 @@ export function openFence({ id, file, files }, layout, { background = false, pat
   }
 
   async function start() {
-    const library = await readLibrary(readWeb);
+    const library = await readLibrary(readOurs);
     const imports = { 'magic-fairy-tree': HELPERS, inside: INSIDE };
     try {
       await ask({ library, imports, layout, file, files }, { patience_s: START_S });

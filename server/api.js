@@ -5,9 +5,9 @@
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
 import { log, recentLog } from '../shared/node/log.js';
-import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
-import { SHORTEST } from '../web/shared/password.js';
-import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
+import { RATES, USUAL_RATE } from '../shared/frame-rate.js';
+import { SHORTEST } from '../shared/password.js';
+import { copyOf, tidyTreeChoice } from '../shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
 import { Refused, outsideHome, takesBytes, wholeBody } from './http.js';

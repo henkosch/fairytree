@@ -8,7 +8,7 @@ import { DATA, kept, start, stop } from './help/run-server.js';
 import { StrictBroker } from './help/strict-broker.js';
 import { StrictHomeAssistant } from './help/strict-home-assistant.js';
 import { eventually, pause } from './help/wait.js';
-import { MUSIC_EFFECTS } from '../web/music/index.js';
+import { MUSIC_EFFECTS } from '../effects/music/index.js';
 
 const SECRET = 'három manó & 7 tündér';
 const SOON = 20000;
@@ -196,7 +196,7 @@ test('a group switches the lights on, and the word for none does not', async () 
 });
 
 test('there is a picture of what is on, and only another one when that changes', async () => {
-  const stillOf = id => fs.readFileSync(path.join(import.meta.dirname, '..', 'web', 'clips', `${id}.jpg`));
+  const stillOf = id => fs.readFileSync(path.join(import.meta.dirname, '..', 'frontend', 'clips', `${id}.jpg`));
   const isPictureOf = bytes => partOf('picture').picture?.equals(bytes);
   await tree.post('show', { id: 'aurora' });
   await soon('the effect', () => isPictureOf(stillOf('aurora')));
@@ -217,7 +217,7 @@ test('there is a picture of what is on, and only another one when that changes',
   const clips = path.join(DATA, 'clips');
   fs.mkdirSync(clips, { recursive: true });
   for (const [from, to] of [['candles.jpg', '.jpg'], ['candles.mp4', '.mp4']])
-    fs.copyFileSync(path.join(import.meta.dirname, '..', 'web', 'clips', from), path.join(clips, saved + to));
+    fs.copyFileSync(path.join(import.meta.dirname, '..', 'frontend', 'clips', from), path.join(clips, saved + to));
   await soon('its own', () => isPictureOf(stillOf('candles')));
   await tree.post('remove', { id: saved });
   await tree.post('show', { id: 'candles' });

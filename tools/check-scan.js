@@ -13,7 +13,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { decode } from '../server/scan/decode.js';
 import { solve } from '../server/scan/solve.js';
-import naturalTree from '../web/trees/natural.js';
+import naturalTree from '../shared/trees/natural.js';
 import { film } from './lib/made-up-film.js';
 import { TREES, compare, phonesAround } from './lib/made-up-scan.js';
 

@@ -5,11 +5,11 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { drawer, useTree } from '../../web/effects/draw.js';
-import { EFFECTS } from '../../web/effects/index.js';
-import { RECIPES } from '../../web/effects/recipes/index.js';
-import { fromRecipe } from '../../web/effects/recipes/layers.js';
-import livingRoom from '../../web/trees/living_room.js';
+import { drawer, useTree } from '../../effects/draw.js';
+import { EFFECTS } from '../../effects/index.js';
+import { RECIPES } from '../../effects/recipes/index.js';
+import { fromRecipe } from '../../effects/recipes/layers.js';
+import livingRoom from '../../shared/trees/living_room.js';
 
 const FPS = 30;
 const EVERY_FRAME_S = 2;
@@ -19,7 +19,7 @@ const STEP_S = 0.77;
 const fileOf = name => path.join(import.meta.dirname, '..', '..', 'tests', name);
 /** effect -> a fingerprint for each string */
 export const FINGERPRINTS = fileOf('frames.json');
-/** effect -> { score, at, frames }: how much it flashes (web/shared/flashing.js), where most, in which pictures */
+/** effect -> { score, at, frames }: how much it flashes (shared/flashing.js), where most, in which pictures */
 export const FLASHING = fileOf('flashing.json');
 export const readRecord = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 export const writeRecord = (file, record) => fs.writeFileSync(file, JSON.stringify(record, null, 1) + '\n');

@@ -4,7 +4,7 @@
 import { find, isMeasuring } from '../player/effects.js';
 import { now } from '../shared/node/clock.js';
 import { log } from '../shared/node/log.js';
-import { tidy } from '../web/shared/settings.js';
+import { tidy } from '../shared/settings.js';
 import { Refused } from './http.js';
 
 /** When they all begin: with the first of them that has the show on already, or else now.

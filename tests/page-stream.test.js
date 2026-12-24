@@ -1,11 +1,11 @@
 /* What comes to the page by itself comes in one answer, whatever parts of the page want of
- * it (web/app/data/page-stream.js). The server is made up here, and so is the clock; for real:
+ * it (frontend/data/page-stream.js). The server is made up here, and so is the clock; for real:
  * tree-pictures.real.js.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openPageStream } from '../web/app/data/page-stream.js';
-import { KINDS, messageOf } from '../web/shared/messages.js';
+import { openPageStream } from '../frontend/data/page-stream.js';
+import { KINDS, messageOf } from '../shared/messages.js';
 
 const settled = async () => {
   for (let i = 0; i < 20; i++) await null;

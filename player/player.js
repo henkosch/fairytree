@@ -29,8 +29,8 @@
  *   stuck    { id, version }: its process hung or ended
  */
 import { findDrivers } from './drivers/index.js';
-import { createDimmer } from '../web/shared/dimmer.js';
-import { USUAL_RATE } from '../web/shared/frame-rate.js';
+import { createDimmer } from '../shared/dimmer.js';
+import { USUAL_RATE } from '../shared/frame-rate.js';
 import { now, sleep, until } from '../shared/node/clock.js';
 import { isMeasuring, onEdit, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';

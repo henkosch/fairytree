@@ -13,7 +13,7 @@ import { withLimits } from '../shared/node/driver-limits.js';
 import { log } from '../shared/node/log.js';
 import { findDrivers } from '../player/drivers/index.js';
 import { isMeasuring } from '../player/effects.js';
-import { LARGEST_FILE, fileTextOf } from '../web/shared/settings-file.js';
+import { LARGEST_FILE, fileTextOf } from '../shared/settings-file.js';
 import { dropClip } from './clips.js';
 import { isReal } from './home.js';
 import { Refused, outsideHome } from './http.js';

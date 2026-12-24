@@ -3,9 +3,9 @@
  * Where nothing may flash they are made so soft that they do not, and every one is
  * looked at.
  */
-import { placesOf } from '../web/effects/draw.js';
-import { openCalming } from '../web/music/calming.js';
-import { flashWatcher } from '../web/shared/flashing.js';
+import { placesOf } from '../effects/draw.js';
+import { openCalming } from '../effects/music/calming.js';
+import { flashWatcher } from '../shared/flashing.js';
 
 const FPS = 30;                  // the flashing rule counts so many pictures a second
 /** When nothing may flash, and the picture has just got dark, it stands still before it fades: that would be one

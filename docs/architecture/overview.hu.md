@@ -8,11 +8,11 @@
 
 | Rész | Felelőssége | Hol van? | Ma |
 |---|---|---|---|
-| **Frontend** | Az oldal a böngészőben: képernyők, 3D fa, szerkesztők | `frontend/` | `web/app` |
+| **Frontend** | Az oldal a böngészőben: képernyők, 3D fa, szerkesztők | `frontend/` | `frontend` |
 | **Szerver** | Eldönti, **mi** menjen és **mikor**. Minden beállítás nála van | `server/` | `server`, `scan` |
 | **Lejátszó** | Kiteszi a fényekre. Csak ő beszél a füzérekkel, és csak nála fut mások effektkódja | `player/` | `player`, `drivers`, és a `server` egy része |
-| **Effektek** | Az összes effekt: idő be, színek ki. Nem fut magától, a másik három használja | `effects/` | `web/effects`, `web/music` |
-| **Közös** | Típusok, szabályok, mintafák, matematika | `shared/` | `web/shared`, `web/trees`, `common` |
+| **Effektek** | Az összes effekt: idő be, színek ki. Nem fut magától, a másik három használja | `effects/` | `effects`, `effects/music` |
+| **Közös** | Típusok, szabályok, mintafák, matematika | `shared/` | `shared`, `shared/trees`, `common` |
 
 ## A csatornák
 

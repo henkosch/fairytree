@@ -3,21 +3,23 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { drawer } from '../web/effects/draw.js';
-import { FIRST, find, isMeasuring, setOwn, shows } from '../web/shared/catalogue.js';
-import * as i18n from '../web/app/ui/i18n.js';
-import * as panels from '../web/app/panels/index.js';
-import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../web/shared/settings.js';
-import { growFir } from '../web/app/tree3d/fir.js';
-import { fit } from '../web/app/tree3d/fit.js';
-import { LIGHTS, createLight } from '../web/app/tree3d/light.js';
+import { drawer } from '../effects/draw.js';
+import { FIRST, find, isMeasuring, setOwn, shows } from '../shared/catalogue.js';
+import * as i18n from '../frontend/ui/i18n.js';
+import * as panels from '../frontend/panels/index.js';
+import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../shared/settings.js';
+import { growFir } from '../frontend/tree3d/fir.js';
+import { fit } from '../frontend/tree3d/fit.js';
+import { LIGHTS, createLight } from '../frontend/tree3d/light.js';
+import { PAGE_FOLDERS } from '../server/guard.js';
 
-const WEB = path.join(import.meta.dirname, '..', 'web');
+const ROOT = path.join(import.meta.dirname, '..');
 const all = (dir, ends) =>
   fs
     .readdirSync(dir, { withFileTypes: true, recursive: true })
     .filter(f => f.isFile() && ends.test(f.name))
-    .map(f => path.join(f.parentPath, f.name));
+    .map(f => path.join(f.parentPath, f.name))
+    .filter(file => !file.includes(`${path.sep}vendor${path.sep}`));
 
 test('the catalogue finds every show, and offers no measuring pattern', () => {
   assert.equal(find('candles').effect.id, 'candles');
@@ -68,12 +70,12 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids.filter(one => one.endsWith('_3d')))
     if (at(id.slice(0, -3)) >= 0) assert.ok(at(id.slice(0, -3)) >= ids.length - 10, id);
-  const source = fs.readFileSync(path.join(WEB, 'shared', 'catalogue.js'), 'utf8');
+  const source = fs.readFileSync(path.join(ROOT, 'shared', 'catalogue.js'), 'utf8');
   const named = [
     ...source.slice(source.indexOf('const SHOWCASE'), source.indexOf('const placeOf')).matchAll(/'([\w-]+)'/g),
   ].map(m => m[1]);
   const without = ids.filter(id => !named.includes(id));
-  assert.deepEqual(without, [], 'give it a place among the cards: SHOWCASE in web/shared/catalogue.js');
+  assert.deepEqual(without, [], 'give it a place among the cards: SHOWCASE in shared/catalogue.js');
   assert.deepEqual(named.toSorted(), ids.toSorted(), 'every built-in effect has its place, once');
 });
 
@@ -95,7 +97,7 @@ test('every place and tool loads, and has its texts', async () => {
   assert.deepEqual(
     [...panels.all(everything), ...panels.all({}), 'timetable'].filter((id, k, list) => list.indexOf(id) === k).sort(),
     fs
-      .readdirSync(path.join(WEB, 'app', 'panels'), { withFileTypes: true })
+      .readdirSync(path.join(ROOT, 'frontend', 'panels'), { withFileTypes: true })
       .filter(one => one.isDirectory())
       .map(one => one.name)
       .sort(),
@@ -115,19 +117,25 @@ test('every place and tool loads, and has its texts', async () => {
 });
 
 test('the page asks no other machine for anything', () => {
-  const page = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
+  const page = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
   for (const [, address] of page.matchAll(/<(?:script|link|img|iframe|video|source)\b[^>]*\s(?:src|href)="([^"]+)"/g))
-    assert.ok(fs.existsSync(path.join(WEB, address)), address);
-  for (const file of [...all(path.join(WEB, 'app'), /\.(js|css)$/), ...all(path.join(WEB, 'shared'), /\.js$/)]) {
-    const code = fs.readFileSync(file, 'utf8');
+    assert.ok(fs.existsSync(path.join(ROOT, address)), address);
+  for (const file of [...all(path.join(ROOT, 'frontend'), /\.(js|css)$/), ...all(path.join(ROOT, 'shared'), /\.js$/)]) {
+    const code = fs.readFileSync(file, 'utf8').replace(/^ \*.*$/gm, '');
     assert.doesNotMatch(code, /(?:url\(|import\s*\(?|from\s+|fetch\(\s*)['"`]?(?:https?:)?\/\//, file);
     for (const [, address] of code.matchAll(/url\(([^)]+)\)/g))
       assert.ok(fs.existsSync(path.join(path.dirname(file), address)), address);
   }
 });
 
+test('GitHub Pages gets the same folders as the server gives out', () => {
+  const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8');
+  const [, copied] = /cp -r (.+) LICENSE site\//.exec(workflow);
+  assert.deepEqual(copied.split(' '), PAGE_FOLDERS);
+});
+
 test('what a phone covers at its edges is asked for in one place, so a frame can say that it is nothing', () => {
-  const styles = all(path.join(WEB, 'app'), /\.css$/).filter(file => fs.readFileSync(file, 'utf8').includes('env(safe-'));
+  const styles = all(path.join(ROOT, 'frontend'), /\.css$/).filter(file => fs.readFileSync(file, 'utf8').includes('env(safe-'));
   assert.deepEqual(
     styles.map(file => path.basename(file)),
     ['base.css'],
@@ -135,7 +143,7 @@ test('what a phone covers at its edges is asked for in one place, so a frame can
 });
 
 test('a setting that was renamed is still found under its old name', async () => {
-  const { FORMER_NAMES, renamed } = await import('../web/effects/former-names.js');
+  const { FORMER_NAMES, renamed } = await import('../effects/former-names.js');
   const { effect } = find('aurora_3d');
   const old = { mint: [255, 0, 136], mint_s: 6, fold_s: 4.2 };
   const now = { low: [255, 0, 136], low_s: 6, fold_s: 4.2 };

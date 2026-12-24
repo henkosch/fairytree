@@ -1,4 +1,4 @@
-/* The fir that grows beside the page (web/app/tree3d/growing.js), with a made-up
+/* The fir that grows beside the page (frontend/tree3d/growing.js), with a made-up
  * worker: who waits for it, a film, must not wait for ever. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -14,7 +14,7 @@ globalThis.Worker = class {
     this.isOver = true;
   }
 };
-const { openGrowing } = await import('../web/app/tree3d/growing.js');
+const { openGrowing } = await import('../frontend/tree3d/growing.js');
 
 function openFir() {
   const fir = openGrowing({ place: () => [], remove() {}, needles: null, solid: null });

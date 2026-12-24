@@ -11,7 +11,7 @@ import { changesFor, settingsNow } from '../server/settings-backup.js';
 import { FORMAT, checkSettings } from '../server/settings-check.js';
 import { NotSaved, openStore } from '../server/store.js';
 import { isHomeAddress } from '../server/home-addresses.js';
-import { LARGEST_FILE, fileNameOf, fileTextOf } from '../web/shared/settings-file.js';
+import { LARGEST_FILE, fileNameOf, fileTextOf } from '../shared/settings-file.js';
 import { endAt } from './help/end-at.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-backup-'));

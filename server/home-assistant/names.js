@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const LOCALES = path.join(import.meta.dirname, '..', '..', 'web', 'locales');
+const LOCALES = path.join(import.meta.dirname, '..', '..', 'shared', 'locales');
 export const LANGUAGES = fs.readdirSync(LOCALES);
 const FILES = ['effects', 'groups', 'ui', 'entities', 'music'];
-/** Stands where nobody has translated something yet (web/app/ui/i18n.js). */
+/** Stands where nobody has translated something yet (frontend/ui/i18n.js). */
 const TO_TRANSLATE = 'TO TRANSLATE';
 /** The groups that come with the program have no name of their own. */
 const OUR_GROUPS = {
@@ -25,7 +25,7 @@ function find(texts, key) {
   return typeof text === 'string' && text !== TO_TRANSLATE ? text : undefined;
 }
 const textsOf = async language => Object.fromEntries(await Promise.all(FILES.map(async file => (
-  [file, (await import(`../../web/locales/${language}/${file}.js`)).default]
+  [file, (await import(`../../shared/locales/${language}/${file}.js`)).default]
 ))));
 
 /** A key for a name, the way Home Assistant compares: letter by letter, but for that one word. */
@@ -71,7 +71,7 @@ export async function openNames(language) {
       groups.map(({ id, name }) => ({ id, name: name || text(OUR_GROUPS[id] ?? 'groups.nameless') })),
       [none],
     ),
-    /** `effects` that follow music (web/music/index.js), in their order. */
+    /** `effects` that follow music (effects/music/index.js), in their order. */
     ofMusic: effects => distinct(effects.map(({ id }) => ({ id, name: text(`music.effects.${id}.title`) }))),
     /** `list`: all trees of the home, [{ id, name }]. A single one is just called the tree. */
     ofTree(list, id) {

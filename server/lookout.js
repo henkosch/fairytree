@@ -17,9 +17,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { now } from '../shared/node/clock.js';
 import { log } from '../shared/node/log.js';
 import { openRun } from '../player/run.js';
-import { placesOf } from '../web/effects/draw.js';
-import { flashWatcher, picturesFlash } from '../web/shared/flashing.js';
-import { same } from '../web/shared/settings.js';
+import { placesOf } from '../effects/draw.js';
+import { flashWatcher, picturesFlash } from '../shared/flashing.js';
+import { same } from '../shared/settings.js';
 import { usable } from './flash-check.js';
 
 const FPS = 30;

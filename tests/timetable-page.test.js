@@ -4,8 +4,8 @@ import test, { beforeEach } from 'node:test';
 import { button, fakePage } from './help/fake-page.js';
 
 fakePage();
-const { need, t } = await import('../web/app/ui/i18n.js');
-const { open } = await import('../web/app/panels/timetable/timetable.js');
+const { need, t } = await import('../frontend/ui/i18n.js');
+const { open } = await import('../frontend/panels/timetable/timetable.js');
 await need('timetable');
 
 const ENTRY = { id: 'a', days: [1, 2, 3, 4, 5, 6, 7], start: '18:00', play: { show: 'candles' }, every_min: 3, brightness: 100 };

@@ -17,7 +17,7 @@ A Home Assistantba telepített változatban és a Docker-változatban az ffmpeg 
 3. **Villogás indítása.** Most minden égő a saját sorszámát villogja.
 4. Vedd fel a fát három-négy helyről, mindenhonnan nagyjából 20 másodpercig. Először szemből, aztán balról és jobbról.
 
-   ![A telefon a fával szemben, aztán tőle balra, aztán jobbra](../web/app/panels/scan/where.svg)
+   ![A telefon a fával szemben, aztán tőle balra, aztán jobbra](../frontend/panels/scan/where.svg)
 
 5. **Videók hozzáadása.** Feltöltheted őket egyenként vagy egyszerre. Ha közben a telefon képernyője lezár, a feltöltés a feloldás után folytatódik.
 6. Már az első videó után megjelenik egy térkép, és minden újabbtól pontosabb lesz. Az oldal megmondja, honnan filmezz legközelebb, és azt is, amikor már elég.

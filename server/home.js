@@ -214,7 +214,7 @@ export function openHome(dataFolder, { version, plays }) {
     /** What the list says, also about trees that could not be opened: [{ id, name }]. */
     listed: list.all,
     hasRoom: () => list.all().length < MOST_TREES,
-    /** `sample`: what it is made of (copyOf in web/shared/tree-choice.js). It gets a copy: its look, and the places
+    /** `sample`: what it is made of (copyOf in shared/tree-choice.js). It gets a copy: its look, and the places
      * of the sample's LEDs until it has lights of its own. Returns the tree, null if it cannot be opened. */
     add(name, sample) {
       const id = list.makeFolder();

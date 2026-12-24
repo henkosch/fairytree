@@ -1,6 +1,6 @@
 /* Several trees in one home, and how each of them looks. See index.js. */
-import { KINDS, SIZES } from '../../web/trees/look.js';
-import { READY } from '../../web/trees/ready.js';
+import { KINDS, SIZES } from '../../shared/trees/look.js';
+import { READY } from '../../shared/trees/ready.js';
 import {
   NEW_STATE, NOT_SAVED, NOT_SIGNED_IN, OF_TREE, REFUSED,
   STATE_AND_ID, TREE_ID, UNKNOWN_TREE, refused,

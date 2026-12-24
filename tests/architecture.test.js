@@ -10,7 +10,7 @@ const ROOT = path.join(import.meta.dirname, '..');
  * "Who may use whom" in the document, so that there is only one. */
 const MAY_USE = tableOf('docs/architecture.md', '## Who may use whom');
 /** These run in the browser and in Node, so they may only use the language itself. */
-const EVERYWHERE = ['web/shared', 'web/effects', 'web/music', 'web/trees'];
+const EVERYWHERE = ['shared', 'effects'];
 
 function tableOf(file, heading) {
   const chapter = fs.readFileSync(path.join(ROOT, file), 'utf8').split(heading)[1].split(/^## /m)[0];
@@ -44,24 +44,25 @@ const importedBy = file =>
 
 test('the document has a line for every part', () => {
   const parts = [
+    'effects',
+    'effects/music',
+    'frontend',
+    'frontend/data',
+    'frontend/own',
+    'frontend/panels',
+    'frontend/sandbox',
+    'frontend/shell',
+    'frontend/tree3d',
+    'frontend/ui',
+    'frontend/vendor',
     'player',
     'player/drivers',
     'server',
     'server/scan',
+    'shared',
+    'shared/locales',
     'shared/node',
-    'web/app',
-    'web/app/data',
-    'web/app/own',
-    'web/app/panels',
-    'web/app/sandbox',
-    'web/app/shell',
-    'web/app/tree3d',
-    'web/app/ui',
-    'web/effects',
-    'web/locales',
-    'web/music',
-    'web/shared',
-    'web/trees',
+    'shared/trees',
   ];
   assert.deepEqual(Object.keys(MAY_USE).sort(), parts);
 });
@@ -78,8 +79,8 @@ test('every part uses only what it may', () => {
 });
 
 test('what is inside of a panel is known to panels only', () => {
-  const inside = file => file.startsWith('web/app/panels/') && file !== 'web/app/panels/index.js';
-  for (const file of filesOf('web/app').filter(one => !one.startsWith('web/app/panels/'))) {
+  const inside = file => file.startsWith('frontend/panels/') && file !== 'frontend/panels/index.js';
+  for (const file of filesOf('frontend').filter(one => !one.startsWith('frontend/panels/'))) {
     assert.deepEqual(importedBy(file).filter(inside), [], file);
   }
 });
@@ -87,7 +88,7 @@ test('what is inside of a panel is known to panels only', () => {
 test('effects are built from below: helpers, then blocks, then recipes', () => {
   const MAY_USE_INSIDE = { lib: [], blocks: ['lib', 'helpers'], recipes: ['lib', 'helpers', 'blocks'] };
   for (const [folder, others] of Object.entries(MAY_USE_INSIDE)) {
-    for (const file of filesOf(`web/effects/${folder}`)) {
+    for (const file of filesOf(`effects/${folder}`)) {
       const inside = importsOf(file)
         .map(name => /^\.\.\/(?!\.)([\w-]+)/.exec(name)?.[1])
         .filter(Boolean);
@@ -101,7 +102,7 @@ test('effects are built from below: helpers, then blocks, then recipes', () => {
 });
 
 test('what the browser and Node share needs neither of them', () => {
-  for (const file of EVERYWHERE.flatMap(filesOf)) {
+  for (const file of EVERYWHERE.flatMap(filesOf).filter(one => folderOf(one) !== 'shared/node')) {
     assert.deepEqual(
       importsOf(file).filter(name => name.startsWith('node:')),
       [],

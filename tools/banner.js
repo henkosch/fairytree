@@ -5,8 +5,8 @@
  *
  * docs/pictures/banner.webp     on top of the README, moving; in Hungarian banner.hu.webp
  * docs/pictures/banner.jpg      the same for those who want nothing to move; banner.hu.jpg
- * web/preview.jpg               what a link shows in a chat, and on GitHub
- * web/icon.png, touch-icon.png, packaging/homeassistant/icon.png     from web/icon.svg
+ * frontend/icons/preview.jpg               what a link shows in a chat, and on GitHub
+ * frontend/icons/icon.png, touch-icon.png, packaging/homeassistant/icon.png     from frontend/icons/icon.svg
  *
  * The trees are filmed picture by picture from the page, on black. Then they are laid
  * over each other like light, with their own glow in the air around them, and the
@@ -24,9 +24,9 @@ import { needHelpers, withChrome } from './lib/chrome.js';
 import { FILMED, filmTree, goRound, picturesIn } from './lib/film.js';
 import { filmOnBlack } from './lib/in-page.js';
 import { ffmpeg, writeMoving } from './lib/webp.js';
-import { Random } from '../web/effects/helpers.js';
+import { Random } from '../effects/helpers.js';
 
-const ROOT = path.join(import.meta.dirname, '..');
+const ROOT = path.join(import.meta.dirname, '..'), ICONS = path.join(ROOT, 'frontend', 'icons');
 const PICTURES = path.join(ROOT, 'docs', 'pictures');
 const FPS = 15;
 const LENGTH_S = 6;
@@ -62,11 +62,11 @@ const HALVES = [
   ['latin', 'U+0000-00FF, U+2000-206F'],
 ];
 function fontFace([family, file, weight], [part, range]) {
-  const letters = fs.readFileSync(path.join(ROOT, 'web', 'vendor', 'fonts', `${file}-${part}-${weight}-normal.woff2`));
+  const letters = fs.readFileSync(path.join(ROOT, 'frontend', 'vendor', 'fonts', `${file}-${part}-${weight}-normal.woff2`));
   const source = `url(data:font/woff2;base64,${letters.toString('base64')})`;
   return `@font-face { font-family: ${family}; src: ${source}; unicode-range: ${range}; }`;
 }
-const icon = fs.readFileSync(path.join(ROOT, 'web', 'icon.svg'), 'utf8');
+const icon = fs.readFileSync(path.join(ICONS, 'icon.svg'), 'utf8');
 const TILE = /<rect[^>]*>/;
 
 /** On black, for they are laid over the trees like light. The mark stands in the night itself here, without its tile. */
@@ -174,12 +174,12 @@ await withChrome(async open => {
     await draw(open, wordsPage(words, 84), BANNER, wordsFile('banner', language));
   }
   await draw(open, wordsPage(WORDS.en, 64), PREVIEW, wordsFile('preview', 'en'));
-  for (const [file, size] of [['web/icon.png', 96], ['packaging/homeassistant/icon.png', 128]]) {
+  for (const [file, size] of [['frontend/icons/icon.png', 96], ['packaging/homeassistant/icon.png', 128]]) {
     await draw(open, iconPage(icon), { width: size, height: size }, path.join(ROOT, file), { isSeeThrough: true });
   }
   // An iPhone rounds the corners itself.
   const square = icon.replace(TILE, tile => tile.replace(/ rx="\d+"/, ''));
-  await draw(open, iconPage(square), { width: 180, height: 180 }, path.join(ROOT, 'web', 'touch-icon.png'));
+  await draw(open, iconPage(square), { width: 180, height: 180 }, path.join(ICONS, 'touch-icon.png'));
 });
 const banner = openShape(BANNER, films);
 for (const [language, ending] of Object.entries(ENDINGS)) {
@@ -190,5 +190,5 @@ for (const [language, ending] of Object.entries(ENDINGS)) {
 }
 const preview = openShape(PREVIEW, films);
 const PREVIEW_QUALITY = 2; // some chats take no larger one than 300 kB
-writeStill(preview, backgroundOf(preview.glow, wordsOf('preview', 'en')), path.join(ROOT, 'web', 'preview.jpg'), PREVIEW_QUALITY);
+writeStill(preview, backgroundOf(preview.glow, wordsOf('preview', 'en')), path.join(ICONS, 'preview.jpg'), PREVIEW_QUALITY);
 fs.rmSync(work, { recursive: true, force: true });

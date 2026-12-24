@@ -1,13 +1,13 @@
 /* The tree on the screen: what can be chosen, what a link says about it, and the kinds of firs. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { KINDS, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } from '../web/shared/tree-choice.js';
-import { growFir } from '../web/app/tree3d/fir.js';
-import { fit } from '../web/app/tree3d/fit.js';
-import { FIRS } from '../web/app/tree3d/kinds.js';
-import { fromLink, toLink } from '../web/shared/settings.js';
-import { shows } from '../web/shared/catalogue.js';
-import { standard } from '../web/effects/lib/tree.js';
+import { KINDS, pictureOf, treeChoiceIn, treeChoiceLink, tidyTreeChoice } from '../shared/tree-choice.js';
+import { growFir } from '../frontend/tree3d/fir.js';
+import { fit } from '../frontend/tree3d/fit.js';
+import { FIRS } from '../frontend/tree3d/kinds.js';
+import { fromLink, toLink } from '../shared/settings.js';
+import { shows } from '../shared/catalogue.js';
+import { standard } from '../effects/lib/tree.js';
 import {
   MOST_LEDS,
   RANGES,
@@ -19,7 +19,7 @@ import {
   readyTree,
   tidyOwn,
   toWord,
-} from '../web/trees/ready.js';
+} from '../shared/trees/ready.js';
 
 const count = layout => layout.strings.reduce((n, s) => n + s.points.length, 0);
 

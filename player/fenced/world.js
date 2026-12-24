@@ -38,7 +38,7 @@ async function runOurs(name, find = () => {}) {
 async function prepare({ library, imports, layout, files }) {
   await runOurs('bare.js');
   const ours = new Map(library.map(({ name, text }) => [name, moduleOf(text, name)]));
-  const nameFrom = (what, file) => new URL(what, 'http://web/' + file).pathname.slice(1);
+  const nameFrom = (what, file) => new URL(what, 'http://program/' + file).pathname.slice(1);
   const find = (what, from) => ours.get(imports[what] ?? nameFrom(what, from.identifier));
   door = { ...await runOurs('door.js', find) };
   helpers = find('magic-fairy-tree');
