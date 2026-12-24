@@ -10,7 +10,7 @@ import { field, ledsInput, openField, said, stepList, wholeNumber } from './fiel
 const addButton = () => el('div', { className: 'row' }, Object.assign(button(t('setup.add')), { type: 'submit' }));
 
 /** A kind of lights, and what its driver needs to know. `add(lights)` adds them, `isKnown(lights)` says whether
- * they are there already, and `ask(lights)` resolves to what they say about themselves, or to nothing if they are
+ * they are there already, and `ask(lights)` resolves to what they say about themselves, or to null if they are
  * silent. */
 export function byHand({ drivers, add, isKnown, ask }) {
   const kinds = drivers.filter(driver => driver.id !== 'simulated');

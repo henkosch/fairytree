@@ -52,10 +52,10 @@ function tellServer(one) {
   document.cookie = `language=${one}; Max-Age=31536000; SameSite=Lax`;
 }
 
-/** The text, or undefined where a language has none. */
+/** The text, or null where a language has none. */
 function find(one, key) {
-  const text = key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined), texts[one]);
-  return text === TO_TRANSLATE ? undefined : text;
+  const text = key.split('.').reduce((o, k) => (o && Object.hasOwn(o, k) ? o[k] : null), texts[one]);
+  return text === TO_TRANSLATE ? null : text;
 }
 /** A text by its key; {name} in it is replaced from `values`. */
 export function t(key, values = {}) {

@@ -30,6 +30,7 @@ function pick({ place, open = null, sheet = null }) {
   return { place, open, sheet };
 }
 const PATIENCE_MS = 700; // a browser that has nothing to go back to says nothing
+const AS_LEFT = 'as it was left';
 
 export function openTrail(show) {
   let now = START;
@@ -115,9 +116,9 @@ export function openTrail(show) {
     /** What was left open in a place. */
     openIn: place => (place === now.place ? now.open : (kept[place] ?? null)),
     /** To a place: to what was left open there, or to `open`. A sheet stays only if `sheet` says so. */
-    go(place, { open, wish, sheet = null } = {}) {
-      const next = { place, open: open === undefined ? (kept[place] ?? null) : open, sheet };
-      const again = open === undefined && next.open !== null;
+    go(place, { open = AS_LEFT, wish, sheet = null } = {}) {
+      const next = { place, open: open === AS_LEFT ? (kept[place] ?? null) : open, sheet };
+      const again = open === AS_LEFT && next.open !== null;
       if (!same(next, now)) push(next);
       else if (!wish) return Promise.resolve();
       inner = null;

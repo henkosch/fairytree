@@ -3,8 +3,7 @@
 // An mp4 plays everywhere. Safari records nothing else, Chrome and Edge know it
 // too by now; Firefox and older ones record webm.
 const KINDS = ['video/mp4;codecs=avc1.4d401f', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-const kind = () =>
-  typeof MediaRecorder === 'undefined' ? undefined : KINDS.find(k => MediaRecorder.isTypeSupported(k));
+const kind = () => globalThis.MediaRecorder && KINDS.find(k => MediaRecorder.isTypeSupported(k));
 
 export const canFilm = canvas => !!canvas?.captureStream && !!kind();
 

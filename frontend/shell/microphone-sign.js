@@ -37,7 +37,7 @@ export function openMicrophoneSign({ realTree, sound, trail, side }) {
     const who = whose();
     const place = placeOf('music');
     const isThere = side.tool?.id === 'music' && !!byId('toolBox').querySelector(`[data-who=${who}][aria-pressed=true]`);
-    await trail.go(place, { open: 'music', wish: isThere ? undefined : { microphone: who } });
+    await trail.go(place, { open: 'music', wish: isThere ? null : { microphone: who } });
     if (isThere) sign?.goToMicrophone(byId('toolBox'));
   };
   return { draw };

@@ -7,9 +7,9 @@ const json = JSON.stringify;
 function fits(value, usual) {
   if (Array.isArray(usual)) return Array.isArray(value) ? value.filter(isObject) : usual;
   if (isObject(usual)) return isObject(value) ? value : usual;
-  if (value === undefined) return usual;
   // What is null as long as nobody has chosen may be anything afterwards.
-  return usual === null || typeof value === typeof usual ? value : usual;
+  if (usual === null) return value ?? null;
+  return typeof value === typeof usual ? value : usual;
 }
 
 /** What becomes of a value that was changed here and in another tab, since both

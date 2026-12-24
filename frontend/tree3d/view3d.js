@@ -95,12 +95,12 @@ export function createView(box) {
   // --------------------------------------------------------------- what plays
   /** Plays an effect (playback.js). A paused picture goes on. One that was worked out for certain strings
    * (`leds`, how many LEDs each has) waits for its tree. */
-  function play(effect, params = {}, { at, blend } = {}) {
+  function play(effect, params = {}, { at = null, blend } = {}) {
     playback.goOn();
     if (coming) {
       const asked = playback.clock();
       const isForThatOne = effect.leds?.join() === coming.sizes.join();
-      const startThen = () => (at === undefined ? at : at + playback.clock() - asked);
+      const startThen = () => (at === null ? null : at + playback.clock() - asked);
       playThen = isForThatOne ? () => play(effect, params, { at: startThen(), blend }) : null;
       if (isForThatOne) return;
     }

@@ -56,7 +56,7 @@ export function lineFor(found, { t, has, written: asWritten, value, inLesson }) 
     const [, ending] = /_(s|leds)$/.exec(found.name) ?? [];
     const own = inLesson && has(`helpers.lesson.${found.name}`);
     return {
-      head: el('span', {}, code, ...(value === undefined ? [] : [' ', t('helpers.now', { value })])),
+      head: el('span', {}, code, ...(value ? [' ', t('helpers.now', { value })] : [])),
       text: own
         ? t(`helpers.lesson.${found.name}`)
         : [t('helpers.setting'), ...(ending ? [t(`helpers.endings.${ending}`)] : [])].join(' '),

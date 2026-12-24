@@ -8,6 +8,7 @@
 import { asShow } from '../../effects/engine/catalogue/book.js';
 import { find, settingsOf, shows } from '../../effects/engine/catalogue/catalogue.js';
 import { same, tidy } from '../../effects/engine/catalogue/settings.js';
+import { applyGivenNow } from '../../shared/given.js';
 import { guarded } from './announcer.js';
 import { openFlashChecks } from './demo/flash-checks.js';
 import { openKeeping } from './demo/keeping.js';
@@ -81,7 +82,7 @@ export function inBrowser() {
     const before = whatIsOn();
     const saved = book.saveProfile(profile) ?? refuse('name');
     const now = find(saved);
-    mustBeStored(saved, profile.id === undefined);
+    mustBeStored(saved, saved !== profile.id);
     const isTuned = Object.keys(before.params).length > 0;
     if (saved === before.id) goOnAs(saved, isTuned ? asShow(before.settings, now) : {});
     else if (before.show?.effect === now.effect && same(before.settings, settingsOf(now))) goOnAs(saved);
@@ -101,7 +102,7 @@ export function inBrowser() {
   }
   async function saveGroup(group) {
     const saved = book.saveGroup(group) ?? refuse('name');
-    mustBeStored(saved, group.id === undefined);
+    mustBeStored(saved, saved !== group.id);
     changed();
     return saved;
   }
@@ -133,10 +134,12 @@ export function inBrowser() {
       if (!isSame) program.startTurn();
       changed();
     },
-    async lights({ on, brightness, flashing }) {
-      if (brightness !== undefined) keeping.set({ brightness });
-      if (flashing !== undefined) keeping.set({ flashing });
-      const isDark = program.isOn(null);
+    async lights(changes) {
+      applyGivenNow(changes, {
+        brightness: brightness => keeping.set({ brightness }),
+        flashing: flashing => keeping.set({ flashing }),
+      });
+      const { on } = changes, isDark = program.isOn(null);
       if (on === false && !isDark) program.play(null);
       if (on && isDark) {
         const { id, params } = keeping.lastOne();
@@ -152,7 +155,8 @@ export function inBrowser() {
       book.setRotation(on, group);
       // Starting on something that is not in the group: switch right away.
       const isOutside = on && !book.group(group).shows.some(program.isOn);
-      program.startTurn(isOutside ? 0 : undefined);
+      if (isOutside) program.startTurn(0);
+      else program.startTurn();
       changed();
     },
     async next() {

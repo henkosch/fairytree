@@ -133,7 +133,8 @@ export function openOwnEffects({ connection, state, current, play, retitled, t }
         dropWork(key);
         forget(key);
         return async () => {
-          keepWork({ ...work, seen: undefined });
+          const { seen, ...again } = work;
+          keepWork(again);
           touch(key);
         };
       }

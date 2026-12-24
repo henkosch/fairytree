@@ -155,7 +155,7 @@ export function open(box, { connection, view, page, t, wish }) {
     if (isClosed) return;
     const isThere = before?.language === language() && before.editing?.doc.toString() === before.work?.text;
     frame.field.replaceChildren(frame.host);
-    editor = openEditor({ view, page }, frame, loaded, isThere ? before.editing : undefined);
+    editor = openEditor({ view, page }, frame, loaded, isThere ? before.editing : null);
     await begin(editor, { wish, text, before, isThere, t });
     if (word && text === null) frame.said.putNote('code.link_damaged');
   }

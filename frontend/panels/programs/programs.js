@@ -33,9 +33,8 @@ export function open(box, { connection, page, t }) {
   const port = keyed('port', el('input', { type: 'number', inputMode: 'numeric', ...PORTS }));
   port.onchange = () => {
     const wanted = Number(port.value);
-    if (Number.isInteger(wanted) && wanted >= PORTS.min && wanted <= PORTS.max) return set({ port: wanted });
-    port.value = page.state().received.port;
-    return undefined;
+    if (Number.isInteger(wanted) && wanted >= PORTS.min && wanted <= PORTS.max) set({ port: wanted });
+    else port.value = page.state().received.port;
   };
 
   /** What the other program has to be told. */
