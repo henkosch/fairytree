@@ -1,5 +1,5 @@
 /* Back and forward beside the name of what plays, and the line of who takes turns
- * (playing.js). The buttons stand before the name, so they stay where they are
+ * (shell/playback-buttons.js). The buttons stand before the name, so they stay where they are
  * whatever it is. Both lines may go below the language buttons, up to the edge. */
 .playing-now,
 .turning {

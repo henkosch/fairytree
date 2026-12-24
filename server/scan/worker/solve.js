@@ -15,7 +15,8 @@
 import fs from 'node:fs';
 import { adjust } from './bundle-adjustment.js';
 import { look, phone } from './camera.js';
-import { enough, quantile, startingTrees } from './first-guess.js';
+import { quantile, startingTrees } from './first-guess.js';
+import { enoughRead, meanOf, turnsOf } from '../../lib/led-points.js';
 
 const FITS = 6;              // pixels: a reading this close to its LED is believed
 const APART = 10 * Math.PI / 180;        // videos from places closer than this, seen from the LED, are one direction
@@ -43,7 +44,7 @@ const wayRound = clockwise => (clockwise ? 'clockwise' : 'anticlockwise');
  *   other     the same for its mirror image, if that fits as well. Then the hint decides which is which
  */
 export function solve(views, { sizes, hints = {}, progress = () => {}, log = () => {} }) {
-  const few = enough(sum(sizes)), used = views.filter(view => view.points.length >= few);
+  const few = enoughRead(sum(sizes)), used = views.filter(view => view.points.length >= few);
   const starts = startingTrees(used, sizes, hints);
   if (!starts.length) return null;
   progress(PROGRESS.started);
@@ -185,11 +186,6 @@ function unit(way) {
   const length = Math.hypot(...way);
   return way.map(value => value / length);
 }
-function meanOf(X, axis) {
-  let total = 0;
-  for (let i = axis; i < X.length; i += 3) total += X[i];
-  return total / (X.length / 3);
-}
 
 /** The layout with the trunk in the middle, the lowest LED on the floor, and the side it was filmed from in front. */
 function upright(X, sizes, cams, [trunkX, trunkY]) {
@@ -207,20 +203,6 @@ function upright(X, sizes, cams, [trunkX, trunkY]) {
   // No side is more than half way round from the front.
   const sides = from.map(angle => FRONT + Math.atan2(Math.sin(angle + turn - FRONT), Math.cos(angle + turn - FRONT)));
   return { layout: { strings }, sides };
-}
-/** How many times the strings go round, on average; below 0 clockwise, seen from above. X: x, y, z of every LED. */
-export function turnsOf(X, sizes) {
-  const middleX = meanOf(X, 0), middleY = meanOf(X, 1);
-  let angle = 0, first = 0;
-  for (const count of sizes) {
-    for (let led = first + 1; led < first + count; led++) {
-      const here = 3 * led, before = here - 3;
-      const [x0, y0, x1, y1] = [X[before] - middleX, X[before + 1] - middleY, X[here] - middleX, X[here + 1] - middleY];
-      angle += Math.atan2(x0 * y1 - y0 * x1, x0 * x1 + y0 * y1);
-    }
-    first += count;
-  }
-  return angle / (2 * Math.PI) / sizes.length;
 }
 /** The start for the tree that looks the same from everywhere, but wound the other way: front and
  * back change places. */

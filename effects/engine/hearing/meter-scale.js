@@ -5,7 +5,7 @@
  *
  * A strength is 0 at the bottom of the scale and 1 at its top, evenly in dB.
  */
-import { OURS, WLED } from './values.js';
+import { OURS, WLED } from './device-ear.js';
 
 const BARS = 8;
 /** In dB below as loud as can be. A quiet room is near the bottom. */
@@ -21,11 +21,11 @@ const strongestOfEach = strengths =>
     return Math.max(...strengths.slice(Math.floor(from), Math.ceil(to)));
   });
 
-/** Of what this page hears by itself: how strong each of its bands is (hearing.js). */
+/** Of what this page hears by itself: how strong each of its bands is (page-ear.js). */
 export const strengthsOfPage = bands_db => strongestOfEach(bands_db.map(db => shareOf(db, LOWEST, HIGHEST)));
 
-/** Of a microphone device, from its 16 bytes (values.js). WLED knows only a part of the scale, for each band another one,
- * so that part is taken for the whole. */
+/** Of a microphone device, from its 16 bytes (device-ear.js). WLED knows only a part of the scale, for each band
+ * another one, so that part is taken for the whole. */
 export const strengthsOfDevice = ({ isOurs, bytes }) =>
   strongestOfEach(Array.from(bytes, (byte, band) => (isOurs
     ? shareOf(decibelsOf(OURS, byte, band), LOWEST, HIGHEST)

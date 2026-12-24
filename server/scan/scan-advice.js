@@ -1,7 +1,7 @@
 /* What would help the scan most, as words the page has texts for
  * (shared/locales/<language>/scan.js).
  */
-import { enough } from './worker/first-guess.js';
+import { enoughRead } from '../lib/led-points.js';
 
 const QUARTER = Math.PI / 2;
 /** Two videos from places closer than this are as good as one. */
@@ -12,7 +12,7 @@ const TOO_NEAR = QUARTER / 5;
 /** What to do better in a video: a word, or null if it is fine. The worst first. */
 export function aboutVideo(view) {
   const { points, leds, width, height, lost, shake, room, glare = 0, cycles } = view;
-  const few = points.length < Math.max(enough(leds), 0.2 * leds), shaky = lost > 0.3 || shake > 4;
+  const few = points.length < Math.max(enoughRead(leds), 0.2 * leds), shaky = lost > 0.3 || shake > 4;
   const high = extent(points) / Math.max(width, height);
   if (glare > 45 && (few || shaky)) return 'too_bright';
   if (shaky) return 'shaky';

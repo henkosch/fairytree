@@ -1,6 +1,6 @@
 /* Pictures from other light programs: which packets count, and who is seen when.
  * With a clock of its own and nothing on the network; with real packets and lights:
- * received.real.js.
+ * external-pictures.real.js.
  */
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

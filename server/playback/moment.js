@@ -12,7 +12,7 @@ export const LONGEST_S = 3600;
 export const isMomentLength = seconds => Number.isInteger(seconds) && seconds >= 1 && seconds <= LONGEST_S;
 
 /**
- * show, lights, scheduler of this tree (current-show.js, show-limits.js, scheduler.js)
+ * show, lights, scheduler of this tree (current-show.js, brightness-flashing-frame-rate.js, scheduler.js)
  * isMeasuring(id)         whether a show is a pattern for measuring
  * mayStay(id, params)     whether a show is there and may be seen with these settings
  * clock                   so tests can bring their own

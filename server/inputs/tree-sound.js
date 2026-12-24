@@ -17,7 +17,7 @@ import { openLateness } from '../../shared/lateness.js';
 import { SILENT_S } from '../../effects/engine/hearing/heard.js';
 import { openContinuousSound } from '../../effects/engine/hearing/continuous-sound.js';
 import { SILENCE } from '../../effects/engine/hearing/sound.js';
-import { openValues } from '../../effects/engine/hearing/values.js';
+import { openDeviceEar } from '../../effects/engine/hearing/device-ear.js';
 import { isDevice } from './microphone-devices.js';
 
 const HEARS_S = 1.5;             // something is heard if it was there so lately. A page asks every three seconds
@@ -66,7 +66,7 @@ export function openTreeSound({ kept, microphones, movesToSound, isPlayed, tell,
   function hearDevice({ bands, isOurs }, { id, address }) {
     const at = clock();
     if (device?.id !== id || device.isOurs !== isOurs) {
-      device = { id, isOurs, ear: openValues({ isOurs }) };
+      device = { id, isOurs, ear: openDeviceEar({ isOurs }) };
       device.ear.setSensitivity(settings.sensitivity);
     }
     Object.assign(device, { address, at });

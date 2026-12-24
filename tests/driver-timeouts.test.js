@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { withTimeouts } from '../player/drivers/lib/driver-timeouts.js';
+import { withTimeouts } from '../player/drivers/_timeouts.js';
 import { findDrivers } from '../player/drivers/index.js';
 
 const never = () => new Promise(() => {});

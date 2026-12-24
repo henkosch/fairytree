@@ -11,7 +11,7 @@ import { openExternalPictures } from '../player/string/external-pictures.js';
 import { openJitterBuffer } from '../shared/jitter-buffer.js';
 import { drawer, onTree, strings } from '../effects/engine/draw.js';
 import { openCalming } from '../effects/engine/hearing/calming.js';
-import { openHearing } from '../effects/engine/hearing/hearing.js';
+import { openPageEar } from '../effects/engine/hearing/page-ear.js';
 import { openPitches } from '../effects/engine/hearing/pitches.js';
 import { openSpectrum } from '../effects/engine/hearing/spectrum.js';
 import { flashWatcher } from '../effects/engine/flashing.js';
@@ -24,7 +24,7 @@ const drawTo = (sound, effect, time) => strings().map((_, i) => drawer(effect, {
 const named = id => EFFECTS.find(effect => effect.id === id);
 /** Hears `seconds` of a sound and calls look(sound of this moment, seconds, hearing) thirty times a second. */
 function listen(sound, seconds, look, { sensitivity = 0, rate = RATE } = {}) {
-  const hearing = openHearing({ rate });
+  const hearing = openPageEar({ rate });
   hearing.setSensitivity(sensitivity);
   for (let picture = 0; picture < seconds * FPS; picture++) {
     hearing.hear(samplesOf(sound, 1 / FPS, picture / FPS));
@@ -143,7 +143,7 @@ test('it knows for how long there has been no music, and a hood is none', () => 
 });
 
 test('what is no number is silence, and is forgotten again', () => {
-  const hearing = openHearing({ rate: RATE });
+  const hearing = openPageEar({ rate: RATE });
   hearing.hear(new Float32Array(2000).fill(NaN));
   hearing.hear(Float32Array.of(Infinity, -Infinity));
   assert.equal(hearing.loudness, 0);

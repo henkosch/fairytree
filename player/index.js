@@ -9,7 +9,7 @@
  */
 import { hideLights, log } from '../shared/node/log.js';
 import { checkString, driverInfo, whichAreAvailable } from './supervisor/driver-info.js';
-import { withTimeouts } from './drivers/lib/driver-timeouts.js';
+import { withTimeouts } from './drivers/_timeouts.js';
 import { OURS, findDrivers } from './drivers/index.js';
 import { openDiscovery } from './supervisor/discovery.js';
 import { overlapsAmong } from './supervisor/overlaps.js';

@@ -18,7 +18,7 @@ export function openBars({ isCalm = false } = {}) {
   let heardAt = -Infinity;
   let loudAt = -Infinity;
   return {
-    /** `strengths` are those of the bars (effects/engine/hearing/strengths.js), and `isHeard` says whether the lights
+    /** `strengths` are those of the bars (effects/engine/hearing/meter-scale.js), and `isHeard` says whether the lights
      * follow that. */
     hear(sound, time) {
       latest = sound;

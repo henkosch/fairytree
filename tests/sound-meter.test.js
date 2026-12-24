@@ -14,8 +14,8 @@ import { openBars } from '../frontend/panels/music/bars.js';
 import { openDeviceRows } from '../frontend/panels/music/device-rows.js';
 import { followedOf, openDeviceSounds } from '../frontend/panels/music/device-sound.js';
 import { openMeterFeed } from '../frontend/panels/music/meter-feed.js';
-import { openHearing } from '../effects/engine/hearing/hearing.js';
-import { strengthsOfDevice, strengthsOfPage } from '../effects/engine/hearing/strengths.js';
+import { openPageEar } from '../effects/engine/hearing/page-ear.js';
+import { strengthsOfDevice, strengthsOfPage } from '../effects/engine/hearing/meter-scale.js';
 import { KINDS, openMessages } from '../shared/messages.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
@@ -62,7 +62,7 @@ test('it is said that a device hears something when the lights would follow that
 });
 
 test('the page measures its own microphone by the same scale, the strongest since it was asked last', () => {
-  const hearing = openHearing({ rate: RATE });
+  const hearing = openPageEar({ rate: RATE });
   assert.equal(hearing.takeStrongest(), null);
   hearing.hear(samplesOf(song(), 1));
   const bars = strengthsOfPage(hearing.takeStrongest());

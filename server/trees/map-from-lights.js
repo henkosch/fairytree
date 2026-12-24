@@ -5,7 +5,7 @@
  * the string has now, by the answers about the winding or beside the others that
  * were measured.
  */
-import { turnsOf } from '../scan/worker/solve.js';
+import { turnsOf } from '../lib/led-points.js';
 import { extentOf } from './layout-points.js';
 
 const FRONT = Math.PI / 4;               // the page looks at the tree from here, so the side it was measured from goes here

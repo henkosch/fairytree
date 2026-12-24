@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { openBrightness, openFlashingRule, openFrameRate } from '../server/playback/show-limits.js';
+import { openBrightness, openFlashingRule, openFrameRate } from '../server/playback/brightness-flashing-frame-rate.js';
 import { openScheduler } from '../server/playback/scheduler.js';
 import { endOldPattern } from '../server/scan/scan-pattern.js';
 import { openCurrentShow } from '../server/playback/current-show.js';

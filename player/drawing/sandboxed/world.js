@@ -86,7 +86,7 @@ async function begin(question) {
   try {
     await prepare(given);
   } catch (e) {
-    return problem({ message: `the fence for own effects does not work with Node ${process.version}: ${e.message}` });
+    return problem({ message: `the sandbox for own effects does not work with Node ${process.version}: ${e.message}` });
   }
   const told = await read(given);
   answer = start;

@@ -53,7 +53,7 @@ function stop(why) {
   process.exit(1);
 }
 
-/** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPanelApi), its address
+/** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
  * counted from `home`, that of a server. Our own is started with `env` (see whereItIs).
  * `microphone` is a sound file that Chrome pretends to hear, over and over again;
  * 'refused' means that the person says no to it. */
@@ -63,7 +63,7 @@ export async function withChrome(work, { home = process.env.TREE_URL, env = proc
   try {
     const base = home || (await startServer(path.join(folder, 'data'), started, env));
     const port = await startChrome(started, hearing(microphone));
-    await work((address, how) => openPanelApi(port, new URL(address, base).href, how));
+    await work((address, how) => openPage(port, new URL(address, base).href, how));
   } finally {
     for (const child of started) child.kill();
     await sleep(1000);
@@ -195,7 +195,7 @@ const SHIFT = 8; // Input.dispatchKeyEvent, `modifiers`
  * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own. `staysSeen`:
  * also behind another one it goes on as if somebody looked at it, like windows beside each other.
  */
-async function openPanelApi(port, address, how = {}) {
+async function openPage(port, address, how = {}) {
   const { width = 700, height = 900, sharp = 1, phone = false, language = 'en', before = '', staysSeen = false } = how;
   const errors = [];
   const { ask, closed } = await talkTo(port, (method, params) => {

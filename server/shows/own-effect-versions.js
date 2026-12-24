@@ -26,7 +26,7 @@ const newRecord = () => ({
 /** For the catalogue of this process: the server knows its settings, but only the others draw it. */
 function effectOf({ id }, { mood, sound, defaults }) {
   const colors = () => {
-    throw new Error('own effects run behind the fence only');
+    throw new Error('own effects run in the sandbox only');
   };
   return { id, mood, sound, defaults, colors };
 }

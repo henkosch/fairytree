@@ -5,15 +5,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RATE, carol, inRoom, noise, rain, rumble, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
-import { openHearing } from '../effects/engine/hearing/hearing.js';
-import { openValues } from '../effects/engine/hearing/values.js';
+import { openPageEar } from '../effects/engine/hearing/page-ear.js';
+import { openDeviceEar } from '../effects/engine/hearing/device-ear.js';
 import { openOurs, openWled } from './help/pretended-device.js';
 
 /** What the three kinds of ears make of a sound: { time, level, bass, middle, treble, pitches, loudness, counted } many
  * times a second. */
 const EARS = {
   page(sound, seconds) {
-    const ear = openHearing({ rate: RATE });
+    const ear = openPageEar({ rate: RATE });
     return Array.from({ length: 50 * seconds }, (_, i) => {
       ear.hear(samplesOf(sound, 1 / 50, i / 50));
       return { ...ear.piece, time: (i + 1) / 50, loudness: ear.loudness, counted: ear.counted };
@@ -24,7 +24,7 @@ const EARS = {
 };
 function heardByDevice(open, sound, seconds) {
   const device = open(sound);
-  const ear = openValues({ isOurs: open === openOurs });
+  const ear = openDeviceEar({ isOurs: open === openOurs });
   let counted = 0;
   return Array.from({ length: Math.floor(seconds / device.step_s) }, (_, i) => {
     const time = (i + 1) * device.step_s;
@@ -119,7 +119,7 @@ test('a chord that is held in a song does not become silence', () => {
 });
 
 test('packets that are lost do not teach it another room', () => {
-  const ear = openValues({ isOurs: true });
+  const ear = openDeviceEar({ isOurs: true });
   const device = openOurs(rain({ level_db: -45 }));
   let loudest = 0;
   for (let time = 0; time < 40; time += device.step_s) {

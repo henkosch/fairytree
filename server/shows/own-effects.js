@@ -18,7 +18,8 @@ import { watchFolder } from '../storage/folder-watcher.js';
 const AGAIN_MS = 10 * 60000;
 /** So that a file with an endless loop does not hold up the others. */
 const TRIALS_AT_ONCE = 2;
-/** How they are run. Whenever that changes, all of them are tried again: what worked before may not any more. */
+/** How they are run. Whenever that changes, all of them are tried again: what worked before may not any more. It is
+ * kept in own_effects.json, so the sandbox has its old name in it: another word would have every effect tried again. */
 const RUNS = `fence 1, Node ${process.version}`;
 
 /** What is in the folder at the start: [names], null if nobody can tell. */

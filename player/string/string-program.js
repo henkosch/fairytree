@@ -36,7 +36,7 @@ import { applyGivenNow } from '../../shared/given.js';
 import { now, sleep, until } from '../../shared/node/clock.js';
 import { onEdit } from '../../shared/node/hot-reload.js';
 import { goFirst } from '../../shared/node/priority.js';
-import { withTimeouts } from '../drivers/lib/driver-timeouts.js';
+import { withTimeouts } from '../drivers/_timeouts.js';
 import { OURS, findDrivers } from '../drivers/index.js';
 import { isMeasuring, pointsOf, useLayout } from '../drawing/built-in-effects.js';
 import { frameTiming } from './frame-timing.js';

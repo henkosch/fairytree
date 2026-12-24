@@ -15,7 +15,7 @@ process.env.TWINKLY_PORTS = (await freePorts()).join();
 process.env.TWINKLY_EVERYBODY = '127.0.0.6,127.0.0.7';
 /** Drivers for the tests. A server that is started hears of them by this name, the supervisor here by `folder`. */
 const folder = (process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login'));
-const { withTimeouts } = await import('../../player/drivers/lib/driver-timeouts.js');
+const { withTimeouts } = await import('../../player/drivers/_timeouts.js');
 const { OURS, findDrivers } = await import('../../player/drivers/index.js');
 const { openSupervisor: keepOn } = await import('../../player/supervisor/supervisor.js');
 const drivers = withTimeouts(await findDrivers(console.log, [OURS, folder]));

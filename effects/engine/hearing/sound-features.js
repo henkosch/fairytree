@@ -2,7 +2,7 @@
  * band of pitches: how loud it is, in the measure of this room; the same for the
  * deep, the middle and the high notes; and the beats. Where the bands come from is
  * all the same here: the page works them out of the samples of its microphone
- * (hearing.js), and a microphone device sends them finished (values.js).
+ * (page-ear.js), and a microphone device sends them finished (device-ear.js).
  *
  * What an effect gets of it: sound.js.
  */

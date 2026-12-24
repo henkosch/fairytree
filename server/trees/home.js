@@ -7,9 +7,9 @@
  */
 import { hideLights, log } from '../../shared/node/log.js';
 import { isReal, sameLights } from '../../shared/same-lights.js';
-import { openFlashingRule, openFrameRate } from '../playback/show-limits.js';
+import { openFlashingRule, openFrameRate } from '../playback/brightness-flashing-frame-rate.js';
 import { find } from '../shows/catalogue.js';
-import { migrateOldMusic } from '../inputs/old-music-migration.js';
+import { migrateOldMusic } from './old-music-migration.js';
 import { openMessageStreams } from '../lib/message-stream.js';
 import { openOwnShows } from '../shows/own-shows.js';
 import { openJobs } from '../scan/scan-jobs.js';

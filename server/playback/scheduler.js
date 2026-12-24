@@ -49,7 +49,7 @@ export function untouchedSlot({ on, slots }, moment) {
 /**
  * store               timetable.json is kept there
  * show, book, lights  what the tree shows (current-show.js), the groups (effects/engine/catalogue/book.js), its
- *                     brightness (show-limits.js)
+ *                     brightness (brightness-flashing-frame-rate.js)
  * find, isMeasuring   the catalogue's
  * wall, clock         the two clocks, so tests can bring their own
  */
@@ -332,7 +332,7 @@ export function openScheduler({ store, show, book, lights, find, isMeasuring, wa
         try {
           keep({ bright: true });
         } catch (e) {
-          // Darker it gets all the same (show-limits.js).
+          // Darker it gets all the same (brightness-flashing-frame-rate.js).
           if (percent < lights.brightness()) lights.setBrightness(percent);
           throw e;
         }
