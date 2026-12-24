@@ -5,7 +5,7 @@
  */
 const seconds = () => performance.now() / 1000;
 
-/** `first` is its first state (docs/contracts/http.md). */
+/** `first` is its first state (docs/api/openapi.json). */
 export function openLastSaid(first) {
   const heard = ({ show: { id, params = {} }, shown_s: shownFor }, late) => ({
     id,

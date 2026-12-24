@@ -165,7 +165,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - Ha a program leáll, a Govee füzér egyetlen színnel, az utolsó kép átlagos fényerejével világít tovább, vagy sötét marad, ha a fa ki volt kapcsolva; a WLED és a Twinkly a saját működéséhez tér vissza, a többi elsötétül.
 - Minden személyes adat egyetlen mappában van, így másik gépre költözéshez elég azt átmásolni.
 - A `node tools/show.js` parancssorból vált effektet, amíg az oldalnak nincs jelszava.
-- Saját szkriptek is használhatják ugyanazokat a HTTP-kéréseket, mint az oldal. [A kérések leírása](contracts/http.md) (angolul)
+- Saját szkriptek is használhatják ugyanazokat a HTTP-kéréseket, mint az oldal. A teljes leírásuk az [openapi.json](api/openapi.json) (angolul), amelyet más programok is be tudnak olvasni; az `npm run api-docs` böngészőben mutatja meg, és ott minden kérés ki is próbálható.
 - Fordított proxy mögé is tehető, saját névvel és titkosítással. [Így kell](security.hu.md#fordított-proxy-mögött)
 
 ## Támogatott fajták

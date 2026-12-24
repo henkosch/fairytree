@@ -113,6 +113,7 @@ Real lights were driven so far from Home Assistant OS and from Windows. On Linux
 | [Security](docs/security.md) | Password, access from outside |
 | [Writing a driver](docs/drivers.md) | Support for another kind of lights |
 | [Architecture](docs/architecture.md) | How the code is organised |
+| [Web API](docs/api/openapi.json) | Every request the page makes, for scripts of your own; `npm run api-docs` shows it with Swagger UI |
 
 ## Contributing
 
