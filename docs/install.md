@@ -178,7 +178,7 @@ and open `http://ADDRESS:8765`. After changing `.env` give the same command agai
 
 It uses the computer's own network (`network_mode: host`), because the lights are searched by calling to everybody on the network and answer to a fixed port, and neither gets through Docker's.
 
-If you cannot use that network, publish no more than the page (`-p 8765:8765`) and set `TREE_EVERYBODY` to the addresses of your lights, separated by commas: then these are asked instead of everybody. WLED is found and works like this. Controllers for DDP and E1.31 get their pictures if you enter their address; without an address E1.31 needs the computer's own network, because it calls to a group. Art-Net also plays, but its answers come to a fixed port (6454, UDP), so the page cannot tell how it is. Govee needs the computer's own network.
+If you cannot use that network, publish no more than the page (`-p 8765:8765`) and set `TREE_EVERYBODY` to the addresses of your lights, separated by commas: then these are asked instead of everybody. WLED is found and works like this; Twinkly should, too, but nobody has tried it yet. Controllers for DDP and E1.31 get their pictures if you enter their address; without an address E1.31 needs the computer's own network, because it calls to a group. Art-Net also plays, but its answers come to a fixed port (6454, UDP), so the page cannot tell how it is. Govee needs the computer's own network.
 
 **On Windows and Mac run it without Docker.** There Docker lives in a virtual machine with a network of its own, so it would not find the lights, and they could not answer. To only look at the page on the simulated tree, this works everywhere:
 
@@ -216,10 +216,11 @@ If you installed as administrator or with `sudo`, do the others that way too.
 |---|---|---|
 | Govee | 4001, 4003 | 4002 |
 | WLED | 5353 (the search), 4048 | a port that changes |
+| Twinkly | 5555 (the search), 7777 | a port that changes |
 | Art-Net | 6454 | 6454 |
 | DDP | 4048 | |
 | E1.31 (sACN) | 5568 | |
-| WLED, how it is | 80 (TCP) | |
+| WLED, how it is; Twinkly, all but the search and the pictures | 80 (TCP) | |
 
 **ffmpeg** is only needed for measuring the tree with a phone's video and for making clips of your own effects. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker and in the app for Home Assistant it is included.
 
