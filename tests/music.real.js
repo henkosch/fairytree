@@ -10,7 +10,7 @@ import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { clicks, samplesOf, song, wavOf } from '../tools/lib/made-up-song.js';
 import { openFarAway } from './help/far-away.js';
-import { forget, made, picture, ports } from './help/made-up-tree.js';
+import { forget, isDark as isUnlit, made, ports } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
 
@@ -33,14 +33,14 @@ before(async () => {
   // In the dark, so whatever lights up is the music.
   fs.writeFileSync(path.join(DATA, 'show.json'), JSON.stringify({ id: null, params: {}, since: new Date().toISOString() }));
   home = await start();
-  await eventually('the tree is ours', () => lamps.every(lamp => lamp.frames.length));
+  await eventually('the tree is ours', () => lamps.every(isUnlit));
 });
 after(async () => {
   await Promise.all(lamps.map(lamp => lamp.power(false)));
   fs.rmSync(sounds, { recursive: true, force: true });
 });
 
-const isDark = () => lamps.every(lamp => picture(lamp).every(value => value === 0));
+const isDark = () => lamps.every(isUnlit);
 const lightOf = ({ rgb }) => rgb.reduce((sum, value) => sum + value, 0) / rgb.length;
 const START = '.music-start';
 const isPlaying = `document.querySelector('${START}')?.classList.contains('on')`;

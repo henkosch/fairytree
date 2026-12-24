@@ -180,7 +180,7 @@ export function openHome(store, { version, plays }) {
       return tree;
     },
     rename: list.rename,
-    /** Its lights get their own mode back. Its folder stays. */
+    /** Its lights are given back as at the end of the program. Its folder stays. */
     async remove(tree) {
       list.remove(tree.id);
       trees.splice(trees.indexOf(tree), 1);

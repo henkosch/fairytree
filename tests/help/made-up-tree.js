@@ -27,7 +27,14 @@ export const flowing = lamp => {
   const f = lamp.frames.at(-10);
   return !!f && performance.now() - f.at < 600;
 };
-export const picture = lamp => lamp.frames.at(-1)?.rgb;
+/** What it shows: the last picture, its own colour, or all dark if it is switched off. */
+export function picture(lamp) {
+  if (lamp.shows === 'ours') return lamp.frames.at(-1)?.rgb;
+  const { r, g, b } = lamp.shows === 'own' ? lamp.colour : { r: 0, g: 0, b: 0 };
+  return Uint8Array.from({ length: 600 }, (_, i) => [r, g, b][i % 3]);
+}
+/** Whether nobody sees any light of it. Lights that are off are switched off at the string. */
+export const isDark = lamp => lamp.shows === 'nothing' || (lamp.shows === 'ours' && lamp.light === 0);
 export const forget = lamps => {
   for (const l of lamps) l.frames.length = 0;
 };

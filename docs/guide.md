@@ -151,6 +151,13 @@ Some lights, such as Twinkly, can be measured with their own app. If yours were,
 
 You can add simulated strings too: they shine on the screen only, and help while you have no lights yet.
 
+### When the lights are off, and when the program does not run
+
+- **Lights off:** when you, the timetable or Home Assistant switch the lights off, Govee, WLED and Twinkly strings are switched off in their own app, too. After a power cut, too, they are off again after some seconds; until then a Govee string only glows faintly. If you switch a string on in its own app meanwhile, it goes off again after some seconds: switch the lights on here. Controllers with DDP, E1.31 or Art-Net get a black picture.
+- **The program ends, or is started again:** Govee strings stay in the colour and brightness of the last pictures, or off. The others do again what they did before: with WLED you choose in its settings what it does after a power cut.
+- **A power cut, or the computer freezes:** so that a Govee string does not shine brightly by itself, the program gives it a colour about as bright as the pictures while it plays. That is only done when the one it has is much too bright, mostly after the first start and when it gets night. For about a third of a second the whole string then glows in one colour.
+- **Back to the scenes of the Govee app:** take the string off the tree or stop the program, then choose the scene in the app. Until then the app shows a plain, perhaps very faint colour.
+
 ## Measuring the tree
 
 ![The finished map: green lights were seen from several sides, orange ones from one, red ones not at all](pictures/guide-scan.jpg)
@@ -273,7 +280,7 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | what is wrong, such as `the address must be an IP address` | The entry of the string cannot be used. Correct it in the setup. |
 | Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
 | | `taken over` | WLED: its owner shows something else on it (*Override*). End it in WLED. |
-| | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does not change either. |
+| | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does neither during a show. |
 | | `not shown` | The lights answer, but their pictures do not arrive or are refused. Look for a firewall, and at the settings of the lights. |
 | | `never answers, so nobody can tell how it is` | Usual for controllers with DDP or E1.31. Compare the address and the numbers here with those of the controller. |
 | | `does not show our picture, starting it again` | The lights had forgotten us, for example after a power cut. In a few seconds all is well. |

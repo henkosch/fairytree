@@ -151,6 +151,13 @@ Néhány füzér, például a Twinkly, a saját alkalmazásában is felmérhető
 
 Szimulált füzért is hozzáadhatsz: ez csak a képernyőn világít, és akkor hasznos, ha még nincs füzéred.
 
+### Ha ki vannak kapcsolva a fények, vagy nem fut a program
+
+- **Kikapcsolt fények:** ha te, az időzítés vagy a Home Assistant kikapcsolja a fényeket, a Govee, a WLED és a Twinkly füzérek a saját alkalmazásukban is kikapcsolnak. Áramszünet után is kikapcsolnak néhány másodpercen belül; a Govee addig is csak halványan világít. Ha közben valaki a füzér saját alkalmazásában kapcsolja be a füzért, az néhány másodperc múlva újra kialszik: a fényeket itt kapcsold be. A DDP-, E1.31- és Art-Net-vezérlők fekete képet kapnak.
+- **A program leáll vagy újraindul:** a Govee füzérek az utolsó képek színével és fényerejével világítanak tovább, vagy kikapcsolva maradnak. A többi azt csinálja, amit előtte; a WLED beállításaiban te választhatod ki, mit tegyen áramszünet után.
+- **Áramszünet, vagy lefagy a gép:** hogy a Govee füzér ilyenkor ne világítson magától erősen, a program már lejátszás közben ad neki egy olyan színt, amely nagyjából annyira fényes, mint a képek. Erre csak akkor van szükség, ha a mostani színe sokkal erősebb ennél, többnyire az első indítás után és estére váltáskor. Ilyenkor az egész füzér körülbelül egyharmad másodpercig egyetlen színben világít.
+- **Vissza a Govee alkalmazás jeleneteihez:** vedd le a füzért a fáról, vagy állítsd le a programot, aztán válaszd ki a jelenetet az alkalmazásban. Addig ott egy sima, esetleg nagyon halvány szín látszik.
+
 ## A fa felmérése
 
 ![A felmért térkép: a zöld égők több irányból látszottak, a narancssárgák csak egyből, a pirosak nem látszottak](pictures/guide-scan.hu.jpg)
@@ -273,7 +280,7 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló H
 | | a hiba leírása, például `the address must be an IP address` | A füzér adatai nem használhatók. Javítsd ki őket a beállításnál. |
 | Válaszol a füzér, mégis sötét marad? | újra meg újra: `player stopped (...), starting again in 10 s` | Nem indul el a programnak az a része, amely erre a füzérre rajzol. Az okát az előtte álló sorok írják le. Indítsd újra a programot, és ha ez sem segít, jelentsd a hibát. |
 | | `taken over` | WLED: a gazdája mást játszik le rajta (*Override*). Kapcsold ki a WLED-ben. |
-| | `switched off`, `turned down` | WLED: a saját alkalmazásában kikapcsolták műsor közben, vagy ott nagyon alacsony a fényereje. Ez a program egyiket sem állítja át. |
+| | `switched off`, `turned down` | WLED: a saját alkalmazásában kikapcsolták műsor közben, vagy ott nagyon alacsony a fényereje. Ez a program műsor közben egyiket sem állítja át. |
 | | `not shown` | A füzér válaszol, de a képek nem jutnak el hozzá, vagy nem fogadja el őket. Nézd meg a tűzfalat és a füzér saját beállításait. |
 | | `never answers, so nobody can tell how it is` | A DDP- és E1.31-vezérlőknél ez a szokásos. Hasonlítsd össze az itt megadott címet és számokat a vezérlőével. |
 | | `does not show our picture, starting it again` | A füzér elfelejtette a kapcsolatot, például áramszünet után. Néhány másodperc múlva helyreáll. |
