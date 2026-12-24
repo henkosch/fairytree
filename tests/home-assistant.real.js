@@ -413,6 +413,8 @@ test('an effect that moves to music is one of the list, like all others', async 
   ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Marble Run' });
   await soon('that shows', () => light().effect === 'Marble Run');
   assert.equal((await tree.state()).show.id, 'marbles');
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: CANDLES });
+  await soon('and candles again', () => light().effect === CANDLES);
   nobodyComplains();
 });
 
