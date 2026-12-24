@@ -3,7 +3,11 @@
  * then nobody would ask those lights again, nor play on them. So whoever opens
  * drivers here gets an error instead: a player ends with it and is started again, and
  * the supervisor asks again later. The log says which driver it was, and in what.
+ * Letting go of lights always works, whatever the driver says: somebody else may be
+ * waiting for them.
  */
+import { log } from '../shared/node/log.js';
+
 const STEP_MS = 1000;
 /** In seconds. A player that waits so long has not played well, see string-process.js. */
 const FOR_PLAYING = 15;
@@ -49,13 +53,20 @@ function limited(owner, limits, id, late) {
     return [name, async (...given) => inTime(act(...given), limits[name], `"${id}": ${name}()`, late?.[name])];
   }));
 }
+function closeSafely(string, close, id) {
+  try {
+    close.call(string);
+  } catch (e) {
+    log(`the driver "${id}": close() failed:`, e?.message);
+  }
+}
 /** The same drivers, but none of them keeps anybody waiting for ever. */
 export const withLimits = drivers => drivers.map(driver => {
-  const { id } = driver, ours = limited(driver, OF_A_DRIVER, id, { open: string => string?.close?.() });
+  const { id } = driver, ours = limited(driver, OF_A_DRIVER, id, { open: string => string && closeSafely(string, string.close, id) });
   const { open } = ours;
   ours.open = async config => {
-    const string = await open(config);
-    return Object.assign(string, limited(string, OF_A_STRING, id));
+    const string = await open(config), { close } = string;
+    return Object.assign(string, limited(string, OF_A_STRING, id), { close: () => closeSafely(string, close, id) });
   };
   // Not by assigning: a frozen driver would not even let the new object have an open() of its own.
   return Object.create(driver, Object.getOwnPropertyDescriptors(ours));

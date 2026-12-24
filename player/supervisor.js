@@ -118,24 +118,36 @@ export function openSupervisor(entries, {
   }
   process.on('exit', killSilent);
 
-  /** Puts other strings in the place of those there are. Lights that change their place are let go there first: two
-   * players would write over each other, and two logins would end each other. Whoever gets such lights waits for the
-   * string that had them, and for no other: one that does not answer keeps nobody else dark. */
-  async function changeTo(next) {
+  /** Puts other strings in the place of those there are, see configure(). Lights that change their place are let go there
+   * first: two players would write over each other, and two logins would end each other. Whoever gets such lights waits
+   * for the string that had them, and for no other: one that does not answer keeps nobody else dark. */
+  async function changeTo(next, { isTaken: isTakenElsewhere, areFree: areFreeElsewhere, left }) {
     if (isClosing) return;
-    const places = next.map(placeOf), old = strings, placeNow = ({ lights }) => placeOf(lights.entry());
-    const isWanted = string => places.includes(placeNow(string));
+    // Nobody plays on those that are set aside, so they are in nobody's place.
+    const placeIn = entry => (entry.isAside ? Symbol('none') : placeOf(entry));
+    const places = next.map(placeIn), old = strings, had = old.map(({ lights }) => placeIn(lights.entry()));
+    const isTaken = i => places.includes(had[i]) || isTakenElsewhere(i);
     strings = next.map((entry, i) => old[i] ?? newString(entry, i));
     old.forEach((string, i) => {
-      if (isWanted(string) && placeNow(string) !== places[i]) string.stringProcess.tell({ hold: true });
+      if (isTaken(i) && had[i] !== places[i]) string.stringProcess.tell({ hold: true });
     });
-    const had = old.map(string => ({ place: placeNow(string), ...Promise.withResolvers() }));
-    const areFree = i => Promise.all(had.filter(({ place }, k) => k !== i && place === places[i]).map(({ promise }) => promise));
-    const inPlace = old.map((string, i) => {
-      const { resolve: letGo } = had[i], isTaken = isWanted(string);
-      if (i < next.length) return string.watch.changeTo(next[i], { release: !isTaken, areFree: areFree(i), letGo });
+    const goings = old.map(() => Promise.withResolvers());
+    const areFree = i => Promise.all([
+      areFreeElsewhere(i), ...goings.filter((_, k) => k !== i && had[k] === places[i]).map(({ promise }) => promise),
+    ]);
+    const isUnchanged = (string, i) => JSON.stringify(string.lights.entry()) === JSON.stringify(next[i]);
+    const inPlace = old.map(async (string, i) => {
+      function letGo() {
+        goings[i].resolve();
+        // Lights that nobody wants are only given back when the change is over.
+        if (isTaken(i)) left(i);
+      }
+      // Whatever is just asked of it, nobody has to wait for that.
+      if (isUnchanged(string, i)) letGo();
+      else if (i < next.length) await string.watch.changeTo(next[i], { release: !isTaken(i), areFree: areFree(i), letGo });
       // Lights that move to another place in the order stay ours.
-      return string.watch.leave(isTaken).then(letGo);
+      else await string.watch.leave(isTaken(i)).then(letGo);
+      left(i);
     });
     strings.slice(old.length).forEach(({ watch }, i) => watch.begin(areFree(old.length + i)));
     await Promise.all(inPlace);
@@ -182,14 +194,17 @@ export function openSupervisor(entries, {
     },
     /** Other strings, while everything goes on. Resolves when they are in place. If some are just being put in place
      * these come after them: lights that are still being given back must not be begun with at the same time.
-     * `areFree`: a promise that never fails. The new ones may only be begun with when it is over. */
-    configure(next, areFree = null) {
+     *
+     * For lights that go from one tree to another (trees.js); `i` is the number of a string:
+     * isTaken(i)   whether another tree gets the lights of this one of before: then they are not given back
+     * areFree(i)   a promise that never fails: no other tree has the lights of this one of the next any more
+     * left(i)      is called, perhaps twice, when nobody here has the lights of this one of before any more */
+    configure(next, { isTaken = () => false, areFree = () => null, left = () => {} } = {}) {
       const before = changing;
       const mine = (async () => {
         // If there is nothing to wait for, lights that change their place hold still at once.
         if (before) await before;
-        if (areFree) await areFree;
-        await changeTo(next);
+        await changeTo(next, { isTaken, areFree, left });
       })();
       // For who comes after it only the end counts.
       const over = mine.catch(() => {}).then(() => {
@@ -213,15 +228,18 @@ export function openSupervisor(entries, {
     /** The players' process ids; null for one that is just being started again. */
     players: () => strings.map(({ stringProcess }) => stringProcess.pid()),
     state, tellState,
-    /** Gives the lights back and ends the players. */
-    async close() {
+    /** Gives the lights back and ends the players. `left(entry)` is called for each string when that is done. */
+    async close(left = () => {}) {
       isClosing = true;
       clearInterval(watchdog);
       process.off('exit', killSilent);
       for (const { stringProcess } of strings) stringProcess.retire();
-      await Promise.all(strings.map(({ stringProcess }) => stringProcess.end()));
-      for (const { watch } of strings) watch.wake();
-      await Promise.all(strings.map(({ watch }) => watch.ended()));
+      await Promise.all(strings.map(async ({ stringProcess, watch, lights }) => {
+        await stringProcess.end();
+        watch.wake();
+        await watch.ended();
+        left(lights.entry());
+      }));
     },
   };
 }

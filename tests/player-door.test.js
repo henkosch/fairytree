@@ -195,3 +195,76 @@ test('the same lights on two trees are played on the earlier one, and on the oth
   assert.deepEqual(last('2').map(({ playing: isOn }) => isOn), [true, true]);
   await close(player, '2');
 });
+
+/** How many seconds it takes until this is answered. */
+async function secondsFor(promise) {
+  const began = world.time;
+  await answered(promise);
+  return world.time - began;
+}
+const played = () => world.players.filter(one => !one.isOver).map(({ news }) => news.findLast(({ config }) => config)?.config.id);
+
+test('lights whose driver does not answer hold up nobody but whoever wants them', async () => {
+  const THREE = entry('three', '192.0.2.3');
+  world.lamps.push(lamp('three', THREE.address));
+  const { player } = await playing([ONE]);
+  player.openTree('2', { label: 'tree 2, ', layout: null });
+  await answered(player.setStrings({ 1: [ONE], 2: [TWO, THREE] }));
+  world.lamps[1].never = true;
+  await pass(7);
+  const own = await secondsFor(player.setStrings({ 1: [ONE], 2: [TWO, { ...THREE, name: 'High' }] }));
+  assert.ok(own < 1.5, `another name beside it: ${own} s`);
+  const CALLED = [{ ...TWO, name: 'Middle' }, { ...THREE, name: 'High' }], slow = player.setStrings({ 1: [ONE], 2: CALLED });
+  const took = await secondsFor(player.setStrings({ 1: [{ ...ONE, name: 'Low' }], 2: CALLED }));
+  assert.ok(took < 1.5, `another name on the other tree: ${took} s`);
+
+  // The tree is closed. That takes as long as its driver, and is nobody else's business.
+  const closing = player.closeTree('2');
+  const began = world.time;
+  await answered(player.setStrings({ 1: [ONE, THREE] }));
+  while (!played().includes('three') && world.time - began < 60) await pass(0.1);
+  assert.ok(world.time - began < 4, `the third string plays on the first tree after ${world.time - began} s`);
+  assert.deepEqual(world.heard.filter(({ what }) => what === 'two have the same lights'), []);
+  await answered(Promise.all([closing, slow]));
+  await close(player, '1');
+});
+
+test('a driver that fails when it is to let go of its lights keeps nobody waiting for ever', async () => {
+  const { player } = await playing([ONE, TWO]);
+  player.openTree('2', { label: 'tree 2, ', layout: null });
+  world.lamps.forEach(one => Object.assign(one, { clings: true }));
+  const took = await secondsFor(Promise.race([player.setStrings({ 1: [TWO], 2: [ONE] }), wait(60)]));
+  assert.ok(took < 5, `${took} s`);
+  await pass(3);
+  assert.deepEqual(played().sort(), ['one', 'two']);
+  assert.ok(await secondsFor(Promise.race([close(player, '1', '2'), wait(60)])) < 10);
+});
+const wait = seconds => new Promise(done => setTimeout(done, 1000 * seconds));
+
+test('a tree whose string goes to another one is told once what it has instead', async () => {
+  const { player } = await playing([ONE]);
+  player.openTree('2', { label: 'tree 2, ', layout: null });
+  const [first] = world.players, before = first.news.length;
+  const instead = { name: '', driver: 'simulated', leds: 50 };
+  await answered(player.setStrings({ 1: [instead], 2: [ONE] }));
+  await pass(3);
+  assert.deepEqual(first.news.slice(before).filter(({ config }) => config).map(({ config }) => config.driver), ['simulated']);
+  assert.equal(first.isOver, undefined, 'and its player goes on');
+  assert.deepEqual(world.heard.filter(({ what }) => /two have the same lights|given back/.test(what)), []);
+  await close(player, '1', '2');
+});
+
+test('whoever tells everything from the beginning is told at once how the strings are', async () => {
+  const { player, events } = await playing();
+  events.length = 0;
+  player.openTree('1', { label: '', layout: null });
+  assert.deepEqual(events, [], 'not in the middle of the command');
+  await null;
+  assert.deepEqual(events.map(({ type, strings }) => [type, strings.length]), [['strings', 2]]);
+  player.openTree('2', { label: 'tree 2, ', layout: null });
+  const isSet = player.setStrings({ 1: [ONE], 2: [TWO] });
+  for (let i = 0; i < 10; i++) await null;
+  assert.equal(events.findLast(({ tree }) => tree === '2').strings.length, 1, 'also before they are in place');
+  await answered(isSet);
+  await close(player, '1', '2');
+});
