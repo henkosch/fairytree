@@ -13,6 +13,7 @@ import { openFarAway } from './help/far-away.js';
 import { forget, isDark as isUnlit, made, ports } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
+import { Random } from '../shared/math/random.js';
 
 process.env.GOVEE_PORTS = ports.join();
 const HOW = { skip: !hasChrome && 'there is no Chrome here (CHROME names its place)', timeout: 180000 };
@@ -199,15 +200,20 @@ test('from the sound to the lights it takes less than 100 ms', HOW, async () => 
   }
 });
 
-/** 60 to 180 ms to the server; one picture in thirty is lost, one in forty comes half a second late. */
-function overInternet({ url }) {
-  if (!url.includes('live/pictures')) return 100;
-  const chance = Math.random();
-  if (chance < 1 / 30) return null;
-  return chance < 1 / 30 + 1 / 40 ? 500 : 60 + 120 * Math.random();
+/** 60 to 180 ms to the server; one picture in thirty is lost, one in forty comes half a second late. It is as uneven
+ * every time: by real chance several are lost at once now and then, and the test would measure that. */
+function overInternet() {
+  const { uniform } = Random(5);
+  let number = 0;
+  return ({ url }) => {
+    if (!url.includes('live/pictures')) return 100;
+    number++;
+    if (number % 30 === 0) return null;
+    return number % 40 === 15 ? 500 : uniform(60, 180);
+  };
 }
 test('by way of the internet the beats are later, but most of them alike', HOW, async () => {
-  const relay = await openFarAway(home.port, overInternet);
+  const relay = await openFarAway(home.port, overInternet());
   try {
     for (const took of await delaysAt(relay.url)) {
       console.log(inWords(took));
@@ -254,7 +260,7 @@ async function changesAt(url) {
 }
 test('by way of the internet the lights stumble hardly more than at home', HOW, async () => {
   const atHome = await changesAt(home.url);
-  const relay = await openFarAway(home.port, overInternet);
+  const relay = await openFarAway(home.port, overInternet());
   const away = await changesAt(relay.url).finally(relay.close);
   const at = (changes, share) => changes[Math.floor(share * (changes.length - 1))].toFixed(1);
   const say = changes => `${changes.length} frames, half change by ${at(changes, 0.5)}, 99% by ${at(changes, 0.99)}, most ${at(changes, 1)}`;
