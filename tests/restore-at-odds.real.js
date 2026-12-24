@@ -72,7 +72,7 @@ test('what could not be saved is in the file, and goes on when other settings ar
   // Switched off, and only the file does not know: they stay dark, and come back as they were.
   await post('lights', { on: false });
   assert.deepEqual([(await home.state()).unsaved, kept('show').id], [['show'], 'snow']);
-  await post('settings-backup/undo', {});
+  await post('settings-backup/undo', { saved: (await home.get('settings-backup/before')).saved });
   assert.deepEqual([(await home.state()).show.id, kept('show').id], [null, null]);
   assert.equal((await post('lights', { on: true })).show.id, 'snow');
   await stop(home.server);

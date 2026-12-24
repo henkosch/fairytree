@@ -9,5 +9,5 @@ export async function settingsFile(app, about) {
   app.post('/settings-backup/check', itself, async ({ body }) => file.look(body));
   app.post('/settings-backup/restore', itself, async ({ body }) => file.restore(body));
   app.get('/settings-backup/before', async () => file.before());
-  app.post('/settings-backup/undo', async () => file.undo());
+  app.post('/settings-backup/undo', async ({ body }) => file.undo(body));
 }

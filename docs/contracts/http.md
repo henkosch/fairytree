@@ -22,6 +22,7 @@ Whoever changes something bigger says what they saw when they began, and a chang
 
 - **The timetable:** `was` is the slot as it was when it was opened. If it is another one by now, or gone, the answer is 409 with `now`. If it is already as asked for, all is well: then an answer got lost, and the page asks again. `slots` replaces all of them without looking, so it is only for the first ones.
 - **The setup:** `revision` stands for the strings and the layout, for a scan is a change, too. 409 brings the whole setup as it is `now`.
+- **Undoing a restore:** `saved` says which settings somebody was shown. If others have been restored since, it would be those that are undone: then the answer is 409, and nothing happens.
 - **A measured layout** took somebody ten minutes. It is only replaced for whoever says so with `anew`.
 - For everything else the last one wins, and everybody sees it in the state.
 

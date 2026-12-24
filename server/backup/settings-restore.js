@@ -124,10 +124,12 @@ export function openSettingsFile({ home, player, store, version, plays, link }) 
       const before = store.read(BEFORE);
       return before && !await obstacleTo(before) ? aboutFile(before) : null;
     },
-    /** Back to that. What is set now takes its place, so this can be undone, too. */
-    undo: alone(async () => {
+    /** Back to that. What is set now takes its place, so this can be undone, too. `saved`: when that was saved which
+     * somebody was shown; since then another one may have restored something else. */
+    undo: alone(async ({ saved }) => {
       const before = store.read(BEFORE);
       if (!before) throw new Refused(409, 'nothing to undo');
+      if (before.saved !== saved) throw new Refused(409, 'changed meanwhile');
       return restore(await check(before));
     }),
   };

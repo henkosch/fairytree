@@ -313,8 +313,9 @@ function onServer(first, { tree, all = false, signal }) {
         poll();
       },
       before: async () => (await ask(of('settings-backup/before'))).body,
-      async undo() {
-        await post(of('settings-backup/undo'), {}, ALL_ANEW_MS);
+      /** `saved`: that of what somebody was shown (before). */
+      async undo(saved) {
+        await post(of('settings-backup/undo'), { saved }, ALL_ANEW_MS);
         poll();
       },
     },

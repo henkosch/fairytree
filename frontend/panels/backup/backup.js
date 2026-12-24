@@ -34,6 +34,7 @@ const REFUSED = {
   busy: 'backup.busy',
   'too large': 'backup.too_large',
   'nothing to undo': 'backup.nothing_to_undo',
+  'changed meanwhile': 'backup.changed_meanwhile',
   'the lights are not played from here': 'backup.not_here',
   'not saved': 'ui.not_saved',
 };
@@ -114,9 +115,13 @@ export function open(box, { connection, page, t }) {
     }, atQuestion);
   const undo = () =>
     work(async () => {
-      await connection.backup.undo();
-      done('choose', 'backup.undone');
-      before = await connection.backup.before();
+      try {
+        await connection.backup.undo(before.saved);
+        done('choose', 'backup.undone');
+      } finally {
+        // Also if it was refused: somebody else may have restored something meanwhile.
+        before = await connection.backup.before();
+      }
     }, atQuestion);
   function cancel() {
     chosen = null;

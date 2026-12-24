@@ -260,15 +260,28 @@ export const requests = {
     operationId: 'undoSettings',
     tags: TAGS,
     summary: 'Goes back to what was set before',
-    description: 'What is set now takes its place, so this can be undone, too.',
+    description: 'What is set now takes its place, so this can be undone, too. Somebody else may restore settings at the ' +
+      'same time: `saved` says what is meant.',
+    body: {
+      type: 'object',
+      required: ['saved'],
+      properties: {
+        saved: {
+          type: 'string',
+          description: 'That of `GET /api/settings-backup/before`, as somebody was shown it.',
+        },
+      },
+      examples: [{ saved: '2026-12-23T17:00:00.000Z' }],
+    },
     response: {
       200: { description: NOW, $ref: 'AboutSettings#' },
       400: NOT_ONE_OF_OURS,
       401: NOT_SIGNED_IN,
       409: {
-        description: `\`nothing to undo\`: nothing was restored yet. ${NOT_NOW}`,
+        description: `\`nothing to undo\`: nothing was restored yet. \`changed meanwhile\`: other settings were restored since ` +
+          `then, so it is something else that could be undone. ${NOT_NOW}`,
         $ref: 'Error#',
-        examples: [{ error: 'nothing to undo' }],
+        examples: [{ error: 'changed meanwhile' }],
       },
       507: NOT_SAVED,
       default: REFUSED,

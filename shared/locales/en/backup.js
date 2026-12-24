@@ -37,6 +37,7 @@ export default {
   measuring: 'A tree is just being measured. End that first.',
   busy: 'Settings are being restored already. Wait a moment.',
   nothing_to_undo: 'There is nothing to go back to: no settings have been restored here yet.',
+  changed_meanwhile: 'Other settings were restored meanwhile, so nothing was undone. What can be undone now is shown below.',
   not_here: 'The lights are not run by this computer. Restore the settings on the page of the one that runs them.',
   failed: 'Something went wrong in the program, and its log says what. Look at your settings before you try again.',
   part_file: 'the file itself',

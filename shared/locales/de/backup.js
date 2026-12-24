@@ -37,6 +37,7 @@ export default {
   measuring: 'Gerade wird ein Baum vermessen. Beende das zuerst.',
   busy: 'Es wird schon etwas wiederhergestellt. Warte einen Moment.',
   nothing_to_undo: 'Es gibt nichts rückgängig zu machen: Hier wurde noch nichts wiederhergestellt.',
+  changed_meanwhile: 'Inzwischen wurden andere Einstellungen wiederhergestellt, deshalb wurde nichts rückgängig gemacht. Was sich jetzt rückgängig machen lässt, steht unten.',
   not_here: 'Dieser Computer steuert die Lichter nicht. Stell die Einstellungen auf der Seite des Computers wieder her, der sie steuert.',
   failed: 'Im Programm ist etwas schiefgegangen, das Protokoll sagt, was. Sieh dir deine Einstellungen an, bevor du es noch einmal versuchst.',
   part_file: 'die Datei selbst',

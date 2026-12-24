@@ -434,6 +434,20 @@ test('"never flash" that could not be saved is in the file all the same, and hol
   assert.equal(store.read('before_restore').home.flashing, false);
 });
 
+test('undoing takes only what somebody was shown: if other settings were restored meanwhile, nothing happens', async t => {
+  const { home, file } = openHomeIn(fresh(), t);
+  const bright = percent => ({ ...example(), trees: [{ id: '1', brightness: percent }] });
+  const now = () => home.treeOf('1').state().brightness;
+  await assert.rejects(file.undo({ saved: '2026-12-23T17:00:00.000Z' }), { status: 409, message: 'nothing to undo' });
+  await file.restore(bright(20));
+  const shown = await file.before();
+  await file.restore(bright(30));
+  await assert.rejects(file.undo(shown), { status: 409, message: 'changed meanwhile' });
+  assert.equal(now(), 30);
+  await file.undo(await file.before());
+  assert.equal(now(), 20);
+});
+
 test('ended at any of its file operations, a restore is done as a whole or not at all, and the way back with it', async t => {
   t.mock.method(fs, 'fsyncSync', () => {});
   const other = example();
