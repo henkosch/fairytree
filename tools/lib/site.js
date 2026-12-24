@@ -27,20 +27,23 @@ export const PLACES = [
 ];
 
 // ------------------------------------------------------------------------------- the pages as they are published
-const isOnDisk = film => fs.existsSync(path.join(ROOT, 'landing', 'films', `${film}.mp4`));
+const isOnDisk = file => fs.existsSync(path.join(ROOT, 'landing', file));
 /** A landing page with the films that are there: a button for one in landing/films/, a link for one on YouTube
  * (online.js). Without either there is only the picture. */
 export function withFilms(html, { day, ids } = VIDEOS, isThere = isOnDisk) {
   const [, language] = /<html lang="(\w+)">/.exec(html);
   const idOf = film => ids[film][language] ?? ids[film].en;
+  /** Its file is the one the button of the page leads to. */
+  const fileOf = film => new RegExp(`films/${film}\\.\\w+\\.mp4`).exec(html)[0];
   /** What search engines hear of a film. */
   const told = ({ '@id': address, ...film }) => {
     const name = address.split('#')[1];
-    const places = { ...(isThere(name) && { contentUrl: `${SITE}films/${name}.mp4` }), ...(idOf(name) && { embedUrl: `${PLAYER}${idOf(name)}` }) };
+    const file = fileOf(name), id = idOf(name);
+    const places = { ...(isThere(file) && { contentUrl: SITE + file }), ...(id && { embedUrl: PLAYER + id }) };
     return day && Object.keys(places).length ? [{ '@id': address, ...film, ...places, uploadDate: day }] : [];
   };
   return html
-    .replace(/\n *<a [^>]*data-film="(\w+)"[^]*?<\/a>/g, (link, film) => (isThere(film) ? link : ''))
+    .replace(/\n *<a [^>]*data-film="(\w+)"[^]*?<\/a>/g, (link, film) => (isThere(fileOf(film)) ? link : ''))
     .replace(/\n *<p [^>]*data-youtube="(\w+)"[^]*?<\/p>/g, (line, film) => (
       idOf(film) ? line.replace('watch?v=', `watch?v=${idOf(film)}`) : ''))
     .replace(/(<script type="application\/ld\+json">)([^]+?)(?=<\/script>)/, (all, tag, json) => {

@@ -93,7 +93,7 @@ test('the ids of the films and the token of the counter are what they should be,
 
 test('a film is a picture, with a button if we have it and a link if YouTube has it', () => {
   const idIn = { en: 'englishFilm', hu: 'magyar_film', de: 'englishFilm' };
-  const only = film => one => one === film;
+  const only = film => file => file.startsWith(`films/${film}.`);
   for (const { language, folder, source } of pages) {
     const bare = withFilms(source, NONE, () => false);
     assert.doesNotMatch(bare, /youtube|data-film|films\//i);
@@ -102,12 +102,13 @@ test('a film is a picture, with a button if we have it and a link if YouTube has
     const page = withFilms(source, SOME, only('fairy'));
     assert.deepEqual(matches(page, /data-film="(\w+)"/g), ['fairy']);
     assert.deepEqual(matches(page, /data-youtube="(\w+)"/g), ['train']);
-    assert.ok(page.includes(`href="${folder ? '../' : ''}films/fairy.mp4"`));
+    const file = `films/fairy.${language === 'hu' ? 'hu' : 'en'}.mp4`;
+    assert.ok(page.includes(`href="${folder ? '../' : ''}${file}"`));
     assert.ok(page.includes(`href="${YOUTUBE}${idIn[language]}"`), language);
     const [, train, fairy, ...more] = toldIn(page);
     assert.deepEqual(more, []);
     assert.equal(train.embedUrl, `https://www.youtube-nocookie.com/embed/${idIn[language]}`);
-    assert.equal(fairy.contentUrl, `${SITE}films/fairy.mp4`);
+    assert.equal(fairy.contentUrl, SITE + file);
     for (const film of [train, fairy]) assert.equal(film.uploadDate, SOME.day);
     assert.equal(toldIn(withFilms(source, NONE, only('fairy'))).length, 1, 'without a day nobody hears of a film');
   }
@@ -152,6 +153,14 @@ test('nothing of a film slows the page, and what moves can be stopped', () => {
   }
   const bytes = file => fs.statSync(path.join(ROOT, 'landing', file)).size;
   assert.ok(bytes('pictures/cloud.mp4') < 1e6);
+  for (const film of Object.keys(VIDEOS.ids)) {
+    for (const language of ['en', 'hu']) {
+      const file = `films/${film}.${language}.mp4`;
+      assert.ok(bytes(file) < 6e6, file);
+      const start = fs.readFileSync(path.join(ROOT, 'landing', file)).subarray(0, 64).toString('latin1');
+      assert.ok(start.includes('moov'), `${file} can be played while it still comes`);
+    }
+  }
 });
 
 test('the demo has the pages and folders it has in the server', () => {
