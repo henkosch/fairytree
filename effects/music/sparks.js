@@ -1,5 +1,6 @@
 /* Somebody pokes the fire at every beat: sparks fly from one place, white gold at
- * first, and each cools in its own time, through orange to a deep red.
+ * first, and each cools in its own time, through orange to a deep red. A deep one stirs it
+ * at the foot, a high one near the tip.
  */
 import {
   Random, addTo, chanceOf, decay, distance, paintBy, ramp, rise, shade, somewhere,
@@ -25,8 +26,8 @@ export default {
 
 const LASTS_S = 4;
 /** Where a beat strikes, how many sparks it throws, and how far. */
-function pokeOf({ number, age, strength }, settings) {
-  const { point } = somewhere(Random(settings.seed * 100 + number), 2, 22);
+function pokeOf({ number, age, strength, high }, settings) {
+  const { point } = somewhere(Random(settings.seed * 100 + number), 2 + 10 * high, 12 + 11 * high);
   return { number, age, strength, point, share: 0.25 + 0.4 * strength, reach: 2.2 + 2.6 * strength };
 }
 /** What is left of the spark on one LED, 0 to 1; most get none. */
@@ -34,7 +35,7 @@ function heatOf({ number, age, strength, point, share, reach }, place, led) {
   const own = 131 * led + 17 * number;
   const away = distance(place, point);
   if (away > 2 * reach || chanceOf(own) > share * Math.exp(-((away / reach) ** 2))) return 0;
-  const flies_s = away / 40; // it takes a moment to get there
+  const flies_s = away / 90; // it takes a moment to get there
   const cools_s = 0.35 + 1.1 * chanceOf(own + 1) ** 2;
-  return (0.6 + 0.4 * strength) * decay(age - flies_s, cools_s) * rise(age - flies_s, -0.02, 0.05);
+  return (0.6 + 0.4 * strength) * decay(age - flies_s, cools_s) * rise(age - flies_s, -0.03, 0.03);
 }

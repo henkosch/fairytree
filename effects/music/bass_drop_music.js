@@ -1,6 +1,6 @@
 /* The bass drop, when the music has one. As long as the bass keeps away, rings climb
- * the tree, and every stroke pushes them on: the denser it gets, the faster and hotter
- * they are. The first deep drum after that bursts in white gold inside the
+ * the tree, and every stroke lights them up and pushes them on: the denser it gets, the faster
+ * and hotter they are. The first deep drum after that bursts in white gold inside the
  * top of the tree and comes crashing down. While the bass goes on, every deep drum sends a shock wave.
  */
 import {
@@ -39,7 +39,7 @@ function drumOf(beat, sound) {
   let sum = 0;
   let looks = 0;
   for (let before = 0.1; before < QUIET_S; before += 0.05, looks++) sum += sound.ago(beat.age + before).bass;
-  return { ...beat, bass: rise(loudest, 0.45, 0.85), drop: rise(loudest, 0.6, 0.9) * (1 - rise(sum / looks, 0.08, 0.28)) };
+  return { ...beat, bass: rise(loudest, 0.35, 0.75), drop: rise(loudest, 0.6, 0.9) * (1 - rise(sum / looks, 0.08, 0.28)) };
 }
 
 /** A drum just after the drop is softer: the burst has the tree to itself. */
@@ -51,13 +51,14 @@ function besideDrop(drum, deep) {
 
 // ------------------------------------------------------------- the rings before the drop
 /** How much it builds up, 0 to 1, and how hot the rings are. */
-function tensionOf(deep, { swell, beats }) {
+function tensionOf(deep, { swell, level, beat, beats }) {
   const waits = since => rise(since, 0.7, 1.8);
   const [before, last] = [deep.at(-2)?.age ?? Infinity, deep.at(-1)?.age ?? Infinity];
   // The drum that ends it lets the rings fade, or they would vanish from one picture to the next.
   const fading = last < 0.3 ? waits(before - last) * (1 - rise(last, 0, 0.3)) : 0;
   const strokes = beats.reduce((sum, { age, strength }) => sum + strength * (1 - rise(age, 0.5, 2)), 0);
-  return { light: rise(swell, 0, 0.3) * Math.max(waits(last), fading), heat: clamp(strokes / 7, 0, 1) };
+  const struck = 0.35 + 0.25 * level + 0.7 * beat;
+  return { light: struck * rise(swell, 0, 0.3) * Math.max(waits(last), fading), heat: clamp(strokes / 7, 0, 1) };
 }
 const PUSH = 1 / 6; // of the way to the next ring
 /** How far the rings have climbed, in rings. They go with time and loudness, and every stroke gives them a push. */
@@ -67,7 +68,7 @@ function climbedBy(time, flow, beats) {
   const pushed = PUSH * (number - waiting);
   // The beats are forgotten after eight seconds. Until then the rings go on to where they are without any push.
   const toNext = (Math.ceil(PUSH * number) - PUSH * number) * rise(age, 4, 7.5);
-  return 0.4 * time + 0.4 * flow + pushed + toNext;
+  return 0.2 * time + 0.6 * flow + pushed + toNext;
 }
 const RING = 0.075; // how thick a ring is: a small part of the way to the next
 function paintRings(picture, places, { light, heat }, climbed, settings) {
@@ -98,7 +99,7 @@ function waveOf({ number, age, strength, bass, drop }, settings) {
     colour: mix(chance.random() < 0.5 ? settings.hot : settings.cold, settings.burst, drop),
     front: reach * (1 - decay(age, slows_s)) + 1.5 * age,
     speed: (reach / slows_s) * decay(age, slows_s),
-    light: bass * (0.42 + 0.26 * strength + 0.06 * drop) * rise(age, -0.01, 0.06 + 0.1 * drop) * (1 - rise(age, 0.15, 1.1 + 1.1 * drop)),
+    light: bass * (0.26 + 0.29 * strength + 0.22 * drop) * rise(age, -0.01, 0.06 + 0.26 * drop) * (1 - rise(age, 0.15, 1.1 + 1.1 * drop)),
   };
 }
 function paintWave(picture, places, drum, time, settings) {

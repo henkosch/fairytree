@@ -114,7 +114,7 @@ export default {
     const picture = blank(settings, shade(settings.night, sound.swell));  // the louder the song, the lighter the night
     for (const { number, age, strength } of sound.beats) {
       const { point } = somewhere(Random(settings.seed * 1000 + number));  // each beat has a place of its own
-      glow(picture, placesOf(settings), point, 2, settings.lamp, 1.2 * strength * blink(age, 0.12, 0.9));
+      glow(picture, placesOf(settings), point, 2, settings.lamp, 1.2 * strength * blink(age, 0.04, 0.7));
     }
     return settle(picture);
   },

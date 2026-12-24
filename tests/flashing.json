@@ -376,33 +376,33 @@
  },
  "ripples": {
   "score": 0.67,
-  "at": 26.1,
-  "frames": "d4c90b0f43683545 023b34939f25d2ad"
+  "at": 25.9,
+  "frames": "458bb588e94652c7 04eefca6b966e732"
  },
  "sparks": {
   "score": 0.67,
-  "at": 78.5,
-  "frames": "f571830c95c70870 a09051172f5d4473"
+  "at": 52.4,
+  "frames": "7a824f88b45a32dd 3758ceeb2e201c9b"
  },
  "whirl": {
   "score": 0.33,
-  "at": 0.3,
-  "frames": "1353dcad45c48a46 22d84a8119debbe7"
+  "at": 0.2,
+  "frames": "b50fa4eb264a3ad7 90f5d0e703b10ae0"
  },
  "marbles": {
-  "score": 0.67,
-  "at": 86.7,
-  "frames": "ca5e8cdb18c447f2 2f44643064249847"
+  "score": 0.33,
+  "at": 1,
+  "frames": "24ede9eeb08bee83 7ae4613a24807de0"
  },
  "lanterns": {
   "score": 0.67,
-  "at": 34.7,
-  "frames": "5923229bbf27e1e3 690de6d7e3a36aa3"
+  "at": 24.9,
+  "frames": "2317c33fe2fa2dea a25fc934de19e61e"
  },
  "sheets": {
   "score": 0.67,
-  "at": 20.8,
-  "frames": "186e8658dd151130 659bb1a1c0fef6a9"
+  "at": 17.9,
+  "frames": "8512ba92d522e9c5 34d262a15a557cb9"
  },
  "equalizer_music": {
   "score": 0.67,
@@ -411,8 +411,8 @@
  },
  "bass_drop_music": {
   "score": 0.67,
-  "at": 16.4,
-  "frames": "4d4039f9aceda287 0816af4e7b9fafe8"
+  "at": 0.8,
+  "frames": "ecf76c09191138b5 de73f50e7f495b3f"
  },
  "disco_music": {
   "score": 0.55,
@@ -422,7 +422,7 @@
  "swinging_planes": {
   "score": 0.67,
   "at": 2.9,
-  "frames": "44ebd099644f1a27 6a00df725fffc642"
+  "frames": "31402cae61c6c171 4c2449ba7721e716"
  },
  "curious_tree": {
   "score": 0.33,

@@ -272,7 +272,8 @@ function soundAt(second, { heard = () => ({}), struck = [] }) {
   const beats = struck
     .map(({ at, strength = 1, high = 0.5 }, i) => ({ number: i + 1, age: now * PIECE_S - at, strength, high }))
     .filter(({ age }) => age >= 0 && age < 8);
-  return { ...pieceAt(now), beats, ago: seconds => pieceAt(now - Math.round(seconds / PIECE_S)) };
+  const beat = Math.max(0, ...beats.map(({ age, strength }) => strength * Math.exp(-age / 0.25)));
+  return { ...pieceAt(now), beat, beats, ago: seconds => pieceAt(now - Math.round(seconds / PIECE_S)) };
 }
 const drawnAt = (id, second, music) => drawTo(soundAt(second, music), named(id), second).flat();
 const brightness = colour => Math.max(...colour);
