@@ -11,7 +11,6 @@
  *   light    { level, over_s }: the overall brightness 0..1, and how soon
  *   fps      no more frames a second than that, even if the lights take more
  *   session  what the lights gave the supervisor and only one can hold, such as a login
- *   own      the colour that the lights have of their own, null if they cannot say it (own-colour.js)
  *   start    the lights are not as they were told to be (a power cut, Wi-Fi): get them ready again, or
  *            switch them off again if there is nothing to be seen
  *   hold     send nothing for now, the lights are not ours
@@ -39,7 +38,6 @@ import { openMixer } from './mixer.js';
 import { openReceived } from './received.js';
 import { withLimits } from '../shared/node/driver-limits.js';
 import { goFirst } from '../shared/node/priority.js';
-import { openOwnColour } from './own-colour.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
 const BLINK_S = 4;
@@ -48,7 +46,11 @@ const BLINK_BRIGHTNESS = 160;
 const REMIND_S = 0.5;                    // how often lights that are off hear that they are ours
 const IDLE_MS = 50;
 const AGAIN_MS = 100;                    // so often a received picture is sent again until the next one comes
-const DARK = [0, 0, 0];
+/** What the lights show when nothing comes from us: after a power cut, while our computer is frozen, when the program has
+ * stopped. Often that is the brightest white, and in the middle of the night a dim tree would become a floodlight. So
+ * they get this faint candlelight, once, before their first picture. Never again: a Govee string that gets a colour
+ * between pictures blinks. */
+const FAINT = [8, 3, 1];
 const UNEVEN_S = 0.005;                  // they come a little early and late: so much the lights bear
 
 const string = parseInt(process.argv[2], 10);
@@ -90,7 +92,7 @@ let even = null;
 let lateBefore = 0;                      // frames left out at an earlier pace
 let painted = 0;                         // frames so far
 const dimmer = createDimmer();
-let ownColour = openOwnColour();         // what is known of the one that the lights have
+let isFaint = false;                     // the lights have got that colour
 
 // ------------------------------------------------------------ the show
 const nameOf = show => (show.id === null ? 'lights off' : show.id);
@@ -134,6 +136,7 @@ async function openLight(config, session, release) {
   if (release && !held) await giveBack();
   light?.close();
   isOn = null;
+  isFaint = false;
   // The supervisor says why: it is not known here, or the string is not to be played for now (server/overlaps.js).
   light = next ?? null;
   if (!light) return;
@@ -187,16 +190,13 @@ async function hold(on) {
   if (isBack && isOn) noteBegun();
 }
 async function hear() {
-  const { config, layout, show, light: brightness, fps, start, hold: holding, edited, session, own, release, blink } = news;
+  const { config, layout, show, light: brightness, fps, start, hold: holding, edited, session, release, blink } = news;
   news = {};
   if (brightness) dimmer.set(brightness.level, brightness.over_s, now());
   if (fps) most = fps;
   if (layout !== undefined) standOn(layout);
   if (config) await openLight(config, session, release);
   else if (session !== undefined) adopt(session);
-  if (config) ownColour = openOwnColour();
-  if (own !== undefined) ownColour.heard(own, now());
-  if (config || layout !== undefined || show || brightness) ownColour.changing(now() + (brightness?.over_s ?? 0));
   const anew = edited || layout !== undefined;
   const next = show ?? (anew && mixer.newest());
   // It may take a moment to get ready. What is on goes on meanwhile.
@@ -222,9 +222,12 @@ async function switchOff() {
     even.pause();
     await isDone;
   }
-  const colour = light.setOwnColour && ownColour.inTheDark(now());
-  if (colour) await light.setOwnColour(colour);
   return true;
+}
+async function makeFaint() {
+  if (isFaint) return;
+  isFaint = true;
+  await light.setOwnColour?.(FAINT);
 }
 async function switchOn() {
   if (isOn) return;
@@ -244,31 +247,14 @@ function noteSwitched(on) {
   isStarting = false;
   report();
 }
-/** Lets the lights go: at the end, and when they are taken off the tree. They are left as bright as they were, for this
- * may be a restart in the middle of the night; and off if they are off. */
+/** Lets the lights go: at the end, and when they are taken off the tree. They are off if they were off. */
 async function giveBack() {
   if (!light) return;
   // Also in the middle of the fade into the dark: whoever has switched them off wants them off.
   // What is there for a moment is over then, and what it covers counts.
   const show = mixer.onNow(), isDarkSoon = (show?.covers ?? show)?.id === null && !isCovered();
   if ((isOn === false || isDarkSoon) && await switchOff()) return;
-  const colour = isDarkSoon ? DARK : ownColour.atTheEnd();
-  if (light.setOwnColour && colour) await light.setOwnColour(colour);
   await light.stop();
-}
-/** Whether the show is only there for a moment, over another one. */
-const isMoment = () => !!mixer.onNow()?.covers;
-/** Whether the pictures say how bright the show is. Those that measure the tree or the LEDs, those of a browser, those
- * that go with music and those of a moment do not, and nothing may come between them. */
-const isUsual = () => !(raw || isCovered() || isMoment() || isMeasuring(mixer.onNow().id));
-/** Sees to it that the lights' own colour is like the pictures (own-colour.js). */
-async function keepOwnColour() {
-  if (!light.setOwnColour) return;
-  if (!isUsual() || mixer.isChanging()) ownColour.changing(now());
-  const colour = ownColour.due(now());
-  if (!colour) return;
-  await light.setOwnColour(colour);
-  noteBegun();
 }
 
 // ------------------------------------------------------------ the frames
@@ -299,11 +285,8 @@ function nextFrame(show) {
 let paintedAt = 0;
 /** Sends a frame; so many before it were left out because they would have been late. */
 function paint(frame, leftOut) {
-  const before = paintedAt;
   paintedAt = now();
   light.paint(frame);
-  // A party at the door bell says nothing about the colour that the lights should have of their own.
-  if (!isMoment()) ownColour.add(frame, paintedAt, paintedAt - before);
   painted++;
   even.frame(paintedAt, leftOut);
 }
@@ -354,6 +337,7 @@ while (!stopping) {
   if (canPlay) {
     mixer.putOnWhatIsReady();
     keepPace();
+    await makeFaint();
   }
   const show = mixer.onNow(), dark = canPlay && show && isDark();
   if (!canPlay || !show || (dark && await switchOff())) {
@@ -361,7 +345,6 @@ while (!stopping) {
     continue;
   }
   await switchOn();
-  await keepOwnColour();
   await (received.covers(now()) && !blinkingFrame() ? playReceived : play)(show, dark);
 }
 if (!(news.hold ?? held)) await giveBack();

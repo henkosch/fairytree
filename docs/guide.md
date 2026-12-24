@@ -154,8 +154,8 @@ You can add simulated strings too: they shine on the screen only, and help while
 ### When the lights are off, and when the program does not run
 
 - **Lights off:** when you, the timetable or Home Assistant switch the lights off, Govee, WLED and Twinkly strings are switched off in their own app, too. After a power cut, too, they are off again after some seconds; until then a Govee string only glows faintly. If you switch a string on in its own app meanwhile, it goes off again after some seconds: switch the lights on here. Controllers with DDP, E1.31 or Art-Net get a black picture.
-- **The program ends, or is started again:** Govee strings stay in the colour and brightness of the last pictures, or off. The others do again what they did before: with WLED you choose in its settings what it does after a power cut.
-- **A power cut, or the computer freezes:** so that a Govee string does not shine brightly by itself, the program gives it a plain colour while it plays, as bright as the pictures and in their average colour. That is done some seconds after another effect or another brightness was chosen, and is hardly ever seen: if the whole string glows in one colour for a moment, it was that.
+- **The program ends, or is started again:** Govee strings glow faintly, or stay off. The others do again what they did before: with WLED you choose in its settings what it does after a power cut.
+- **A power cut, or the computer freezes:** a Govee string does not shine brightly then either. When the program starts it gives the string a faint plain colour, once, and that is what it shows whenever no pictures come.
 - **Back to the scenes of the Govee app:** take the string off the tree or stop the program, then choose the scene in the app. Until then the app shows a plain, perhaps very faint colour.
 
 ## Measuring the tree
@@ -278,7 +278,7 @@ If the file comes from a newer version of the program, update the program first.
 | The effect moves the wrong way | Measure the tree, or check the direction of the strings in the setup. |
 | An effect does not start | Perhaps it flashes, and flashing effects are switched off. |
 | “That could not be saved” | Usually the disk or memory card of the computer that runs the program is full, or cannot be written any more. Everything is as it was before you tried. The log says which file it was. The tree goes on playing. |
-| The Govee app shows a plain colour in place of your scene | When the program ends, it leaves the string in the colour and brightness of the last picture, so that it does not light up the room at night. Choose your scene in the Govee app again. |
+| The Govee app shows a plain colour in place of your scene | When the program starts, it gives the string a faint colour, so that it does not light up the room at night by itself. Choose your scene in the Govee app again. |
 | Forgotten password | On the computer that runs the program, in its folder: `node tools/password.js --remove`; in Docker `docker compose exec tree node tools/password.js --remove`. In Home Assistant the page asks for none: open it there, and under **Settings → Password** set another one. |
 
 ### Why is a string dark?

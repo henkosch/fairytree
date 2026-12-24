@@ -1,4 +1,4 @@
-/* What a string does when it shows nothing of ours: its own light is never much brighter than the tree was, and off means
+/* What a string does when it shows nothing of ours: its own light is a faint one, and off means
  * off. With real players and pretended Govee strings, which waver like a real one (help/fake-govee.js).
  */
 import assert from 'node:assert/strict';
@@ -31,16 +31,19 @@ const colours = lamp => lamp.told.filter(({ cmd }) => cmd === 'colorwc');
 /** The brightest light of its own it has shown since then. */
 const brightestSince = (lamp, index) => Math.max(0, ...lamp.seen.slice(index).filter(({ what }) => what === 'own').map(({ light }) => light));
 
-test('at night brightness its own light is soon a faint one, and stays that whatever happens', async t => {
-  const { tree, lamp } = await oneString(t);
+test('it gets one faint colour before the first picture, and never another, whatever happens', async t => {
+  const { tree, lamp } = await oneString(t, { show: from('velvet') });
   await eventually('it plays', () => flowing(lamp));
-  await eventually('a colour of its own', () => colours(lamp).length > 0, 20000);
-  await pause(1500);
-  assert.equal(lamp.seen.at(-1).what, 'ours');
-  assert.ok(lamp.seen.at(-1).at < colours(lamp)[0].at, 'and nobody has seen it');
-  const { length } = lamp.seen;
-  const { colour } = lamp;
+  const { length } = lamp.seen, written = colours(lamp).length, { colour } = lamp;
+  assert.ok(colours(lamp).every(({ at }) => at < lamp.frames[0].at), 'before the first picture');
   assert.ok(colour.r + colour.g + colour.b <= FAINT, JSON.stringify(colour));
+  tree.setLight({ level: 0.1, over_s: 0.5 });
+  tree.setShow(ON('pearl'));
+  await pause(8000);
+  tree.setLight({ level: 1, over_s: 0.5 });
+  await pause(8000);
+  assert.equal(colours(lamp).length, written);
+  assert.equal(lamp.seen.length, length, 'nothing but our pictures was seen');
 
   // The player is killed, and before there is another one the string has had enough of waiting for pictures.
   const [first] = tree.players();
@@ -59,8 +62,7 @@ test('at night brightness its own light is soon a faint one, and stays that what
   forget([lamp]);
   await lamp.power();
   await eventually('it plays again', () => flowing(lamp), RETURN_MS);
-  await pause(7000);
-  assert.equal(colours(lamp).length, 1, 'once was enough, also for the new player');
+  assert.deepEqual(lamp.colour, colour);
   assert.ok(brightestSince(lamp, length - 1) <= FAINT);
   assert.deepEqual(lamp.faults, []);
 });
@@ -92,7 +94,7 @@ test('switched off here, it is switched off itself; and it is back quickly, with
 /** Something bright that is only there for a moment, over what has this id. */
 const PARTY = id => ({ ...ON('pearl'), covers: { id } });
 
-test('a moment over a dark tree: switched on for it and off again, and it says nothing about its own colour', async t => {
+test('a moment over a dark tree: switched on for it and off again', async t => {
   const { tree, lamp } = await oneString(t, { show: from('candles') });
   await eventually('it plays', () => flowing(lamp));
   tree.setShow(OFF());
@@ -108,19 +110,10 @@ test('a moment over a dark tree: switched on for it and off again, and it says n
     await eventually('off again', () => isOff(lamp) && lamp.on === 0, 4000);
   }
   await pause(1500);
-  assert.equal(colours(lamp).length, written, 'the faint one stays');
+  assert.equal(colours(lamp).length, written);
   assert.ok(brightestSince(lamp, length) <= FAINT);
   assert.ok(isOff(lamp) && tree.state()[0].playing);
   assert.deepEqual(lamp.faults, []);
-});
-
-test('during a moment it gets no colour of its own, however bright that is, and afterwards it does', async t => {
-  const { tree, lamp } = await oneString(t, { ...NIGHT, show: { ...from('candles'), covers: { id: 'velvet' } } });
-  await eventually('it plays', () => flowing(lamp));
-  await pause(9000);
-  assert.equal(colours(lamp).length, 0);
-  tree.setShow(from('candles'));
-  await eventually('then', () => colours(lamp).length > 0, 20000);
 });
 
 test('the program ends in the middle of a moment: the string is left as what lies below says', async t => {
@@ -137,14 +130,11 @@ test('the program ends in the middle of a moment: the string is left as what lie
 
   const { tree, lamp } = await oneString(t, { show: from('candles') });
   await eventually('it plays', () => flowing(lamp));
-  await pause(3000);
-  const { light } = lamp;
   tree.setShow(PARTY('candles'));
   await eventually('the party', () => lamp.light > 200, 5000);
-  await pause(4000);
   await tree.close();
   assert.equal(lamp.shows, 'own');
-  assert.ok(lamp.light < 2 * light + 10, `${lamp.light}, and it was ${light} before`);
+  assert.ok(lamp.light <= FAINT, `${lamp.light}`);
 });
 
 test('while ours are off: a power cut, somebody who switches it on, and a player that is killed', async t => {
@@ -175,19 +165,19 @@ test('while ours are off: a power cut, somebody who switches it on, and a player
   assert.ok(lamp.seen.slice(length).every(({ what }) => what !== 'ours'), 'and never for a black picture');
 });
 
-test('the program is started again while ours are off: nothing is written, and it stays off', async t => {
+test('the program is started again while ours are off: it stays off', async t => {
   const { tree, lamp, entries } = await oneString(t, { show: from('velvet') });
   await eventually('it plays', () => flowing(lamp));
   tree.setShow(OFF());
   await eventually('off', () => isOff(lamp), 3000);
   await pause(900);
-  const { length } = lamp.seen, written = colours(lamp).length, told = lamp.told.length;
+  const { length } = lamp.seen, told = lamp.told.length;
   await tree.close();
   assert.equal(lamp.told.length, told, 'nothing at the end');
   const next = await keep(t, entries, { show: OFF() });
   await eventually('it is well', () => next.state()[0].playing, RETURN_MS);
   await pause(1000);
-  assert.deepEqual([lamp.seen.length, colours(lamp).length], [length, written]);
+  assert.equal(lamp.seen.length, length);
   next.setShow(ON());
   await eventually('and it can be switched on', () => flowing(lamp), RETURN_MS);
 });
@@ -205,21 +195,16 @@ test('blinking and measuring work while ours are off, and then it is off again',
   await eventually('off again', () => isOff(lamp), 8000);
   tree.setShow({ id: 'levels', params: { values: [200], step_s: 1000 }, start: now(), fade_s: 0.5 });
   await eventually('the pattern', () => lamp.frames.at(-1)?.rgb.some(value => value >= 200), 5000);
-  const written = colours(lamp).length;
-  await pause(7000);
-  assert.equal(colours(lamp).length, written, 'nothing comes between while something is measured');
   tree.setShow(OFF());
   await eventually('off once more', () => isOff(lamp), 5000);
 });
 
-test('taken off the tree it is left as bright as it was, and off if ours are off', async t => {
+test('taken off the tree it shows its faint light, and nothing if ours are off', async t => {
   const { tree, lamp, entries } = await oneString(t, { show: from('velvet') });
   await eventually('it plays', () => flowing(lamp));
-  await pause(500);
-  const { light } = lamp;
   await tree.configure([]);
   assert.equal(lamp.shows, 'own');
-  assert.ok(Math.abs(lamp.light - light) < 0.5 * light + 3, `${lamp.light} after ${light}`);
+  assert.ok(lamp.light <= FAINT, `${lamp.light}`);
 
   await tree.configure(entries);
   await eventually('it plays again', () => flowing(lamp), RETURN_MS);
@@ -244,28 +229,22 @@ test('the program ends while the lights go off, or right after: nothing is left 
   }
 });
 
-test('the same with lights that cannot be switched off: they are left with a dark colour', async t => {
+test('lights that cannot be switched off get their faint colour first, and are let go at the end', async t => {
   const socket = dgram.createSocket('udp4'), told = [];
   t.after(() => socket.close());
   socket.on('message', raw => told.push(JSON.parse(raw)));
   await new Promise(done => socket.bind(0, '127.0.0.1', done));
   const entries = [{ driver: 'keeps_colour', port: socket.address().port }];
   for (const after_ms of [300, 560, 900]) {
-    const tree = await keep(t, entries, { show: from('rings') });
     told.length = 0;
+    const tree = await keep(t, entries, { show: from('rings') });
     await eventually('it plays', () => told.filter(({ light }) => light > 0).length > 30);
     tree.setShow(OFF());
     await pause(after_ms);
     await tree.close();
-    assert.deepEqual(told.slice(-2), [{ own: [0, 0, 0] }, { stop: true }], `after ${after_ms} ms`);
+    assert.deepEqual([told[0], told.at(-1)], [{ own: [8, 3, 1] }, { stop: true }], `after ${after_ms} ms`);
+    assert.equal(told.filter(({ own }) => own).length, 1);
   }
-  // On until the end: about what was on them.
-  const tree = await keep(t, entries, { show: from('rings') });
-  told.length = 0;
-  await eventually('it plays', () => told.filter(({ light }) => light > 0).length > 30);
-  await tree.close();
-  const { own } = told.at(-2);
-  assert.ok(own.reduce((sum, value) => sum + value, 0) > 20, `${own}`);
 });
 
 test('two strings that swap their places while ours are off, and while they are on', async t => {
@@ -286,27 +265,9 @@ test('two strings that swap their places while ours are off, and while they are 
   assert.deepEqual(lamps.flatMap(({ faults }) => faults), []);
 });
 
-test('the faint colour comes after the switching off, also if the first three get lost, and is asked back', async t => {
-  const { tree, lamp } = await oneString(t, { show: from('velvet') });
-  await eventually('it plays', () => flowing(lamp));
-  let lost = 0;
-  lamp.deaf = cmd => cmd === 'colorwc' && ++lost <= 3; // all of the first time
-  const { length } = lamp.seen;
-  tree.setShow(OFF());
-  await eventually('off', () => isOff(lamp), 3000);
-  await eventually('and faint', () => lamp.kelvin === 0, 8000);
-  await pause(2500);
-  assert.equal(lost, 6, 'three times, and once more after it was asked');
-  assert.deepEqual(lamp.seen.slice(length).map(({ what }) => what), ['nothing'], 'and nobody has seen any of it');
-});
-
-test('a model that never says its colour, and one that says "our pictures" though it is off', async t => {
+test('one that says "our pictures" though it is off', async t => {
   const { tree, lamp } = await oneString(t);
-  lamp.echoes = false;
-  await eventually('a colour of its own', () => colours(lamp).length > 0, 20000);
-  await pause(25000);
-  assert.equal(colours(lamp).length, 1, 'not again and again');
-
+  await eventually('it plays', () => flowing(lamp));
   lamp.on = 0;
   const { length } = lamp.told;
   await eventually('on again', () => lamp.on === 1, 5000);
@@ -370,29 +331,9 @@ test('what tells it to show our pictures gets lost: a second later it does all t
   const took = {
     '"turn on"': await without((cmd, data) => cmd === 'turn' && data.value === 1, offAndOn),
     '"DreamView on"': await without(isDreamView, offAndOn),
-    // It has the faint one from the dark, so it gets another one soon.
-    '"DreamView on" after a colour': await without(isDreamView, async () => {}),
   };
   for (const [what, ms] of Object.entries(took)) {
     t.diagnostic(`${what} lost: our picture after ${Math.round(ms)} ms`);
     assert.ok(ms < 2000, `${what}: ${ms} ms`);
   }
-});
-
-test('its own colour follows the show and the brightness, darker, brighter and in other colours', async t => {
-  const { tree, lamp } = await oneString(t, { show: from('velvet') });
-  const RED = { id: 'levels', params: { values: [0], step_s: 1000 } };
-  await eventually('the first', () => colours(lamp).length === 1, 15000);
-  const lightNow = () => lamp.colour.r + lamp.colour.g + lamp.colour.b;
-  const bright = lightNow();
-  tree.setLight({ level: 0.1, over_s: 0.5 });
-  await eventually('a darker one', () => colours(lamp).length === 2, 20000);
-  assert.ok(lightNow() < 0.5 * bright, `${lightNow()} after ${bright}`);
-  tree.setLight({ level: 1, over_s: 0.5 });
-  await eventually('a brighter one', () => colours(lamp).length === 3, 20000);
-  assert.ok(lightNow() > 0.6 * bright);
-  tree.setShow({ ...RED, start: now(), fade_s: 0.5 }); // measures the tree
-  await pause(12000);
-  assert.equal(colours(lamp).length, 3, 'a measuring pattern is none of its business');
-  assert.ok(lamp.seen.at(-1).at < colours(lamp)[0].at, 'and nobody has seen any of it');
 });
