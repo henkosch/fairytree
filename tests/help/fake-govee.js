@@ -18,13 +18,8 @@ const bind = (address, port) =>
     sock.bind(port, address, () => resolve(sock));
   });
 
-/** Three free ports: [scan, reply, command]. */
-export async function freePorts() {
-  const socks = await Promise.all([0, 0, 0].map(() => bind('127.0.0.1', 0)));
-  const ports = socks.map(s => s.address().port);
-  await Promise.all(socks.map(s => new Promise(r => s.close(r))));
-  return ports;
-}
+/** `freePorts()`: [scan, reply, command]. */
+export { freePorts } from './pretended-lights.js';
 
 /** Measured on two real ones with status asked every 0.1 s, in ms. */
 const MS = {
