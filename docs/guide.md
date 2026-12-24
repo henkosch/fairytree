@@ -259,7 +259,7 @@ With two or more trees, choose at the top of the page which one to control. **Al
 
 The file contains the addresses of the lights in your home network. It is meant for yourself, not for passing on. To share an effect, use a [link](#sharing-and-video).
 
-**Restore from a file** first shows what is in the file. If you say yes, it replaces everything that is set now. The password of the page stays the one you have. Lights that are off stay off; the others play on while the settings change. If the file contains effects written as code, they are tried first and appear some seconds later.
+**Restore from a file** first shows what is in the file. If you say yes, it replaces everything that is set now. The password of the page stays the one you have. Lights that are off stay off; the others play on while the settings change, as bright as the timetable or the file says, and what a phone or another program was just sending to the tree ends. If the file contains effects written as code, they are tried first and appear some seconds later.
 
 **Undo the restore** brings back what was set before. Only the settings from before the last restore are kept. If they could not be restored, for example because a driver of your own is missing, the page tells you before you say yes.
 

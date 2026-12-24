@@ -259,7 +259,7 @@ A **Mentés fájlba** gombbal a böngésző kapja meg a fájlt, és általában 
 
 A fájlban benne vannak a fények címei az otthoni hálózatodon. Magadnak készül, ne add oda másnak. Ha egy effektet szeretnél megosztani, küldj róla [linket](#megosztás-és-videó).
 
-A **Visszatöltés fájlból** először megmutatja, mi van a fájlban. Ha igent mondasz, minden mostani beállítás helyére az kerül, ami a fájlban van. Az oldal jelszava a mostani marad. Ami le van kapcsolva, az lekapcsolva marad, a többi fény közben megy tovább. A kóddal írt effekteket a program előbb kipróbálja, ezért ezek néhány másodperccel később jelennek meg.
+A **Visszatöltés fájlból** először megmutatja, mi van a fájlban. Ha igent mondasz, minden mostani beállítás helyére az kerül, ami a fájlban van. Az oldal jelszava a mostani marad. Ami le van kapcsolva, az lekapcsolva marad, a többi fény közben megy tovább, azzal a fényerővel, amelyet az időzítés vagy a fájl ad meg. Amit épp egy telefon vagy egy másik program küld a fára, az ilyenkor véget ér. A kóddal írt effekteket a program előbb kipróbálja, ezért ezek néhány másodperccel később jelennek meg.
 
 A **Visszatöltés visszavonása** visszahozza az előtte érvényes beállításokat. A program mindig csak a legutóbbi visszatöltés előtti állapotot őrzi meg. Ha azt nem lehetne visszatölteni, például mert hiányzik egy saját illesztőprogram, az oldal erre még az igen előtt figyelmeztet.
 

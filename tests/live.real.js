@@ -212,6 +212,24 @@ test('a trial is over after twelve hours, and what changed below comes as softly
   assert.equal(told.length, 3, 'nothing is left of it');
 });
 
+test('settings are restored while a browser sends pictures: the players hear that this is over', async () => {
+  const told = [];
+  const trial = trials({
+    show: { get: () => ({ id: 'rings', fade_s: 1 }), start: () => 900, onChange() {} },
+    lights: { flashing: () => true },
+    layout: () => ({ strings: [{ points: [[0, 0, 0]] }] }),
+    supervisor: () => ({ setLive: x => told.push(x), addPictures() {} }),
+    isMeasuring: () => false,
+    gently() {},
+    clock: () => 1000,
+  });
+  const { token } = await trial.begin();
+  trial.pictures(token, 0, new Uint8Array(3));
+  assert.equal(told.at(-1).end, undefined);
+  trial.close();
+  assert.ok(told.at(-1).end >= 1000 && told.at(-1).fade_s > 0, JSON.stringify(told));
+});
+
 test('the pictures are on all strings at the same moment, and go softly', async () => {
   // A ramp says which picture a frame is.
   const page = await browser(n => [0, 0, 20 + (n % 200)]);
@@ -219,7 +237,8 @@ test('the pictures are on all strings at the same moment, and go softly', async 
   assert.deepEqual(page.leds, LEDS);
   assert.equal(page.lead_s, 0.8);
   assert.equal((await home.state()).live, true);
-  await eventually('they are there', () => lamps.every(l => picture(l)[BLUE] > 30));
+  // They were switched off, so at first there is none at all.
+  await eventually('they are there', () => lamps.every(l => picture(l)?.[BLUE] > 30));
   await pause(1500);
   forget(lamps);
   await pause(1000);

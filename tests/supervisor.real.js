@@ -232,3 +232,19 @@ test('a driver that never comes to an end: its player is started again, and the 
   await eventually('and the third one plays', () => string().playing, 40000);
   assert.equal(string().detail, '');
 });
+
+test('a string that is not to be played for now does not make its player fall', async t => {
+  const { tree, lamps } = await twoStrings(t);
+  const entries = lamps.map(({ id, address }) => ({ driver: 'govee', id, address, leds: 200 }));
+  const [player] = tree.players();
+  // So it is told of one that another string is in the way of (server/overlaps.js).
+  await tree.configure([{ ...entries[0], driver: 'overlaps govee' }, entries[1]]);
+  await pause(2500);
+  assert.equal(tree.players()[0], player, 'it is still the same one');
+  forget(lamps);
+  await eventually('the other one plays', () => flowing(lamps[1]));
+  assert.equal(lamps[0].frames.length, 0);
+  await tree.configure(entries);
+  await eventually('and it plays again when nothing is in its way', () => flowing(lamps[0]), 15000);
+  assert.equal(tree.players()[0], player);
+});

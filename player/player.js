@@ -129,11 +129,14 @@ const mixer = openMixer({
 
 // ------------------------------------------------------------ what it is told
 async function openLight(config, session, release) {
-  const next = await drivers.find(d => d.id === config.driver).open(config);
+  const driver = drivers.find(d => d.id === config.driver);
+  const next = await driver?.open(config);
   if (release && !held) await giveBack();
   light?.close();
-  light = next;
   isOn = null;
+  // The supervisor says why: it is not known here, or the string is not to be played for now (server/overlaps.js).
+  light = next ?? null;
+  if (!light) return;
   raw = !!config.raw;
   if (session !== undefined) light.adopt?.(session);
   keepPace();
@@ -156,6 +159,7 @@ function keepPace() {
   mixer.setPace(fps);
 }
 function adopt(session) {
+  if (!light) return;
   light.adopt?.(session);
   keepPace();
 }

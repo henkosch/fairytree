@@ -64,8 +64,12 @@ export function sweepScans(store, ids = store.read('scans/list')?.ids ?? []) {
   try {
     files = fs.readdirSync(folder);
   } catch (e) { /* there are none, or the next time */ }
-  for (const file of files.filter(name => !known.has(name.split('.')[0]))) deleteSoon(path.join(folder, file));
+  // Only what was made here: somebody may have put something of their own beside it.
+  const isOurs = name => NAME.test(name) && !known.has(name.split('.')[0]);
+  for (const file of files.filter(isOurs)) deleteSoon(path.join(folder, file));
 }
+/** The moment it came, and its number (find). */
+const NAME = /^[0-9a-z]{9,10}\./;
 const deleteSoon = file => fs.rm(file, { force: true, maxRetries: 5, recursive: true }, () => {});
 
 /** `ledsNow()` tells how many LEDs each string has; `onComplete()` is called when all of a video is there. */
