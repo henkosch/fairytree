@@ -20,3 +20,5 @@ export { blank, paintBy, glow, cover, settle } from './engine/lib/light.js';
 export { byNight, dimmed, awake, slow, sleepy, glimmer } from './engine/lib/dim.js';
 // When things happen
 export { cycle, recent, trail, happenings, uneven, alive, glints, beatAt, pulse } from './engine/lib/time.js';
+// To sound: how far the music has carried something
+export { carriedBy } from './engine/lib/carried.js';

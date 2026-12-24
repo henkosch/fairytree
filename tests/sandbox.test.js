@@ -214,8 +214,10 @@ const fakeBox = (colour, leds = [2, 1]) => ({
   leds,
   closed: false,
   asked: [],
-  async frames(from, count, params) {
+  told: [], // what a microphone has heard
+  async frames(from, count, params, { to } = {}) {
     this.asked.push([from, count]);
+    if (to) this.told.push(to);
     const each = 3 * leds.reduce((sum, some) => sum + some, 0);
     return {
       ms: 1,
@@ -279,6 +281,14 @@ test('whether it flashes is measured on its pictures, on the tree they were made
   assert.equal(recording.ms, 1);
   assert.equal(await flashes(recording, layout), false);
   assert.equal(await flashes(await record(flashing, {}, { seconds: 3 }), layout), true);
+});
+
+test('one that moves to sound is tried without a beat, too, as when a microphone begins', async () => {
+  const boxOf = made => ({ ...fakeBox(() => 90), ready: Promise.resolve(made) });
+  const [moves, others] = [boxOf({ sound: true }), boxOf({ sound: false })];
+  for (const box of [moves, others]) await tryOut(box, 5, { mayFlash: () => true });
+  assert.deepEqual(moves.told.map(({ pieces }) => pieces.map(({ beat }) => beat)), [[null]]);
+  assert.deepEqual(others.told, []);
 });
 
 test('where nothing may flash a good program is let through, whatever tree is on the screen', async () => {

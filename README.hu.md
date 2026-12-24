@@ -16,7 +16,7 @@ Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: 
 <img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett: felszálló füstpamacs, huzatban hajladozó gyertyák, az ágak közül pislogó manók és emelkedő víz" width="100%">
 </p>
 
-- **Több mint hetven kész effekt** a kezdéshez, a csendes gyertyafénytől a viharig. Mindegyik átszínezhető.
+- **Több mint nyolcvan kész effekt** a kezdéshez, a csendes gyertyafénytől a viharig. Mindegyik átszínezhető.
 - **A telefonod a távirányító**, egy 3D-s fával, amely mindig azt mutatja, ami a valódin megy.
 - **Az otthonodban fut**, a Home Assistantban vagy bármilyen kis számítógépen. Ingyenes, nyílt forráskódú, regisztráció és felhő nélkül.
 - **Govee, WLED, Twinkly és más füzérekhez**, amelyeknek az égői egyenként vezérelhetők. [Az összes](#támogatott-füzérek)
@@ -37,9 +37,9 @@ Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: 
 
 ### Kész effektek
 
-- **Több mint hetven beépített effekt**, köztük tűz, vihar, sarki fény, tűzijáték, fénypengék és becsapódó üstökösök. Hangulat szerint szűrhetők: nyugis, bulis és éjszakai.
+- **Több mint nyolcvan beépített effekt**, köztük tűz, vihar, sarki fény, tűzijáték, fénypengék és becsapódó üstökösök. Hangulat szerint szűrhetők: nyugis, bulis és éjszakai.
 - **Saját színek és tempó.** Minden effekt átállítható, a módosított változat új néven elmenthető.
-- **Zenére mozgó fények.** A telefon vagy a számítógép mikrofonja figyeli a zenét, és tíz effekt mozog rá. Ehhez https cím kell, például a Home Assistant Linké (korábbi nevén Home Assistant Cloud), vagy egy böngésző azon a gépen, amelyen a program fut. A hang nem hagyja el a böngészőt. A hangszórók közelébe tett [külön mikrofonos eszközzel](docs/music.hu.md) telefon sem kell.
+- **Zenére mozgó effektek.** Tíz effekt arra mozog, amit a telefon vagy a számítógép mikrofonja hall, vagy egy kitalált ritmusra, ha egy mikrofon sem figyel. A mikrofonhoz https cím kell, például a Home Assistant Linké (korábbi nevén Home Assistant Cloud), vagy egy böngésző azon a gépen, amelyen a program fut. A hang nem hagyja el a böngészőt. A hangszórók közelébe tett [külön mikrofonos eszközzel](docs/music.hu.md) telefon sem kell.
 
 ### Kezelés
 

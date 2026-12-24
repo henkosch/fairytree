@@ -15,6 +15,7 @@ import { openCurrentShow } from './shell/current-show.js';
 import { openLinks } from './shell/links.js';
 import { openPicture } from './shell/picture.js';
 import { openRealTree } from './shell/real-tree.js';
+import { openSound } from './shell/sound.js';
 import { openSurroundings } from './shell/surroundings.js';
 import { openTreePictures } from './shell/tree-pictures.js';
 import { openTrouble } from './shell/trouble.js';
@@ -40,6 +41,8 @@ function openView() {
       dim: nothing,
       pause: nothing,
       film: nothing,
+      hear: nothing,
+      allowFlashing: nothing,
       seconds: () => 0,
       paused: false,
       ready: async () => {},
@@ -71,6 +74,7 @@ const current = openCurrentShow({
   borrowing: () => borrowing,
 });
 const treePictures = openTreePictures({ view, realTree, news, current, borrowing, isStill });
+const sound = openSound({ view, realTree, current, borrowing, news, redraw });
 const openCode = () => surroundings?.openCode();
 const links = openLinks({ realTree, picture, current, showTree, openCode, redraw });
 news.listen(links.hear); // the others: shell/surroundings.js
@@ -84,15 +88,12 @@ function showTree(changes, keep) {
   redraw();
   realTree.tell();
 }
-/** Whether the real tree is to show the same as the screen, or is left alone. Some of those who borrow the screen see
- * to that themselves (borrowing.js). */
+/** Whether the real tree is to show the same as the screen, or is left alone. */
 function together(on) {
-  const { guest } = borrowing;
   current.together(on);
   if (on && !picture.isOwn()) showTree({ tree: null });
-  if (guest?.switched) guest.switched();
-  // If it is there already, telling it would only end the music that covers it.
-  else if (on && (realTree.all || !current.isOnTree())) current.tellTree();
+  // If it is there already, telling it would only end the pictures of another program that cover it.
+  if (on && (realTree.all || !current.isOnTree())) current.tellTree();
   redraw();
 }
 /** The connection's news. */
@@ -107,6 +108,7 @@ function follow(now) {
   const before = realTree.state;
   realTree.take(now);
   if (!surroundings?.holdsBrightness()) view.dim(now.brightness / 100);
+  view.allowFlashing(!realTree.mustNotFlash());
   current.follow(now, before);
   if (before?.flashing !== false && realTree.mustNotFlash()) current.stopFlashing();
   picture.refresh();
@@ -125,7 +127,7 @@ async function start(texts) {
   byId('project').hidden = false;
   byId('intro').hidden = realTree.connection.can.clips;
   const does = { showTree, together, follow };
-  surroundings = openSurroundings({ view, news, realTree, picture, current, borrowing, links, trouble, treePictures, does });
+  surroundings = openSurroundings({ view, news, realTree, picture, current, borrowing, links, trouble, treePictures, sound, does });
   addEventListener('hashchange', () => links.open());
   // First what was open when the page was loaded: its name stands in the menu already.
   if (codeIn(location.hash)) await surroundings.openCode();

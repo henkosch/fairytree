@@ -13,13 +13,13 @@ export const isKnown = realTree => !!realTree.state && realTree.plays();
 /** What the real tree shows, as far as that is a show. */
 export function shownOn(realTree) {
   if (!isKnown(realTree)) return null;
-  const { live, received, music_device: device, show } = realTree.state;
-  return live || received?.shown || device?.shown ? null : show.id;
+  const { live, received, show } = realTree.state;
+  return live || received?.shown ? null : show.id;
 }
 
 /** `codeOnTree()` says whether code written on this page is on the real tree: 'this' that is open, or that
  * 'before'. */
-export function openTitle({ view, realTree, picture, current, borrowing, side, sheet, filming, codeOnTree }) {
+export function openTitle({ view, realTree, picture, current, borrowing, sound, side, sheet, filming, codeOnTree }) {
   /** What plays, by its name. */
   const name = () => (borrowing.guest ? borrowing.guest.name() : nameOf(current.show));
 
@@ -28,14 +28,13 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     const { state } = realTree;
     const code = codeOnTree();
     if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
-    if (isKnown(realTree) && state.music) return t('ui.tree_follows_music');
     if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
     if (isKnown(realTree) && state.received?.shown) return t('ui.tree_plays_other', { from: state.received.from });
-    if (isKnown(realTree) && state.music_device?.shown) return t('ui.tree_follows_device');
     const shown = shownOn(realTree);
     if (isKnown(realTree) && (guest || shown !== current.show.id)) {
       return shown === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(shown) });
     }
+    if (isKnown(realTree) && state.microphone?.by === 'page' && !sound.microphone) return t('ui.tree_follows_music');
     return realTree.all && state?.trees ? t('ui.pictured', { name: treeName(state.trees, state.tree) }) : '';
   }
   /** Whether what plays can be changed with the pencil beside its name: it is one's own, and not being
@@ -50,7 +49,7 @@ export function openTitle({ view, realTree, picture, current, borrowing, side, s
     const { guest } = borrowing;
     const { show: now } = current;
     const isLit = now.id !== null;
-    byId('where').hidden = !isKnown(realTree) || (!!guest && !guest.switched);
+    byId('where').hidden = !isKnown(realTree) || !!guest;
     byId('together').setAttribute('aria-pressed', current.isInStep());
     byId('only').setAttribute('aria-pressed', !current.isInStep());
     byId('edit').hidden = !canEdit();

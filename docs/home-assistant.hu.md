@@ -101,14 +101,12 @@ Minden fa egy eszköz, ezekkel a részekkel:
 | Rész | Mit csinál |
 |---|---|
 | A lámpa, amelynek a neve a fáé | Be- és kikapcsolás, fényerő, és az effektek: a programéi és a sajátjaid |
-| Most látható | Amit a fa éppen mutat: az effekt, a zenéhez való effekt, vagy *Kikapcsolva*. Az attribútumaiból az is kiderül, ki döntött így: egy kártyának szövegként (`chosen_by`: *Időzítés szerint*, *Csoportból*, *Kézzel választva*, *Zenére*, *Másik program*, *Rövid időre*), az automatizmusoknak minden nyelven azonos szóval (`by`: `timetable`, `group`, `hand`, `music`, `program`, `moment`) |
+| Most látható | Amit a fa éppen mutat: az effekt, vagy *Kikapcsolva*. Az attribútumaiból az is kiderül, ki döntött így: egy kártyának szövegként (`chosen_by`: *Időzítés szerint*, *Csoportból*, *Kézzel választva*, *Másik program*, *Rövid időre*), az automatizmusoknak minden nyelven azonos szóval (`by`: `timetable`, `group`, `hand`, `program`, `moment`) |
 | Kép | Kép az éppen futó effektről, ugyanaz, mint a kártyáján; ha a fa le van kapcsolva, egy sötét fa. Aminek nincs videója, például egy saját effektnek, amelyet még nem vettél fel, ahhoz egy egyszerű fényekkel világító fa látszik |
 | Kedvenccsoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás*. Ha a fa le van kapcsolva, a csoport be is kapcsolja |
 | Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
 | Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
 | Vissza az időzítéshez | Miután valaki kézzel választott valamit |
-| Zenekövetés | A fa egy [külön mikrofonos eszközt](music.hu.md) követ, és minden hangra mozdul. Ha valaki effektet választ, kikapcsol |
-| Effekt zenéhez | Melyik effekt legyen az |
 | Füzérek kapcsolata | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
 
 - **Ugyanaz, mintha az oldalon választanál.** Az időzítés szempontjából kézi választásnak számít: a következő időpontig marad. Amit az oldalon módosítasz, az látszik a Home Assistantban, és fordítva.
@@ -158,7 +156,7 @@ actions:
       entity_id: light.karacsonyfa
 ```
 
-**Amíg szól a zenelejátszó, a fa a zenét követi** (egy [külön mikrofonos eszközzel](music.hu.md)):
+**Amíg szól a zenelejátszó, zenére mozgó effekt megy, utána vissza az időzítéshez** (ha van [külön mikrofonos eszköz](music.hu.md), az effekt azt követi):
 
 ```yaml
 alias: A fa és a zene
@@ -173,9 +171,17 @@ triggers:
     for: "00:01:00"
     id: "off"
 actions:
-  - action: "switch.turn_{{ trigger.id }}"
-    target:
-      entity_id: switch.karacsonyfa_zenekovetes
+  - if: "{{ trigger.id == 'on' }}"
+    then:
+      - action: light.turn_on
+        target:
+          entity_id: light.karacsonyfa
+        data:
+          effect: Forduló fénysíkok
+    else:
+      - action: button.press
+        target:
+          entity_id: button.karacsonyfa_vissza_az_idoziteshez
 ```
 
 **Ha csengetnek, 20 másodpercig buli, aztán vissza oda, ami előtte volt:**

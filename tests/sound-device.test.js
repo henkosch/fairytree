@@ -1,16 +1,14 @@
 /* The tree follows a microphone device: what its packets say, what is made of them, and
- * when the tree shows it. With made-up clocks and nothing on the network; with real packets
- * and strings: sound-device.real.js.
+ * whom the tree follows, that or a page. With made-up clocks and nothing on the network; with
+ * real packets and strings: sound-device.real.js.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ballad, noise, rain, rumble, silence, song, speech } from '../tools/lib/made-up-song.js';
-import { openMusicMode } from '../server/music-mode.js';
+import { RATE, ballad, noise, rain, rumble, samplesOf, silence, song, speech } from '../tools/lib/made-up-song.js';
 import { openSoundPort, readSound } from '../server/sound-port.js';
-import { findMusicEffect } from '../effects/music/index.js';
+import { arePieces, openTreeSound } from '../server/tree-sound.js';
+import { openHearing } from '../effects/engine/hearing/hearing.js';
 import { openValues } from '../effects/engine/hearing/values.js';
-import { flashWatcher } from '../effects/engine/flashing.js';
-import { placesOf } from '../effects/engine/draw.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
 const BANDS = Array.from({ length: 16 }, (_, i) => 10 * i);
@@ -87,8 +85,8 @@ test('in silence an effect gets something soft to go on with, and every sound ta
   };
   pass(quiet, 5);
   let strokes = 0;
-  pass(quiet, 20, ({ level, bands, beats }) => {
-    assert.ok(level > 0.08 && level < 0.35 && Math.max(...bands) < 0.35);
+  pass(quiet, 20, ({ level, pitches, beats }) => {
+    assert.ok(level > 0.08 && level < 0.35 && Math.max(...pitches) < 0.35);
     strokes = Math.max(strokes, beats.at(-1)?.number ?? 0);
   });
   assert.ok(strokes > 8);
@@ -99,22 +97,6 @@ test('in silence an effect gets something soft to go on with, and every sound ta
     assert.ok(loudest > 0.7, `${loudest}`);
     pass(quiet, 5);
   }
-});
-
-test('the bands say where in the sound something is', () => {
-  const loudestBand = hz => {
-    const ear = openValues({ isOurs: true });
-    const device = openOurs(time => (time % 0.5 < 0.25 ? 0.3 * Math.sin(2 * Math.PI * hz * time) : 0));
-    const sums = Array(8).fill(0);
-    for (let time = 0; time < 6; time += device.step_s) {
-      ear.hear(device.next().subarray(18, 34), time);
-      ear.now(time).bands.forEach((loud, i) => (sums[i] += loud));
-    }
-    return sums.indexOf(Math.max(...sums));
-  };
-  const found = [80, 400, 1500, 6000].map(loudestBand);
-  assert.deepEqual(found, [...found].sort((a, b) => a - b));
-  assert.equal(new Set(found).size, 4, `${found}`);
 });
 
 test('lost and late packets do no harm, and when none comes it is silent', () => {
@@ -237,240 +219,141 @@ test('no more than eight, and none of them can shout the others down', () => {
   assert.ok(port.devices().some(({ id }) => id === '192.0.2.12'), 'one that is silent makes room');
 });
 
-// ------------------------------------------------------------------- the mode
-const POINTS = Array.from({ length: 30 }, (_, i) => [Math.cos(i), Math.sin(i), i / 10]);
-const LAYOUT = { strings: [{ points: POINTS }, { points: POINTS.slice(0, 7) }] };
-/** A tree that follows a device, on a clock of its own. */
-function tree(t, { kept = { on: true }, mayFlash = true, openWay } = {}) {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const now = { time: 1000, id: 'rings', else: null, mayFlash, told: [], kept, device: openOurs(silence()), listening: false };
-  now.from = { id: '192.0.2.5', address: '192.0.2.5' };
-  now.keep = settings => (now.kept = settings);
-  let changed = () => {};
-  let hear = null;
-  now.mode = openMusicMode({
-    kept: { read: () => now.kept, write: settings => now.keep(settings) },
+// ------------------------------------------------------------------- whom the tree follows
+/** What a tree hears, on a clock of its own. */
+function tree(t, { kept = {} } = {}) {
+  const now = { time: 1000, toSound: true, told: [], kept, hear: null };
+  now.sound = openTreeSound({
+    kept: { read: () => now.kept, write: settings => (now.kept = settings) },
     soundPort: {
       trouble: () => null,
       devices: () => [],
       listen(tell) {
-        hear = tell;
-        now.listening = true;
-        return () => (now.listening = false);
+        now.hear = tell;
+        return () => (now.hear = null);
       },
     },
-    show: { get: () => ({ id: now.id, fade_s: 2 }), onChange: tell => (changed = tell) },
-    layout: () => LAYOUT,
+    movesToSound: () => now.toSound,
     isPlayed: () => true,
-    showPictures: ({ parts }) => now.told.push({ at: now.time, picture: parts.map(({ rgb }) => [...Buffer.from(rgb, 'base64')]) }),
-    endPictures: end => now.told.push({ at: now.time, end }),
-    mayFlash: () => now.mayFlash,
-    fps: () => 25,
-    isMeasuring: id => id === 'scan',
-    whoElse: () => now.else,
+    tell: pieces => now.told.push(pieces),
     clock: () => now.time,
-    openWay,
   });
-  now.mode.follow();
-  t.after(() => now.mode.close());
-  const pass = ms => {
-    for (let i = 0; i < ms; i++) {
-      now.time += 0.001;
-      t.mock.timers.tick(1);
+  now.sound.follow();
+  const device = openOurs(song());
+  const ear = openHearing({ rate: RATE });
+  /** For so long the device, the page or both hear the song; the page's clock is another one. */
+  now.pass = (seconds, { byDevice = false, byPage = false } = {}) => {
+    const answers = [];
+    for (let i = 0; i < seconds * 50; i++) {
+      now.time += 0.02;
+      if (byDevice) now.hear?.(readSound(device.next()), { id: '0a1b2c', address: '192.0.2.5' });
+      if (!byPage) continue;
+      ear.hear(samplesOf(song(), 0.02, ear.time));
+      answers.push(now.sound.hearPage({ listener: byPage, made_s: ear.time, pieces: [ear.piece] }));
     }
+    return answers;
   };
-  return Object.assign(now, {
-    /** The device hears this for so long; null: it is not there. A song goes on where it was if it is the same one. */
-    hears(sound, seconds) {
-      if (sound && sound !== now.sound) now.device = openOurs(sound);
-      now.sound = sound;
-      for (let i = 0; i < seconds * 50; i++) {
-        if (sound && now.listening) hear(readSound(now.device.next()), now.from);
-        pass(20);
-      }
-    },
-    show(id) {
-      now.id = id;
-      changed();
-    },
-    pictures: () => now.told.filter(({ picture }) => picture),
-    ends: () => now.told.filter(({ end }) => end).map(({ end }) => end),
-  });
+  now.pieces = () => now.told.filter(Boolean).flat();
+  return now;
 }
 
-test('it is off until somebody switches it on, and what is kept may be nonsense', t => {
-  const now = tree(t, { kept: { effect: 'gone', sensitivity: 'much' } });
-  assert.equal(now.listening, false);
-  const { on, effect, sensitivity } = now.mode.state();
-  assert.deepEqual([on, effect, sensitivity], [false, findMusicEffect('gone').id, 0]);
-  now.mode.set({ on: true, effect: 'whirl' });
-  assert.deepEqual(now.kept, { on: true, effect: 'whirl', sensitivity: 0, device: null });
-  assert.equal(now.listening, true);
+test('while the effect does not move to sound nobody listens, and what is kept may be nonsense', t => {
+  const now = tree(t, { kept: { device: 'nonsense', sensitivity: 'much' } });
+  const { device, sensitivity, by } = now.sound.state();
+  assert.deepEqual([device, sensitivity, by], [null, 0, null]);
+  now.toSound = false;
+  now.sound.follow();
+  assert.equal(now.hear, null);
+  assert.deepEqual(now.pass(0.1, { byPage: 'phone' }), Array(5).fill(null));
+  assert.deepEqual(now.pieces(), []);
+  now.toSound = true;
+  now.sound.follow();
+  now.sound.set({ device: '0a1b2c' });
+  assert.deepEqual(now.kept, { device: '0a1b2c', sensitivity: 0 });
 });
 
-test('it has the tree as long as the device speaks, whatever is to be heard', t => {
+test('first the device somebody chose, then a page, then whichever device there is', t => {
   const now = tree(t);
-  now.hears(silence(), 1);
-  assert.deepEqual([now.mode.state().shown, now.mode.state().hears, now.mode.state().from], [true, false, '192.0.2.5']);
-  assert.deepEqual(now.pictures()[0].picture.map(string => string.length), [90, 21]);
-  for (const sound of [silence(), speech(), song(), ballad(), silence()]) {
-    now.told.length = 0;
-    now.hears(sound, 20);
-    assert.equal(now.mode.state().shown, true);
-    assert.deepEqual(now.ends(), []);
-    const count = now.pictures().length;
-    assert.ok(count > 480 && count < 640, `${count} at 25 a second`);
+  const by = () => now.sound.state().by;
+  now.pass(1, { byDevice: true });
+  assert.equal(by(), 'device');
+  // None was chosen, so whoever listens with a phone is followed.
+  assert.equal(now.pass(1, { byDevice: true, byPage: 'phone' }).at(-1), 'page');
+  assert.equal(by(), 'page');
+  assert.equal(now.pass(0.1, { byPage: 'another' }).at(-1), 'other page');
+  now.sound.set({ device: '0a1b2c' });
+  assert.equal(now.pass(1, { byDevice: true, byPage: 'phone' }).at(-1), 'device');
+  assert.equal(by(), 'device');
+  // It loses its power.
+  assert.equal(now.pass(3, { byPage: 'phone' }).at(-1), 'page');
+  now.pass(3);
+  assert.equal(by(), null, 'and nobody is left');
+});
+
+test('whoever is heard, on whatever clock, it is one line that never goes back', t => {
+  const now = tree(t);
+  now.pass(4, { byDevice: true });
+  now.pass(4, { byDevice: true, byPage: 'phone' });
+  now.sound.endPage('phone');
+  now.pass(4, { byDevice: true });
+  const pieces = now.pieces();
+  assert.ok(pieces.length > 540, `${pieces.length}`);
+  assert.deepEqual(pieces.filter(piece => !arePieces([piece])), []);
+  assert.ok(Math.abs(pieces.at(-1).at - now.time) < 0.03, 'on the clock of all');
+  for (const [i, piece] of pieces.entries()) {
+    const before = pieces[i - 1] ?? piece;
+    assert.ok(i === 0 || piece.at > before.at);
+    assert.ok(piece.flow >= before.flow && piece.flow < before.flow + 0.05, `${before.flow} ${piece.flow}`);
+    assert.ok((piece.beat?.number ?? 0) - (before.beat?.number ?? 0) >= 0);
+    assert.ok((piece.beat?.number ?? 0) - (before.beat?.number ?? 0) <= 1);
   }
-  // The device loses its power: then there is nothing to follow.
-  now.hears(null, 4);
-  assert.deepEqual([now.mode.state().shown, now.mode.state().from], [false, null]);
-  assert.deepEqual(now.ends(), [{ rest_s: 0, fade_s: 1.5 }]);
-  now.hears(silence(), 4);
-  assert.equal(now.mode.state().shown, true);
 });
 
-test('whoever chooses an effect switches it off; dark lights, a scan and others only interrupt it', t => {
+test('what was overtaken on its way is left out', t => {
   const now = tree(t);
-  now.hears(song(), 6);
-  now.show(null);
-  assert.equal(now.mode.state().shown, false);
-  assert.deepEqual(now.ends().at(-1), { rest_s: 0, fade_s: 2 });
-  now.hears(song(), 2);
-  assert.equal(now.mode.state().why, 'lights');
-  now.show('rings');
-  now.hears(song(), 5);
-  assert.equal(now.mode.state().shown, true);
-
-  // A page and another program use the same way to the players: theirs go on, and nothing is ended.
-  for (const other of ['page', 'program']) {
-    const before = now.ends().length;
-    now.else = other;
-    now.hears(song(), 1);
-    assert.deepEqual([now.mode.state().shown, now.mode.state().why, now.ends().length], [false, other, before]);
-    now.else = null;
-    // Their last picture stands still for a moment and fades: nothing cuts into that.
-    const since = now.pictures().length;
-    now.hears(song(), 2.4);
-    assert.equal(now.pictures().length, since, `after ${other}`);
-    now.hears(song(), 8);
-    assert.equal(now.mode.state().shown, true);
-  }
-  now.else = 'code';
-  now.hears(song(), 1);
-  assert.equal(now.ends().length, 2);
-  now.else = null;
-  now.hears(song(), 5);
-
-  now.mode.makeWay();
-  const { on, ended, shown } = now.mode.state();
-  assert.deepEqual([on, ended, shown, now.listening, now.kept.on], [false, 'chosen', false, false, false]);
-  now.mode.set({ on: true });
-  assert.equal(now.mode.state().ended, null);
-});
-
-test('what is there for a moment covers it, and the switch stays on', t => {
-  const now = tree(t);
-  now.hears(song(), 6);
-  now.else = 'moment';
-  now.show('rings');
-  assert.deepEqual([now.mode.state().shown, now.mode.state().why], [false, 'moment']);
-  assert.equal(now.ends().at(-1).fade_s, 1.5);
-  const since = now.pictures().length;
-  now.hears(song(), 20);
-  assert.equal(now.pictures().length, since);
-  now.else = null;
-  now.hears(song(), 4);
-  assert.deepEqual([now.mode.state().shown, now.mode.state().on], [true, true]);
-});
-
-test('from one device to another the pictures blend, and the show does not come back in between', t => {
-  const now = tree(t, { kept: { on: true, effect: 'equalizer', device: 'nonsense' } });
-  assert.equal(now.mode.state().device, null);
-  now.hears(song(), 8);
-  now.told.length = 0;
-  now.mode.set({ device: '0a1b2c' });
-  now.from = { id: '0a1b2c', address: '192.0.2.8' };
-  now.hears(ballad(), 4);
-  assert.deepEqual([now.ends(), now.mode.state().from, now.kept.device], [[], '192.0.2.8', '0a1b2c']);
-  const lights = now.pictures().map(({ picture }) => picture.flat().reduce((sum, value) => sum + value, 0));
-  const jumps = lights.slice(1).map((light, i) => Math.abs(light - lights[i]));
-  assert.ok(Math.max(...jumps.slice(0, 20)) < 0.4 * lights[0], 'no cut into the dark');
-});
-
-test('a setting that cannot be kept is an error, but whoever chooses an effect gets it', t => {
-  const now = tree(t);
-  const before = now.mode.state();
-  now.keep = () => {
-    throw new Error('full');
-  };
-  for (const change of [{ on: false }, { effect: 'embers' }, { sensitivity: 1 }]) {
-    assert.throws(() => now.mode.set(change), /full/);
-    assert.deepEqual(now.mode.state(), before);
-  }
-  now.mode.makeWay();
-  assert.deepEqual([now.mode.state().on, now.mode.state().ended], [false, 'chosen']);
-});
-
-test('where nothing may flash, nothing does', t => {
-  const now = tree(t, { mayFlash: false, kept: { on: true, effect: 'ripples' } });
-  now.hears(song({ bpm: 150 }), 20);
-  const watch = flashWatcher(placesOf(LAYOUT));
-  const colours = bytes => Array.from({ length: bytes.length / 3 }, (_, i) => bytes.slice(3 * i, 3 * i + 3));
-  assert.ok(now.pictures().length > 300);
-  for (const { at, picture } of now.pictures()) assert.ok(watch(picture.map(colours), at * 30).score < 1);
-});
-
-test('after a flash that must not be, the show stays for a while', t => {
-  const shown = [];
-  const now = tree(t, {
-    openWay: () => ({
-      // The hundredth would flash.
-      show: () => shown.push(now.time) !== 100,
-      rest_s: () => 0.8,
-      isFlashing: () => false,
-    }),
+  const ear = openHearing({ rate: RATE });
+  const pieces = Array.from({ length: 30 }, () => {
+    ear.hear(samplesOf(song(), 0.02, ear.time));
+    return ear.piece;
   });
-  now.hears(song(), 20);
-  assert.deepEqual(now.ends(), [{ rest_s: 0.8, fade_s: 1.5 }]);
-  const pause = shown[100] - shown[99];
-  assert.ok(pause > 0.8 + 1.5 + 4.9 && pause < 8, `${pause}`);
+  const say = some => now.sound.hearPage({ listener: 'phone', made_s: some.at(-1).at, pieces: some });
+  say(pieces.slice(0, 10));
+  say(pieces.slice(20, 30));
+  assert.equal(say(pieces.slice(10, 20)), 'page');
+  assert.equal(now.pieces().length, 20);
 });
 
-test('a device that comes back finds the effect that was chosen last', t => {
-  const now = tree(t, { kept: { on: true, effect: 'ripples' } });
-  now.hears(silence(), 60);
-  now.mode.set({ effect: 'embers' });
-  now.hears(null, 5);
-  now.told.length = 0;
-  now.hears(silence(), 6);
-  // Embers are red and gold; the rings in the water are mostly blue.
-  const isBlue = ([red, , blue]) => blue > 25 && blue > red;
-  const colours = bytes => Array.from({ length: bytes.length / 3 }, (_, i) => bytes.slice(3 * i, 3 * i + 3));
-  assert.ok(now.pictures().length > 60);
-  for (const { picture } of now.pictures()) assert.ok(!picture.some(string => colours(string).some(isBlue)));
-});
-
-for (const effect of ['ripples', 'planes', 'lanterns']) {
-  test(`when a song is over, ${effect} does not leave the tree dark`, t => {
-    const now = tree(t, { kept: { on: true, effect } });
-    now.hears(song(), 8);
-    now.told.length = 0;
-    now.hears(silence(), 20);
-    let darkSince = null;
-    let longest = 0;
-    for (const { at, picture } of now.pictures()) {
-      darkSince = Math.max(...picture.flat()) > 25 ? null : darkSince ?? at;
-      if (darkSince !== null) longest = Math.max(longest, at - darkSince);
-    }
-    assert.ok(longest < 1.2, `dark for ${longest} s`);
-  });
-}
-
-test('another effect blends in, and one that is not known is not taken', t => {
+test('when a page stops the tree hears of it, and another one may begin at once', t => {
   const now = tree(t);
-  now.hears(song(), 8);
-  now.mode.set({ effect: 'embers' });
-  now.hears(song(), 3);
-  assert.equal(now.mode.state().shown, true);
-  assert.equal(now.kept.effect, 'embers');
+  now.pass(1, { byPage: 'phone' });
+  now.sound.endPage('somebody else');
+  assert.notEqual(now.told.at(-1), null);
+  now.sound.endPage('phone');
+  assert.equal(now.told.at(-1), null);
+  assert.equal(now.pass(0.02, { byPage: 'another' }).at(-1), 'page');
+});
+
+test('a setting that cannot be kept is an error, and nothing has changed', t => {
+  const now = tree(t);
+  Object.defineProperty(now, 'kept', {
+    set() {
+      throw new Error('full');
+    },
+  });
+  assert.throws(() => now.sound.set({ sensitivity: 1 }), /full/);
+  assert.equal(now.sound.state().sensitivity, 0);
+});
+
+test('what a page sends has to be pieces of sound, and nothing else', () => {
+  const ear = openHearing({ rate: RATE });
+  ear.hear(samplesOf(song(), 2));
+  const { piece } = ear;
+  assert.ok(arePieces([piece]));
+  assert.ok(arePieces([{ ...piece, beat: null }]));
+  const wrong = [
+    undefined, [], Array(65).fill(piece), [null], [{}], [{ ...piece, level: 2 }], [{ ...piece, bass: 'loud' }], [{ ...piece, at: null }],
+    [{ ...piece, pitches: [1] }], [{ ...piece, pitches: Array(6).fill(NaN) }], [{ ...piece, beat: { number: 1.5, at: 1, strength: 1, high: 1 } }],
+    [{ ...piece, beat: undefined }],
+  ];
+  for (const one of wrong) assert.equal(arePieces(one), false, JSON.stringify(one));
 });

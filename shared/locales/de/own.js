@@ -17,6 +17,7 @@ export default {
   no_function: 'Bei forString muss eine Funktion stehen',
   no_text: "{what} muss ein Text sein oder einer je Sprache: { en: '...', de: '...' }",
   mood: "Bei mood kann 'calm', 'party' oder 'night' stehen, oder es entfällt",
+  sound: 'bei sound kann true oder false stehen, oder es entfällt',
   defaults: 'So muss defaults geschrieben sein: { name: wert, ... }',
   no_list: 'Die Funktion colors() muss eine Liste von Farben zurückgeben, eine für jede LED; zurück kam {is}',
   number_of_colours: 'Die Funktion colors() muss für diese Lichterkette {wanted} Farben zurückgeben, eine für jede LED; zurück kamen {got}',

@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület használatát mutatja be. Hogy mit tud a program, és mit nem, az röviden a [Mit tud a program?](features.hu.md) oldalon olvasható. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó effektek](#zenére-mozgó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -206,21 +206,27 @@ A gyors villogás fényérzékeny epilepsziában rohamot válthat ki. A program 
 
 A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó effekt** kapcsolóval mindegyik letiltható. Ekkor ezek a kártyák eltűnnek, és semmilyen módon nem indíthatók el: sem kézzel, sem időzítéssel, sem másik telefonról. Lejátszás közben a program néhány másodperccel előre is néz, és ha egy effekt később mégis villogna, valami mást tesz fel helyette. Az új színek és beállítások ilyenkor lassan úsznak be az égősoron. Ha a program nem tudja többé elolvasni a beállításait, akkor sem játszik le semmit, ami villog, mert nem tudni, mit választottál. A mérés segítség, nem orvosi garancia.
 
-## Zenére mozgó fények
+## Zenére mozgó effektek
 
-Nyomd meg a **Zenére mozgó fények** gombot: ez az ötödik a kártyák között, a **Bulis** szűrőnél pedig a kártyák fölötti sor. Vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény és nyolc kis sáv élőben mutatja, mit hall az oldal; a fények csak azt követik, ami a sávokon lévő kis jelek fölé ér.
+Az effektek közül tíz zenére mozog. A kártyájukon egy hangjegy jelzi ezt, és a kártyák fölötti hangjegyes gomb csak ezeket mutatja. Ugyanolyan effektek, mint a többi: lehetnek kedvencek, tehetők csoportba és időzítésbe, ott vannak a Home Assistantban, átszínezhetők, és a kódjuk megnyitható az Effektíróban.
 
-- **Effekt:** tíz közül választhatsz, zene közben is. Az utolsó négy olyan bulis effekt, amely a kártyák között is ott van, itt azonban a zene mozgatja: *Hangszínoszlopok*, *Basszusrobbanás*, *Diszkógömb* és *Fénysíkok*. Ezek nincsenek a kártyák között, és csoportba vagy időzítésbe sem tehetők.
+Ha figyel egy mikrofon, azt követik: a telefonodét vagy a számítógépedét, vagy **[egy külön mikrofonos eszközét](music.hu.md)** a hangszórók közelében. Ha egy sem figyel, kitalált ritmusra mennek, amelyben van dob, nyugodt rész és fokozás. Amikor egy mikrofon figyelni kezd, az effekt fokozatosan áttér arra, amit az hall.
+
+**Ha a telefonod vagy a számítógéped figyeljen**, nyomd meg a hangjegyes gombot, majd a **Zene és mikrofon** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Válaszd az **Ez az eszköz** lehetőséget, tedd az eszközt olyan helyre, ahol jól hallja a zenét, nyomd meg a **Figyelés indítása** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény és nyolc kis sáv élőben mutatja, mit hall az oldal; a fények csak azt követik, ami a sávokon lévő kis jelek fölé ér.
+
+- **Melyik effekt:** a zene oldalán is ott van mind a tíz, és ott is választhatsz közülük.
 - **Mikrofon:** ha a telefonnak vagy a számítógépnek több mikrofonja van, itt választhatsz közülük. A lista akkor jelenik meg, amikor a böngésző már engedélyezte a mikrofont, és a választásodat ez a böngésző jegyzi meg.
-- A **Valódi fán** és a **Csak a képernyőn** ugyanaz a kapcsoló, mint a kép alatt.
-- **Érzékenység:** az oldal a halk és a hangos zenéhez magától igazodik. Csak akkor állíts rajta, ha zene közben sötét marad a fa, vagy csendben is mozognak a fények.
-- **Leállítás:** nyomd meg a **Leállítás** gombot, vagy lépj az oldal egy másik részére. Ekkor a mikrofon is kikapcsol. Akkor is leáll, ha valaki bármelyik telefonon effektet választ, vagy ha a fényeket kézzel vagy időzítéssel kikapcsolják. Ha három percig nem szól zene, magától leáll, és a fán újra a korábbi effekt megy. A telefon nem figyeli tovább a zenét, ha elsötétül a képernyője; ha a böngésző engedi, az oldal ébren tartja.
+- **Valódi fán** vagy **Csak a képernyőn:** a kép alatti kapcsoló azt is eldönti, hogy a valódi fa kövesse-e a mikrofonodat.
+- **Érzékenység:** az oldal a halk és a hangos zenéhez magától igazodik. Csak akkor állíts rajta, ha a fények alig követik a zenét, vagy zene nélkül is ugrálnak.
+- **Csendben** az effekt nyugodtan megy tovább, amíg megint hallatszik valami.
+- **Leállítás:** az oldal akkor is tovább figyel, ha egy másik részére lépsz, vagy másik effektet választasz; ezt a képen egy gomb jelzi apró sávokkal. A **Figyelés leállítása** gombra vagy az oldal bezárásakor kapcsol ki a mikrofon. A telefon nem figyeli tovább a zenét, ha elsötétül a képernyője; ha a böngésző engedi, az oldal ébren tartja.
+- **Ha többen figyelnek:** a fa azt a mikrofonos eszközt követi, amelyet kiválasztottál hozzá; ha ilyen nincs, a figyelő telefont vagy számítógépet; ha az sincs, bármelyik eszközt, amelyik küld. Két telefon közül az első számít, és ezt az oldal is kiírja.
 
-A hangot a böngésző dolgozza fel. Nem készül felvétel, és a hang nem kerül ki onnan: csak a kész színek jutnak el a fához. Ha letiltottad a villogó effekteket, az ütések helyett lágyan erősödik fel a fény.
+A hangot a böngésző dolgozza fel. Nem készül felvétel, és a hang nem kerül ki onnan: a fa csak annyit tud meg, milyen hangosak a mély, a középső és a magas hangok, és mikor jön egy ütés. Ha letiltottad a villogó effekteket, az ütések helyett lágyan erősödik fel a fény.
 
 **Ha nincs mikrofon.** A böngészők csak biztonságos kapcsolaton, vagyis https címen adnak mikrofont egy oldalnak, vagy azon a gépen, amelyen a program fut. Otthon az oldal többnyire http címen nyílik meg, ezért ott nem tudja figyelni a zenét. Ezek a megoldások működnek:
 
-- **Home Assistant https címen:** a Home Assistantot a telefon böngészőjében nyisd meg, ne az alkalmazásában, a Home Assistant Link (korábbi nevén Home Assistant Cloud) címén vagy a saját https címeden, és ott válaszd az oldalsávban a **Magic Fairy Tree** pontot. A Home Assistant alkalmazása otthon a belső címet használja, amely többnyire http. A Home Assistant Linken át a képek az interneten keresztül jutnak el a fához, ezért a fények kicsit késnek, nagyjából egyötöd másodpercet.
+- **Home Assistant https címen:** a Home Assistantot a telefon böngészőjében nyisd meg, ne az alkalmazásában, a Home Assistant Link (korábbi nevén Home Assistant Cloud) címén vagy a saját https címeden, és ott válaszd az oldalsávban a **Magic Fairy Tree** pontot. A Home Assistant alkalmazása otthon a belső címet használja, amely többnyire http. A Home Assistant Linken át az interneten keresztül jut el a fához, amit az oldal hall, ezért a fények kicsit késnek, nagyjából egyötöd másodpercet.
 - **Azon a gépen, amelyen a program fut**, ha az nem Home Assistant: nyisd meg ott egy böngészőben a `http://localhost:8765` címet. Mikrofon is kell hozzá.
 - **[Külön mikrofonos eszköz](music.hu.md)**, például egy Home Assistant Voice PE vagy egy ESP32 WLED-del: ekkor a fa magától követi a zenét, telefon és megnyitott oldal nélkül.
 - **Az [online demó](https://henkosch.github.io/magic-fairy-tree/)** bármelyik telefonon figyeli a zenét, de csak a képernyőn látható fa követi.

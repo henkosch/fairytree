@@ -10,11 +10,11 @@ import { groupName, titleOf } from '../ui/names.js';
 import { memory } from '../data/storage.js';
 import { drawBroken } from './broken.js';
 import { storyOf } from './card.js';
-import { search } from './search.js';
+import { SOUND_WORDS, search } from './search.js';
 import { shownOn } from './title.js';
 import { insideOf } from './trail.js';
 
-const MOODS = ['calm', 'party', 'night'];
+const MOODS = ['calm', 'party', 'night', 'sound'];
 
 /** `keep(promise)` says so if something could not be kept; `redraw()` draws the page anew. */
 export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
@@ -61,7 +61,7 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     for (const button of byId('moods').children) press(button, !onlyFavourites() && button.dataset.mood === mood());
     byId('favourites').setAttribute('aria-expanded', onlyFavourites());
     byId('favouritesBox').hidden = !onlyFavourites() || !group();
-    byId('followMusic').hidden = mood() !== 'party';
+    byId('followMusic').hidden = mood() !== 'sound';
     if (!group()) return;
     drawGroups(realTree.state.groups);
     label(byId('editGroup'), t('ui.edit_it', { name: groupName(group()) }));
@@ -105,7 +105,12 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     if (sought === null) return { shows: all, mood: mood(), only: onlyFavourites() ? (group()?.shows ?? null) : null };
     const found = search(
       sought,
-      all.map(show => ({ id: show.id, title: titleOf(show.id), story: storyOf(show) })),
+      all.map(show => ({
+        id: show.id,
+        title: titleOf(show.id),
+        story: storyOf(show),
+        more: show.effect.sound ? `${SOUND_WORDS} ${t('ui.to_sound')}` : '',
+      })),
     );
     const inFront = found.map(id => find(id));
     return { shows: [...inFront, ...all.filter(({ id }) => !found.includes(id))], mood: '', only: found };
@@ -149,7 +154,7 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     const isOpening = !onlyFavourites();
     choose({ mood: '', onlyFavourites: isOpening, ...(isOpening && rotate && { group: inTurn }) });
   };
-  byId('followMusic').onclick = byId('musicTile').onclick = () => trail.go('effects', { open: 'music' });
+  byId('followMusic').onclick = () => trail.go('effects', { open: 'music' });
   byId('groups').onclick = onButton(button => {
     if (button.value) choose({ group: button.value });
     else trail.go('effects', { open: 'groups', wish: { new: true } });

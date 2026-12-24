@@ -45,7 +45,7 @@ test('each of our effects opens as a file that stands alone and draws the same',
 });
 
 /** These tell a longer story than the others. Nobody reads two screens of code gladly, so think twice before you add one. */
-const MAY_BE_LONG = ['candles_drafty', 'elves', 'steam_train', 'flask', 'fireflies', 'fireflies_3d'];
+const MAY_BE_LONG = ['candles_drafty', 'elves', 'steam_train', 'flask', 'fireflies', 'fireflies_3d', 'bass_drop_music'];
 test('our effects can be read in the editor: the effect comes first, and it is short', async () => {
   const how = { read: readOurs, title: { en: 'It', hu: 'Ez' }, builtOn: id => `From ${id}` };
   for (const { id } of EFFECTS.filter(effect => !effect.measuring)) {

@@ -97,7 +97,7 @@ test('what somebody sets and cannot be saved is an error, and is as before', { t
   const ofTheTree = [
     ['lights', { brightness: 35 }],
     ['timetable', { on: false }], ['timetable', { slot: { ...slot, id: 'b' } }], ['timetable', { remove: 'all' }],
-    ['received', { on: true }], ['received', { port: 5000 }], ['music', { on: true }], ['music', { effect: 'embers' }],
+    ['received', { on: true }], ['received', { port: 5000 }], ['microphone', { device: '0a1b2c' }], ['microphone', { sensitivity: 1 }],
     ['rotate', { on: true }],
   ];
   const ofTheHome = [

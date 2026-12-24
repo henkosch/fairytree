@@ -10,7 +10,7 @@ What **Settings → Save and restore** makes and takes: everything somebody has 
     id: '1', name: '',           // the first one is always there
     brightness: 60,
     receive: { on: false, port: 4048 },                             // other light programs
-    music: { on: false, effect: 'ripples', sensitivity: 0, device: null },   // `device`: the microphone it follows, by its
+    microphone: { sensitivity: 0, device: null },   // `device`: the separate one it follows, by its
                                                                     // name or address; null for whichever there is
     turns: { on: true, group: 'favourites' },                       // the group that takes turns
     timetable: { on: true, slots: [] },

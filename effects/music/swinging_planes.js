@@ -3,12 +3,11 @@
  * round to another direction. When it gets loud they level out and race upwards together.
  */
 import {
-  Random, TAU, ZTOP, addTo, bell, blank, decay, fromMiddle, mod, placesOf, rise, settle, tilted,
+  Random, TAU, ZTOP, addTo, bell, blank, carriedBy, decay, fromMiddle, mod, placesOf, rise, settle, tilted,
 } from '../helpers.js';
-import { carriedBy } from '../engine/hearing/carried.js';
 
 export default {
-  id: 'swinging_planes',
+  id: 'swinging_planes', mood: 'party', sound: true,
   defaults: { colour_1: [0, 220, 255], colour_2: [255, 0, 170], colour_3: [255, 170, 0], seed: 16 },
   colors(time, settings, sound) {
     const places = placesOf(settings);
@@ -86,7 +85,6 @@ function towards(from, to, share) {
   const length = Math.hypot(x, y, z);
   return { x: x / length, y: y / length, z: z / length };
 }
-
 /** How much of a race it was, 0 to 1: when it had got much louder than it was in the seconds before, and in loud music
  * once in a while. */
 function raceAt(ago, { flow, swell }, sound) {

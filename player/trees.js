@@ -3,6 +3,8 @@
  * concerns several of them: lights go from one tree to another, or two strings are in each
  * other's way (overlaps.js).
  */
+import { openHeard } from '../effects/engine/hearing/heard.js';
+import { now } from '../shared/node/clock.js';
 import { hideLights, log } from '../shared/node/log.js';
 import { isReal, placeOf, sameLights, withFound } from '../shared/same-lights.js';
 import { checkFlashing } from './flash-check.js';
@@ -16,6 +18,7 @@ const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function openTrees({ drivers, folder, tell }) {
   /** Those that are open, id -> {
    *   supervisor, lookout, label, layout, show
+   *   heard     what a microphone hears (effects/engine/hearing/heard.js)
    *   wanted    the strings that are to hang on it; null as long as nobody has said it, for then nothing is played
    *   given     the same as the supervisor has it, with those marked that are not played (overlaps.js)
    *   opened    another object whenever it was opened
@@ -27,7 +30,7 @@ export function openTrees({ drivers, folder, tell }) {
   const leaving = new Set();
 
   function newTree(id, label) {
-    const tree = { label, layout: null, show: null, wanted: null, given: [], opened: null, closed: null };
+    const tree = { label, layout: null, show: null, heard: openHeard(), wanted: null, given: [], opened: null, closed: null };
     tree.supervisor = openSupervisor([], {
       drivers, folder, label,
       found(what) {
@@ -40,7 +43,10 @@ export function openTrees({ drivers, folder, tell }) {
       mistake: what => tell({ type: 'effectFailed', ...what }),
       stuck: what => tell({ type: 'effectBlocked', ...what }),
     });
-    tree.lookout = openLookout({ onFlash: what => tell({ type: 'flashes', tree: id, ...what }) });
+    tree.lookout = openLookout({
+      onFlash: what => tell({ type: 'flashes', tree: id, ...what }),
+      isHeard: () => tree.heard.shareAt(now()) === 1,
+    });
     return tree;
   }
   function look({ lookout, show, layout }) {
@@ -132,6 +138,13 @@ export function openTrees({ drivers, folder, tell }) {
       tree.show = show;
       tree.supervisor.setShow(show);
       look(tree);
+    },
+    setSound(id, pieces) {
+      const tree = trees.get(id);
+      if (!tree) return;
+      if (pieces) tree.heard.add(pieces);
+      else tree.heard.end(now());
+      tree.supervisor.setSound(pieces);
     },
     /** Resolves when the trees that this changes play on their strings. */
     async setStrings(strings) {

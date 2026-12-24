@@ -18,7 +18,6 @@ import fs from 'node:fs';
 import tls from 'node:tls';
 import { find, shows } from '../catalogue.js';
 import { log } from '../../shared/node/log.js';
-import { MUSIC_EFFECTS } from '../../effects/music/index.js';
 import { Refused, outsideHome } from '../http.js';
 import { USUAL_PACE, openClient } from '../mqtt/client.js';
 import { NotSaved } from '../store.js';
@@ -68,7 +67,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     if (isSaid) told.set(topic, text);
     return isSaid;
   }
-  /** Everything that can be chosen, and the words for what is on: { shows: [{ id, name }], groups, music, none, words }. */
+  /** Everything that can be chosen, and the words for what is on: { shows: [{ id, name }], groups, none, words }. */
   function namesOf(all) {
     const { book } = home.own, isOwn = show => !!(show.name || show.titles);
     // Ours keep their names, whatever somebody calls their own, and of those the older ones.
@@ -77,16 +76,15 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     return {
       shows: names.ofShows([...all.filter(show => !isOwn(show)), ...own]),
       groups: names.ofGroups(book.groups(), none), none,
-      music: names.ofMusic(MUSIC_EFFECTS),
       words: wordsIn(names.text),
     };
   }
   function tellOfTree(tree, effects) {
-    const its = topics.ofTree(tree.id), { groups, none, music } = namesNow;
+    const its = topics.ofTree(tree.id), { groups, none } = namesNow;
     const device = JSON.stringify(deviceOf({
       topics: its, status: topics.status, version, page, text: names.text,
       name: names.ofTree(home.listed(), tree.id),
-      effects, groups: [none, ...groups.map(group => group.name)], music: music.map(effect => effect.name),
+      effects, groups: [none, ...groups.map(group => group.name)],
     }));
     if (told.get(its.config) !== device) {
       tell(its.config, device);

@@ -31,7 +31,7 @@ Whoever can change the lights can also try code on the tree, from the effect edi
 
 ## A separate microphone device
 
-**Settings → Music → A separate microphone device** lets the tree follow what a [device with a microphone](music.md) hears. It is off until somebody switches it on, for each tree separately. The program also listens to such devices, for the bars that show what they hear, as long as somebody has that page open; the tree does not move then. As above, the protocol has no password: while it is on, every device in your network can make the tree move as if there were music. It can do nothing else that way.
+**Settings → Music → A separate microphone device** says which [device with a microphone](music.md) an effect that moves to music follows. The program listens to such devices while such an effect is on, and for the bars that show what they hear, as long as somebody has that page open. As above, the protocol has no password: meanwhile every device in your network can make such an effect move as if there were music. It can do nothing else that way.
 
 - No sound arrives, and none is kept: only how strong 16 bands of pitches are.
 - Only addresses that exist at home are heard, far too much of it is not, nothing is answered, and what may not flash does not.

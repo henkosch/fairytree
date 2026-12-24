@@ -4,7 +4,7 @@
 
 This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Effects that move to music](#effects-that-move-to-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -206,21 +206,27 @@ Fast flashing can trigger seizures in people with photosensitive epilepsy. The p
 
 Under **Settings → Flashing effects** you can choose **Never play flashing effects**. Their cards then disappear, and nothing can start them: not by hand, not by the timetable, not from another phone. While one plays, the program looks some seconds ahead, and if it is going to flash after all, something else comes on. New colours and settings then blend in slowly on the lights. If the program cannot read its settings any more, it also plays nothing that flashes, because nobody knows what you chose. The measurement is a help, not a medical guarantee.
 
-## Lights that follow music
+## Effects that move to music
 
-Press **Lights that follow music**: it is the fifth of the cards, and under **Party** the line above them. Or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button and eight small bars show live what the page hears; the lights follow only what reaches above the small marks on the bars.
+Ten of the effects move to music. Their cards have a note on them, and the button with the note above the cards shows only these. They are effects like all others: with favourites and groups, in the timetable, in Home Assistant, in your own colours, and their code opens in the effect editor.
 
-- **Effect:** there are ten of them. The last four are the music's own versions of party effects you find among the cards, too: *Equalizer*, *Bass Drop*, *Disco Ball* and *Planes of Light*. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
+They follow a microphone, if one listens: that of your phone or computer, or **[a separate microphone device](music.md)** near the loudspeakers. While none listens they move to a made-up rhythm, with drums, a calm part and a build-up. When a microphone begins to listen, the effect glides over to what that hears.
+
+**To let your phone or computer listen**, press the button with the note and then **Music and microphone**, or go to **Settings → Music**. Choose **This device**, put it where it hears the music, press **Listen**, and allow the microphone when the browser asks. The light on the button and eight small bars show live what the page hears; the lights follow only what reaches above the small marks on the bars.
+
+- **Which effect:** the page of the music lists the ten, and you can choose one there, too.
 - **Microphone:** if the phone or computer has several, choose one here. The list appears once the browser has allowed the page to listen, and your choice is kept in this browser.
-- **On the real tree** or **Only on the screen** is the same switch as below the picture.
-- **Sensitivity:** the page adapts to loud and quiet music by itself. Change this only if the lights stay dark, or stir when nothing plays.
-- **The end:** press **Stop** or go to another part of the page; then the microphone is off, too. It also ends when somebody chooses an effect, on any phone, when the lights are switched off, or when the timetable switches them off. After three minutes without music it ends by itself, and the tree has its own effect again. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
+- **On the real tree** or **Only on the screen**, the switch below the picture, also says whether the real tree follows your microphone.
+- **Sensitivity:** the page adapts to loud and quiet music by itself. Change this only if the lights hardly follow, or stir when nothing plays.
+- **In silence** the effect goes on softly, until there is something to hear.
+- **The end:** the page listens on when you go to another part of it or choose another effect; a button with tiny bars on the picture shows that it does. Press **Stop listening**, or close the page, and the microphone is off. A phone stops listening when its screen goes dark; as far as the browser allows it, the page keeps the screen on.
+- **Several who listen:** the tree follows the microphone device you chose for it, otherwise the phone or computer that listens, otherwise any device that sends. Of two phones the first one counts; the page says so.
 
-The sound is worked out in the browser. It is not recorded and not sent anywhere: only the finished colours go to the tree. If you chose never to play flashing effects, the beats become soft swells.
+The sound is worked out in the browser. It is not recorded and not sent anywhere: the tree is only told how loud the deep, the middle and the high notes are, and when there is a beat. If you chose never to play flashing effects, the beats become soft swells.
 
 **When there is no microphone.** Browsers give a page the microphone only over a secure connection, that is over https, or on the very computer that the page comes from. At home the page is usually opened over http, and then it cannot listen. What works:
 
-- **Home Assistant by its https address:** open Home Assistant in the browser of the phone, not in its app, at the address of Home Assistant Link (formerly Home Assistant Cloud) or at an https address of your own, and there **Magic Fairy Tree** in the side bar. At home the app of Home Assistant uses the internal address, which is usually http. Over Home Assistant Link the pictures go by way of the internet, so the lights follow a little late, about a fifth of a second.
+- **Home Assistant by its https address:** open Home Assistant in the browser of the phone, not in its app, at the address of Home Assistant Link (formerly Home Assistant Cloud) or at an https address of your own, and there **Magic Fairy Tree** in the side bar. At home the app of Home Assistant uses the internal address, which is usually http. Over Home Assistant Link what the page hears goes by way of the internet, so the lights follow a little late, about a fifth of a second.
 - **On the computer that runs the program**, if that is not Home Assistant: open `http://localhost:8765` in a browser there. It needs a microphone.
 - **[A separate microphone device](music.md)**, such as a Home Assistant Voice PE or an ESP32 with WLED: then the tree follows the music by itself, with no phone and no page open.
 - **The [online demo](https://henkosch.github.io/magic-fairy-tree/)** listens on any phone, but only the tree on the screen follows.

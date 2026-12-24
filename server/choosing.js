@@ -3,7 +3,7 @@
  *
  *   program   goes on with it, and knows what comes after it (program.js)
  *   live      what a browser is trying on the tree makes way (live.js), and so do the
- *             pictures of another program (received.js), and the music (music-mode.js)
+ *             pictures of another program (received.js)
  *   moments   so does an effect that is only there for a moment (moment.js). It goes last: what was chosen is there
  *             by then, and what was on before is not seen in between
  *   choices   it may take a moment until it is known whether a show flashes. What was
@@ -12,11 +12,11 @@
 import { openHeldBack } from '../effects/engine/catalogue/held-back.js';
 
 /**
- * show, program, live, received, music, moments      the parts of the tree
+ * show, program, live, received, moments      the parts of the tree
  * find                       the catalogue's
  * wouldFlash(show, params)   whether a show flashes on any tree of the home
  */
-export function openChoosing({ show, program, live, received, music, moments, find, wouldFlash }) {
+export function openChoosing({ show, program, live, received, moments, find, wouldFlash }) {
   let choices = 0;                       // counts them: the latest one wins
   let asked = 0;                         // counts the moments that were asked for, the same way
   const heldBack = openHeldBack({ show, find, wouldFlash, replace: program.replace });
@@ -24,7 +24,6 @@ export function openChoosing({ show, program, live, received, music, moments, fi
   function makeWay() {
     live.end('chosen');
     received.makeWay();
-    music.makeWay();
   }
   /** Puts a show on, null for lights off. `from`: in step with other trees, which began with it then.
    * `goOn`: only a step back in what was on, so a group that takes turns goes on after it. */

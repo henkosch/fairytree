@@ -45,6 +45,11 @@ export default {
     text: 'Pairs of eyes open among the dark branches, blink, and then a spark scurries off somewhere else.',
     story: 'Don\'t move! Somebody is peeking out from between the branches. Two blinks, a whisper to the neighbour, and hop, now they are watching from the other side of the tree.',
   },
+  curious_tree: {
+    title: 'Curious Tree',
+    text: 'The tree sleeps, yawns, opens its eyes and looks around. When it sees you it smiles, winks and nods off again.',
+    story: 'It has only been pretending to be asleep. While nobody looks it opens one eye, then the other: who is walking about in the living room so late? Oh, it is you! Then everything is all right. A wink, and good night.',
+  },
   pearl: {
     title: 'Mother of Pearl',
     text: 'Rose, champagne, mint and lilac slide into one another like the inside of a shell, with slow gleams.',
@@ -334,6 +339,56 @@ export default {
     title: 'Comet Impact',
     text: 'A comet streaks in from above, hits with a double flash, and a ring of fire spreads over the tree, leaving a smouldering trail.',
     story: 'A falling star plunges down and strikes the forest with a double flash. The ring of fire spreads, leaving a smouldering trail among the trees.',
+  },
+  ripples: {
+    title: 'Stones in the Water',
+    text: 'To music: every beat opens a ring of light somewhere on the tree, which spreads and fades.',
+    story: 'Every beat throws a stone into the tree, and rings of light run from where it falls.',
+  },
+  sparks: {
+    title: 'Poking the Fire',
+    text: 'To music: at every beat sparks fly from one place, white gold at first, and cool to a deep red.',
+    story: 'Somebody sits by the fire and pokes it to the beat. Sparks fly, white gold at first, and each cools in its own time.',
+  },
+  whirl: {
+    title: 'Three in the Wind',
+    text: 'To music: three lights chase each other round the tree, fast when it is loud, slowly when it is soft.',
+    story: 'Three lights chase each other round the tree. The music is their wind: loud, and they fly; soft, and they float.',
+  },
+  marbles: {
+    title: 'Marble Run',
+    text: 'To music: deep beats send lights winding up from the foot, high ones send them down from the tip.',
+    story: 'Drums shoot marbles up from the foot, bright notes let them roll down from the tip.',
+  },
+  lanterns: {
+    title: 'Lantern Choir',
+    text: 'To music: each beat lights another lantern, which goes out slowly.',
+    story: 'A choir of lanterns hangs in the tree. Each beat gives another one its turn, and it takes its time to go out.',
+  },
+  sheets: {
+    title: 'Sheets of Light',
+    text: 'To music: at strong beats thin sheets of light sweep through the tree, each at another angle.',
+    story: 'Strong beats cut through the tree, never at the same angle twice.',
+  },
+  equalizer_music: {
+    title: 'Columns of Sound',
+    text: 'To music: six columns from red for the deepest pitch to violet for the highest, each as high as its pitch is loud, with a white cap falling from its peak.',
+    story: 'Every pitch has a column of its own colour. It leaps up when its note is played, and a white cap falls from its peak.',
+  },
+  bass_drop_music: {
+    title: 'The Bass Returns',
+    text: 'To music: without bass, rings climb faster and faster; when it comes back, white gold comes down the tree, and every deep drum sends a wave.',
+    story: 'The bass is gone, and everybody waits. Rings climb faster and faster, and when it comes back, white gold comes crashing down the tree.',
+  },
+  disco_music: {
+    title: 'Mirror Ball',
+    text: 'To music: spots of light turn with the music, jump to other places at strong beats, and now and then take on a new colour.',
+    story: 'The music turns the mirror ball. At strong beats its spots jump to other places, and now and then a new colour climbs up.',
+  },
+  swinging_planes: {
+    title: 'Swinging Planes',
+    text: 'To music: three planes of coloured light sweep through the tree; beats turn them, and when it gets loud they race upwards together.',
+    story: 'Three planes of light sweep through the tree. Beats turn them; when it gets loud, they race upwards together.',
   },
   levels: {
     title: 'Brightness Threshold',

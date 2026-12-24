@@ -373,5 +373,60 @@
   "score": 0.33,
   "at": 1.8,
   "frames": "fd4712e3d2a1e7de 0cec561db5c74c10"
+ },
+ "ripples": {
+  "score": 0.67,
+  "at": 26,
+  "frames": "12e8031ea3d3c722 abc43469e14ddb4a"
+ },
+ "sparks": {
+  "score": 0.67,
+  "at": 78.5,
+  "frames": "f571830c95c70870 a09051172f5d4473"
+ },
+ "whirl": {
+  "score": 0.33,
+  "at": 0.3,
+  "frames": "1353dcad45c48a46 22d84a8119debbe7"
+ },
+ "marbles": {
+  "score": 0.67,
+  "at": 86.7,
+  "frames": "ca5e8cdb18c447f2 2f44643064249847"
+ },
+ "lanterns": {
+  "score": 0.67,
+  "at": 34.7,
+  "frames": "5923229bbf27e1e3 690de6d7e3a36aa3"
+ },
+ "sheets": {
+  "score": 0.67,
+  "at": 20.8,
+  "frames": "186e8658dd151130 659bb1a1c0fef6a9"
+ },
+ "equalizer_music": {
+  "score": 0.67,
+  "at": 4.4,
+  "frames": "dd88676518e09b4f 7773d614844f546e"
+ },
+ "bass_drop_music": {
+  "score": 0.67,
+  "at": 6.6,
+  "frames": "153573bba8614b8c b521d13f0fde43a5"
+ },
+ "disco_music": {
+  "score": 0.67,
+  "at": 87.6,
+  "frames": "0fc3b4529f7066fe d5aa408978d0a8e5"
+ },
+ "swinging_planes": {
+  "score": 0.67,
+  "at": 2.9,
+  "frames": "44ebd099644f1a27 6a00df725fffc642"
+ },
+ "curious_tree": {
+  "score": 0.33,
+  "at": 12.9,
+  "frames": "af07bed4619efd38 12606269edefeb90"
  }
 }

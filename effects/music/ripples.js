@@ -6,7 +6,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'ripples',
+  id: 'ripples', mood: 'party', sound: true,
   defaults: { water: [0, 2, 16], ring_1: [0, 190, 255], ring_2: [120, 20, 255], ring_3: [255, 95, 10], seed: 51 },
   colors(time, settings, sound) {
     const places = placesOf(settings);

@@ -1,20 +1,16 @@
 /* For the tools that draw shows without a page: our effects and recipes, and
  * those somebody made: own-NAME is data/effects/NAME.js, and a name that ends
- * in .json is a file with a recipe of the effect lab. music-NAME is one of the
- * effects that follow music (effects/music), with a made-up song at 120 beats a minute, and
- * music-NAME@phone with the same song out of the loudspeaker of a phone. */
+ * in .json is a file with a recipe of the effect lab. What moves to sound gets the
+ * made-up rhythm. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { layoutInUse, useLayout } from '../../player/effects.js';
 import { openRun } from '../../player/run.js';
 import { find, isMeasuring, setOwn, shows } from '../../server/catalogue.js';
 import { effectsOf, idOf, readTexts } from '../../server/own-files.js';
-import { placesOf, strings } from '../../effects/engine/draw.js';
+import { placesOf } from '../../effects/engine/draw.js';
 import { checkRecipe } from '../../effects/engine/recipes/recipe.js';
-import { flashWatcher, pictureOf, runFlashes } from '../../effects/engine/flashing.js';
-import { openHearing } from '../../effects/engine/hearing/hearing.js';
-import { MUSIC_EFFECTS, drawMusic } from '../../effects/music/index.js';
-import { RATE, samplesOf, song, throughPhone } from './made-up-song.js';
+import { runFlashes } from '../../effects/engine/flashing.js';
 
 const USUAL_DATA = path.join(import.meta.dirname, '..', '..', 'data');
 const files = new Map(); // id -> the file of a recipe
@@ -67,7 +63,7 @@ export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL
     ids.filter(id => id.startsWith('own-')),
     path.join(path.resolve(data), 'effects'),
   );
-  const unknown = ids.filter(id => !codes.has(id) && !find(id) && !followsMusic(id));
+  const unknown = ids.filter(id => !codes.has(id) && !find(id));
   if (unknown.length) stop('unknown: ' + unknown.join(', '));
   return ids.length
     ? ids
@@ -76,47 +72,9 @@ export async function putUp(layout, asked, data = process.env.TREE_DATA || USUAL
         .filter(id => !isMeasuring(id));
 }
 
-const MUSIC = 'music-';
-const FROM_PHONE = '@phone';
-const musicEffect = id => MUSIC_EFFECTS.find(effect => MUSIC + effect.id === id.replace(FROM_PHONE, ''));
-const followsMusic = id => !!musicEffect(id);
-/** The pictures of an effect that follows music. A moment is only known to whoever has heard all before it, so going back
- * means to listen anew. */
-function openMusicDrawing(effect, openSound) {
-  const PIECE_S = 0.01;
-  let sound = openSound();
-  let hearing = openHearing({ rate: RATE });
-  let heard = 0; // pieces of sound
-  const sizes = strings().map(string => string.length);
-  function pictureAt(second) {
-    if (second < heard * PIECE_S - PIECE_S) {
-      sound = openSound();
-      hearing = openHearing({ rate: RATE });
-      heard = 0;
-    }
-    while ((heard + 1) * PIECE_S <= second) hearing.hear(samplesOf(sound, PIECE_S, heard++ * PIECE_S));
-    return drawMusic(effect, second, hearing.now()).flat(2);
-  }
-  return {
-    async frames(from, count, { fps = 30 } = {}) {
-      const pictures = Array.from({ length: count }, (_, i) => pictureAt((from + i) / fps));
-      return { frames: Uint8Array.from(pictures.flat()), ms: 1 };
-    },
-    async flashes() {
-      const watch = flashWatcher(strings());
-      for (let number = 0; number < 30 * 30; number++) {
-        if (watch(pictureOf(Uint8Array.from(pictureAt(number / 30)), sizes), number).score >= 1) return true;
-      }
-      return false;
-    },
-    close() {},
-  };
-}
-
 /** Draws one of these on the tree that was put up: { frames(from, count, { fps, string }), flashes(), close() }.
  * Ends the tool if it cannot even start. */
 export async function drawingOf(id) {
-  if (followsMusic(id)) return openMusicDrawing(musicEffect(id), () => (id.endsWith(FROM_PHONE) ? throughPhone(song()) : song()));
   const code = codes.get(id);
   const { effect, params } = code ? { effect: { id }, params: {} } : find(id);
   const run = openRun({ effect: effect.id, code });

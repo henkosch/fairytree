@@ -30,9 +30,9 @@ async function readAll(version, file) {
 
 const known = new Map(); // id -> { version, effect }
 /** The same effect for as long as it is the same version: that is how the view knows that it goes on. */
-function effectOf({ id, version, file, mood, defaults }) {
+function effectOf({ id, version, file, mood, sound, defaults }) {
   if (known.get(id)?.version !== version) {
-    known.set(id, { version, effect: fencedEffect({ id, mood, defaults, read: () => readAll(version, file) }) });
+    known.set(id, { version, effect: fencedEffect({ id, mood, sound, defaults, read: () => readAll(version, file) }) });
   }
   return known.get(id).effect;
 }

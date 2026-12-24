@@ -1,7 +1,7 @@
 /* Finding effects by the words on their cards (frontend/shell/search.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { search } from '../frontend/shell/search.js';
+import { SOUND_WORDS, search } from '../frontend/shell/search.js';
 
 const CARDS = [
   { id: 'forge', title: 'Csillagkovács', story: 'Szikrák szállnak a műhelyből, ahol a hold is melegszik.' },
@@ -32,4 +32,10 @@ test('one slip is forgiven, when nothing is written like that', () => {
   for (const typed of ['gyetya', 'gyerrtya', 'gyertla', 'gyetrya', 'gyertyafeny']) assert.ok(find(typed).includes('moon'), typed);
   assert.deepEqual(find('hld'), [], 'short words have to be right');
   assert.deepEqual(find('mikulás'), []);
+});
+
+test('the further words of a card are found, too, after its name and its story', () => {
+  const cards = [{ id: 'marbles', title: 'Golyópálya', story: 'Üveggolyók.', more: SOUND_WORDS }, { id: 'box', title: 'Zenedoboz', story: '' }];
+  assert.deepEqual(search('zene', cards), ['box', 'marbles']);
+  for (const word of ['music', 'Musik', 'microphone', 'mikrofon', 'zenés']) assert.deepEqual(search(word, cards), ['marbles'], word);
 });

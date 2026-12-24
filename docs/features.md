@@ -10,7 +10,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 ## Watching and choosing
 
-- There are 75 effects: 44 calm ones, 25 for parties and 6 dim ones for the night.
+- There are 86 effects: 45 calm ones, 35 for parties and 6 dim ones for the night.
 - The effects are made for the shape of the tree: they know where each light hangs, not only its place along the wire.
 - Every effect has a card with a short video and a story of a sentence or two.
 - The cards can be filtered by mood: calm, party, night.
@@ -60,13 +60,13 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 ## Music
 
-- The lights follow music that the microphone of a phone or computer hears. Needs a page over https, for example by Home Assistant Link, or a browser on the computer that runs the program; the page says what works for you.
-- There are 10 effects for music: *Stones in the Water*, *Poking the Fire*, *Three in the Wind*, *Marble Run*, *Lantern Choir*, *Sheets of Light*, *Equalizer*, *Bass Drop*, *Disco Ball* and *Planes of Light*.
+- There are 10 effects that move to music: *Stones in the Water*, *Poking the Fire*, *Three in the Wind*, *Marble Run*, *Lantern Choir*, *Sheets of Light*, *Columns of Sound*, *The Bass Returns*, *Mirror Ball* and *Swinging Planes*.
+- They are effects like all others: with favourites, groups and the timetable, in your own colours, in Home Assistant, and as code to look into and change.
+- They follow what the microphone of a phone or computer hears, and while none listens, a made-up rhythm. The microphone needs a page over https, for example by Home Assistant Link, or a browser on the computer that runs the program; the page says what works for you.
 - They adapt to loud and soft music by themselves, and the sensitivity can be changed.
 - They can stay on the screen, or play on the real tree as well; that was tried with a phone and a real tree.
-- Listening ends by itself after 3 minutes without music.
 - A separate microphone device can take the place of the phone: a Home Assistant Voice PE with our addition to its firmware, or an ESP32 with WLED (the latter *simulated only*). It was tried with one Voice PE and a real tree. [How it is set up](music.md)
-- With such a device the tree moves with every sound while no page is open, and goes on softly in silence.
+- With such a device they move with every sound while no page is open, and go on softly in silence.
 - You can choose which microphone listens: one of those of the phone or computer, or for each tree one of the microphone devices in your home.
 - Small bars show live what each microphone hears, in the music panel and on the picture of the tree, so you see whether it works.
 - The 3D tree also shows what a microphone device or another light program is playing on the real tree.
@@ -88,7 +88,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 - The effect editor is for effects in JavaScript, and shows them on the 3D tree while you type.
 - A tutorial leads through 9 steps with small tasks, and ticks each one when it is solved.
-- There are 10 examples, and the program of every built-in effect can be opened as a copy.
+- There are 11 examples, and the program of every built-in effect can be opened as a copy.
 - The editor completes and explains the helper functions, has a colour picker, and names the line of a mistake.
 - A check measures whether an effect flashes, has enough dark places, moves and is fast enough.
 - An effect can be tried on the real tree while you write it, and the tree goes back when you leave.
@@ -124,7 +124,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 - The whole program can run as an app of Home Assistant OS, with the page in its side bar and its sign-in. Needs a 64-bit processor.
 - Every tree can appear there as a light with on and off, brightness and all its effects. Needs an MQTT broker and Home Assistant 2024.11 or newer; it is off until you switch it on, and works wherever the program runs.
-- Home Assistant also shows what plays, who decided that, and a picture of the effect; and it has the favourite groups, the next effect, the timetable, following music, and whether all strings answer. There is a [card for the dashboard](home-assistant.md#a-card-for-the-dashboard) to paste.
+- Home Assistant also shows what plays, who decided that, and a picture of the effect; and it has the favourite groups, the next effect, the timetable, and whether all strings answer. There is a [card for the dashboard](home-assistant.md#a-card-for-the-dashboard) to paste.
 - An automation can ask for an effect or a brightness for a moment, from a second to an hour. Then everything is as it was, also colours that were not saved, a group, the timetable, or lights that are off. A blueprint does it without typing.
 - Automations can use all of that; the [guide](home-assistant.md#example-automations) has examples for dusk, midnight, a door bell, a film, a music player and a string that is gone (*tried in tests only*).
 - As an app, the backups of Home Assistant include your settings.
@@ -145,7 +145,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 ## Safety and privacy
 
-- Effects that flash fast are marked on their cards; of the 75 these are 9.
+- Effects that flash fast are marked on their cards; of the 86 these are 9.
 - One switch keeps everything that flashes off the tree, whoever asks for it: by hand, by timetable, from Home Assistant, from other light programs, to music and in effects of your own. It is a help, not a medical guarantee.
 - The page can have a password of at least 8 characters, set on the page or with a command, which also takes it away if you forget it.
 - In Home Assistant only those who have signed in there can open the page, unless you open it to the home network.
@@ -198,7 +198,7 @@ Only Govee has been tried on real lights, with two H80C4 strings. All others: *s
 - It cannot light RGBW LEDs over Art-Net, DDP or E1.31, or wired to the Raspberry Pi: there every LED gets red, green and blue only.
 - It cannot show readable text, photos or videos on the tree.
 - It cannot play music, and does not draw a show to a certain song; xLights does that and can play on the tree.
-- The effects for music cannot be put into groups or the timetable, and a tree follows only one microphone at a time.
+- A tree follows only one microphone at a time.
 - The timetable knows days of the week and times, but no dates and no sunset; automations of Home Assistant do.
 - It has one password for everybody, with no users and no different rights.
 - It has no encryption of its own and must not be opened to the internet directly; from outside, use Home Assistant or a VPN.

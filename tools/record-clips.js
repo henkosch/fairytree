@@ -38,6 +38,17 @@ const FROM = {
   planes: 23,
   comets_impact: 7,
   'r-ice_disco': 47,
+  // The made-up rhythm: from 13 on it builds up, and at 17.5 the drums are back.
+  bass_drop_music: 14,
+  swinging_planes: 16,
+  equalizer_music: 18,
+  disco_music: 18,
+  sheets: 18,
+  marbles: 18,
+  ripples: 18,
+  whirl: 18,
+  sparks: 18,
+  lanterns: 18,
 };
 
 const args = process.argv.slice(2);

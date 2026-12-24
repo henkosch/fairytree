@@ -67,13 +67,13 @@ export function openRunner({ view, page, writing, treeSwitch, guest, changed, sh
     const before = live;
     const stream = streamOf(box, {}, problem => {
       if (live?.box === box) fail(problem, text, frameNow());
-    });
+    }, made);
     live = { text, box, stream, made, tuned: {} };
     lastGood = text;
     hasBadEnd = isBroken = false;
     page.screen.borrow(guest);
     view.play(stream.effect, {}, { at: at / FPS, blend: BLEND_S });
-    treeSwitch.play(text, {});
+    treeSwitch.play(text, {}, made);
     before?.box.close();
     const doubt = doubtAbout(text, t);
     showTrouble(doubt, doubt?.said ?? '');

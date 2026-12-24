@@ -16,6 +16,7 @@ const FITS = {
   places: ['places', 'list'],
   chance: ['object'],
   events: ['object'],
+  sound: ['sound', 'object'],
   list: ['list', 'three', 'places', 'picture'],
   text: ['text', 'number'],
   number: ['number'],
@@ -79,7 +80,7 @@ function kindOfName(text, top, node, depth) {
   const argument = argumentAt(text, node);
   // What a list gives to a function need not be a light.
   if (argument === 'place') return null;
-  if (argument) return argument === 'settings' ? 'settings' : 'number';
+  if (argument) return ['settings', 'sound'].includes(argument) ? argument : 'number';
   const name = textOf(text, node);
   const named = [];
   top.cursor().iterate(n => {

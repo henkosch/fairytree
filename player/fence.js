@@ -124,11 +124,11 @@ export function openFence({ id, file, files }, layout, { background = false, pat
   const run = {
     leds,
     ready,
-    async frames(from, count, params, { fps = FPS, string } = {}) {
+    async frames(from, count, params, { fps = FPS, string, to } = {}) {
       await ready;
       const bytes = 3 * count * (string ? leds[string - 1] ?? 0 : leds.reduce((sum, n) => sum + n, 0));
       const limits = { patience_s: framesTake_s, longest: 2 * bytes + LONGEST_TEXT };
-      const { frames, spent_ms } = await ask({ from, count, params, fps, string }, limits);
+      const { frames, spent_ms } = await ask({ from, count, params, fps, string, to }, limits);
       return checked(() => readFrames({ frames: bytesOf(frames), ms: spent_ms / count }, bytes));
     },
     play: how => playAhead(run, how),

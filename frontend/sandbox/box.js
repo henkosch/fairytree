@@ -154,13 +154,14 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
   return {
     layout,
     leds,
-    /** Resolves to what the code exports: { mood, defaults, titles, stories }. */
+    /** Resolves to what the code exports: { mood, sound, defaults, titles, stories }. */
     ready: queue(start),
-    /** `count` pictures of the whole tree from picture `from` on (30 a second), one after the other: { frames, ms }. */
-    frames: (from, count, params) =>
+    /** `count` pictures of the whole tree from picture `from` on (30 a second), one after the other: { frames, ms }.
+     * `to` is the sound they move to (effects/engine/inside.js); without it that is the made-up rhythm. */
+    frames: (from, count, params, { to } = {}) =>
       queue(() => {
         const bytes = 3 * total * count;
-        const question = { from, count, params, fps: FPS, bytes };
+        const question = { from, count, params, fps: FPS, bytes, to };
         return ask({ question }, data => readFrames(data, bytes), patience.frames);
       }),
     close: () => close(),

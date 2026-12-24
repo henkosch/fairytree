@@ -14,9 +14,10 @@ export async function replay({ work, noted = work, text }, { layout, mayFlash, f
   if (endedBadly(noted)) return { problem: 'broken' };
   const leds = layout.strings.map(s => s.points.length);
   const box = openBox(text, layout, { leds });
+  let made;
   starting(noted, { by: 'replay' });
   try {
-    await box.ready;
+    made = await box.ready;
     await box.frames(0, 3, {});
     if (!mayFlash && (await flashes(await record(box, {}, { seconds: 15 }), layout))) {
       box.close();
@@ -31,7 +32,7 @@ export async function replay({ work, noted = work, text }, { layout, mayFlash, f
   return {
     effect: streamOf(box, {}, (problem, over) => {
       if (over) failed();
-    }).effect,
+    }, made).effect,
     close: () => box.close(),
   };
 }

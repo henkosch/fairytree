@@ -95,10 +95,12 @@ test('what comes by itself goes on, too, when the cookie is new', HOW, async t =
   t.after(device.close);
   const meter = `${FRAME}.document.querySelector('.meters .meter')?.dataset.state`;
   await inHomeAssistant(async (page, home) => {
-    await page.run(`${FRAME}.document.querySelector('[data-mood=party]').click()`);
+    await page.run(`${FRAME}.document.querySelector('[data-mood=sound]').click()`);
     await page.run(`${FRAME}.document.querySelector('#followMusic').click()`);
     await page.wait(`!!${FRAME}.document.querySelector('[data-who=device]')`);
     await page.run(`${FRAME}.document.querySelector('[data-who=device]').click()`);
+    await page.wait(`!!${FRAME}.document.querySelector('.meters')`);
+    await page.run(`${FRAME}.document.querySelector('.meters').scrollIntoView()`);
     await page.wait(`${meter} === 'hears'`);
     await comeBackLate(page, home);
     await page.wait(`${meter} === 'waiting'`);

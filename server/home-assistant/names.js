@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const LOCALES = path.join(import.meta.dirname, '..', '..', 'shared', 'locales');
 export const LANGUAGES = fs.readdirSync(LOCALES);
-const FILES = ['effects', 'groups', 'ui', 'entities', 'music'];
+const FILES = ['effects', 'groups', 'ui', 'entities'];
 /** Stands where nobody has translated something yet (frontend/ui/i18n.js). */
 const TO_TRANSLATE = 'TO TRANSLATE';
 /** The groups that come with the program have no name of their own. */
@@ -71,8 +71,6 @@ export async function openNames(language) {
       groups.map(({ id, name }) => ({ id, name: name || text(OUR_GROUPS[id] ?? 'groups.nameless') })),
       [none],
     ),
-    /** `effects` that follow music (effects/music/index.js), in their order. */
-    ofMusic: effects => distinct(effects.map(({ id }) => ({ id, name: text(`music.effects.${id}.title`) }))),
     /** `list`: all trees of the home, [{ id, name }]. A single one is just called the tree. */
     ofTree(list, id) {
       const i = list.findIndex(tree => tree.id === id);

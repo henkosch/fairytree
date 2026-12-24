@@ -14,6 +14,7 @@ export const EXAMPLES = [
   'glitter_dust',
   'pebble',
   'warm_breath',
+  'a_lamp_a_beat',
   'two_sparrows',
   'winter_evening',
   'midnight_bells',
@@ -240,6 +241,11 @@ export const HELPERS = {
       ['beatAt(time, settings)', '3'],
       'const beats = beatAt(time, { ...settings, bpm: 100 });\nconst level = pulse(beats, 3);',
     ),
+    carriedBy: f(
+      ['sound', 'ago'],
+      ['sound', '0'],
+      'const { flow } = carriedBy(sound);\nconst point = onSurface(flow, 14);',
+    ),
   },
   colour: {
     mix: f(
@@ -339,10 +345,12 @@ export const OPTIONAL = {
   glimmer: 2,
   cycle: 1,
   somewhere: 2,
+  carriedBy: 1,
 };
 /** What has to stand in the place of an argument, by its name; all others are numbers. */
 const NEEDS = {
   settings: 'settings',
+  sound: 'sound',
   colourOf: 'function',
   forget: 'function',
   workOut: 'function',
@@ -374,6 +382,7 @@ export const GIVES = {
   turned: 'point',
   somewhere: 'object',
   cycle: 'object',
+  carriedBy: 'object',
   recent: 'list',
   trail: 'list',
   shade: 'colour',
@@ -402,7 +411,7 @@ export const GIVES = {
 
 /** What a function gets that is given to one of these: by place, whatever it is called there. */
 export const CALLBACKS = {
-  colors: ['time', 'settings'],
+  colors: ['time', 'settings', 'sound'],
   forString: ['settings', 'string'],
   paintBy: ['height', 'angle', 'place', 'number'],
   byNight: ['place', 'number'],
@@ -420,6 +429,7 @@ export const WORDS = [
   'mood',
   'time',
   'settings',
+  'sound',
   'string',
   'height',
   'angle',
@@ -442,6 +452,8 @@ export const WORDS = [
   'push',
   'slice',
 ];
+/** What the sound of a moment has (effects/engine/hearing/sound.js): `sound.bass`. */
+export const SOUND = ['bass', 'middle', 'treble', 'level', 'beat', 'swell', 'beats', 'pitches', 'flow', 'ago'];
 /** What a light knows about itself: its place in the room. */
 export const LED = ['height', 'angle', 'x', 'y', 'z'];
 /** Of Math, what effects are made of. */

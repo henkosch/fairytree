@@ -22,7 +22,7 @@ export default {
   homeassistant: 'Home Assistant',
   homeassistant_for: 'Switch the tree from there, and use it in automations.',
   programs_for: 'xLights, LedFx and others can play on the tree, to music, too.',
-  music_for: 'The lights follow the music that this phone or computer hears.',
+  music_for: 'Effects that move to what a microphone hears, on this phone or on a device of its own.',
   password_for: 'So that not everybody in your home network can change the lights.',
   backup: 'Save and restore',
   backup_for: 'All settings in one file, also for moving to another computer.',

@@ -53,7 +53,7 @@ test('the players of strings that stay are the same ones, and a page that watche
       isOver = true;
     });
     await pause(1000);
-    assert.deepEqual([isOver, own.treeOf('1').state().music_device.trouble], [false, null]);
+    assert.deepEqual([isOver, own.treeOf('1').state().microphone.trouble], [false, null]);
     own.endWatching();
     await isSentOnAgain;
     own.treeOf('1').setBrightness(60);

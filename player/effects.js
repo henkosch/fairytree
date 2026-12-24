@@ -4,13 +4,16 @@ import { loadFresh } from '../shared/node/fresh.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { directRun } from './direct.js';
 
-let now;                                 // the modules in use: { draw, catalogue, openInside }
+let now;                                 // the modules in use: { draw, catalogue, openInside, openToSound }
 let layout = livingRoom;                 // of the tree in use
 await loadFresh(
-  ['effects/engine/draw.js', 'effects/engine/catalogue/catalogue.js', 'effects/engine/inside.js'],
-  ([draw, catalogue, { openInside }]) => {
+  [
+    'effects/engine/draw.js', 'effects/engine/catalogue/catalogue.js', 'effects/engine/inside.js',
+    'effects/engine/hearing/to-sound.js',
+  ],
+  ([draw, catalogue, { openInside }, { openToSound }]) => {
     draw.useTree(layout);
-    now = { draw, catalogue, openInside };
+    now = { draw, catalogue, openInside, openToSound };
   },
 );
 
@@ -25,6 +28,9 @@ export const strings = () => now.draw.strings();
 /** How many LEDs string n (1, 2, ...) has in the layout. */
 export const pointsOf = n => strings()[n - 1]?.length ?? 0;
 export const isMeasuring = id => now.catalogue.isMeasuring(id);
+
+/** effects/engine/hearing/to-sound.js, on the tree in use. */
+export const openToSound = how => now.openToSound(how);
 
 /** What draws one of ours, by its id, on the tree of a layout (run.js). */
 export function runOf(id, on) {

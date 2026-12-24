@@ -40,6 +40,7 @@ export function sentenceFor(name, t, has, inLesson = false) {
     `helpers.helpers.${name}.text`,
     `helpers.words.${keyOf(name)}`,
     ...(name.startsWith('Math.') ? [`helpers.math.${name.slice(5)}`] : []),
+    ...(name.startsWith('sound.') ? [`helpers.${name}`] : []),
   ])
     if (has(key)) return t(key);
   return null;
@@ -49,7 +50,8 @@ export function lineFor(found, { t, has, written: asWritten, value, inLesson }) 
   if (!found) return null;
   if (found.kind === 'helper')
     return { head: signature(found.name, t), text: sentenceFor(found.name, t, has, inLesson) };
-  const code = el('code', {}, found.kind === 'math' ? 'Math.' + found.name : asWritten);
+  const whole = { math: 'Math.', sound: 'sound.' }[found.kind];
+  const code = el('code', {}, whole ? whole + found.name : asWritten);
   if (found.kind === 'setting') {
     const [, ending] = /_(s|leds)$/.exec(found.name) ?? [];
     const own = inLesson && has(`helpers.lesson.${found.name}`);
@@ -60,7 +62,7 @@ export function lineFor(found, { t, has, written: asWritten, value, inLesson }) 
         : [t('helpers.setting'), ...(ending ? [t(`helpers.endings.${ending}`)] : [])].join(' '),
     };
   }
-  const text = sentenceFor(found.kind === 'math' ? 'Math.' + found.name : found.name, t, has, inLesson);
+  const text = sentenceFor((whole ?? '') + found.name, t, has, inLesson);
   return text && { head: code, text };
 }
 /** All there is to say about a helper. */

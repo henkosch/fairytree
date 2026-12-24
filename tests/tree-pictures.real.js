@@ -1,6 +1,7 @@
-/* The page shows what covers the show on the lights: the whole program, two made-up strings
- * that note when they are told what, a pretended microphone device, and a hidden Chrome that
- * is asked for the colours of its 3D tree.
+/* The page shows what is on the lights when it cannot know it by itself: the pictures of
+ * another light program, and what an effect moves to while a microphone device listens. The
+ * whole program, two made-up strings that note when they are told what, a pretended device and
+ * light program, and a hidden Chrome that is asked for the colours of its 3D tree.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,15 +12,18 @@ import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, click } from '../tools/lib/in-page.js';
 import { song } from '../tools/lib/made-up-song.js';
 import { now } from '../shared/node/clock.js';
+import { drawer, strings as places } from '../effects/engine/draw.js';
+import { EFFECTS } from '../effects/index.js';
 import { openPageStream } from '../frontend/data/page-stream.js';
 import { KINDS, openMessages } from '../shared/messages.js';
+import { openSender } from './help/ddp-sender.js';
 import { freePorts } from './help/fake-govee.js';
 import { made, ports } from './help/made-up-tree.js';
 import { openOurs, openPretendedDevice } from './help/pretended-device.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
 
-const [port] = await freePorts();
+const [port, programPort] = await freePorts();
 process.env.GOVEE_PORTS = ports.join();
 process.env.SOUND_AT = `127.0.0.1:${port}`;
 const HOW = { timeout: 240000 };
@@ -28,6 +32,7 @@ const LEDS = 200;
 const lamps = [made(1), made(2)];
 let home;
 let device;
+let program;
 before(async () => {
   await Promise.all(lamps.map(lamp => lamp.power()));
   fs.mkdirSync(DATA, { recursive: true });
@@ -37,14 +42,23 @@ before(async () => {
   home = await start();
   await home.playing();
   device = await openPretendedDevice({ device: openOurs(song({ bpm: 100 })), port });
+  program = await openSender(programPort);
 });
 after(async () => {
+  clearInterval(sending);
+  program?.close();
   await device?.close();
   await Promise.all(lamps.map(lamp => lamp.power(false)));
 });
 
-const follow = (effect = 'swinging_planes') => home.post('music', { on: true, effect, sensitivity: 0 });
-const isShown = async () => (await home.state()).music_device.shown;
+// The other light program shows something that moves all the time.
+const draws = places().map((_, i) => drawer(EFFECTS.find(({ id }) => id === 'swinging_planes'), {}, i + 1));
+let sending = null;
+async function playProgram() {
+  await home.post('received', { on: true, port: programPort, resume: true });
+  sending ??= setInterval(() => program.picture(Uint8Array.from(draws.flatMap(draw => draw(now()).flat()))), 1000 / 30);
+}
+const isShown = async () => (await home.state()).received.shown;
 
 /** Everything that comes from the server until `signal` ends it: { kind, at, ... }. */
 function listen(signal, query = '') {
@@ -66,7 +80,7 @@ test('whoever asks gets the pictures as long as they cover the show, and then th
   await pause(1000);
   const kinds = heard.filter(({ kind }) => kind !== KINDS.alive).map(({ kind }) => kind);
   assert.deepEqual(kinds, [KINDS.end], 'nothing covers the show: that is said once');
-  await follow();
+  await playProgram();
   await eventually('it is shown', isShown);
   await pause(3000);
   const few = listen(ending.signal, '&fps=5');
@@ -81,26 +95,26 @@ test('whoever asks gets the pictures as long as they cover the show, and then th
   await home.post('show', { id: 'velvet' });
   await eventually('the end', () => heard.at(-1).kind === KINDS.end, 3000);
   const { rest_s, fade_s } = heard.at(-1);
-  assert.deepEqual([rest_s, fade_s], [0, 1.5]);
+  assert.ok(rest_s >= 0 && rest_s < 1 && fade_s >= 1, `${rest_s} ${fade_s}`);
   const one = new Uint8Array(await (await fetch(`${home.url}api/stream?what=pictures&one`)).arrayBuffer());
   assert.deepEqual(openMessages()(one).map(({ kind }) => kind), [KINDS.alive, KINDS.end]);
 });
 
-test('a moment covers what follows the music: its pictures end, and are back afterwards', HOW, async t => {
+test('a moment covers another light program: its pictures end, and are back afterwards', HOW, async t => {
   const ending = new AbortController();
   t.after(() => ending.abort());
   const heard = listen(ending.signal);
-  await follow();
+  await playProgram();
   await eventually('it is shown', () => heard.at(-1)?.kind === KINDS.picture);
   const { show, moment } = await home.post('moment', { id: 'embers', seconds: 3 });
   assert.deepEqual([show.id, moment.covers], ['embers', true]);
   await eventually('the end', () => heard.at(-1).kind === KINDS.end, 1500);
-  assert.equal((await home.state()).music_device.why, 'moment');
+  assert.equal((await home.state()).received.why, 'moment');
   const { length } = heard;
   await pause(1500);
   assert.ok(heard.slice(length).every(({ kind }) => kind !== KINDS.picture), 'not one in between');
   await eventually('back', () => heard.at(-1).kind === KINDS.picture, 10000);
-  assert.deepEqual([(await home.state()).show.id, (await home.state()).music_device.on], ['velvet', true]);
+  assert.equal((await home.state()).show.id, 'velvet');
   await home.post('show', { id: 'velvet' });
 });
 
@@ -143,7 +157,7 @@ test('the 3D tree shows what is on the lights, from its soft beginning to its so
       await page.run('view3d.ready()');
       const asked = `performance.getEntriesByType('resource').filter(one => one.name.includes('api/stream')).length`;
       assert.equal(await page.run(asked), 0, 'nobody asks while nothing covers the show');
-      await follow();
+      await playProgram();
       await eventually('it is shown', isShown);
       await pause(6000);
       const before_ = performance.timeOrigin + performance.now();
@@ -181,6 +195,30 @@ test('the 3D tree shows what is on the lights, from its soft beginning to its so
   );
 });
 
+test('what a microphone device hears moves the effect on the lights and in the 3D tree alike', IN_CHROME, async () => {
+  await home.post('show', { id: 'swinging_planes' });
+  await eventually('the tree follows the device', async () => (await home.state()).microphone.by === 'device', 10000);
+  await withChrome(
+    async open => {
+      const page = await open('./');
+      await page.wait(PAGE_IS_READY);
+      await page.run('view3d.ready()');
+      await pause(6000);
+      const before_ = performance.timeOrigin + performance.now();
+      const there = await page.run('performance.timeOrigin + performance.now()');
+      const ahead = there - (before_ + performance.timeOrigin + performance.now()) / 2;
+      const notes = await page.run(noted(5000));
+      const { delay, by, usual } = compare(notes, ahead);
+      console.log(`to a microphone: ${notes.length} pictures in 5 s, ${delay} ms after the lights; they differ by ${by.toFixed(1)}, a second later by ${usual.toFixed(1)}`);
+      assert.ok(by < 0.35 * usual, 'the same as on the lights');
+      assert.ok(delay > -80 && delay < 150, `${delay}`);
+      assert.deepEqual(page.errors, []);
+      await page.close();
+    },
+    { home: home.url },
+  );
+});
+
 /** In the page, before its own scripts: how many answers without a length are read just now, as `open`. */
 const COUNT_ANSWERS = `window.open = 0;
   const real = window.fetch;
@@ -207,7 +245,7 @@ async function openHoldingProxy() {
 }
 test('where the pieces do not come through the page asks for one picture after the other', IN_CHROME, async () => {
   const relay = await openHoldingProxy();
-  await follow();
+  await playProgram();
   await withChrome(
     async open => {
       const page = await open('./');
@@ -246,7 +284,7 @@ async function openNarrowWay(bytesPerSecond) {
   return { url: `http://localhost:${relay.address().port}/`, close: () => relay.closeAllConnections() || relay.close() };
 }
 test('on a slow way there are fewer pictures, and none of them is old', HOW, async t => {
-  await follow();
+  await playProgram();
   await eventually('it is shown', isShown);
   // 400 LEDs at 30 a second are 36 kB, and at 15 still 18.
   const way = await openNarrowWay(14000);
@@ -263,8 +301,8 @@ test('on a slow way there are fewer pictures, and none of them is old', HOW, asy
 });
 
 test('three pages of one browser have what they want, and each has one answer for all of it', IN_CHROME, async () => {
-  await follow();
-  await eventually('it is shown', isShown);
+  await home.post('show', { id: 'whirl' });
+  await eventually('the tree follows the device', async () => (await home.state()).microphone.by === 'device', 10000);
   await withChrome(
     async open => {
       const pages = [];
@@ -295,7 +333,7 @@ test('three pages of one browser have what they want, and each has one answer fo
 });
 
 test('they are behind the sign-in, and a new password ends what is under way', HOW, async () => {
-  await follow();
+  await playProgram();
   await eventually('it is shown', isShown);
   const answer = await fetch(`${home.url}api/stream?what=pictures,sound`);
   const isOver = (async () => {

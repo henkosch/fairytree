@@ -4,13 +4,12 @@
  * top of the tree and comes crashing down. While the bass goes on, every deep drum sends a shock wave.
  */
 import {
-  Random, TAU, ZTOP, addTo, bell, blank, chanceOf, clamp, decay, distance, mix, mod, noise, onSurface, onTrunk, ownSeed,
+  Random, TAU, ZTOP, addTo, bell, blank, carriedBy, chanceOf, clamp, decay, distance, mix, mod, noise, onSurface, onTrunk, ownSeed,
   placesOf, rise, settle,
 } from '../helpers.js';
-import { carriedBy } from '../engine/hearing/carried.js';
 
 export default {
-  id: 'bass_drop',
+  id: 'bass_drop_music', mood: 'party', sound: true,
   defaults: {
     night: [3, 0, 8],
     build: [90, 10, 255], // the rings at first; the more tense it gets, the more they are hot

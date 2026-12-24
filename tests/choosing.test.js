@@ -35,9 +35,8 @@ function made({ shown = { id: 'disco', params: {} }, wouldFlash = async () => tr
     },
   };
   const show = { get: () => tree.shown, isHeldBack: () => isHeldBack, renewed: note('renewed') };
-  const music = { makeWay() {} };
   const moments = { latest: () => 0, isCovering: () => false, makeWay() {}, end() {}, dimmed() {} };
-  const choosing = openChoosing({ show, program, live, received, music, moments, find, wouldFlash });
+  const choosing = openChoosing({ show, program, live, received, moments, find, wouldFlash });
   return Object.assign(tree, { asked, choosing, names: () => asked.map(([name]) => name) });
 }
 

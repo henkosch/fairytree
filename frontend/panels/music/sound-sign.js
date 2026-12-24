@@ -5,8 +5,8 @@ import { whileSeen } from '../../ui/while-seen.js';
 import { followedOf, soundOf } from './device-sound.js';
 import { openMeter } from './meter.js';
 
-/** Puts it into the button. Returns follow(source), which says what it shows from now on: { watchSound }, that of a guest
- * that follows the microphone of this page, or { connection, state } with the device that a tree follows; null for
+/** Puts it into the button. Returns follow(source), which says what it shows from now on: { watchSound }, the
+ * microphone of this page, or { connection, state } with the device that a tree follows; null for
  * nothing. `state()` is what the connection last said. */
 export function openSoundSign(button, t) {
   let source = null;
@@ -18,9 +18,9 @@ export function openSoundSign(button, t) {
     return connection.watchSound(devices => {
       meter.connect(devices !== null);
       if (!devices) return;
-      const { music_device: device } = state();
-      const followed = device && followedOf(devices, device);
-      if (followed) meter.hear(soundOf(followed, device.sensitivity));
+      const { microphone } = state();
+      const followed = microphone && followedOf(devices, microphone);
+      if (followed) meter.hear(soundOf(followed, microphone.sensitivity));
     });
   }
   return next => {

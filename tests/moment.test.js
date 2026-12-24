@@ -39,7 +39,7 @@ function made(t, { files = {}, when = '2026-12-22T17:00' } = {}) {
   const program = openProgram({ store, show, book, lights, find, isMeasuring, ...clocks });
   const gone = new Set();
   const moments = openMoments({ show, lights, program, isMeasuring, mayStay: id => !gone.has(id), clock: clocks.clock });
-  const others = { live: { end() {} }, received: { makeWay() {} }, music: { makeWay() {} } };
+  const others = { live: { end() {} }, received: { makeWay() {} } };
   const choosing = openChoosing({ show, program, moments, ...others, find, wouldFlash: async () => false });
   const close = () => [moments, choosing, program, show, lights].forEach(part => part.close());
   t.after(close);

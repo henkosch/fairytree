@@ -16,6 +16,7 @@ const PARTS = [
   'picture',
   'current',
   'borrowing',
+  'sound',
   'trail',
   'side',
   'sheet',

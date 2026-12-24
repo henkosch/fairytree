@@ -40,7 +40,7 @@ function clipOf(id, state) {
 /** `begun` are the parts that the page begins with (main.js), and `does` what they do together: showTree(changes,
  * keep), together(on), and follow(state), which hears the connection's news. */
 export function openSurroundings(begun) {
-  const { view, news, realTree, picture, current, links, trouble, treePictures, does } = begun;
+  const { view, news, realTree, picture, current, links, trouble, treePictures, sound, does } = begun;
   const { showTree } = does;
   /** Says so if something could not be kept. */
   const keep = promise =>
@@ -58,7 +58,6 @@ export function openSurroundings(begun) {
   const cards = createCards(byId('cards'), {
     act: { play: pickCard, star: (id, on) => send(to => to.favourite(id, on)), edit: id => editing.show(id) },
     clipOf: id => clipOf(id, realTree.state),
-    tile: byId('musicTile'),
   });
   const lights = createLights(byId('lights'), {
     act: { lights: switchLights, follow: followTimetable, endMoment, settled: redraw },
@@ -72,7 +71,7 @@ export function openSurroundings(begun) {
   const sharing = openSharing(begun);
   const chooser = openChooser({ ...begun, trail, cards, keep, redraw });
   const panelsWatch = announcer();
-  /** Whether something made on this page is on the real tree, as the effect editor or the music says: 'this' that is
+  /** Whether something made on this page is on the real tree, as the effect editor says: 'this' that is
    * open, or that 'before'. The editor may be closed meanwhile. */
   let askAboutCode = () => null;
   const page = openPage({
@@ -86,7 +85,7 @@ export function openSurroundings(begun) {
     codeOnTree(ask) {
       askAboutCode = ask;
     },
-    does: { showTree, together: does.together, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
+    does: { showTree, lookAt: (id, all) => treeChooser.lookAt(id, all), speak, redraw, hint },
   });
   const filming = openFilming({ ...begun, title: () => title.name(), redraw });
   const pictureAway = openPictureAway({ filming, covers: coverTop });
@@ -193,6 +192,7 @@ export function openSurroundings(begun) {
     sharing.draw();
     // Whether something else has the picture now, or it stands still.
     treePictures.follow();
+    sound.follow();
   }
   function write() {
     i18n.fill(document);

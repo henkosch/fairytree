@@ -37,16 +37,16 @@ export function readFrames({ frames, ms }, bytes) {
   if (!(frames instanceof ArrayBuffer) || frames.byteLength !== bytes || !(ms >= 0 && ms < 1e6)) throw refusal('rules');
   return { frames: new Uint8Array(frames), ms };
 }
-/** What the code exports: { mood, defaults, titles, stories }, or an error that says what is missing.
+/** What the code exports: { mood, sound, defaults, titles, stories }, or an error that says what is missing.
  * Without a title it is called by its `id`. */
 export function readEffect(told, id = 'own-') {
-  const { isObject: good, colors, forString, defaults, title, story, mood } = parsed(told);
+  const { isObject: good, colors, forString, defaults, title, story, mood, sound } = parsed(told);
   // Built again with functions of our own in place of those there are, so one rule holds for all (own-effects.js).
-  const made = { title, story, mood, defaults: plain(defaults) };
+  const made = { title, story, mood, sound, defaults: plain(defaults) };
   if (colors === 'function') made.colors = () => [];
   if (forString !== 'undefined') made.forString = forString === 'function' ? params => params : null;
   const { effect, titles, stories } = ownEffect(id, { default: good === true ? made : null });
-  return { mood: effect.mood, defaults: effect.defaults, titles, stories };
+  return { mood: effect.mood, sound: effect.sound, defaults: effect.defaults, titles, stories };
 }
 /** The values of a sentence, as texts. */
 function shortTexts(values) {

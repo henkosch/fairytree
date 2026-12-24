@@ -17,7 +17,7 @@ export const shared = [
       },
       lead_s: {
         type: 'number',
-        description: 'How many seconds before its time a picture should come. 0 for quick ones.',
+        description: 'How many seconds before its time a picture should come.',
         minimum: 0,
       },
     },
@@ -31,8 +31,7 @@ export const shared = [
     properties: {
       due: {
         type: 'number',
-        description: 'The number of the picture that is due now, with a fraction, below 0 before the first. For ' +
-          'quick ones always the number that was sent.',
+        description: 'The number of the picture that is due now, with a fraction, below 0 before the first.',
       },
     },
     examples: [{ due: -24.66 }],
@@ -76,16 +75,7 @@ export const requests = {
     description: 'One page at a time. They cover the show, which goes on below. If the pictures before are still ' +
       'fading out, the answer waits for that. It ends by itself when nothing has come for three seconds.',
     querystring: OF_TREE,
-    body: {
-      type: 'object',
-      properties: {
-        quick: {
-          type: 'boolean',
-          description: 'For pictures that follow music: each comes alone and is shown at once.',
-        },
-      },
-      examples: [{}],
-    },
+    body: { type: 'object', examples: [{}] },
     response: {
       200: { description: 'Pictures may come now.', $ref: 'LiveSession#' },
       401: NOT_SIGNED_IN,
@@ -108,7 +98,7 @@ export const requests = {
     tags: ['Live pictures'],
     summary: 'Sends pictures to the tree',
     description: '30 of them are shown in a second. They come ahead of their time (`lead_s`), but not more than ' +
-      'three seconds. Quick ones come one at a time.',
+      'three seconds.',
     querystring: {
       type: 'object',
       required: ['from'],
@@ -119,11 +109,6 @@ export const requests = {
           minimum: 0,
           description: 'The number of the first picture, 0 at the beginning. What came before is left out.',
           examples: [0],
-        },
-        made: {
-          type: 'number',
-          description: 'Only for quick ones: when it was made, in milliseconds on any clock of the page.',
-          examples: [1766530838459],
         },
       },
     },
@@ -179,8 +164,8 @@ export const requests = {
     operationId: 'watch',
     tags: ['Live pictures'],
     summary: 'Gets what happens on the lights and at the microphones, as it happens',
-    description: '`pictures` are those that cover the show, to music or from other light programs, as the lights get ' +
-      'them. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a ' +
+    description: '`pictures` are those of other light programs that cover the show, as the lights get ' +
+      'them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a ' +
       'browser has only six connections to a server.\n\n' +
       '**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and ' +
       'at least every four seconds. Whoever wants more begins the next one before that. So "Try it out" waits for a ' +
@@ -189,13 +174,14 @@ export const requests = {
       '| Byte | Type | What |\n' +
       '|---|---|---|\n' +
       '| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or ' +
-      'nothing covers it; 3 the sound |\n' +
+      'nothing covers it; 3 the sound; 4 what is heard |\n' +
       '| 4 | uint32 | how many bytes come after the first 16 |\n' +
       '| 8 | float64 | when it was made, in seconds on the clock of the server |\n' +
       '| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two ' +
       'float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a ' +
       'list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, ' +
-      '`bands` being 16 numbers from 0 to 255 |\n\n' +
+      '`bands` being 16 numbers from 0 to 255. Of what is heard: JSON, the last pieces of it as in ' +
+      '`POST /api/sound`, in the seconds of the server; an empty list when nobody listens any more |\n\n' +
       'When a page asks, and what it does on a slow way: ' +
       '[http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#what-comes-by-itself).',
     querystring: {
@@ -205,8 +191,9 @@ export const requests = {
         ...TREE,
         what: {
           type: 'string',
-          enum: ['pictures', 'sound', 'pictures,sound', 'sound,pictures'],
-          description: 'What is wanted, one or both.',
+          pattern: '^(pictures|heard|sound)(,(pictures|heard|sound))*$',
+          description: 'What is wanted, one of them or several.',
+          examples: ['pictures', 'heard,sound'],
         },
         fps: {
           type: 'number',
@@ -229,7 +216,7 @@ export const requests = {
       },
       400: refused({
         'fps is 1 to 30': 'It is not.',
-        'what is pictures or sound, or both': 'It is something else, or missing.',
+        'what is one or more of pictures, heard, sound': 'It is something else, or missing.',
       }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,

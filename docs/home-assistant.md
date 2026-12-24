@@ -101,14 +101,12 @@ Every tree is a device with these parts:
 | Part | What it does |
 |---|---|
 | The light, called like the tree | On and off, brightness, and the effects: those of the program and your own |
-| Now playing | What the tree shows just now: the effect, the one for music, or *Off*. Its attributes say who decided that, for a card (`chosen_by`: *By the timetable*, *From the group*, *Chosen by hand*, *To the music*, *Another program*, *For a moment*) and for automations (`by`: `timetable`, `group`, `hand`, `music`, `program`, `moment`, the same in every language) |
+| Now playing | What the tree shows just now: the effect, or *Off*. Its attributes say who decided that, for a card (`chosen_by`: *By the timetable*, *From the group*, *Chosen by hand*, *Another program*, *For a moment*) and for automations (`by`: `timetable`, `group`, `hand`, `program`, `moment`, the same in every language) |
 | Picture | A picture of the effect that is on, the same as on its card on the page; a dark tree while the lights are off. For what has no video, such as an effect of your own that you have not filmed, it is a tree with plain lights |
 | Favourite group | Which favourite group takes turns, or *No group*. A group also switches the lights on |
 | Next effect | The next one of that group. If none takes turns, nothing happens |
 | Timetable | Switches the timetable on and off. Grey as long as the tree has none |
 | Back to the timetable | After something was chosen by hand |
-| Follow music | The tree follows a [separate microphone device](music.md) and moves with every sound. Choosing an effect switches it off |
-| Effect for music | Which effect that is |
 | Connection to the lights | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
 
 - **It is the same as choosing on the page.** For the timetable it counts as chosen by hand: it stays until the next entry starts. What you change on the page shows in Home Assistant, and the other way round.
@@ -158,7 +156,7 @@ actions:
       entity_id: light.christmas_tree
 ```
 
-**While the music player plays, the tree follows the music** (with a [separate microphone device](music.md)):
+**While the music player plays, an effect that moves to music, and then back to the timetable** (it follows a [separate microphone device](music.md), if there is one):
 
 ```yaml
 alias: The tree and the music
@@ -173,9 +171,17 @@ triggers:
     for: "00:01:00"
     id: "off"
 actions:
-  - action: "switch.turn_{{ trigger.id }}"
-    target:
-      entity_id: switch.christmas_tree_follow_music
+  - if: "{{ trigger.id == 'on' }}"
+    then:
+      - action: light.turn_on
+        target:
+          entity_id: light.christmas_tree
+        data:
+          effect: Swinging Planes
+    else:
+      - action: button.press
+        target:
+          entity_id: button.christmas_tree_back_to_the_timetable
 ```
 
 **When the door bell rings, a party for 20 seconds, and then back to what was on:**

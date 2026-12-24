@@ -8,6 +8,7 @@ import test, { after } from 'node:test';
 import { openLine } from '../server/line.js';
 import { tryOut } from '../player/trial.js';
 import { openOwnEffects } from '../server/own-effects.js';
+import { effectsOf } from '../server/own-files.js';
 import { openStore } from '../server/store.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { eventually, pause } from './help/wait.js';
@@ -290,4 +291,15 @@ test('with several trees it has to work on each of them', { timeout: 60000 }, as
   await a.until('both were tried', s => s.effects.length + s.broken.length === 2);
   assert.deepEqual(a.ids(), ['own-good']);
   assert.match(a.broken('fifty.js'), /60 colours/);
+});
+
+test('whoever tries an effect of somebody else draws it to a microphone that has heard no beat, too', async () => {
+  const text = `import { paintBy, shade } from 'magic-fairy-tree';
+export default { sound: true, colors: (time, settings, sound) => paintBy(settings, () => shade([200, 90, 0], sound.beats.at(-1).strength)) };`;
+  const { problem } = await tryOut(effectsOf({ 'x.js': text })[0], [layout]);
+  assert.match(problem.message, /strength/);
+  assert.equal(problem.line, 2);
+  const careful = text.replace('sound.beats.at(-1).strength', 'sound.beats.at(-1)?.strength ?? 0.3');
+  const { good } = await tryOut(effectsOf({ 'x.js': careful })[0], [layout]);
+  assert.equal(good.sound, true);
 });

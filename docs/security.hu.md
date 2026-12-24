@@ -31,7 +31,7 @@ A **Beállítások → Más fényprogramok** kapcsolóval az xLights, a LedFx é
 
 ## Külön mikrofonos eszköz
 
-A **Beállítások → Zene → Külön mikrofonos eszköz** beállítással a fa azt követi, amit egy [mikrofonos eszköz](music.hu.md) hall. Ez fánként külön kapcsolható, és alapból ki van kapcsolva. A program akkor is figyeli ezeket az eszközöket, amíg valakinél nyitva van ez az oldal, hogy a sávok mutassák, mit hallanak; a fa ettől nem mozdul. Ahogy fent, itt sincs jelszó a protokollban: amíg be van kapcsolva, a hálózatod bármelyik eszköze mozgathatja a fát, mintha zene szólna. Másra nem használható.
+A **Beállítások → Zene → Külön mikrofonos eszköz** oldalon választható ki, melyik [mikrofonos eszközt](music.hu.md) kövessék a zenére mozgó effektek. A program addig figyeli ezeket az eszközöket, amíg ilyen effekt megy, vagy amíg valakinél nyitva van ez az oldal, hogy a sávok mutassák, mit hallanak. Ahogy fent, itt sincs jelszó a protokollban: ilyenkor a hálózatod bármelyik eszköze mozgathat egy ilyen effektet, mintha zene szólna. Másra nem használható.
 
 - Hang nem érkezik, és semmi sem marad meg: csak az, hogy 16 hangmagasság-sáv milyen erős.
 - A program csak otthoni címeket hall meg, a túl sok adatot nem fogadja, semmire nem válaszol, és ami nem villoghat, az nem villog.
