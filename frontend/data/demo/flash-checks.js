@@ -3,7 +3,7 @@
  * (effects/engine/catalogue/held-back.js, own-checks.js).
  */
 import { find, isMeasuring } from '../../../effects/engine/catalogue/catalogue.js';
-import { flashes } from '../../../effects/engine/flashing.js';
+import { flashes, secondsOf } from '../../../effects/engine/flashing.js';
 import { openHeldBack, seenOf } from '../../../effects/engine/catalogue/held-back.js';
 import { openOwnChecks } from '../../../shared/own-checks.js';
 
@@ -21,7 +21,10 @@ export function openFlashChecks({ keeping, changed, replace }) {
         changed();
       },
     },
-    checkEverywhere: async (id, params, { seconds, rest_ms }) => flashes(find(id).effect, params, seconds, rest_ms),
+    async checkEverywhere(id, params, { seconds, rest_ms }) {
+      const { effect } = find(id);
+      return flashes(effect, params, secondsOf(seconds, effect.sound), rest_ms);
+    },
     isMeasuring,
   });
   const mayPlay = (show, params) => keeping.get('flashing') || checks.isCalm(show, params);

@@ -43,7 +43,7 @@ All of it is in the measure of the room: a scale that follows the loudest and th
 | `level`, `bass`, `middle`, `treble` | how loud it is, all of it and the three parts, 0 to 1. They rise at once and sink softly |
 | `beat` | 1 at a strong beat, less at a weak one, and dying away until the next |
 | `swell` | the same as `level`, but slow: it goes with the song and not with the beat. For backgrounds, which must not pump |
-| `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger |
+| `beats` | those of the last eight seconds, the oldest first: `{ number, age, strength, high }`. `number` counts on for ever, `strength` is 0 to 1 beside the others of the last seconds, `high` is 0 for a deep drum and 1 for a rattle. A beat is told at once; in the next hundredths of a second it may still turn out stronger. While a microphone has heard none yet the list is empty, which the made-up rhythm never is: whoever tries an effect draws it to that, too (`JUST_BEGUN` in `sound.js`) |
 | `pitches` | how loud it is at six places that only the pitches share which are really there, the deepest first. Music from a phone's loudspeaker has no bass, and then the first place is that of the deepest pitch it has. What is there is learnt within some seconds, and the shares glide |
 | `flow` | seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence. `carriedBy(sound)` is the same without its jerks |
 | `ago(seconds)` | `{ level, bass, middle, treble, swell, pitches, flow }` of so long ago, up to five seconds |
@@ -55,7 +55,7 @@ An effect keeps nothing: what a beat did a moment ago is worked out from its `ag
 
 ## The made-up rhythm
 
-`madeUpSound(second)` is a function of the time since the effect began and nothing else, so every string and every page has the same, and nothing is sent. A song of 70 seconds at 110 beats a minute, again and again: four phrases, each with nine seconds of drums and bass, four of soft bells without bass, and four in which a snare drives it on to the next one. It is worked out once, in about 40 ms.
+`madeUpSound(second)` is a function of the time since the effect began and nothing else, so every string and every page has the same, and nothing is sent. A song of 70 seconds at 110 beats a minute, again and again: four phrases, each with drums and bass, soft bells without bass, a snare that drives it on, and a fill that leads to the next one. No two are alike: the drums play for four to thirteen seconds, the bells for two to eight, and the tempo breathes by a few hundredths. High and low strokes take turns, so that effects which send them different ways reach the whole tree. What is struck between two beats is weak: more than two strong strokes in a second would flash. It is worked out once, in about 40 ms.
 
 It is what the clips are filmed to, what `npm run check` and `npm run sheet` use, and what the effect editor and the trial of an own effect hear. That it does not flash is measured as with every effect, also on small trees.
 

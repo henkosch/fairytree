@@ -1,5 +1,5 @@
 /* When nothing may flash: which shows do? Finding that out is called a check. It
- * looks at the pictures of half a minute, so it takes a while.
+ * looks at the pictures of half a minute, or of a whole made-up song, so it takes a while.
  *
  * Our own effects were checked on our own tree and carry a mark (tools/record.js).
  * On a tree of another shape they are checked again, once, because on few LEDs
@@ -8,7 +8,7 @@
  * goes on the tree: that is openOwnChecks (shared/own-checks.js), one for the
  * home. What flashes on any of its trees counts as flashing.
  *
- * A check sees half a minute. What flashes later is found while it plays, some
+ * A check sees no more than that. What flashes later is found while it plays, some
  * seconds before the lights show it: that is the player's (player/lookout.js).
  *
  * Who asks whom: here it is decided what has to be checked, and the answers go to

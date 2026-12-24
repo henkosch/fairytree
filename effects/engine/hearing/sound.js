@@ -26,6 +26,10 @@ export const SILENCE = {
   at: -Infinity, level: 0, bass: 0, middle: 0, treble: 0, swell: 0, pitches: Array(PITCHES).fill(0), flow: 0, beat: null,
 };
 
+/** What a microphone has heard when it begins to listen, as a run gets it (inside.js): no beat yet. The made-up rhythm
+ * never is without one, so whoever tries an effect draws it to this, too. */
+export const JUST_BEGUN = { pieces: [{ ...SILENCE, at: 0 }], moment: 0 };
+
 const BEAT_FADES_S = 0.25;
 const beatNow = beats => beats.reduce((most, { age, strength }) => Math.max(most, strength * Math.exp(-age / BEAT_FADES_S)), 0);
 

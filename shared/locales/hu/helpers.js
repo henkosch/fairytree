@@ -188,7 +188,7 @@ export default {
     level: 'Milyen hangos az egész, 0 és 1 között.',
     beat: 'Erős ütésnél 1, gyengébbnél kevesebb, és a következőig elhalkul.',
     swell: 'Milyen hangos a zene, 0 és 1 között. Lassan változik, nem ütésenként: háttérhez jó.',
-    beats: 'Az elmúlt nyolc másodperc ütései, elöl a legrégebbi. Mindegyiknek van .number (sorszám), .age (hány másodperce volt), .strength (ereje 0 és 1 között) és .high: 0 a mély dob, 1 a csörgő.',
+    beats: 'Az elmúlt nyolc másodperc ütései, elöl a legrégebbi. Mindegyiknek van .number (sorszám), .age (hány másodperce volt), .strength (ereje 0 és 1 között) és .high: 0 a mély dob, 1 a csörgő. A lista üres, amíg a mikrofon még egy ütést sem hallott.',
     pitches: 'Hat hangerő, a legmélyebb hangoktól a legmagasabbakig.',
     flow: 'Olyan másodpercek száma, amelyek csak annyit számítanak, amilyen hangos a zene. Ami ezzel mozog, hangos zenére fut, csendben megáll.',
     ago: 'Ugyanez egy pillanattal korábban: sound.ago(0.5).bass. Legfeljebb öt másodperccel.',

@@ -193,7 +193,7 @@ export default {
     level: 'How loud all of it is, 0 to 1.',
     beat: '1 at a strong beat, less at a weak one, and dying away until the next.',
     swell: 'How loud the song is, 0 to 1. It changes slowly, not with the beat: good for a background.',
-    beats: 'The beats of the last eight seconds, the oldest first. Each has .number, .age in seconds, .strength from 0 to 1, and .high: 0 is a deep drum, 1 a rattle.',
+    beats: 'The beats of the last eight seconds, the oldest first. Each has .number, .age in seconds, .strength from 0 to 1, and .high: 0 is a deep drum, 1 a rattle. The list is empty while a microphone has heard no beat yet.',
     pitches: 'Six loudnesses, from the deepest pitch to the highest.',
     flow: 'Seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence.',
     ago: 'The same as it was a moment ago: sound.ago(0.5).bass. Up to five seconds.',

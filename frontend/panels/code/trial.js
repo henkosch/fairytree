@@ -1,6 +1,7 @@
 /* Running a program in its closed box (../../sandbox/) to see whether it works,
  * before its pictures may be seen.
  */
+import { JUST_BEGUN } from '../../../effects/engine/hearing/sound.js';
 import { FPS, openBox } from '../../sandbox/box.js';
 import { flashes, record } from '../../sandbox/recording.js';
 
@@ -22,6 +23,7 @@ export async function tryOut(box, now, { mayFlash }) {
   let at = 0;
   try {
     const made = await box.ready;
+    if (made.sound) await box.frames(0, 1, {}, { to: JUST_BEGUN });
     for (at of [0, now, now + LATER_S * FPS]) await box.frames(at, LOOKED_AT, {});
     const isRefused = !mayFlash() && (await flashes(await record(box, {}, { seconds: MEASURED_S }), box.layout));
     return isRefused ? { problem: { flashing: true }, at } : { made };

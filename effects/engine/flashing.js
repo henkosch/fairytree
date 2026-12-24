@@ -16,6 +16,7 @@
  * directly, the server through server/flashing.js, which keeps the answers.
  */
 import { drawer, strings } from './draw.js';
+import { SONG_S } from './hearing/rhythm.js';
 
 const FPS = 30;
 const STEP = 0.1;
@@ -122,6 +123,11 @@ export function* watchFlashes(effect, params = {}, { from = 0, seconds = 30 } = 
     yield { most, sudden, score, at };
   }
 }
+
+const THOROUGH_S = 30;
+/** So many seconds are looked at if so many are wanted. Who looks thoroughly at something that moves to `sound` sees the
+ * whole made-up song: no phrase of it is like the others. */
+export const secondsOf = (wanted, sound) => (sound && wanted >= THOROUGH_S ? Math.max(wanted, SONG_S) : wanted);
 
 /** So long we work at a time, before anything else gets its turn. */
 const WORK_MS = 8;

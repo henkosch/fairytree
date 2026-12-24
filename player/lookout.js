@@ -1,7 +1,7 @@
 /* While nothing may flash: looks at the pictures of what plays on one tree, some
  * seconds before the lights show them, for as long as it plays.
  *
- * A check (flash-check.js) sees the first half a minute of a show. One that flashes
+ * A check (flash-check.js) sees the first half a minute of a show, or one song. One that flashes
  * later passes it, and so does one whose settings are changed in the middle. Here
  * the same pictures are drawn that the players will draw: an effect depends on
  * nothing but the time, its settings and the tree. So the server hears of what would

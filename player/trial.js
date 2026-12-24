@@ -3,7 +3,8 @@
  * like everywhere else (run.js), so nothing it does harms whoever tries it.
  */
 import { placesOf } from '../effects/engine/draw.js';
-import { runFlashes } from '../effects/engine/flashing.js';
+import { runFlashes, secondsOf } from '../effects/engine/flashing.js';
+import { JUST_BEGUN } from '../effects/engine/hearing/sound.js';
 import { refusal } from '../shared/reasons.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openRun } from './run.js';
@@ -29,6 +30,7 @@ async function tryOn(code, layout, patience_s) {
   const longest = setTimeout(run.close, LONGEST_MS, 'long');
   try {
     const { mood, sound, defaults, titles, stories } = await run.ready;
+    if (sound) await run.frames(0, 1, {}, { to: JUST_BEGUN });
     let brightest = 0;
     let spent_ms = 0;
     let made = 0;
@@ -44,7 +46,7 @@ async function tryOn(code, layout, patience_s) {
     // For one string, as every player draws only its own.
     const each_ms = spent_ms / made / run.leds.length;
     if (each_ms > SLOWEST_MS) throw refusal('slow', { needed: Math.round(each_ms), most: SLOWEST_MS });
-    const flashes = await runFlashes(run, placesOf(layout), {}, { seconds: FLASHING_S });
+    const flashes = await runFlashes(run, placesOf(layout), {}, { seconds: secondsOf(FLASHING_S, sound) });
     return { mood, sound, defaults, titles, stories, flashes };
   } finally {
     clearTimeout(longest);

@@ -128,12 +128,12 @@ All numbers go from 0 for silence to 1 for as loud as it gets in this room:
 | `sound.bass`, `sound.middle`, `sound.treble`, `sound.level` | how loud the deep, the middle and the high notes are, and all of it. They leap up and sink softly |
 | `sound.beat` | 1 at a strong beat, less at a weak one, and dying away until the next |
 | `sound.swell` | how loud the song is. It changes slowly, so a background with it does not pump |
-| `sound.beats` | the beats of the last eight seconds, the oldest first: `{ number, age, strength, high }`. For everything that a beat sets off and that lives on: the seconds since then are its `age`, and its chance comes from its `number`. `high` is 0 for a deep drum and 1 for a rattle |
+| `sound.beats` | the beats of the last eight seconds, the oldest first: `{ number, age, strength, high }`. For everything that a beat sets off and that lives on: the seconds since then are its `age`, and its chance comes from its `number`. `high` is 0 for a deep drum and 1 for a rattle. The list is empty while a microphone has heard no beat yet, so `sound.beats.at(-1)` may be nothing |
 | `sound.pitches` | six loudnesses from the deepest pitch to the highest, for columns |
 | `sound.flow` | seconds that count only as much as it is loud: what moves by it runs with loud music. `carriedBy(sound).flow` is the same without its jerks |
 | `sound.ago(seconds)` | all but the beats as they were a moment ago, up to five seconds. For trails |
 
-The best ones begin something at a beat and let it live: the one above is nearly `effects/examples/a_lamp_a_beat.js`, and `effects/music/ripples.js` is a grown one. A whole tree that goes bright and dark with `sound.bass` flashes, and is tiring. The checks and pictures below use the made-up rhythm: about 110 beats a minute, a calm part without bass from second 9 to 13, then a build-up, and at 17.5 the drums are back. Look at both parts: `--from 6`.
+The best ones begin something at a beat and let it live: the one above is nearly `effects/examples/a_lamp_a_beat.js`, and `effects/music/ripples.js` is a grown one. A whole tree that goes bright and dark with `sound.bass` flashes, and is tiring. The checks and pictures below use the made-up rhythm: about 110 beats a minute, in the first phrase a calm part without bass from second 9 to 13, then a build-up, and at 17.5 the drums are back; no phrase is like the others, and after 70 seconds the song begins anew. Look at both parts: `--from 6`.
 
 ### The helpers
 

@@ -9,6 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { directRun } from '../player/direct.js';
 import { openMixer } from '../player/mixer.js';
+import { tryOut } from '../player/trial.js';
 import { openInside } from '../effects/engine/inside.js';
 import * as draw from '../effects/engine/draw.js';
 import { openAsked } from '../effects/engine/hearing/asked.js';
@@ -16,14 +17,16 @@ import { openHeard } from '../effects/engine/hearing/heard.js';
 import { openHearing } from '../effects/engine/hearing/hearing.js';
 import { openLine } from '../effects/engine/hearing/line.js';
 import { SILENCE } from '../effects/engine/hearing/sound.js';
-import { madeUpSound } from '../effects/engine/hearing/rhythm.js';
+import { SONG_S, madeUpSound } from '../effects/engine/hearing/rhythm.js';
 import { openToSound } from '../effects/engine/hearing/to-sound.js';
-import { flashWatcher } from '../effects/engine/flashing.js';
+import { flashWatcher, secondsOf, watchFlashes } from '../effects/engine/flashing.js';
 import { EFFECTS } from '../effects/index.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openLateness } from '../shared/lateness.js';
 import { carryOverMusic } from '../server/former-music.js';
+import { effectsOf } from '../server/own-files.js';
 import { openStore } from '../server/store.js';
+import { treeOf } from '../tools/lib/measure.js';
 import { RATE, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
 
 const FPS = 30;
@@ -55,6 +58,48 @@ test('it is music: beats at 110 a minute, parts without bass, a drive, and nothi
   assert.ok(swellIn(12) < 0.8 * swellIn(6), 'a calm part');
   const strengthAt = second => sounds[second * FPS].beats.at(-1).strength;
   assert.ok(strengthAt(17) > strengthAt(14), 'then it builds up');
+});
+
+test('no phrase of it is like another, high strokes come as often as low ones, and the tempo breathes', () => {
+  const PHRASE_S = SONG_S / 4;
+  const beats = [];
+  for (let second = 8; second < SONG_S + 8; second += 1) {
+    for (const { number, age, strength, high } of madeUpSound(second).beats) beats[number] ??= { at: second - age, strength, high };
+  }
+  const all = Object.values(beats).filter(({ at }) => at >= 8 && at < SONG_S);
+  const highs = all.filter(({ high, strength }) => high > 0.65 && strength > 0.45).length;
+  const lows = all.filter(({ high, strength }) => high < 0.3 && strength > 0.45).length;
+  assert.ok(highs > 0.6 * lows && lows > 0.6 * highs, `${highs} high, ${lows} low`);
+  const inPhrase = k => all.filter(({ at }) => Math.floor(at / PHRASE_S) === k).map(({ at }) => (at % PHRASE_S).toFixed(1)).join(' ');
+  assert.equal(new Set([0, 1, 2, 3].map(inPhrase)).size, 4);
+  const paceAt = second => {
+    const drums = all.filter(({ at, strength }) => at > second && at < second + 4 && strength > 0.7).map(({ at }) => at);
+    return (drums.at(-1) - drums[0]) / Math.round((drums.at(-1) - drums[0]) * 110 / 60);
+  };
+  assert.ok(Math.abs(paceAt(18) - paceAt(27)) > 0.005);
+  // Two strong strokes in a second, and seldom a third at its edge.
+  const strong = all.filter(({ strength }) => strength > 0.45).map(({ at }) => at);
+  assert.ok(strong.every((at, i) => i < 2 || at - strong[i - 2] > 0.99), 'no more than two strong ones in a second');
+});
+
+test('Swinging Planes does not flash to it, on a tree with one long string neither', () => {
+  const layout = treeOf('1x200');
+  draw.onTree(layout, () => {
+    let most = 0;
+    for (const { score } of watchFlashes(named('swinging_planes'), {}, { from: 100, seconds: 40 })) most = score;
+    assert.ok(most < 1, `${most}`);
+  });
+  assert.equal(secondsOf(30, true), SONG_S, 'and a check sees the whole song');
+  assert.equal(secondsOf(30, false), 30);
+});
+
+test('whoever tries an effect of somebody else draws it to a microphone that has heard no beat, too', async () => {
+  const text = `import { paintBy, shade } from 'magic-fairy-tree';
+export default { sound: true, colors: (time, settings, sound) => paintBy(settings, () => shade([200, 90, 0], sound.beats.at(-1).strength)) };`;
+  const [code] = effectsOf({ 'x.js': text });
+  const { problem } = await tryOut(code, [null]);
+  assert.match(problem.message, /strength/);
+  assert.equal(problem.line, 2);
 });
 
 // ------------------------------------------------------------- what a microphone hears
