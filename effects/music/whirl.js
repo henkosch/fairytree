@@ -3,7 +3,7 @@
  * it, the bass, the middle or the high notes: it swells with that, and flares at a beat of its
  * own pitch. What they drop stays where it fell and dies away.
  */
-import { TAU, ZTOP, blank, decay, glow, mix, noise, onSurface, pick, placesOf, rise, settle } from '../helpers.js';
+import { TAU, ZTOP, blank, carriedBy, decay, glow, mix, noise, onSurface, pick, placesOf, rise, settle } from '../helpers.js';
 
 export default {
   id: 'whirl', mood: 'party', sound: true,
@@ -11,7 +11,8 @@ export default {
   colors(time, settings, sound) {
     const places = placesOf(settings);
     const picture = blank(settings, settings.night.map(value => value * rise(sound.swell, 0, 0.25)));
-    for (let light = 0; light < LIGHTS; light++) paintLight(picture, places, light, settings, sound);
+    const trail = AGES.map(age => ({ age, ...carriedBy(sound, age) }));
+    for (let light = 0; light < LIGHTS; light++) paintLight(picture, places, light, trail, settings, sound);
     return settle(picture);
   },
 };
@@ -20,22 +21,23 @@ const VOICES = ['bass', 'middle', 'treble'];
 const LIGHTS = VOICES.length;
 const TAIL_S = 1.7;
 const GRAIN_S = 0.07;
+/** What they dropped, the oldest first, and at last where they are now. */
+const AGES = Array.from({ length: Math.floor(TAIL_S / GRAIN_S) + 1 }, (_, grain) => GRAIN_S * grain).reverse();
 const TURNS = 0.62; // round the trunk in a second of loud music
-function paintLight(picture, places, light, settings, sound) {
+function paintLight(picture, places, light, trail, settings, sound) {
   const colour = pick([settings.light_1, settings.light_2, settings.light_3], light);
   const ember = mix(colour, [90, 0, 60], 0.6);
-  for (let age = TAIL_S; age >= GRAIN_S; age -= GRAIN_S) {
-    const then = sound.ago(age);
+  for (const { age, flow, swell } of trail.slice(0, -1)) {
     const left = 1 - age / TAIL_S;
-    glow(picture, places, whereIs(light, then.flow, settings), 0.9, mix(ember, colour, left), 0.5 * rise(then.swell, 0, 0.12) * left ** 1.6);
+    glow(picture, places, whereIs(light, flow, settings), 0.9, mix(ember, colour, left), 0.5 * rise(swell, 0, 0.12) * left ** 1.6);
   }
   // One of them flares, never all at once.
   const own = sound.beats.filter(({ high }) => Math.min(LIGHTS - 1, Math.floor(LIGHTS * high)) === light);
   const flare = own.reduce((most, { age, strength }) => Math.max(most, strength * decay(age, 0.3)), 0);
   const voice = 0.6 + 0.4 * softly(sound, VOICES[light]);
-  const here = whereIs(light, sound.flow, settings);
+  const now = trail.at(-1), here = whereIs(light, now.flow, settings);
   const softer = 1 - 0.65 * rise(here.z / ZTOP, 0.55, 0.9); // the tip has so few lights that it would flash
-  glow(picture, places, here, 1.1 + 0.5 * voice + 0.3 * flare, colour, 1.1 * voice * rise(sound.swell, 0, 0.12) + 0.35 * softer * flare);
+  glow(picture, places, here, 1.1 + 0.5 * voice + 0.3 * flare, colour, 1.1 * voice * rise(now.swell, 0, 0.12) + 0.35 * softer * flare);
 }
 
 /** How loud its voice has been in the last third of a second: with every flutter of the music the light would flicker. */
