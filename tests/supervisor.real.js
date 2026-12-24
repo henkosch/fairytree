@@ -71,10 +71,9 @@ test('a player that starts again finds its way back into the pictures of a brows
   const second = { leds: 200, rgb: Buffer.alloc(3 * 200 * FPS, 180).toString('base64') };
   let sent = 0;
   const sendAhead = () => {
-    for (; sent < (now() - start) * FPS + FPS; sent += FPS) tree.addPictures(sent, [second, second]);
+    for (; sent < (now() - start) * FPS + FPS; sent += FPS) tree.showPictures({ start, from: sent, parts: [second, second] });
   };
   const isCovered = lamp => picture(lamp)?.every(value => value >= 180);
-  tree.setLive({ start });
   const sending = setInterval(sendAhead, 200).unref();
   await eventually('on both', () => lamps.every(isCovered));
 
@@ -86,7 +85,7 @@ test('a player that starts again finds its way back into the pictures of a brows
   assert.ok(wasLeftAlone, 'the other one was left alone');
 
   clearInterval(sending);
-  tree.setLive({ start, end: now() });
+  tree.endPictures({ start, rest_s: 0, fade_s: 1 });
   await eventually('the show is back', () => lamps.every(lamp => !isCovered(lamp) && flowing(lamp)));
 });
 
