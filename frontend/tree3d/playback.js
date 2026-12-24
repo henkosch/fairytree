@@ -65,7 +65,7 @@ export function openPlayback() {
       heard,
       mayFlash: () => mayFlash,
       which: sizes.map((_, s) => s),
-      draw: (second, sound, which, moment) => (sound ? live(second, sound, moment) : drawn(second)),
+      draw: (second, which, sound, moment) => (sound ? live(second, sound, moment) : drawn(second)),
     });
   }
   function picturesOf(show) {
@@ -78,7 +78,7 @@ export function openPlayback() {
     if (pausedAt === null) return;
     const stood = (performance.now() - pausedAt) / 1000;
     pausedAt = null;
-    for (const show of [playing, leaving]) if (show?.start !== undefined) show.start += stood;
+    for (const show of [playing, leaving]) if (show && !show.picture) show.start += stood;
     if (leaving) leaving.from += stood;
     for (const covering of coverings) covering.delay(stood);
   }
@@ -115,10 +115,10 @@ export function openPlayback() {
     seconds: () => (playing ? clock() - playing.start : 0),
     /** Another one blends in over a second and starts at `at` seconds; the same one takes over the new settings
      * where it is now, unless `at` moves it. `blend` is another time to blend, in seconds. */
-    play(effect, params, { at, blend }) {
+    play(effect, params, { at = null, blend }) {
       const isSame = playing?.effect === effect;
       const next = { effect, params, picturesAt: drawing(effect, params) };
-      next.start = at === undefined && isSame ? playing.start : clock() - (at || 0);
+      next.start = at === null && isSame ? playing.start : clock() - (at || 0);
       // Tapped again while still blending: go on from the picture as it is. While
       // a slider is dragged the running short blend goes on instead of starting over.
       if (playing && !(isSame && leaving)) {

@@ -10,7 +10,7 @@
  * show is a line in OWN.
  */
 import { EFFECTS } from '../../index.js';
-import { READY, STARTER, ownRecipe } from './recipes.js';
+import { READY, STARTER, isMeasured, ownRecipe } from './recipes.js';
 import { tidy } from './settings.js';
 
 /** Whether it is one of our patterns that measure the tree: they can be played, but nobody chooses them for their
@@ -119,13 +119,15 @@ function placeOf({ id }) {
   return FLAT.includes(id) ? 1000 + FLAT.indexOf(id) : 500;
 }
 const OURS = [...EFFECTS, ...READY].sort((a, b) => placeOf(a) - placeOf(b));
+const BUILT_IN = [...OURS, STARTER];
 const played = id => builtIn(id) ?? own.effects?.find(e => e.id === id)?.effect;
-const builtIn = id => OURS.find(e => e.id === id) || (id === STARTER.id ? STARTER : undefined);
+const builtIn = id => BUILT_IN.find(e => e.id === id);
 /** Whether one of ours flashes: always, or on the tree in use, which the server found out. */
 const marked = effect => !!effect.flashes || !!own.marks?.includes(effect.id);
 /** How each kind of own show becomes one: what find() returns, or null if it cannot be played. */
 const OWN = {
-  profiles({ id, name, effect, params, flashes }) {
+  profiles(profile) {
+    const { id, name, effect, params, flashes } = profile;
     const of = played(effect);
     if (!of) return null;
     // The effect may have changed since the profile was saved: what fits is used.
@@ -136,7 +138,7 @@ const OWN = {
       params: fits,
       name: String(name),
       flashes: flashes ?? marked(of),
-      measured: flashes !== undefined,
+      measured: isMeasured(profile),
     };
   },
   recipes: ownRecipe,

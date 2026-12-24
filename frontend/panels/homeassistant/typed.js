@@ -16,10 +16,13 @@ export function portFor(encrypted, port) {
   if (![PLAIN, ENCRYPTED].includes(port)) return port;
   return encrypted ? ENCRYPTED : PLAIN;
 }
-/** `form`: { address, port, tls, name, password, language }. Without a word about the password the server keeps the
- * one it has; without a name there is none. */
+/** Without a word about the password the server keeps the one it has; without a name there is none. */
+function passwordFor(name, password) {
+  if (password) return { password };
+  return name ? {} : { password: null };
+}
+/** `form`: { address, port, tls, name, password, language }. */
 export function toSend({ address, port, name, password, ...rest }) {
-  const secret = password || (name.trim() ? undefined : null);
   return {
     on: true,
     automatic: false,
@@ -27,6 +30,6 @@ export function toSend({ address, port, name, password, ...rest }) {
     ...addressIn(address),
     name: name.trim(),
     ...rest,
-    ...(secret !== undefined && { password: secret }),
+    ...passwordFor(name.trim(), password),
   };
 }

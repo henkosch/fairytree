@@ -21,31 +21,23 @@ const looking = () =>
 /** `of(path)` is the whole address of a request, with the tree in it. */
 export function scanRequests(of) {
   /** Asks, and throws an error with the server's word for it: { word, status, answer }. */
-  async function ask(what, body, options = {}) {
-    const json = body !== undefined && !(body instanceof Blob);
-    const r = await fetch(
-      of('scan/' + what),
-      body === undefined
-        ? options
-        : {
-            ...options,
-            method: 'POST',
-            body: json ? JSON.stringify(body) : body,
-            headers: { 'Content-Type': json ? 'application/json' : 'application/octet-stream' },
-          },
-    );
+  async function ask(what, options = {}) {
+    const r = await fetch(of('scan/' + what), options);
     if (r.status === 401) return signInAgain();
     const answer = await r.json().catch(() => ({}));
     if (!r.ok)
       throw Object.assign(new Error(answer.error || r.status), { word: answer.error, status: r.status, answer });
     return answer;
   }
+  const send = (what, type, body, options = {}) =>
+    ask(what, { ...options, method: 'POST', headers: { 'Content-Type': type }, body });
+  const sendJson = (what, body) => send(what, 'application/json', JSON.stringify(body));
 
   return {
     state: () => ask('state'),
     map: () => ask('map'),
     /** pattern, point, remove, settle, use, by_hand, back: all answer with the state. */
-    change: (what, body = {}) => ask(what, body),
+    change: (what, body = {}) => sendJson(what, body),
 
     /** Sends a video piece by piece. Whatever comes between (a locked screen, weak
      * Wi-Fi, the page closed and opened again), it goes on where it stopped.
@@ -57,11 +49,12 @@ export function scanRequests(of) {
       while (id === null || have < file.size) {
         try {
           await looking();
-          if (id === null) ({ id, have } = await ask('video', { name: file.name, size: file.size }));
-          else
-            ({ have } = await ask(`upload?id=${id}&at=${have}`, file.slice(have, have + PIECE), {
-              signal: AbortSignal.timeout(PATIENCE_MS),
-            }));
+          if (id === null) ({ id, have } = await sendJson('video', { name: file.name, size: file.size }));
+          else {
+            const signal = AbortSignal.timeout(PATIENCE_MS);
+            const piece = file.slice(have, have + PIECE);
+            ({ have } = await send(`upload?id=${id}&at=${have}`, 'application/octet-stream', piece, { signal }));
+          }
           misses = 0;
           tell(have / file.size, false);
         } catch (e) {

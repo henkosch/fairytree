@@ -26,6 +26,8 @@ const MS_FOR_AN_LED = 0.04, MS_BESIDES = 3;
 
 /** The kinds of LEDs, and the order in which nearly all of them want their colours. */
 const USUAL_ORDER = { WS2812: 'GRB', APA102: 'BGR' };
+/** So it depends on the kind of LEDs what is meant if nobody chooses: no order is the preset. */
+const { preset, ...ORDER_OF_CHIP } = ORDER;
 const settings = [
   LEDS,
   {
@@ -38,7 +40,7 @@ const settings = [
     },
     choices: Object.keys(USUAL_ORDER), preset: 'WS2812',
   },
-  { ...ORDER, preset: undefined },
+  ORDER_OF_CHIP,
 ];
 
 // --------------------------------------------------------- can it work here?

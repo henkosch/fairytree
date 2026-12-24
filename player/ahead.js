@@ -125,7 +125,7 @@ export function playAhead(run, { string, fps, params, seconds, start, heard, may
     const asked = openAsked(run, heard);
     toSound = openToSound({
       heard, mayFlash, which: [string - 1],
-      draw(second, sound, which, moment) {
+      draw(second, which, sound, moment) {
         if (!sound) return [pictureAt(second)];
         const all = asked(second, moment, params);
         return all && which.map(s => all[s]);

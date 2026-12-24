@@ -24,7 +24,7 @@ export const ledsInput = props => el('input', { type: 'number', min: 1, max: MOS
 /** A whole number, or null for whatever is none. */
 export const wholeNumber = input => (input.value.trim() === '' ? null : Math.round(Number(input.value)));
 
-const isNumber = ({ key, from }) => key === 'leds' || from !== undefined;
+const isNumber = ({ key, from }) => key === 'leds' || Number.isFinite(from);
 function numberInput({ key, from, to, preset }) {
   if (key === 'leds') return ledsInput({ inputMode: 'numeric' });
   return el('input', { type: 'number', inputMode: 'numeric', min: from, max: to, placeholder: preset ?? '' });
@@ -48,9 +48,10 @@ function answerIn(input, setting) {
 
 /** The input for a setting: { element, input, value() }. `key` is for keyed(), `value` what is known already, and
  * `changed(value)` hears of every change. */
-export function openField(setting, { key, value, changed = () => {} }) {
+export function openField(setting, { key, value = setting.preset, changed = () => {} }) {
   const input = keyed(key, inputFor(setting));
-  if (value !== undefined && value !== setting.preset) input.value = value;
+  // What the driver takes by itself is no answer: the input only hints at it.
+  if (value !== setting.preset) input.value = value;
   const answer = () => answerIn(input, setting);
   input.oninput = () => changed(answer());
   // The browser wants to show what is wrong, and cannot in something that is closed.

@@ -46,7 +46,7 @@ function findAgain(control, box) {
   const isSame = one => one.tagName === control.tagName && nameOf(one) === name;
   function itself(controls) {
     if (isDone) return null;
-    if (key !== undefined) return byKey(box, key);
+    if (key) return byKey(box, key);
     if (controls[at] && isSame(controls[at])) return controls[at];
     return 'removes' in control.dataset ? null : controls.find(one => isSame(one) && isShown(one));
   }

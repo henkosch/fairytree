@@ -43,7 +43,7 @@ export function openSupervisor(entries, {
   const pace = { ...PACE, ...otherPace };
   /** What all players have been told last. `live`: pictures that come ahead of time cover the show, { start }. `sound`:
    * what the microphone has heard lately. */
-  const now = { layout, show, light, fps: most, live: undefined, sound: [] };
+  const now = { layout, show, light, fps: most, live: null, sound: [] };
   let strings = [];                      // in order: { player, lights, watch }
   let changing = null;                   // a promise: other strings are being put in place
   let isClosing = false;
@@ -53,7 +53,8 @@ export function openSupervisor(entries, {
     const n = i + 1, say = (...what) => log(`[${label}string ${n}]`, ...what);
     const greeting = () => {
       const { layout: itsLayout, show: itsShow, fps, live, sound } = now;
-      return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, live, sound };
+      const ahead = live && { live };
+      return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, ...ahead, sound };
     };
     const stringProcess = openStringProcess({
       n, folder, pace, say, greeting, onMistake: mistake, onStuck: stuck,
@@ -155,6 +156,17 @@ export function openSupervisor(entries, {
     await Promise.all(inPlace);
   }
 
+  function showAtOnce(parts) {
+    strings.forEach(({ stringProcess }, i) => parts[i] && stringProcess.tell({ received: parts[i] }));
+  }
+  function showAhead({ start, from, parts }) {
+    if (now.live?.start !== start) {
+      now.live = { start };
+      tellAll({ live: now.live });
+    }
+    strings.forEach(({ stringProcess }, i) => parts[i] && stringProcess.tell({ pictures: { from, ...parts[i] } }));
+  }
+
   strings = entries.map(newString);
   for (const { watch } of strings) watch.begin();
 
@@ -185,19 +197,14 @@ export function openSupervisor(entries, {
     },
     /** Finished pictures cover the show, for each string one of `parts`: { rgb, eased } is seen at once. With a `start`
      * they come ahead of their time: from number `from` on, 30 for each second since then, { leds, rgb } (live.js). */
-    showPictures({ start, from, parts }) {
-      if (start !== undefined && now.live?.start !== start) {
-        now.live = { start };
-        tellAll({ live: now.live });
-      }
-      strings.forEach(({ stringProcess }, i) => {
-        if (parts[i]) stringProcess.tell(start === undefined ? { received: parts[i] } : { pictures: { from, ...parts[i] } });
-      });
+    showPictures({ start = null, from, parts }) {
+      if (start === null) showAtOnce(parts);
+      else showAhead({ start, from, parts });
     },
     /** The last one stands still for `rest_s` seconds, and then fades. `start`: of those that come ahead of time. */
-    endPictures({ start, rest_s, fade_s }) {
-      if (start === undefined) return tellAll({ received: { rest_s, fade_s } });
-      now.live = undefined;
+    endPictures({ start = null, rest_s, fade_s }) {
+      if (start === null) return tellAll({ received: { rest_s, fade_s } });
+      now.live = null;
       return tellAll({ live: { start, end: clock() + rest_s, fade_s } });
     },
     /** Other strings, while everything goes on. Resolves when they are in place. If some are just being put in place

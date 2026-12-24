@@ -48,7 +48,7 @@ export function open(box, { connection, page, t }) {
 
   /** Somebody saved it anew since it was tuned here: then the changes from before wait until they are asked for. */
   function oldChanges() {
-    const old = Object.keys(show.params).length ? undefined : oldChangesTo(show.id);
+    const old = Object.keys(show.params).length ? null : oldChangesTo(show.id);
     if (!old) return null;
     function forget() {
       keepChanges(show.id, {});

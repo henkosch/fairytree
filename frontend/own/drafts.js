@@ -76,15 +76,15 @@ export function keepChanges(id, params) {
     tuned: Object.keys(params).length && id !== NEW ? { ...tuned, [id]: { of: savedAs(id), params } } : tuned,
   });
 }
-/** The changes this browser last made to a show, or nothing. */
+/** The changes this browser last made to a show, or null. */
 export function changesTo(id) {
   const kept = memory.get('tuned')[id];
-  return kept && fitting(id, kept) ? kept.params : undefined;
+  return kept && fitting(id, kept) ? kept.params : null;
 }
 /** Those to a version that is no longer the saved one: to be offered, not played. */
 export function oldChangesTo(id) {
   const kept = memory.get('tuned')[id];
-  return kept?.params && find(id) && !fitting(id, kept) ? kept.params : undefined;
+  return kept?.params && find(id) && !fitting(id, kept) ? kept.params : null;
 }
 
 /** A changed recipe becomes a draft of its own when its show was saved anew or removed, or is one of ours. */

@@ -70,12 +70,13 @@ export function openWinding({ panel }) {
   }
   /** Only a tree that was made of a sample can be perfectly regular. */
   function regular({ wound }) {
-    if (wound.regular === undefined) return null;
-    function set(isRegular) {
-      wound.regular = isRegular;
+    const { regular: isRegular = null } = wound;
+    if (isRegular === null) return null;
+    function set(isWanted) {
+      wound.regular = isWanted;
       panel.changed();
     }
-    return keyed('regular', toggle(t('tree.regular'), wound.regular, set));
+    return keyed('regular', toggle(t('tree.regular'), isRegular, set));
   }
   return {
     /** The samples to make a new tree of: its look, and the answers as far as the sample knows them. */

@@ -106,7 +106,7 @@ export function openTrees({ drivers, folder, tell }) {
       if (isNew) log(`[${tree.label}string ${i + 1}] not played: another string has a part of its controller`);
     });
   }
-  /** The supervisor that has a string, and its number there, from 0; nothing if it hangs nowhere. By its address on this
+  /** The supervisor that has a string, and its number there, from 0; null if it hangs nowhere. By its address on this
    * tree, where somebody may just be setting it up; on another one it may have another address by now. */
   function whoHas(string, id) {
     const own = trees.get(id), others = [...trees.values()].filter(tree => tree !== own);
@@ -115,7 +115,7 @@ export function openTrees({ drivers, folder, tell }) {
       const i = tree.wanted?.findIndex(tree === own ? isHere : isThere) ?? -1;
       if (i >= 0) return { supervisor: tree.supervisor, i };
     }
-    return undefined;
+    return null;
   }
 
   return {

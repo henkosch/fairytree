@@ -67,7 +67,8 @@ export function openBox(code, layout, { leds, beside = [], patience = PATIENCE }
     if (typeof data?.breath === 'number') return breathed?.(data.breath);
     if (!waiting) return close('rules');
     try {
-      if (data?.problem !== undefined) return settle('reject', failure(readProblem(data.problem)));
+      const { problem = null } = data ?? {};
+      if (problem !== null) return settle('reject', failure(readProblem(problem)));
       settle('resolve', waiting.read(data));
     } catch (e) {
       if (e.known?.reason === 'rules') return close('rules');

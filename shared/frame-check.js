@@ -15,7 +15,7 @@ const shown = v => {
 
 /** Throws if what colors() returned at second `t` is no picture for a string of `leds` LEDs. */
 export function checkFrame(frame, leds, t) {
-  if (!Array.isArray(frame)) throw refusal('no_list', { is: frame === undefined ? 'undefined' : typeof frame });
+  if (!Array.isArray(frame)) throw refusal('no_list', { is: typeof frame });
   if (frame.length !== leds) throw refusal('number_of_colours', { wanted: leds, got: frame.length });
   const wrong = frame.findIndex(px => !isColour(px));
   if (wrong < 0) return;

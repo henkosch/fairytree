@@ -13,3 +13,7 @@ export const given = parts => Object.fromEntries(Object.entries(parts).filter(([
 export async function applyGiven(parts, acts) {
   for (const [name, act] of Object.entries(acts)) if (isGiven(parts[name])) await act(parts[name]);
 }
+/** The same where nothing has to be waited for: all is done, or an error thrown, when it returns. */
+export function applyGivenNow(parts, acts) {
+  for (const [name, act] of Object.entries(acts)) if (isGiven(parts[name])) act(parts[name]);
+}

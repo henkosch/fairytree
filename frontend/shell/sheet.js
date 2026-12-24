@@ -69,8 +69,9 @@ export function openSheet({ trail, side, current, openPanel, letWaitersDraw }) {
   }
   /** What was open is gone: back to where its card was pressed, unless somebody went on from there. */
   function scrollBack(was) {
-    const { from, to } = was?.scroll ?? {};
-    if (to !== undefined && Math.abs(scroller().scrollTop - to) < 2) scroller().scrollTop = from;
+    if (!was?.scroll) return;
+    const { from, to } = was.scroll;
+    if (Math.abs(scroller().scrollTop - to) < 2) scroller().scrollTop = from;
   }
   /** To where it was before the sheet opened, or to the button for it. */
   function giveFocusBack(was) {

@@ -48,7 +48,7 @@
  */
 import { setOwn } from '../../effects/engine/catalogue/catalogue.js';
 import { guarded } from './announcer.js';
-import { about, ask } from './ask.js';
+import { about, ask, post } from './ask.js';
 import { inBrowser } from './in-browser.js';
 import { openLastSaid } from './last-said.js';
 import { ownShows } from './own-shows.js';
@@ -186,7 +186,7 @@ function onServer(first, { tree, all = false, signal }) {
     const { id, params, goOn } = choice;
     const number = said.nextNumber();
     try {
-      const answer = await ask(toAll('show'), { id, params, ...(goOn && { go_on: true }) });
+      const answer = await post(toAll('show'), { id, params, ...(goOn && { go_on: true }) });
       if (settle(choice)) hear(answer, number, said.turn);
       choice.done();
     } catch (e) {
@@ -204,7 +204,7 @@ function onServer(first, { tree, all = false, signal }) {
   async function change(path, body) {
     const { turn } = said;
     try {
-      const answer = await ask((['lights', 'moment'].includes(path) ? toAll : of)(path), body);
+      const answer = await post((['lights', 'moment'].includes(path) ? toAll : of)(path), body);
       hear(answer, said.nextNumber(), turn);
       return answer.body;
     } catch (e) {
@@ -291,7 +291,7 @@ function onServer(first, { tree, all = false, signal }) {
     remove: id => change('remove', { id }),
     saveMicrophone: changes => change('microphone', changes),
     // After so long nobody wants it any more.
-    sendSound: async body => (await ask(of('sound'), body, 1000)).body,
+    sendSound: async body => (await post(of('sound'), body, 1000)).body,
     timetable: now => change('timetable', now),
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
@@ -302,45 +302,45 @@ function onServer(first, { tree, all = false, signal }) {
     watchSound: see => watchStream('sound', message => see(message === LOST ? null : devicesIn(message))),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
-      change: async settings => (await ask(of('mqtt'), settings)).body,
+      change: async settings => (await post(of('mqtt'), settings)).body,
     },
     backup: {
-      get: async () => (await ask(of('settings-backup'), undefined, 15000)).body,
-      check: async file => (await ask(of('settings-backup/check'), file, ALL_ANEW_MS)).body,
+      get: async () => (await ask(of('settings-backup'), 15000)).body,
+      check: async file => (await post(of('settings-backup/check'), file, ALL_ANEW_MS)).body,
       async restore(file) {
-        await ask(of('settings-backup/restore'), file, ALL_ANEW_MS);
+        await post(of('settings-backup/restore'), file, ALL_ANEW_MS);
         poll();
       },
       before: async () => (await ask(of('settings-backup/before'))).body,
       async undo() {
-        await ask(of('settings-backup/undo'), {}, ALL_ANEW_MS);
+        await post(of('settings-backup/undo'), {}, ALL_ANEW_MS);
         poll();
       },
     },
     // Sending a video and making it small takes a while.
     async saveClip(id, video) {
-      await ask(of('clip?id=' + encodeURIComponent(id)), video, 300000);
+      await post(of('clip?id=' + encodeURIComponent(id)), video, 300000);
       poll();
     },
     setPassword: password => change('password', { password }),
     async signOut() {
-      await ask(of('sign-out'), {});
+      await post(of('sign-out'), {});
       location.reload();
     },
     setup: {
       // The lights themselves are asked, and some take their time.
       get: async () => (await ask(of('setup'))).body,
-      search: async address => (await ask(of('setup/search'), address ? { address } : {}, 15000)).body,
-      blink: async string => (await ask(of('setup/blink'), string, 15000)).body,
+      search: async address => (await post(of('setup/search'), address ? { address } : {}, 15000)).body,
+      blink: async string => (await post(of('setup/blink'), string, 15000)).body,
       async save(setup) {
-        const { body } = await ask(of('setup'), setup, 20000);
+        const { body } = await post(of('setup'), setup, 20000);
         poll();
         return body;
       },
       /** Which strings know themselves where their LEDs are, { known, flat }, and to take that over. */
-      maps: async () => (await ask(of('setup/maps'), undefined, 15000)).body,
+      maps: async () => (await ask(of('setup/maps'), 15000)).body,
       async takeMaps(which) {
-        const { body } = await ask(of('setup/maps'), which, 20000);
+        const { body } = await post(of('setup/maps'), which, 20000);
         poll();
         return body;
       },
@@ -352,7 +352,7 @@ function onServer(first, { tree, all = false, signal }) {
       /** Whether other light programs may play on it: { on, port, resume } (POST api/received). */
       saveReceived: changes => change('received', changes),
       removeTree: async id => {
-        await ask(of('tree/remove'), { id }, 15000);
+        await post(of('tree/remove'), { id }, 15000);
         poll();
       },
     },

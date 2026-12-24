@@ -95,13 +95,13 @@ export function settingsInto(text, values) {
 // ------------------------------------------------------------------ the title
 const unquoted = s => s.slice(1, -1).replace(/\\(['"\\])/g, '$1');
 export const quoted = s => `'${s.replace(/[\\']/g, '\\$&')}'`;
-/** The text of the title a person sees in this language, as a node; undefined if there is none that can be read. */
+/** The text of the title a person sees in this language, as a node; null if there is none that can be read. */
 function titleAt(text, object, language) {
   const p = property(text, object, 'title');
   const value = p && valueOf(p);
-  if (value?.name !== 'ObjectExpression') return value?.name === 'String' ? value : undefined;
+  if (value?.name !== 'ObjectExpression') return value?.name === 'String' ? value : null;
   const each = [language, 'en'].map(l => property(text, value, l)).find(Boolean) ?? value.getChild('Property');
-  return each && valueOf(each)?.name === 'String' ? valueOf(each) : undefined;
+  return each && valueOf(each)?.name === 'String' ? valueOf(each) : null;
 }
 /** The title in the code, or null. */
 export function titleIn(text, language) {

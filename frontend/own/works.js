@@ -93,7 +93,7 @@ export const newKey = () => Math.random().toString(36).slice(2, 10);
 export function keepWork(work) {
   const all = works();
   const there = all.find(w => w.key === work.key);
-  const beside = !!there && work.seen !== undefined && there.seen !== work.seen;
+  const beside = !!there && !!work.seen && there.seen !== work.seen;
   if (beside) work.key = newKey();
   // It is another program now: what the one before did does not count any more.
   if (there && there.text !== work.text) wentWell(work.key);

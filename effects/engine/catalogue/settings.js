@@ -30,11 +30,11 @@ export function limits(key, own) {
   return { min: round(own * 0.25), max: round(max), step: round((max - own * 0.25) / 200) };
 }
 
-/** One setting as the effect can use it; undefined if it is of another kind than `usual`, the effect's own. */
+/** One setting as the effect can use it; null if it is of another kind than `usual`, the effect's own. */
 function tidyValue(key, value, usual) {
-  if (key === 'recipe') return checkRecipe(value).recipe ?? undefined;
-  if (isColour(usual)) return isColour(value) ? value.map(c => clamp(Math.round(c), 0, 255)) : undefined;
-  if (!Number.isFinite(usual) || !Number.isFinite(value)) return undefined;
+  if (key === 'recipe') return checkRecipe(value).recipe;
+  if (isColour(usual)) return isColour(value) ? value.map(c => clamp(Math.round(c), 0, 255)) : null;
+  if (!Number.isFinite(usual) || !Number.isFinite(value)) return null;
   if (isSeed(key)) return clamp(Math.round(value), 0, 1e6);
   const { min, max } = limits(key, usual);
   return clamp(value, min, max);
@@ -43,12 +43,11 @@ function tidyValue(key, value, usual) {
  * server. `own` is what a profile makes of the effect's settings: what is the
  * same there is left out. */
 export function tidy(params, defaults, own = defaults) {
-  const out = {};
-  for (const [key, given] of Object.entries(renamed(params, defaults))) {
-    const value = Object.hasOwn(defaults, key) ? tidyValue(key, given, defaults[key]) : undefined;
-    if (value !== undefined) out[key] = value;
-  }
-  return changed(out, own);
+  const tidied = Object.entries(renamed(params, defaults))
+    .filter(([key]) => Object.hasOwn(defaults, key))
+    .map(([key, value]) => [key, tidyValue(key, value, defaults[key])])
+    .filter(([, value]) => value !== null);
+  return changed(Object.fromEntries(tidied), own);
 }
 /** Only what differs from the effect's own. */
 export const changed = (params, defaults) =>
@@ -112,7 +111,8 @@ export function toLink(id, params, name) {
 }
 /** The program in an address (frontend/own/code-links.js), still packed, or null. */
 export const codeIn = hash => /^#code=([\w-]+)(?:&|$)/.exec(hash)?.[1] ?? null;
-/** Reads it back: { id, name, for }, or null. What does not fit the effect is left out by tidy(). */
+/** Reads it back: { id, name, for }, or null; `name` is '' if it has none. What does not fit the effect is left out by
+ * tidy(). */
 export function fromLink(hash) {
   const said = new URLSearchParams(hash.replace(/^#/, ''));
   const id = said.get('show');
@@ -121,7 +121,7 @@ export function fromLink(hash) {
   for (const [key, word] of said) if (key !== 'show' && key !== 'name') params[key] = meaningsOf(key, word);
   return {
     id,
-    name: cleanName(said.get('name')).slice(0, LONGEST_NAME) || undefined,
+    name: cleanName(said.get('name')).slice(0, LONGEST_NAME),
     for: defaults =>
       tidy(
         Object.fromEntries(

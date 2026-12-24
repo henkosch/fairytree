@@ -120,7 +120,7 @@ export function openCurrentShow({ view, realTree, picture, news, say, borrowing,
     const show = showOf(id, params);
     if (!show) return;
     if (id !== here.id || !same(show.params, here.params)) {
-      put(id, params, { at: seconds, blend: id === here.id ? undefined : blend }, 'followed');
+      put(id, params, { at: seconds, ...(id !== here.id && { blend }) }, 'followed');
       if (!picture.isOwn() && realTree.mustNotFlash()) stopFlashing();
     } else if (realTree.plays() && Math.abs(view.seconds() - seconds) > DRIFT_S) draw({ at: seconds });
   }
@@ -161,7 +161,7 @@ export function openCurrentShow({ view, realTree, picture, news, say, borrowing,
     /** A show with the changes this browser last made to it. */
     choose(id) {
       news.tell('chosen');
-      return attempt(id, changesTo(id), { at: here.id === id ? undefined : 0 });
+      return attempt(id, changesTo(id), here.id === id ? {} : { at: 0 });
     },
     /** What a link carries plays on this screen only: opening it must not change a real tree. */
     playLinked(id, params, { name, blend }) {
