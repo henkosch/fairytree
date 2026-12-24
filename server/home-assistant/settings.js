@@ -32,7 +32,7 @@ const EMPTY = { on: false, automatic: false, address: '', port: USUAL_PORT, tls:
 /** `store` is the data folder of the home, `isApp`: we run as an app of Home Assistant, so it can be automatic. */
 export function openBrokerSettings(store, { isApp = false } = {}) {
   const kept = store.read('mqtt');
-  const fine = Object.keys(CAN_BE).filter(key => kept[key] !== undefined && CAN_BE[key](kept[key]));
+  const fine = Object.keys(CAN_BE).filter(key => CAN_BE[key](kept[key]));
   let now = {
     ...EMPTY,
     automatic: isApp,
@@ -61,7 +61,8 @@ export function openBrokerSettings(store, { isApp = false } = {}) {
       const next = { ...now, ...changes }, isElsewhere = PLACE.some(key => next[key] !== now[key]);
       if (next.automatic && !isApp) throw new Refused(400, 'automatic');
       if (next.on && !next.automatic && !next.address) throw new Refused(400, 'address');
-      if (now.password && isElsewhere && changes.password === undefined) throw new Refused(400, 'password again');
+      const isGivenAgain = Object.hasOwn(changes, 'password');
+      if (now.password && isElsewhere && !isGivenAgain) throw new Refused(400, 'password again');
       // MQTT 3.1.1 has no password without a name (3.1.2.9).
       if (next.password && !next.name) throw new Refused(400, 'name');
       if (!next.password) delete next.password;

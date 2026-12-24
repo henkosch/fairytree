@@ -15,9 +15,23 @@ export const ORDER = {
 const DIMMEST = 5, BRIGHTEST = 100;
 /** A scene that is brought back sends its orders at the same time, and they come in any order. */
 const TOGETHER_S = 2;
+const isText = value => typeof value === 'string';
 const isOn = text => text.trim().toUpperCase() === 'ON', isOff = text => text.trim().toUpperCase() === 'OFF';
 const wrong = what => new Refused(400, what);
 
+/** What each part of an object from Home Assistant asks for, in our words. If it makes no sense it is left out. */
+const ASKS_FOR = {
+  state: state => ({ on: !isOff(String(state)) }),
+  brightness: percent => Number.isFinite(percent) && {
+    brightness: Math.min(BRIGHTEST, Math.max(DIMMEST, Math.round(percent))),
+  },
+  effect: name => isText(name) && { effect: name },
+  flash(seconds) {
+    // Without the time it would be for good, and that is what nobody wants of a party.
+    if (seconds !== 0 && !isMomentLength(seconds)) throw wrong(`flash is a number of seconds, 1 to ${LONGEST_S}, or 0`);
+    return { seconds };
+  },
+};
 /** What is asked of the light: { on, brightness, effect, seconds }, each only if something is said about it. Home
  * Assistant sends an object, { state: 'ON', brightness: 40, effect: 'Candles', flash: 5 }; ON and OFF alone are fine,
  * too. No `seconds` at all, `flash` 0, are the end of what is there for a moment. */
@@ -28,18 +42,8 @@ export function lightOrder(text) {
     asked = JSON.parse(text);
   } catch (e) { /* refused below */ }
   if (!asked || typeof asked !== 'object') throw wrong('it is neither ON nor OFF nor an object');
-  const { state, brightness, effect, flash } = asked, order = {};
-  if (state !== undefined) order.on = !isOff(String(state));
-  if (Number.isFinite(brightness)) {
-    order.brightness = Math.min(BRIGHTEST, Math.max(DIMMEST, Math.round(brightness)));
-  }
-  if (typeof effect === 'string') order.effect = effect;
-  if (flash !== undefined) {
-    // Without the time it would be for good, and that is what nobody wants of a party.
-    if (flash !== 0 && !isMomentLength(flash)) throw wrong(`flash is a number of seconds, 1 to ${LONGEST_S}, or 0`);
-    order.seconds = flash;
-  }
-  return order;
+  const parts = Object.keys(ASKS_FOR).filter(part => Object.hasOwn(asked, part));
+  return Object.assign({}, ...parts.map(part => ASKS_FOR[part](asked[part])));
 }
 /** The one that is meant, by its name or by its id. */
 const idOf = (list, asked) => (list.find(one => one.name === asked) ?? list.find(one => one.id === asked))?.id;
@@ -67,29 +71,32 @@ export function openOrders({ home, names, clock = now }) {
     }
   }
   async function light(tree, text) {
-    const { on, brightness, effect, seconds } = lightOrder(text);
-    if (seconds === 0 && on !== false) {
-      tree.endMoments();
-      return;
-    }
-    if (seconds !== undefined && on !== false) {
-      const show = effect === undefined ? undefined : showCalled(effect);
-      await playForAMoment(home, [tree], { show, brightness, seconds });
-      return;
-    }
+    const order = lightOrder(text);
+    if (order.on === false) switchOff(tree);
+    else if (order.seconds === 0) tree.endMoments();
+    else if (order.seconds) await lightForAMoment(tree, order);
+    else await lightForGood(tree, order);
+  }
+  function switchOff(tree) {
+    switchAll([tree], false);
+    lastOff.set(tree, { at: clock(), since: tree.shownSince() });
+  }
+  /** Without an effect it is about what is on. */
+  async function lightForAMoment(tree, { effect, brightness, seconds }) {
+    const show = isText(effect) ? showCalled(effect) : null;
+    await playForAMoment(home, [tree], { show, brightness, seconds });
+  }
+  async function lightForGood(tree, { on, brightness, effect }) {
     // First the brightness: so nobody is dazzled by what comes on.
-    if (brightness !== undefined && on !== false) tree.setBrightness(brightness);
-    if (on === false) {
-      switchAll([tree], false);
-      lastOff.set(tree, { at: clock(), since: tree.shownSince() });
-    } else if (effect !== undefined) await play(tree, effect);
+    if (brightness) tree.setBrightness(brightness);
+    if (isText(effect)) await play(tree, effect);
     else if (on && isMeantToStayOn(tree, brightness)) switchAll([tree], true);
   }
   /** Home Assistant says ON whenever it sets the brightness. Only lights that are off, and stay it, are meant. */
   function isMeantToStayOn(tree, brightness) {
     if (tree.shown().id !== null || choosing.get(tree)) return false;
     // It sees them on while a moment covers the dark, and somebody moves the slider.
-    return brightness === undefined || !tree.state().moment?.covers;
+    return !brightness || !tree.state().moment?.covers;
   }
   /** Whether the lights were asked to be off a moment ago, and nobody has switched them on since. */
   function isJustOff(tree) {

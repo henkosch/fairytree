@@ -132,8 +132,8 @@ export function openHome(dataFolder, { version, plays, player }) {
   }
   /** The id of the other tree that has these lights, or nothing. */
   function whoHas(string, exceptOn) {
-    const hasThem = tree => tree.id !== exceptOn && tree.strings().some(other => sameLights(other, string));
-    return isReal(string) ? trees.find(hasThem)?.id : undefined;
+    const hasThem = tree => tree.id !== exceptOn && tree.strings().filter(isReal).some(other => sameLights(other, string));
+    return trees.find(hasThem)?.id;
   }
   /** The plans to take strings off the other trees, of those that have any. */
   function planTakingOff(strings, exceptOn) {

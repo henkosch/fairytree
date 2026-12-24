@@ -19,10 +19,10 @@ const OUR_GROUPS = {
 /** Home Assistant takes this word for "nobody knows", in capitals or not. */
 const NOTHING = 'none';
 
-/** A text by a key like 'groups.calm', undefined if there is none. */
+/** A text by a key like 'groups.calm', null if there is none. */
 function find(texts, key) {
   const text = key.split('.').reduce((inside, part) => inside?.[part], texts);
-  return typeof text === 'string' && text !== TO_TRANSLATE ? text : undefined;
+  return typeof text === 'string' && text !== TO_TRANSLATE ? text : null;
 }
 const textsOf = async language => Object.fromEntries(await Promise.all(FILES.map(async file => (
   [file, (await import(`../../shared/locales/${language}/${file}.js`)).default]
