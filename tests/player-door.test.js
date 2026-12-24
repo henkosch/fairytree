@@ -6,7 +6,7 @@ import path from 'node:path';
 import test, { beforeEach } from 'node:test';
 import { pass, world } from './help/pretended-world.js';
 
-process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'help', 'pretended-drivers');
+const drivers = path.join(import.meta.dirname, 'help', 'pretended-drivers');
 const { openPlayer } = await import('../player/index.js');
 
 const document = fs.readFileSync(path.join(import.meta.dirname, '..', 'docs', 'architecture', 'player-api.md'), 'utf8');
@@ -43,6 +43,7 @@ async function answered(promise) {
 async function playing(strings = [ONE, TWO], onEvent = () => {}) {
   const events = [];
   const player = openPlayer({
+    drivers,
     onEvent(event) {
       events.push(event);
       return onEvent(event);
@@ -76,6 +77,7 @@ test('whatever the document names is there, and nothing else; and only plain dat
     listDrivers: [],
     availableDrivers: [],
     checkString: [ONE],
+    findOverlaps: [[ONE, TWO]],
     searchLights: [{ address: ONE.address }],
     blink: ['1', ONE],
     measuredPoints: ['1'],
@@ -101,7 +103,8 @@ test('whatever the document names is there, and nothing else; and only plain dat
 
 test('nothing is shared: what somebody changes afterwards, on either side, the other one never sees', async () => {
   const mine = [{ ...ONE }], { player, of } = await playing(mine);
-  assert.throws(() => player.setShow('1', show('candles', { params: { count: () => 9 } })), /could not be cloned/);
+  player.setShow('1', show('candles', { params: { count: () => 9 } }));
+  assert.deepEqual(world.players[0].news.at(-1).show.params, {}, 'a function does not get through');
   const wanted = show('rings');
   player.setShow('1', wanted);
   wanted.id = mine[0].id = 'another';

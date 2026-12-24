@@ -13,11 +13,12 @@ process.env.GOVEE_PORTS = ports.join();
 process.env.GOVEE_EVERYBODY = '127.0.0.2,127.0.0.3,127.0.0.4,127.0.0.5';
 process.env.TWINKLY_PORTS = (await freePorts()).join();
 process.env.TWINKLY_EVERYBODY = '127.0.0.6,127.0.0.7';
-process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login');
+/** Drivers for the tests. A server that is started hears of them by this name, the supervisor here by `folder`. */
+const folder = (process.env.TREE_DRIVERS = path.join(import.meta.dirname, 'one-login'));
 const { withLimits } = await import('../../player/driver-limits.js');
-const { findDrivers } = await import('../../player/drivers/index.js');
+const { OURS, findDrivers } = await import('../../player/drivers/index.js');
 const { openSupervisor: keepOn } = await import('../../player/supervisor.js');
-const drivers = withLimits(await findDrivers());
+const drivers = withLimits(await findDrivers(console.log, [OURS, folder]));
 
 /** Less patient than on a real tree. With the usual pace a string is back within 15 s, with this one within 5;
  * a busy computer may need more. */
@@ -49,7 +50,7 @@ export const show = (tree, id, params = {}, start = now()) => tree.setShow({ id,
 export const from = (id, params = {}, ago_s = 0) => ({ id, params, start: now() - ago_s });
 /** The supervisor of these strings, for one test: when it ends, so does the supervisor. */
 export async function keep(t, strings, options) {
-  const tree = keepOn(strings, { drivers, pace: QUICK, ...options });
+  const tree = keepOn(strings, { drivers, folder, pace: QUICK, ...options });
   t.after(() => tree.close());
   return tree;
 }

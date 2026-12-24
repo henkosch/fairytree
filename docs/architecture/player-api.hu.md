@@ -36,7 +36,8 @@ Ezekre a szerver megvárja a választ. Ha egy effekttel vagy egy füzérrel van 
 | `listDrivers()` | Milyen fajtákat ismer, és mit kell megadni hozzájuk: `[{ id, name, settings, silent, expert, help }]` ([driver.md](../contracts/driver.md), angolul) |
 | `availableDrivers()` | Melyik használható ezen a gépen: `{ id: true, false, vagy ami hiányzik }`. Eltarthat néhány másodpercig |
 | `searchLights({ address })` | A hálózaton vagy csak ezen a címen válaszoló fények: `{ found: [{ driver, id, name, address, leds }], port_taken }` |
-| `checkString(string)` | `{ problem, parts }`: mi a baj a beállításaival, `{ key, message }` vagy `null`; és a vezérlő melyik részeit foglalja el. Ha két füzérnek közös része van, ütköznek |
+| `checkString(string)` | Mi a baj a beállításaival, `{ key, message }`; `null`, ha a meghajtója tudja használni |
+| `findOverlaps([string])` | Minden füzérhez azoknak a többieknek a sorszáma 0-tól, amelyek ugyanannak a vezérlőnek ugyanazt a részét használják. Ehhez egyiket sem nyitja meg |
 | `blink(tree, string)` | `true`, vagy `false`, ha nem válaszol. Lehet ezen a fán, egy másikon, vagy még sehol |
 | `measuredPoints(tree)` | Füzérenként, hogy hol vannak az égői, ha a fények maguk tudják; különben `null` |
 | `tryEffect(code, layouts)` | Működik-e egy saját effekt mindegyik fán, elzárva kipróbálva: `{ good: { mood, defaults, titles, stories, flashes } }` vagy `{ problem, passing }`; `passing`: máskor még jó lehet |

@@ -14,7 +14,7 @@ export const world = {
   time: 0, // seconds since the start
   heard: [], // { at, what, ... } in order
   // { id, address, isOn, showsFrames, never: its driver does not come to an end, loses: so many of the next answers, refuses: never shows our frames,
-  //   says: more of what its driver answers }
+  //   says: more of what its driver answers, clings: its driver fails when it is to let go }
   lamps: [],
   users: {}, // who has opened the lights at an address
   players: [], // the processes, in the order in which they were started
@@ -100,7 +100,10 @@ export const driver = {
         if (!(await answers(lamp, timeout))) return { ok: false, detail: 'no answer' };
         return { ok: true, detail: '', ready: lamp.showsFrames, ...lamp.says };
       },
-      close: () => users.delete(user),
+      close() {
+        users.delete(user);
+        if (lampAt(address)?.clings) throw new Error('it is stuck');
+      },
     };
   },
 };
@@ -156,7 +159,8 @@ Object.assign(globalThis, {
 const INSTEAD = {
   'node:child_process': `export const { fork } = pretended;
     export { execFile, spawn } from 'node:child_process';`,
-  '../shared/node/log.js': 'export const { log } = pretended;',
+  '../shared/node/log.js': `export const { log } = pretended;
+    export const hideLights = () => {};`,
   '../shared/node/clock.js': `export const { now } = pretended;
     export const sleep = ms => new Promise(done => setTimeout(done, ms));`,
 };

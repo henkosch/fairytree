@@ -25,7 +25,7 @@ const REPORT_MS = 1000;                  // so often a player says how it is get
 
 /** Starts playing on the strings of these entries (strings.json); with none it waits for configure().
  *
- * drivers        all there are, or a promise of them
+ * drivers        all there are, or a promise of them; `folder` has those of the owner's own, if there are any
  * label          stands before their numbers in the log, for a home with several trees
  * layout, show, light, fps     what all players have to know, see string-program.js: where the LEDs are, null for the
  *                ready-made tree; what to play; the brightness, { level, over_s }; the most frames a second
@@ -36,7 +36,7 @@ const REPORT_MS = 1000;                  // so often a player says how it is get
  * pace           instead of PACE
  */
 export function openSupervisor(entries, {
-  drivers, label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
+  drivers, folder, label = '', layout = null, show, light = { level: 1, over_s: 0 }, fps: most = USUAL_RATE, pace: otherPace = {},
   found = () => {}, changed = () => {}, mistake = () => {}, stuck = () => {},
 }) {
   const pace = { ...PACE, ...otherPace };
@@ -54,7 +54,7 @@ export function openSupervisor(entries, {
       return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, live };
     };
     const stringProcess = openStringProcess({
-      n, pace, say, greeting, onMistake: mistake, onStuck: stuck,
+      n, folder, pace, say, greeting, onMistake: mistake, onStuck: stuck,
       onSwitchedOff() {
         lights.noteOff();
         askSoon();

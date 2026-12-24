@@ -33,7 +33,7 @@ import { now, sleep, until } from '../shared/node/clock.js';
 import { onEdit } from '../shared/node/fresh.js';
 import { goFirst } from '../shared/node/priority.js';
 import { withLimits } from './driver-limits.js';
-import { findDrivers } from './drivers/index.js';
+import { OURS, findDrivers } from './drivers/index.js';
 import { isMeasuring, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
@@ -80,7 +80,7 @@ function tell(message) {
   if (process.connected) process.send(message, () => {});
 }
 
-const drivers = withLimits(await findDrivers());
+const drivers = withLimits(await findDrivers(console.log, [OURS, process.argv[3]]));
 let light = null;                        // the driver's string
 let isStarting = true;                   // its first lights are not ready yet
 let begun = 0;                           // how often the lights were told to show our pictures from then on
@@ -133,7 +133,7 @@ const mixer = openMixer({
 // ------------------------------------------------------------ what it is told
 async function openLight(config, session, release) {
   const driver = drivers.find(d => d.id === config.driver);
-  const next = await driver?.open(config);
+  const next = config.isAside ? null : await driver?.open(config);
   if (release && !held) await giveBack();
   light?.close();
   isOn = null;

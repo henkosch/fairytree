@@ -1,37 +1,40 @@
 /* The one door of the player: whatever the server wants of it goes through here
- * (docs/architecture/player-api.md). Only plain data does, and only copies of it, so that
- * nothing is shared by accident and the player could be on another computer one day.
+ * (docs/architecture/player-api.md). Only copies of plain data do (plain.js), so that nothing is
+ * shared by accident and the player could be on another computer one day.
  *
  *   trees.js           what hangs on each tree, what is on it, and whether that flashes
  *   lights-around.js   lights on the network, on a tree or not
  *   about-drivers.js   which kinds of lights there are
  *   trial.js           trying an effect somebody wrote
  */
-import { log } from '../shared/node/log.js';
+import { hideLights, log } from '../shared/node/log.js';
 import { aboutDrivers, checkString, whichAreAvailable } from './about-drivers.js';
 import { withLimits } from './driver-limits.js';
-import { findDrivers } from './drivers/index.js';
+import { OURS, findDrivers } from './drivers/index.js';
 import { openLightsAround } from './lights-around.js';
+import { overlapsAmong } from './overlaps.js';
+import { plain } from './plain.js';
 import { openTrees } from './trees.js';
 import { tryOut } from './trial.js';
 
-/** A copy of what goes in, and of what comes out. A function in it is an error at once, and not when the network comes. */
+/** Only copies go in and come out. */
 const byCopy = act => (...given) => {
-  const answer = act(...structuredClone(given));
-  return answer instanceof Promise ? answer.then(structuredClone) : undefined;
+  const answer = act(...given.map(one => plain(one)));
+  return answer instanceof Promise ? answer.then(one => plain(one)) : undefined;
 };
 
-/** `onEvent(event)` hears what the player has to say. Whatever goes wrong there is no reason to stop playing. */
-export function openPlayer({ onEvent }) {
+/** `onEvent(event)` hears what the player has to say. Whatever goes wrong there is no reason to stop playing.
+ * `drivers`: the folder with drivers of the owner's own, if there is one. */
+export function openPlayer({ onEvent, drivers: folder }) {
   async function tell(event) {
     try {
-      await onEvent(structuredClone(event));
+      await onEvent(plain(event));
     } catch (e) {
       log(`not heard (${event.type}):`, e.message);
     }
   }
-  const drivers = findDrivers(log).then(withLimits);
-  const trees = openTrees({ drivers, tell }), around = openLightsAround(drivers);
+  const drivers = findDrivers(log, [OURS, folder]).then(withLimits);
+  const trees = openTrees({ drivers, folder, tell }), around = openLightsAround(drivers);
   /** The supervisor of a tree. There is none once it is closed, and nothing that is still said of it matters. */
   const on = tree => trees.get(tree)?.supervisor;
 
@@ -50,7 +53,11 @@ export function openPlayer({ onEvent }) {
     closeTree: trees.close,
     listDrivers: async () => aboutDrivers(await drivers),
     availableDrivers: async () => whichAreAvailable(await drivers),
-    checkString: async string => checkString(await drivers, string),
+    async checkString(string) {
+      hideLights([string]);
+      return checkString(await drivers, string);
+    },
+    findOverlaps: async strings => overlapsAmong(strings, await drivers),
     searchLights: async ({ address } = {}) => (address === undefined ? around.search() : around.askAt(address)),
     async blink(tree, string) {
       const has = trees.whoHas(string, tree);

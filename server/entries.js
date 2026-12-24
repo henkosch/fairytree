@@ -25,7 +25,6 @@ const wrong = (key, message) => Object.assign(new Error(message), { key });
  * (docs/architecture/player-api.md). */
 export async function openEntryCheck(player) {
   const drivers = await player.listDrivers();
-  const partsOf = new Map();             // entry -> the parts of a controller that it uses up
 
   /** Resolves to the entry, or to an error that may have a `key`. */
   async function entryOf(given) {
@@ -46,20 +45,13 @@ export async function openEntryCheck(player) {
     // Whatever the driver says about it now, or later.
     hide([entry.address, entry.id]);
     // The driver may know better.
-    const { problem, parts } = await player.checkString(entry);
+    const problem = await player.checkString(entry);
     if (problem) throw wrong(problem.key, problem.message);
-    partsOf.set(entry, parts);
     return entry;
   }
-  /** Whether two strings would write over each other, as far as their driver knows. Both have to be known here. */
-  const isInTheWay = (a, b) => a.driver === b.driver && partsOf.get(a).some(part => partsOf.get(b).includes(part));
 
   return {
-    entryOf, isInTheWay,
-    /** Asks about entries that are in use already. */
-    async know(entries) {
-      for (const entry of entries) partsOf.set(entry, (await player.checkString(entry)).parts);
-    },
+    entryOf,
     /** The strings of one tree as somebody says them, or Refused: number `string` cannot be used, because of `key`. */
     async entriesOf(given) {
       if (!Array.isArray(given) || given.length > MOST_STRINGS) throw new Refused(400, 'strings');
@@ -71,8 +63,8 @@ export async function openEntryCheck(player) {
         });
         const isTwice = !!entry.address && entries.some(other => placeOf(entry) === placeOf(other));
         if (isTwice) throw refused(i, 'twice', 'it is in the list twice');
-        const isOverlapping = entries.some(other => isInTheWay(entry, other));
-        if (isOverlapping) throw refused(i, 'overlaps', 'another string has a part of it');
+        const overlaps = await player.findOverlaps([...entries, entry]);
+        if (overlaps.at(-1).length) throw refused(i, 'overlaps', 'another string has a part of it');
         entries.push(entry);
       }
       return entries;

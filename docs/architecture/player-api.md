@@ -36,7 +36,8 @@ The server waits for the answer. What can be wrong with an effect or with a stri
 | `listDrivers()` | Which kinds there are, and what each has to be told: `[{ id, name, settings, silent, expert, help }]` ([driver.md](../contracts/driver.md)) |
 | `availableDrivers()` | Which of them this computer can have: `{ id: true, false, or what is missing }`. It may take some seconds |
 | `searchLights({ address })` | The lights that answer on the network, or only at this address: `{ found: [{ driver, id, name, address, leds }], port_taken }` |
-| `checkString(string)` | `{ problem, parts }`: what is wrong with its settings, `{ key, message }` or `null`; and which parts of the controller it uses up. Two strings with the same part are in each other's way |
+| `checkString(string)` | What is wrong with its settings, `{ key, message }`; `null` if its driver can use them |
+| `findOverlaps([string])` | For each of these strings the numbers of the others, from 0, that use a part of the same controller. None of them is opened for that |
 | `blink(tree, string)` | `true`, or `false` if it does not answer. It may hang on this tree, on another one, or nowhere yet |
 | `measuredPoints(tree)` | For each string where its LEDs are, if the lights themselves know, or `null` |
 | `tryEffect(code, layouts)` | Whether an own effect works on all these trees, tried behind the fence: `{ good: { mood, defaults, titles, stories, flashes } }`, or `{ problem, passing }`; `passing`: it may be better another time |

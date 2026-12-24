@@ -3,17 +3,17 @@
  * concerns several of them: lights go from one tree to another, or two strings are in each
  * other's way (overlaps.js).
  */
-import { log } from '../shared/node/log.js';
+import { hideLights, log } from '../shared/node/log.js';
 import { isReal, placeOf, sameLights, withFound } from '../shared/same-lights.js';
 import { checkFlashing } from './flash-check.js';
 import { openLookout } from './lookout.js';
-import { asTold, isAside, setAside } from './overlaps.js';
+import { setAside } from './overlaps.js';
 import { openSupervisor } from './supervisor.js';
 
 const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** `drivers`: a promise of all there are. `tell(event)`: see player-api.md, where all that follows is described, too. */
-export function openTrees({ drivers, tell }) {
+/** `drivers`: a promise of all there are, `folder` has those of the owner's own. `tell(event)`: see player-api.md, where all that follows is described, too. */
+export function openTrees({ drivers, folder, tell }) {
   /** Those that are open, id -> {
    *   supervisor, lookout, label, layout, show
    *   wanted    the strings that are to hang on it; null as long as nobody has said it, for then nothing is played
@@ -27,13 +27,14 @@ export function openTrees({ drivers, tell }) {
   function newTree(id, label) {
     const tree = { label, layout: null, show: null, wanted: null, given: [], inPlace: null, opened: null };
     tree.supervisor = openSupervisor([], {
-      drivers, label,
+      drivers, folder, label,
       found(what) {
+        hideLights([what]);
         tree.wanted = withFound(tree.wanted, what);
         tree.given = withFound(tree.given, what);
         tell({ type: 'stringFound', tree: id, ...what });
       },
-      changed: strings => tell({ type: 'strings', tree: id, strings: strings.map(asTold) }),
+      changed: strings => tell({ type: 'strings', tree: id, strings }),
       mistake: what => tell({ type: 'effectFailed', ...what }),
       stuck: what => tell({ type: 'effectBlocked', ...what }),
     });
@@ -59,7 +60,7 @@ export function openTrees({ drivers, tell }) {
   }
   function noteAside(tree, strings) {
     strings.forEach((string, i) => {
-      const isNew = isAside(string) && !(tree.given[i] && isAside(tree.given[i]));
+      const isNew = string.isAside && !tree.given[i]?.isAside;
       if (isNew) log(`[${tree.label}string ${i + 1}] not played: another string has a part of its controller`);
     });
   }
@@ -96,6 +97,7 @@ export function openTrees({ drivers, tell }) {
     },
     /** Lights that go to another tree are let go of first where they were, and so are those of a tree that is closed. */
     async setStrings(strings) {
+      hideLights(Object.values(strings).flat());
       const all = await drivers;
       for (const [id, tree] of trees) tree.wanted = strings[id] ?? tree.wanted;
       const hung = [...trees.values()].filter(({ wanted }) => wanted);

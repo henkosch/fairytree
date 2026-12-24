@@ -10,7 +10,8 @@
  *   nobody answers      three times: then they are gone, and are looked for (`no answer`)
  *   they are taken      by another program, says the driver: nothing is sent, and nobody is
  *                       looked for (`port taken`)
- *   nobody can ask      the driver cannot do anything with the entry (`settings`)
+ *   nobody can ask      the driver cannot do anything with the entry (`settings`), or another string
+ *                       is in its way, and nobody is to play on it (`overlaps`)
  *   nobody can tell     lights that never answer: they are played on, and called `unsure`
  *
  * The words are the `detail` in the state. All that can make a string dark is in
@@ -96,8 +97,12 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     known.ok = false;
     known.detail = detail;
   }
-  /** False if the driver cannot do anything with the entry. */
+  /** False if the driver cannot do anything with the entry, or must not. */
   async function openLight() {
+    if (entry.isAside) {
+      Object.assign(known, { ok: false, detail: 'overlaps' });
+      return false;
+    }
     try {
       driver = (await drivers).find(one => one.id === entry.driver);
       if (!driver) throw new Error(`no driver "${entry.driver}"`);
@@ -267,8 +272,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     async points() {
       const isUnasked = () => !light || (light.points && known.ok === null);
       for (const end = now() + FIRST_WORD_S; isUnasked() && now() < end;) await sleep(100);
-      // A driver that somebody wrote may answer anything: what JSON cannot hold does not get out.
-      return JSON.parse(JSON.stringify(await light?.points?.() ?? null));
+      return await light?.points?.() ?? null;
     },
     isAway: () => known.misses > 0,
     /** The player has told them to show our pictures from now on. */

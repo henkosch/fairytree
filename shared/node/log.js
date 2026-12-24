@@ -55,6 +55,8 @@ export function hide(words) {
   const longestFirst = [...secrets].sort((a, b) => b.length - a.length).map(escaped);
   secretWords = new RegExp(`(?<!\\w)(?:${longestFirst.join('|')})(?!\\w)`, 'gi');
 }
+/** The addresses and ids of these strings. */
+export const hideLights = strings => hide(strings.flatMap(({ address, id }) => [address, id]));
 const escaped = word => word.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 
 const ROOT = path.join(import.meta.dirname, '..', '..');

@@ -180,20 +180,21 @@ async function checkTree(given, entryCheck) {
   return tree;
 }
 /** Lights hang on one tree only, and no two strings write to the same part of a controller. */
-function doNotShare(trees, { isInTheWay }) {
+async function doNotShare(trees, player) {
   const all = trees.flatMap(({ strings = [] }, i) => strings.map(string => ({ string, i })));
+  const overlaps = await player.findOverlaps(all.map(({ string }) => string));
   for (const [k, { string, i }] of all.entries()) {
-    const isSame = ({ string: other, i: its }) => (
-      its !== i && ((!!string.address && sameLights(string, other)) || isInTheWay(string, other))
+    const isSame = ({ string: other, i: its }, n) => (
+      its !== i && ((!!string.address && sameLights(string, other)) || overlaps[k].includes(n))
     );
-    if (all.slice(0, k).some(isSame)) throw wrong('strings', 'the same lights are on two trees');
+    if (all.some(isSame)) throw wrong('strings', 'the same lights are on two trees');
   }
 }
-async function checkTrees(given, entryCheck) {
-  const trees = [];
+async function checkTrees(given, player) {
+  const trees = [], entryCheck = await openEntryCheck(player);
   for (const one of listOf(given, MOST_TREES, 'trees')) trees.push(await checkTree(one, entryCheck));
   if (!haveOwnIds(trees, 'trees').some(({ id }) => id === FIRST_TREE)) throw wrong('trees', `tree ${FIRST_TREE} is missing`);
-  doNotShare(trees, entryCheck);
+  await doNotShare(trees, player);
   return trees;
 }
 
@@ -256,7 +257,7 @@ export async function checkSettings(file, player) {
   return {
     program: PROGRAM, format: FORMAT, version, saved: new Date(file.saved).toISOString(),
     home: checkEach(home, HOME, 'home'),
-    trees: await checkTrees(trees, await openEntryCheck(player)),
+    trees: await checkTrees(trees, player),
     ...(groups !== undefined && { groups: haveOwnIds(listOf(groups, MOST, 'groups').map(checkGroup), 'groups') }),
     profiles: haveOwnIds(listOf(profiles, MOST, 'profiles').map(checkProfile), 'profiles'),
     recipes: haveOwnIds(listOf(recipes, MOST, 'recipes').map(checkOwnRecipe), 'recipes'),

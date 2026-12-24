@@ -18,13 +18,14 @@ const LOOK_MS = 20;                      // how often is looked whether it holds
 
 /**
  * n              the number of the string: 1, 2, ...
+ * folder         with drivers of the owner's own, if there is one
  * say(...what)   writes into the log
  * greeting()     all a new player has to know: its first news
  * onMistake(what), onStuck(code)     about effects somebody wrote, see openSupervisor()
  * onSwitchedOff()                    it has just switched its lights off, because ours are off
  * onBegun()                          it has just told its lights to show our pictures from now on
  */
-export function openStringProcess({ n, pace, say, greeting, onMistake, onStuck, onSwitchedOff, onBegun }) {
+export function openStringProcess({ n, folder, pace, say, greeting, onMistake, onStuck, onSwitchedOff, onBegun }) {
   let child = null;
   let isReady = false;                   // it has asked for everything
   let ended = null;                      // a promise: this child has ended
@@ -48,7 +49,7 @@ export function openStringProcess({ n, pace, say, greeting, onMistake, onStuck, 
     const began = now();
     let started;
     try {
-      started = fork(PROGRAM, [String(n)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+      started = fork(PROGRAM, [String(n), ...(folder ? [folder] : [])], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     } catch (e) {
       startAgain(e.message, began);
       return;
