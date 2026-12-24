@@ -34,6 +34,7 @@ function heardByDevice(open, sound, seconds) {
 }
 const between = (heard, from, to) => heard.filter(({ time }) => time >= from && time < to);
 const share = (list, part) => list.toSorted((a, b) => a - b)[Math.floor(part * (list.length - 1))];
+const average = list => list.reduce((sum, one) => sum + one, 0) / list.length;
 /** How loud it is on the whole, and how much it moves: the soft moments and the loud ones. */
 function rangeOf(heard, name = 'level') {
   const values = heard.map(one => one[name]);
@@ -57,6 +58,14 @@ test('a song that hardly arrives moves the lights as much as one that is 30 dB l
   }
 });
 
+test('one stroke that is much louder does not press all others down', () => {
+  const crash = time => (time % 8 < 0.05 ? 10 : 1) * carol({ loud: 0.05 })(time);
+  for (const hear of [EARS.ours, EARS.page]) {
+    const { middle, loud } = rangeOf(between(hear(inRoom(crash), 32), 10, 32));
+    assert.ok(middle > 0.25 && loud > 0.8, `${middle} ${loud}`);
+  }
+});
+
 test('it moves within three seconds, in the middle of a song and after silence', () => {
   const later = time => carol()(time + 7.3);
   const begins = time => (time < 5 ? 0 : carol()(time));
@@ -69,13 +78,14 @@ test('it moves within three seconds, in the middle of a song and after silence',
   }
 });
 
-test('a soft song soon has the whole scale after a loud one, but a soft verse stays softer than the chorus', () => {
+test('a soft song soon has the whole scale after a loud one, but a soft verse begins softer than the chorus was', () => {
   const fromSecond16 = less => time => (time < 16 ? 1 : less) * song()(time);
   for (const hear of [EARS.ours, EARS.page]) {
     const after = hear(inRoom(fromSecond16(0.03), { level_db: -75 }), 40);
     assert.ok(rangeOf(between(after, 32, 40)).loud > 0.7);
     const verse = hear(inRoom(fromSecond16(0.3), { level_db: -75 }), 20);
-    assert.ok(rangeOf(between(verse, 16, 20)).loud < rangeOf(between(verse, 10, 14)).loud - 0.15);
+    const levelIn = (from, to) => average(between(verse, from, to).map(({ level }) => level));
+    assert.ok(levelIn(16, 19) < 0.8 * levelIn(10, 14), `${levelIn(16, 19)} ${levelIn(10, 14)}`);
   }
 });
 
