@@ -22,6 +22,7 @@
     "banner": "node tools/banner.js",
     "pictures": "node tools/pictures.js",
     "changelog": "node tools/changelog.js",
-    "privacy": "node tools/privacy.js"
+    "privacy": "node tools/privacy.js",
+    "api-docs": "node tools/api-docs.js"
   }
 }

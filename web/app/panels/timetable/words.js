@@ -1,5 +1,5 @@
 /* The entries of the timetable in words. An entry is a slot of the state
- * (docs/contracts/http.md): { id, days, start, play, every_min, brightness }.
+ * (docs/api/openapi.json): { id, days, start, play, every_min, brightness }.
  */
 import { find } from '../../../shared/catalogue.js';
 import { t } from '../../ui/i18n.js';

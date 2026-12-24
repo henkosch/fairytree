@@ -26,7 +26,7 @@ export function inBrowser() {
   let stopped = null; // taken off because it flashes, until something else is chosen
   let tell = () => {};
 
-  /** As the server says it (docs/contracts/http.md), as far as there is something to say. */
+  /** As the server says it (docs/api/openapi.json), as far as there is something to say. */
   const state = () => ({
     show: { ...checks.seen(), seconds: program.seconds() },
     brightness: keeping.get('brightness'),

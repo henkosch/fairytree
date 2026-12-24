@@ -1,5 +1,5 @@
 /* What comes from another light program just now, in words: from `received` in the
- * state (docs/contracts/http.md). */
+ * state (docs/api/openapi.json). */
 
 /** Why its pictures are not seen, and what is said about it. */
 const WHY = {

@@ -1,4 +1,4 @@
-/* What the page can ask (docs/contracts/http.md): request -> handler, see
+/* What the page can ask (docs/api/openapi.json, docs/contracts/http.md): request -> handler, see
  * http.js. Here is only what a request may contain and what it is answered; who
  * does it is in home.js, own-shows.js, play-on.js and choosing.js.
  */
@@ -55,7 +55,8 @@ function eachOf(targets, act) {
  * link          the connection to Home Assistant (home-assistant/link.js)
  * filmFolder    where the clips of the built-in effects go; null: nobody films them now
  *
- * Returns the function that finds the handler of a request such as 'POST show'.
+ * Returns the function that finds the handler of a request such as 'POST show'. Whoever adds one describes it
+ * in docs/api/openapi.json; a test says so, too.
  */
 export function openApi({ home, store, version, page, plays, link, filmFolder }) {
   /** For the page: all trees, also those that could not be opened. */
@@ -255,9 +256,12 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
     },
   };
 
-  return (request, tree) => {
+  function handlerOf(request, tree) {
     const handler = requests[request] ?? tree.scanRequests[request];
     // Only the setup has to wait until the drivers are found.
     return handler ?? tree.setupRequests.then(setup => setup[request]);
-  };
+  }
+  /** Resolves to all there are, such as 'POST show': for the test that compares docs/api/openapi.json with them. */
+  handlerOf.known = async tree => [requests, tree.scanRequests, await tree.setupRequests].flatMap(Object.keys);
+  return handlerOf;
 }

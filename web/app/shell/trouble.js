@@ -6,7 +6,7 @@ import { titleOf, treeName } from '../ui/names.js';
 
 const SAID_MS = 10000; // so long it stays what went wrong: the next try may do better
 
-/** Why a string is dark (`detail` in docs/contracts/http.md), and the key of what is said about it. */
+/** Why a string is dark (`detail` in docs/api/openapi.json), and the key of what is said about it. */
 const DARK = {
   'port taken': 'ui.strings_taken',
   'another string': 'ui.strings_other',

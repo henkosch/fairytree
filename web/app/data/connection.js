@@ -29,7 +29,7 @@
  *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
  *
- * The state is the one in docs/contracts/http.md, and besides:
+ * The state is the one in docs/api/openapi.json, and besides:
  *   show.seconds   for how long the show has been on
  *   answers        false while the server does not answer; the rest is then what it last said
  *   gone           true when this tree was removed

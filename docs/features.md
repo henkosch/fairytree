@@ -165,7 +165,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - All settings can be saved to one file and restored, also on another computer, and a restore can be undone; the page's password and the Home Assistant connection are not in it.
 - Everything personal is in one folder, so a copy of it is a complete backup.
 - `node tools/show.js` changes the effect from the command line, as long as the page has no password.
-- Scripts can use the same [HTTP requests](contracts/http.md) as the page.
+- Scripts can use the same HTTP requests as the page. All of them are described in [openapi.json](api/openapi.json), which programs can read, too; `npm run api-docs` shows it in a browser, where each can be tried out.
 - It can stand behind a reverse proxy with a name of its own and encryption. [How](security.md#behind-a-reverse-proxy)
 
 ## Kinds of lights

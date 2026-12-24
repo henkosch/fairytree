@@ -165,7 +165,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - Minden beállítás egyetlen fájlba menthető, és onnan visszatölthető, akár egy másik gépen is, a visszatöltés pedig visszavonható. Az oldal jelszava és a Home Assistant-kapcsolat nincs benne.
 - Minden személyes adat egyetlen mappában van, így annak a másolata teljes biztonsági mentés.
 - A `node tools/show.js` parancssorból vált effektet, amíg az oldalnak nincs jelszava.
-- Saját szkriptek is használhatják ugyanazokat a HTTP-kéréseket, mint az oldal. [A kérések leírása](contracts/http.md) (angolul)
+- Saját szkriptek is használhatják ugyanazokat a HTTP-kéréseket, mint az oldal. A teljes leírásuk az [openapi.json](api/openapi.json) (angolul), amelyet más programok is be tudnak olvasni; az `npm run api-docs` böngészőben mutatja meg, és ott minden kérés ki is próbálható.
 - Fordított proxy mögé is tehető, saját névvel és titkosítással. [Így kell](security.hu.md#fordított-proxy-mögött)
 
 ## Támogatott fajták
