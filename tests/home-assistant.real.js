@@ -70,7 +70,7 @@ test('switched on, the tree appears by itself', async () => {
   nobodyComplains();
   const device = ha.device();
   assert.equal(device.name, 'Christmas tree');
-  assert.deepEqual(Object.keys(device.parts), ['light', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
+  assert.deepEqual(Object.keys(device.parts), ['light', 'playing', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
   assert.ok(partOf('light').config.effect_list.length > 60);
   assert.ok(partOf('light').config.effect_list.includes(CANDLES));
   assert.deepEqual(partOf('group').config.options, [
@@ -126,6 +126,26 @@ test('a brightness from there does not end what somebody just chose', async () =
   await soon('it is brighter', () => light().brightness === 70);
   const now = (await tree.state()).show;
   assert.deepEqual([now.id, now.since, now.params], ['candles', show.since, show.params]);
+});
+
+test('it says what plays, and who decided that', async () => {
+  const now = () => [partOf('playing').state, partOf('playing').attributes.chosen_by, partOf('playing').attributes.by];
+  await soon('the effect', () => now().join() === `${CANDLES},Chosen by hand,hand`);
+  assert.equal(partOf('playing').attributes.show, 'candles');
+  const { written } = partOf('playing');
+  await tree.post('lights', { brightness: 65 });
+  await soon('it is darker', () => light().brightness === 65);
+  assert.equal(partOf('playing').written, written, 'a brightness is nothing new for it');
+  ha.ask(ha.device(), 'group', 'Quiet hours');
+  await soon('the group', () => now()[2] === 'group');
+  assert.equal(now()[0], light().effect);
+  await tree.post('lights', { on: false });
+  await soon('nothing', () => now().join() === 'Off,Chosen by hand,hand');
+  await tree.post('lights', { on: true });
+  ha.ask(ha.device(), 'group', 'No group');
+  ha.ask(ha.device(), 'light', { effect: CANDLES });
+  await soon('as before', () => now().join() === `${CANDLES},Chosen by hand,hand`);
+  nobodyComplains();
 });
 
 test('what cannot be done is answered with how things are, and told once in the log', async () => {
@@ -238,6 +258,7 @@ test('for the timetable it is "chosen by hand", and there is a way back', async 
   ha.ask(ha.device(), 'follow');
   await soon('back', async () => !(await tree.state()).timetable.by_hand);
   await soon('that shows', () => light().effect === CANDLES);
+  assert.equal(partOf('playing').attributes.chosen_by, 'By the timetable');
   ha.ask(ha.device(), 'timetable', 'OFF');
   await soon('switched off', () => partOf('timetable').state === 'OFF');
   assert.equal((await tree.state()).timetable.on, false);
@@ -353,6 +374,8 @@ test('another language is another set of names', async () => {
   await soon('it speaks Hungarian', () => ha.device()?.name === 'Karácsonyfa');
   await soon('and the effect', () => light()?.effect === 'Sarki fény');
   assert.ok(partOf('light').config.effect_list.every(name => !name.includes('\u00ad')));
+  assert.equal(partOf('playing').state, light().effect);
+  assert.equal(partOf('playing').attributes.chosen_by, 'Kézzel választva');
   nobodyComplains();
 });
 

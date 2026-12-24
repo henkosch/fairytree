@@ -9,6 +9,8 @@ const PROGRAM = 'Magic Fairy Tree', PROJECT = 'https://github.com/henkosch/magic
 /** Our brightness is a percentage. */
 const FULL = 100;
 const piece = name => `{{ value_json.${name} }}`;
+/** Beside the name of what plays. Nothing that changes with every message: Home Assistant would write it down each time. */
+const ABOUT_PLAYING = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by, 'show': value_json.show} | tojson }}";
 
 /**
  * topics    of the tree, and `status` of the home (topics.js)
@@ -40,6 +42,10 @@ export function deviceOf({ topics, status, name, effects, groups, music, text, v
         brightness: true, brightness_scale: FULL, supported_color_modes: ['brightness'],
         effect: true, effect_list: effects,
         transition: false, flash: false,
+      }),
+      playing: part('sensor', 'playing', {
+        ...hears, name: text('entities.playing'), icon: 'mdi:creation', value_template: piece('playing'),
+        json_attributes_topic: state, json_attributes_template: ABOUT_PLAYING,
       }),
       group: part('select', 'group', {
         ...hears, name: text('entities.group'), icon: 'mdi:shuffle-variant', command_topic: set(ORDER.GROUP),

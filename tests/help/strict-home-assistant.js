@@ -1,6 +1,6 @@
 /* What a Home Assistant would make of our messages, and complain about: just enough of its MQTT integration, written
  * after its source code of 2024.12 and 2026.12 (homeassistant/components/mqtt/: discovery.py, schemas.py,
- * light/schema_json.py, select.py) and its documentation. It listens at a pretended broker (strict-broker.js).
+ * light/schema_json.py, select.py, sensor.py, entity.py) and its documentation. It listens at a pretended broker (strict-broker.js).
  * It is NOT Home Assistant.
  */
 const DISCOVERY = /^homeassistant\/device\/[a-zA-Z0-9_-]+\/config$/;
@@ -15,18 +15,24 @@ const PLATFORMS = {
   select: { needs: ['command_topic', 'state_topic', 'options'], may: ['value_template'] },
   button: { needs: ['command_topic'], may: [] },
   switch: { needs: ['command_topic', 'state_topic'], may: ['value_template'] },
+  sensor: { needs: ['state_topic'], may: ['value_template', 'json_attributes_topic', 'json_attributes_template'] },
   binary_sensor: { needs: ['state_topic'], may: ['value_template', 'device_class'] },
 };
 /** So long it takes to build a device, or to change one. What it hears meanwhile it reads with the old names. */
 const BUILDS_MS = 200;
 
-/** The two templates we use. Whatever else somebody writes there has to be understood here first. */
+const ATTRIBUTES = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by, 'show': value_json.show} | tojson }}";
+/** So long the state of a sensor may be (homeassistant/const.py, MAX_LENGTH_STATE_STATE). */
+const LONGEST_STATE = 255;
+
+/** The templates we use. Whatever else somebody writes there has to be understood here first. */
 function render(template, value) {
   const [, name] = /^\{\{ value_json\.(\w+) \}\}$/.exec(template) ?? [];
   if (name) return value[name] === null ? 'None' : String(value[name]);
   if (template === "{{ 'offline' if value_json.timetable is none else 'online' }}") {
     return value.timetable === null ? 'offline' : 'online';
   }
+  if (template === ATTRIBUTES) return JSON.stringify({ chosen_by: value.by_text, by: value.by, show: value.show });
   throw new Error(`no template that is known: ${template}`);
 }
 
@@ -113,12 +119,26 @@ export class StrictHomeAssistant {
       return;
     }
     const said = render(template, value);
+    if (platform === 'sensor') {
+      this.takeSensor(part, said, value);
+      return;
+    }
     if (said === 'None') part.state = null;
     else {
       const known = options ?? ['ON', 'OFF'];
       this.complain(known.includes(said), `${id}: Invalid option ${said}`);
       part.state = said;
     }
+  }
+
+  takeSensor(part, said, value) {
+    this.complain(said.length > 0 && said.length <= LONGEST_STATE, `a sensor cannot say ${said}`);
+    const attributes = JSON.parse(render(part.config.json_attributes_template, value));
+    const before = JSON.stringify([part.state, part.attributes]);
+    part.state = said === 'None' ? null : said;
+    part.attributes = attributes;
+    // Every change is written into its database.
+    if (JSON.stringify([part.state, part.attributes]) !== before) part.written = (part.written ?? 0) + 1;
   }
 
   /** Whether a part of a device can be used now: all that is asked for has to say `online`. */

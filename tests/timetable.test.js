@@ -329,6 +329,29 @@ test('what is chosen by hand stays until the next slot, or until they go back', 
   assert.equal(tree.by().by_hand, false);
 });
 
+test('who decided what is on', () => {
+  const tree = made();
+  const by = () => tree.program.state().by;
+  tree.program.pick('sea', {});
+  assert.equal(by(), 'hand');
+  tree.program.setRotation(true, 'favourites');
+  assert.equal(by(), 'group');
+  tree.program.pick('sea', {});
+  assert.equal(by(), 'hand', 'it is none of the group, though that goes on after it');
+  tree.program.next();
+  assert.equal(by(), 'group');
+  tree.program.switchOff();
+  assert.equal(by(), 'hand', 'nothing takes turns in the dark');
+  tree.program.setTimetable({ slots: day });
+  assert.equal(by(), 'timetable');
+  tree.program.next();
+  assert.equal(by(), 'timetable', 'the next one of its group is still its choice');
+  tree.program.setRotation(true, 'g-night');
+  assert.equal(by(), 'group');
+  tree.program.setTimetable({ slots: [slot('dark', '00:00')] });
+  assert.deepEqual([tree.id(), by()], [null, 'timetable']);
+});
+
 test('tuning what the timetable shows is not a choice of another', () => {
   const tree = made();
   tree.program.setTimetable({ slots: day });

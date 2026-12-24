@@ -4,7 +4,7 @@
  *   supervisor.js Home Assistant says it itself, if we are an app of it
  *   ../mqtt/      stays connected with it
  *   device.js     a tree as Home Assistant wants it described, so that it appears by itself
- *   state.js      what is on, in its words
+ *   state.js      what is on, in its words; now-playing.js: what plays, and who decided that
  *   orders.js     what is asked, the same way as from the page
  *   waiting.js    one after the other
  *   names.js      what shows and groups are called there
@@ -23,6 +23,7 @@ import { USUAL_PACE, openClient } from '../mqtt/client.js';
 import { NotSaved } from '../store.js';
 import { deviceOf } from './device.js';
 import { openNames } from './names.js';
+import { wordsIn } from './now-playing.js';
 import { openOrders } from './orders.js';
 import { openBrokerSettings } from './settings.js';
 import { stateOf } from './state.js';
@@ -63,7 +64,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     if (isSaid) told.set(topic, text);
     return isSaid;
   }
-  /** Everything that can be chosen: { shows: [{ id, name }], groups, music, none }. */
+  /** Everything that can be chosen, and the words for what is on: { shows: [{ id, name }], groups, music, none, words }. */
   function namesOf(all) {
     const { book } = home.own, isOwn = show => !!(show.name || show.titles);
     // Ours keep their names, whatever somebody calls their own, and of those the older ones.
@@ -73,6 +74,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
       shows: names.ofShows([...all.filter(show => !isOwn(show)), ...own]),
       groups: names.ofGroups(book.groups(), none), none,
       music: names.ofMusic(MUSIC_EFFECTS),
+      words: wordsIn(names.text),
     };
   }
   function tellOfTree(tree, effects) {

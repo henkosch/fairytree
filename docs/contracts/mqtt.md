@@ -22,6 +22,10 @@ All of it is retained, so whoever comes later knows it at once.
   brightness: 40,         // in percent, 5 to 100
   effect: 'Candles',      // the name of what is on, in the language chosen on the page; null if the lights are off
   show: 'candles',        // its id, the same in every language and after another name
+  playing: 'Candles',     // what is really seen, in words: an effect, the one for music, or that the lights are off; null while the tree is measured
+  by: 'timetable',        // who decided that: 'timetable', 'group' (one of a group that somebody has take turns), 'hand', 'music' (it covers the
+                          // effect), 'program' (another light program does, or a page on which somebody tries an effect); null with `playing`
+  by_text: 'By the timetable',     // the same in words
   group: 'Good night',    // the group whose effects take turns, or the word for none ('No group')
   timetable: 'ON',        // or 'OFF'; null if the tree has none
   music: 'ON',            // or 'OFF': whether it follows a microphone device when that hears music
@@ -60,10 +64,11 @@ For example, with the tools of Mosquitto:
 
 ## The description for Home Assistant
 
-[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All read the same state, each its own piece of it.
+[Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `playing` (sensor, with the attributes `chosen_by`, which is `by_text`, `by` and `show`), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All read the same state, each its own piece of it.
 
 - What identifies a part (`unique_id`) never changes, so a tree or a part can be renamed there and here.
 - They are available while `status` says `online`; the two about the timetable only if `timetable` is not null. Lights that do not answer make nothing unavailable: what is chosen meanwhile is played when they are back.
+- Nothing in the state changes by itself while the same goes on: no countdown, no clock. Home Assistant writes down every change of `playing` and its attributes.
 - The prefix is `homeassistant`, as it is unless somebody has changed it.
 
 ## The connection

@@ -101,6 +101,7 @@ Every tree is a device with these parts:
 | Part | What it does |
 |---|---|
 | The light, called like the tree | On and off, brightness, and the effects: those of the program and your own |
+| Now playing | What the tree shows just now: the effect, the one for music, or *Off*. Its attributes say who decided that, for a card (`chosen_by`: *By the timetable*, *From the group*, *Chosen by hand*, *To the music*, *Another program*) and for automations (`by`: `timetable`, `group`, `hand`, `music`, `program`, the same in every language) |
 | Group taking turns | Which favourite group takes turns, or *No group* |
 | Next effect | The next one of that group. If none takes turns, nothing happens |
 | Timetable | Switches the timetable on and off. Grey as long as the tree has none |

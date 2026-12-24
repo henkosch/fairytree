@@ -84,6 +84,7 @@ Bodies and answers are JSON (a body needs `Content-Type: application/json` and a
   rotate: true, group: 'favourites',     // whether a group takes turns now, and which
   next_s: 95,                    // seconds until the next one, or until the timetable's next slot; null when nothing takes turns, or there is no other in the group. The page's connection counts it down between two answers
   by_timetable: false,           // whether the timetable lets them take turns, and not somebody by hand
+  by: 'group',                   // who decided what is on, also that the lights are off: 'timetable', 'group' (one of a group that somebody has take turns) or 'hand'
   stopped: null,                 // the show that was taken off because it flashes, for two minutes, until somebody chooses another, or until flashing is allowed again
   timetable: {                   // null in the browser form
     on: true,

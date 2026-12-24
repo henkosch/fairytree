@@ -238,6 +238,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     decides(SOMEBODY);
   }
 
+  /** Who decided what is on: 'timetable', 'group' if it is one of a group that somebody has take turns, or 'hand'. */
+  function decidedBy() {
+    if (begun && hand === SLOT) return 'timetable';
+    const taking = takingTurns();
+    return taking && turns.pool(taking.group).includes(show.get().id) ? 'group' : 'hand';
+  }
   /** For the page. */
   function state() {
     const taking = takingTurns(), slot = slotNow();
@@ -248,6 +254,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       group: taking?.group ?? book.rotation().group,
       next_s: secondsLeft(taking, slot),
       by_timetable: !!taking && !!begun && hand === SLOT,
+      by: decidedBy(),
       stopped: isTold ? stopped.id : null,
       timetable: {
         on: isOn, slots,

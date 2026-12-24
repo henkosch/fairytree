@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { LANGUAGES, distinct, openNames } from '../server/home-assistant/names.js';
+import { nowPlaying, wordsIn } from '../server/home-assistant/now-playing.js';
 import { lightOrder } from '../server/home-assistant/orders.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
@@ -65,10 +66,21 @@ test('what is asked of the light, in the words of Home Assistant and in plain on
   for (const text of ['', 'maybe', '5', 'null', '{']) assert.throws(() => lightOrder(text), { status: 400 }, text);
 });
 
+/** Two names for each kind, and the words as their keys. */
+const names = {
+  shows: named('Snow'),
+  groups: named('Party'),
+  music: named('Marbles'),
+  none: 'No group',
+  words: wordsIn(key => key.replace('entities.', '')),
+};
+const NOTHING_COVERS = { live: false, music: false, received: { shown: false }, music_device: { on: false, effect: '0', shown: false } };
+
 test('the state in the words of Home Assistant', () => {
-  const names = { shows: named('Snow'), groups: named('Party'), music: named('Marbles'), none: 'No group' };
   const strings = (...oks) => oks.map(ok => ({ ok }));
   const tree = {
+    ...NOTHING_COVERS,
+    by: 'group',
     show: { id: '0' },
     brightness: 40,
     rotate: true,
@@ -77,13 +89,25 @@ test('the state in the words of Home Assistant', () => {
     strings: strings(true, true),
     music_device: { on: true, effect: '0' },
   };
-  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', group: 'Party', timetable: 'ON', lights: 'ON', music: 'ON', music_effect: 'Marbles' };
+  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', playing: 'Snow', by: 'group', by_text: 'by_group', group: 'Party', timetable: 'ON', lights: 'ON', music: 'ON', music_effect: 'Marbles' };
   assert.deepEqual(stateOf(tree, names), all);
-  const dark = { ...tree, show: { id: null }, rotate: false, timetable: { on: true, slots: [] }, strings: strings(true, false) };
-  const nothing = { state: 'OFF', effect: null, show: null, group: 'No group', timetable: null, lights: 'OFF' };
+  const dark = { ...tree, by: 'hand', show: { id: null }, rotate: false, timetable: { on: true, slots: [] }, strings: strings(true, false) };
+  const nothing = { state: 'OFF', effect: null, show: null, playing: 'off', by: 'hand', by_text: 'by_hand', group: 'No group', timetable: null, lights: 'OFF' };
   assert.deepEqual(stateOf(dark, names), { ...all, ...nothing });
   assert.equal(stateOf({ ...tree, strings: strings(true, null) }, names).lights, null, 'one was not asked yet');
   assert.equal(stateOf({ ...tree, show: { id: 'a pattern' } }, names).effect, null);
+});
+
+test('what plays, and who decided that', () => {
+  const tree = { ...NOTHING_COVERS, show: { id: '0' }, by: 'timetable' };
+  const said = changes => Object.values(nowPlaying({ ...tree, ...changes }, names)).join();
+  assert.equal(said({}), 'Snow,timetable,by_timetable');
+  assert.equal(said({ show: { id: null } }), 'off,timetable,by_timetable', 'the timetable has them off');
+  assert.equal(said({ live: true }), 'by_program,program,by_program', 'somebody tries an effect of their own');
+  assert.equal(said({ live: true, music: true }), 'by_music,music,by_music', 'the page does not say which');
+  assert.equal(said({ received: { shown: true } }), 'by_program,program,by_program');
+  assert.equal(said({ music_device: { effect: '0', shown: true } }), 'Marbles,music,by_music');
+  assert.deepEqual(nowPlaying({ ...tree, show: { id: 'a pattern' } }, names), { playing: null, by: null, by_text: null });
 });
 
 test('orders are known by their topic', () => {
