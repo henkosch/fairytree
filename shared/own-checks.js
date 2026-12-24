@@ -91,10 +91,10 @@ export function openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf = 
     const settings = { ...effect.defaults, ...params, ...changes };
     return [effect.id, versionOf(effect.id), JSON.stringify(settings)].join(' ');
   }
-  /** What is known by now, undefined if that is not enough. */
+  /** What is known by now, null if that is not enough. */
   function told(show, changes) {
     if (isMeasuring(show.id)) return false;
-    const answer = known.get(keyOf(show, changes));
+    const answer = known.get(keyOf(show, changes)) ?? null;
     if (answer) return true;
     const isInCatalogue = show.measured && (show.flashes || !Object.keys(changes).length);
     return isInCatalogue ? show.flashes : answer;
@@ -134,7 +134,7 @@ export function openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf = 
      * `tuning`: newer settings may take the place of these; then it is an error with `replaced`. */
     async wouldFlash(show, params, { tuning = false } = {}) {
       const answered = told(show, params);
-      if (answered !== undefined) return answered;
+      if (answered !== null) return answered;
       let answer;
       let asked;
       let key;

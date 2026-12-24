@@ -78,7 +78,7 @@ test("the list of one's own has the saved and the unsaved, the one worked on las
   // What an older version kept as changes to one of ours is an effect of one's own.
   keepChanges('r-hearth', { recipe: { ...recipe('By the Hearth', 'fire'), id: 'r-hearth' } });
   assert.deepEqual(list()[0], ['By the Hearth', 'new']);
-  assert.equal(changesTo('r-hearth'), undefined);
+  assert.equal(changesTo('r-hearth'), null);
   setOwn({});
   memory.set({ drafts: [], tuned: {}, worked: {} });
 });
@@ -108,7 +108,7 @@ test('in the demo a recipe that is saved goes on under its new id, but not in pl
 test('the name in a link is plain text', () => {
   assert.equal(fromLink('#show=candles&name=' + encodeURIComponent('abc\u202Egnp\u0007 ')).name, 'abc gnp');
   assert.equal(fromLink('#show=candles&name=' + 'x'.repeat(500)).name.length, 60);
-  assert.equal(fromLink('#show=candles&name=%E2%80%8B').name, undefined);
+  assert.equal(fromLink('#show=candles&name=%E2%80%8B').name, '');
 });
 
 test('changes to a show come back, but not to one that was saved anew or removed', () => {
@@ -128,7 +128,7 @@ test('changes to a show come back, but not to one that was saved anew or removed
     recipes: lake([{ block: 'fire' }]).recipes,
     profiles: [{ id: 'p-1', name: 'Mine', effect: 'candles', params: { count: 30 } }],
   });
-  assert.deepEqual([changesTo('r-lake'), changesTo('p-1'), changesTo('candles')], [undefined, undefined, { count: 9 }]);
+  assert.deepEqual([changesTo('r-lake'), changesTo('p-1'), changesTo('candles')], [null, null, { count: 9 }]);
   assert.deepEqual(oldChangesTo('p-1'), { count: 5 }, 'they can be asked for');
   assert.deepEqual(
     drafts().map(d => [d.recipe.id, d.recipe.name, d.recipe.layers.length]),
@@ -141,16 +141,16 @@ test('changes to a show come back, but not to one that was saved anew or removed
   keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
   setOwn(lake([{ block: 'rings' }, { block: 'candles' }]));
   assert.deepEqual(drafts(), []);
-  assert.equal(changesTo('r-lake'), undefined);
+  assert.equal(changesTo('r-lake'), null);
   setOwn(lake([{ block: 'rings' }]));
   memory.set({ drafts: [] });
   keepChanges('r-lake', { recipe: { ...mine, id: 'r-lake' } });
   setOwn({});
   // Removed meanwhile.
   assert.equal(drafts().length, 1);
-  assert.equal(changesTo('r-lake'), undefined);
+  assert.equal(changesTo('r-lake'), null);
   keepChanges('candles', {});
-  assert.equal(changesTo('candles'), undefined);
+  assert.equal(changesTo('candles'), null);
 });
 
 test("two tabs do not take each other's work away", () => {

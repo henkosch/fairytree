@@ -10,7 +10,7 @@
  * the page calls them by their id.
  */
 import { cleanName as cleaned } from '../../../shared/clean-name.js';
-import { NEW, openRecipes } from './recipes.js';
+import { NEW, isMeasured, openRecipes, unmeasured } from './recipes.js';
 import { changed, same, tidy } from './settings.js';
 
 export const FAVOURITES = 'favourites';
@@ -21,6 +21,8 @@ export const MOST = 200; // entries of a kind
 const newId = kind => `${kind}-${Math.random().toString(36).slice(2, 10)}`;
 export const cleanName = name => cleaned(name).slice(0, LONGEST);
 const isText = v => typeof v === 'string' && v.length <= 100;
+/** A profile or group that somebody saves without an id is a new one. */
+const isNew = entry => !Object.hasOwn(entry, 'id');
 
 /** `groups` is { groups, rotate, group, suggested }: rotate says whether they
  * take turns while nothing else decides, and group which one. `save(what)` is
@@ -46,8 +48,10 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     g.name = cleanName(g.name);
     g.shows = [...new Set(g.shows)].filter(isText);
   }
-  const groupOf = id =>
-    kept.groups.find(g => g.id === (id ?? FAVOURITES)) ?? (id === undefined ? kept.groups[0] : undefined);
+  const areShows = list => Array.isArray(list) && list.every(id => isText(id) && find(id));
+  const favourites = () => kept.groups.find(g => g.id === FAVOURITES) ?? kept.groups[0];
+  /** Without an id the favourites. */
+  const groupOf = id => kept.groups.find(g => g.id === (id ?? favourites().id));
 
   /** For what somebody changes: if it cannot be kept that is an error, and everything is as before. */
   const keptOrNot =
@@ -64,6 +68,55 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
         throw e;
       }
     };
+
+  function addGroup({ name, shows: list = [] }) {
+    if (!cleanName(name) || !areShows(list) || kept.groups.length >= MOST) return null;
+    const group = { id: newId('g'), name: cleanName(name), shows: [...new Set(list)] };
+    kept.groups.push(group);
+    save('groups');
+    return group.id;
+  }
+  function changeGroup({ id, name, shows: list }) {
+    const group = kept.groups.find(g => g.id === id);
+    if (!group || (list && !areShows(list))) return null;
+    if (cleanName(name)) group.name = cleanName(name);
+    if (list) group.shows = [...new Set(list)];
+    save('groups');
+    return id;
+  }
+
+  function addProfile({ name, effect, params }) {
+    const of = find(effect);
+    if (!cleanName(name) || !of || of.effect.id !== effect || profiles.length >= MOST) return null;
+    const profile = { id: newId('p'), name: cleanName(name), effect, params: tidy(params, of.effect.defaults) };
+    profiles = [...profiles, profile];
+    save('profiles');
+    return profile.id;
+  }
+  function changeProfile({ id, name, params }) {
+    const old = profiles.find(p => p.id === id);
+    if (!old) return null;
+    const next = { ...(params ? withSettings(old, params) : old), name: cleanName(name) || old.name };
+    profiles = profiles.map(p => (p === old ? next : p));
+    save('profiles');
+    return id;
+  }
+  function withSettings(profile, wanted) {
+    const of = find(profile.effect), params = of ? tidy(wanted, of.effect.defaults) : {};
+    // Other settings may flash, or not any more: it has to be measured.
+    return { ...(same(params, profile.params) ? profile : unmeasured(profile)), params };
+  }
+
+  /** Whether these profiles flash is not known any more. */
+  function forgetProfiles(isMeant) {
+    if (!profiles.some(p => isMeant(p) && isMeasured(p))) return;
+    profiles = profiles.map(p => (isMeant(p) ? unmeasured(p) : p));
+    note('profiles');
+  }
+  function forgetAll() {
+    forgetProfiles(() => true);
+    recipes.forgetMeasured();
+  }
 
   /** What measuring a profile or recipe showed, unless it was changed in the meantime. */
   function measured(entry, flashes) {
@@ -103,40 +156,12 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
       return true;
     }),
     /** A new group, or changes to one. Returns its id, null if it makes no sense. */
-    saveGroup: keptOrNot(({ id, name, shows: list }) => {
-      const g = id === undefined ? { id: newId('g'), name: '', shows: [] } : kept.groups.find(x => x.id === id);
-      if (!g || (list !== undefined && !(Array.isArray(list) && list.every(x => isText(x) && find(x))))) return null;
-      if (id === undefined && (!cleanName(name) || kept.groups.length >= MOST)) return null;
-      if (cleanName(name)) g.name = cleanName(name);
-      if (list) g.shows = [...new Set(list)];
-      if (id === undefined) kept.groups.push(g);
-      save('groups');
-      return g.id;
-    }),
+    saveGroup: keptOrNot(group => (isNew(group) ? addGroup(group) : changeGroup(group))),
     /** A new profile, or changes to one. Returns its id, null if it makes no sense. */
-    saveProfile: keptOrNot(({ id, name, effect, params }) => {
-      const old = id === undefined ? null : profiles.find(p => p.id === id);
-      const of = find(old ? old.effect : effect);
-      if (id !== undefined && !old) return null;
-      if (!old && (!cleanName(name) || !of || of.effect.id !== effect || profiles.length >= MOST)) return null;
-      const entry = {
-        ...old,
-        id: old?.id ?? newId('p'),
-        name: cleanName(name) || old.name,
-        effect: old?.effect ?? effect,
-      };
-      if (params !== undefined || !old) {
-        entry.params = of ? tidy(params, of.effect.defaults) : {};
-        // Other settings may flash, or not any more: it has to be measured.
-        if (!old || !same(entry.params, old.params)) delete entry.flashes;
-      }
-      profiles = old ? profiles.map(p => (p === old ? entry : p)) : [...profiles, entry];
-      save('profiles');
-      return entry.id;
-    }),
+    saveProfile: keptOrNot(profile => (isNew(profile) ? addProfile(profile) : changeProfile(profile))),
     /** A profile or recipe nobody has measured yet: { entry, effect, params }, or nothing. Some may be left out. */
     unmeasured(isLeftOut = () => false) {
-      const isOpen = entry => entry.flashes === undefined && !isLeftOut(entry) && find(entry.id);
+      const isOpen = entry => !isMeasured(entry) && !isLeftOut(entry) && find(entry.id);
       const p = profiles.find(isOpen);
       const r = p ? null : recipes.list().find(isOpen);
       return p
@@ -145,14 +170,7 @@ export function openBook({ groups: kept, profiles, recipes: own = [] }, { find, 
     },
     /** Another tree: what flashed on the one before may not on this one, and the other way round. Or only
      * another version of this `effect`. */
-    forgetMeasured(effect = undefined) {
-      const isMeant = profile => effect === undefined || profile.effect === effect;
-      if (profiles.some(p => isMeant(p) && p.flashes !== undefined)) {
-        profiles = profiles.map(({ flashes, ...p }) => (isMeant(p) || flashes === undefined ? p : { ...p, flashes }));
-        note('profiles');
-      }
-      if (effect === undefined) recipes.forgetMeasured();
-    },
+    forgetMeasured: effect => (effect ? forgetProfiles(profile => profile.effect === effect) : forgetAll()),
     measured,
     /** One that seemed harmless flashes all the same. */
     flashesAfterAll(id) {

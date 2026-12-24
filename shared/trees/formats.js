@@ -64,7 +64,7 @@ export function fromGift(text, lengths) {
   });
   return toLayout(points, lengths);
 }
-const isNumber = c => c !== undefined && c !== '' && Number.isFinite(Number(c));
+const isNumber = c => c !== '' && Number.isFinite(Number(c));
 const shorten = s => (s.length > 40 ? s.slice(0, 40) + '...' : s);
 /** Without the invisible mark some programs put at the start of a file. */
 const plain = text => String(text).replace(/^\uFEFF/, '');

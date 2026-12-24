@@ -20,8 +20,8 @@ const refusal = (reason, values) => Object.assign(new Error(`${reason}: ${values
 /** A misspelt name would do nothing without a word, so it is refused. */
 function checkNames(helper, events, names) {
   const isObject = typeof events === 'object' && events !== null;
-  const unknown = isObject ? Object.keys(events).find(name => !names.includes(name)) : String(events);
-  if (unknown !== undefined) throw refusal('unknown_name', { helper, given: unknown, names: `{ ${names.join(', ')} }` });
+  const unknown = isObject ? Object.keys(events).filter(name => !names.includes(name)) : [String(events)];
+  if (unknown.length) throw refusal('unknown_name', { helper, given: unknown[0], names: `{ ${names.join(', ')} }` });
 }
 function checkTimes(helper, every, lasts) {
   const refuse = (name, value) => refusal('no_time', { helper, name, given: String(value) });

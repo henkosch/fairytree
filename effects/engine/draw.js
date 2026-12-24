@@ -23,6 +23,8 @@ export const placesOf = layout => tree.standard(layout);
 export function drawer(effect, params, n) {
   let p = { ...effect.defaults, ...renamed(params, effect.defaults), string: n };
   if (effect.forString) p = effect.forString(p, n);
-  const soundOf = effect.sound ? madeUpSound : () => undefined;
-  return (t, sound = soundOf(t)) => (tree.strings[n - 1]?.length ? effect.colors(t, p, sound) : []);
+  const still = t => effect.colors(t, p);
+  const toSound = (t, sound = madeUpSound(t)) => effect.colors(t, p, sound);
+  const colours = effect.sound ? toSound : still;
+  return (t, sound) => (tree.strings[n - 1]?.length ? colours(t, sound) : []);
 }
