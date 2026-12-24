@@ -28,6 +28,9 @@ const SHINING_AFTER = 2;                 // the same while ours are off: it may 
 /** So long lights take until they show our pictures after they were told to. 0.6 s at most were measured, and it takes a
  * moment until they are told: who asks too early tells them again, and that throws a Govee string back. */
 export const LIT_UP_S = 0.8;
+/** An order that comes right after a question is lost on a Govee string in one of two tries. So long it is left alone
+ * before it is told anything. */
+const QUIET_S = 0.3;
 const EARLY_S = 0.05;                    // timers are not exact
 const IN_VAIN = 3;                       // so often started again without a picture, it is said (`not shown`)
 
@@ -188,6 +191,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     say('does not show our picture, starting it again');
     known.blank = 0;
     known.restarts++;
+    await sleep(QUIET_S * 1000);
     await light.start();
     player.tell({ start: true });
     Object.assign(known, { begunAt: now(), isUnproven: isFirst });
@@ -217,7 +221,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
   }
   /** Ours are off, and the lights themselves should be. After a power cut, or if somebody has switched them on in
    * their own app, they shine by themselves. */
-  function offAnswered({ on, unsure, session: itsSession }) {
+  async function offAnswered({ on, unsure, session: itsSession }) {
     const { isBack, isNew } = noteWell('', unsure);
     hold(false);
     if (itsSession !== undefined) share(itsSession);
@@ -227,7 +231,8 @@ export function openStringLights({ entry: firstEntry, drivers, pace, player, say
     if (known.shining >= SHINING_AFTER || isBack) {
       // Some may not obey at all: that is no reason to fill the log.
       if (known.shining <= SHINING_AFTER) say('shines although the lights are off, switching it off again');
-      player.tell({ start: true });
+      await sleep(QUIET_S * 1000);
+      if (player.stats().off) player.tell({ start: true });
     }
     return TROUBLE;
   }

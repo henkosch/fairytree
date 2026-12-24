@@ -64,6 +64,7 @@ Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, on
 | a colour of its own in the middle of a show, and "DreamView on" soon after it | It keeps the colour, and is out of DreamView in 1 of 3 tries or more: mostly for 0.15 s, but now and then until "DreamView on" is said once more. So it gets a colour only before the first picture |
 | "DreamView on" when it is out of it, with frames before | It shows our picture after 0.5 s, with 0.1 s without frames before it mostly after 0.2 s |
 | a colour while it is switched off | It keeps it and stays off. In the first moments after "switch off" it often lit up again, for 1 to 5 s |
+| any order within 0.02 s after the question `devStatus` | Lost in 8 of 17 tries; otherwise in 2 of 79 |
 | "DreamView on" while it is switched off | Nothing |
 | "switch off" | It is off within 0.3 s, and out of DreamView |
 
