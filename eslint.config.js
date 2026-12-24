@@ -25,6 +25,7 @@ const RULES = {
   'use-isnan': 'error',
   'valid-typeof': 'error',
   eqeqeq: 'error',
+  'no-void': ['error', { allowAsStatement: true }],
   'prefer-const': ['error', { destructuring: 'all' }],
   'no-nested-ternary': 'error',
   'max-statements-per-line': ['error', { max: 1 }],
@@ -33,6 +34,8 @@ const RULES = {
 export default [
   { ignores: ['frontend/vendor/**', 'data/**', 'node_modules/**', '.packages-*/**'] },
   { files: ['**/*.js'], languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...EVERYWHERE } }, rules: RULES },
+  // What may be left out is the business of shared/given.js. The tests may ask whether something is not there.
+  { files: ['**/*.js'], ignores: ['shared/given.js', 'tests/**'], rules: { 'no-undefined': 'error' } },
   { files: ['server.js', 'packaging/**', 'server/**', 'player/**', 'shared/node/**', 'tools/**', 'tests/**', 'eslint.config.js'], languageOptions: { globals: { ...NODE } } },
   { files: ['frontend/**', 'tests/**', 'tools/**'], languageOptions: { globals: { ...BROWSER } } },
 ];
