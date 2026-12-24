@@ -1,7 +1,7 @@
 /* Lights on the network that may not hang on any tree yet: finds them, and lets
  * one blink so its owner sees which it is. */
-import { now, sleep } from '../common/clock.js';
-import { log } from '../common/log.js';
+import { now, sleep } from '../shared/node/clock.js';
+import { log } from '../shared/node/log.js';
 
 const SEARCH_MS = 3000, ASK_MS = 1500;
 const ASKED = 3;                         // so often whether they are on, if only that answer gets lost

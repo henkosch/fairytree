@@ -20,7 +20,7 @@
  * anything else notices.
  */
 import { createHash } from 'node:crypto';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { openBackground } from '../web/shared/own-checks.js';
 import { openUntilKept } from './until-kept.js';
 

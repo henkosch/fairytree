@@ -2,7 +2,7 @@
 
 How the scan works is in [scanning.md](../scanning.md); this is what the page asks of the server for it.
 
-The files of `scan/`, in the order in which they work:
+The files of `server/scan/`, in the order in which they work:
 
 | File | What it does | Method |
 |---|---|---|
@@ -24,4 +24,4 @@ The requests, all under `/api/scan/`, and the state of the scan are in [openapi.
 
 Or by hand: `point` lets one LED burn brightly, with the marks so far, and `by_hand` puts the layout of `markedTree` on the tree. In `point` the strings count from 1, as an effect counts them; everywhere else from 0.
 
-A video is read, and the map worked out again, without being asked for: `server/scan.js` knows what is next, and `server/scan-jobs.js` does one thing at a time for all trees. Asking for the state changes nothing. Both run in a process of their own (`scan/job.js`) at the lowest priority, one at a time; reading takes about 350 MB of memory for a minute.
+A video is read, and the map worked out again, without being asked for: `server/scan.js` knows what is next, and `server/scan-jobs.js` does one thing at a time for all trees. Asking for the state changes nothing. Both run in a process of their own (`server/scan/job.js`) at the lowest priority, one at a time; reading takes about 350 MB of memory for a minute.

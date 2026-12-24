@@ -60,7 +60,7 @@ What to know before:
 
    packages:
      # The line that is there already stays exactly as it is, and this one comes below it:
-     tree_music: github://henkosch/magic-fairy-tree/extras/voice-pe-music.yaml@main
+     tree_music: github://henkosch/magic-fairy-tree/packaging/voice-pe/voice-pe-music.yaml@main
    ```
 
    If there is a part `substitutions:` or `packages:` already, add only the line in it.

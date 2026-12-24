@@ -1,6 +1,6 @@
 /* What a microphone device in the home has heard: WLED's "UDP Sound Sync", version 2,
  * which an ESP32 with WLED sends ("sound reactive"), and our own addition to the Voice PE
- * (extras/esphome/tree_music). No sound comes here, only how strong 16 bands of pitches
+ * (packaging/voice-pe/esphome/tree_music). No sound comes here, only how strong 16 bands of pitches
  * are, some fifty times a second.
  *
  * One port for the whole home, open as long as some tree wants to hear it, or somebody looks
@@ -9,8 +9,8 @@
  */
 import net from 'node:net';
 import { listenAtPort } from './listening.js';
-import { log } from '../common/log.js';
-import { now } from '../common/clock.js';
+import { log } from '../shared/node/log.js';
+import { now } from '../shared/node/clock.js';
 import { BAND_COUNT } from '../web/music/values.js';
 
 /** Theirs: `audioSyncPort`, and the group in connectUDPSoundSync() (usermods/audioreactive_v1/audio_reactive.cpp). */

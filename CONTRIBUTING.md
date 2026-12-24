@@ -58,7 +58,7 @@ A recipe of the effect lab goes into `web/effects/recipes/index.js` instead of t
 
 For lights the program does not know yet:
 
-1. Copy `drivers/_template.js` to `drivers/mylights.js`, and give it an `id` (the name of the file) and a `name`. It is found at the next start.
+1. Copy `player/drivers/_template.js` to `player/drivers/mylights.js`, and give it an `id` (the name of the file) and a `name`. It is found at the next start.
 2. Write `open` and `paint`, then `health`, then `discover`. [drivers.md](docs/drivers.md) leads through them.
 3. Add a line for it to `tests/drivers.real.js`, beside those of the template, and run `node --test tests/drivers.real.js`. Test it against made-up lights on your own computer, as `tests/help/fake-govee.js` does.
 4. Play it on the real lights for an evening, and measure what [drivers.md](docs/drivers.md#what-to-measure) names.
@@ -70,7 +70,7 @@ For lights the program does not know yet:
 2. Add it to `LANGUAGES` in `web/app/ui/i18n.js`, with its name in the language itself.
 3. Translate. What you leave for later is `'TO TRANSLATE'`: a single text, or a whole file (`export default 'TO TRANSLATE';`). The page shows English there. Only `sign_in.js` has to be complete. `code.js` and `helpers.js` are the effect editor for programmers: they are half of the work, and can well wait.
 4. The names of the effects have to be all different, because Home Assistant lists them. `\u00ad` in a long one says where it may be parted.
-5. The setup steps of each kind of lights are in `drivers/*.js` and `drivers/lib/`, beside the English ones (`fr: [...]`), and the setting of the Home Assistant app in `homeassistant/translations`.
+5. The setup steps of each kind of lights are in `player/drivers/*.js` and `player/drivers/lib/`, beside the English ones (`fr: [...]`), and the setting of the Home Assistant app in `packaging/homeassistant/translations`.
 6. `npm test` lists what is still to be translated, and finds what is missing.
 7. Look at the page in your language, also at the width of a phone (320 pixels): long words need room. Try a shorter word first; the last resort is a rule for `:lang(fr)` in `web/app/css`.
 

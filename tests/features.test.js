@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers } from '../player/drivers/index.js';
 import { LANGUAGES } from '../web/app/ui/i18n.js';
 import { BLOCKS } from '../web/effects/blocks/index.js';
 import { PALETTES } from '../web/effects/recipes/palettes.js';
@@ -83,7 +83,7 @@ for (const [i, [language, { text, and }]] of Object.entries(LISTS).entries()) {
   });
 
   test(`its table has every kind of lights, as the page calls them: ${language}`, async () => {
-    const drivers = await findDrivers(() => {}, [path.join(ROOT, 'drivers')]);
+    const drivers = await findDrivers(() => {}, [path.join(ROOT, 'player', 'drivers')]);
     const simulated = (await textsOf(language, 'setup')).simulated_kind;
     const names = drivers.map(({ id, name }) => (id === 'simulated' ? simulated : (name[language] ?? name)));
     const rows = [...text.matchAll(/^\| (.+?) \|/gm)].map(([, first]) => first).slice(1);

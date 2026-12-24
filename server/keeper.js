@@ -3,9 +3,9 @@
  * (light-watch.js), so a missing one never holds up the others. Here is what holds
  * them together: what all players have to know, and which strings there are.
  */
-import { findDrivers, placeOf } from '../drivers/index.js';
-import { withLimits } from '../common/driver-limits.js';
-import { log } from '../common/log.js';
+import { findDrivers, placeOf } from '../player/drivers/index.js';
+import { withLimits } from '../shared/node/driver-limits.js';
+import { log } from '../shared/node/log.js';
 import { USUAL_RATE } from '../web/shared/frame-rate.js';
 import { openWatch } from './light-watch.js';
 import { openPlayer } from './player-process.js';

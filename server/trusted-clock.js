@@ -13,7 +13,7 @@ const AHEAD_MS = 60e3;
 
 /**
  * wall        the time of day in ms, as the computer has it
- * clock       seconds that only ever run forward (common/clock.js)
+ * clock       seconds that only ever run forward (shared/node/clock.js)
  * seen        the latest time that was right, from before the start
  * notBefore() a time that is certainly over, if there is any
  */

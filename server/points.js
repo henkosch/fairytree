@@ -2,7 +2,7 @@
  * strings.json, so whoever changes that order, or takes a string away, must
  * take the points along: otherwise each string plays another one's part.
  */
-import { placeOf, sameId } from '../drivers/index.js';
+import { placeOf, sameId } from '../player/drivers/index.js';
 import livingRoom from '../web/trees/living_room.js';
 import { widened } from '../web/trees/look.js';
 import naturalTree from '../web/trees/natural.js';

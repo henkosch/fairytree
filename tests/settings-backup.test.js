@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers } from '../player/drivers/index.js';
 import { openLastingHome } from '../server/lasting-home.js';
 import { changesFor, settingsNow } from '../server/settings-backup.js';
 import { FORMAT, checkSettings } from '../server/settings-check.js';

@@ -9,12 +9,12 @@
  * Here is what is to be done next. Whatever may have changed that calls work();
  * asking for the state changes nothing.
  */
-import { aboutVideo } from '../scan/advice.js';
+import { aboutVideo } from './scan/advice.js';
 import { codeFor, SCAN } from '../web/effects/measuring/scan.js';
 import livingRoom from '../web/trees/living_room.js';
 import markedTree from '../web/trees/marked.js';
 import naturalTree from '../web/trees/natural.js';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { Refused, takesBytes } from './http.js';
 import { sameLights } from './points.js';
 import { idsOf, isSame, openMap } from './scan-map.js';

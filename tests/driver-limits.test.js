@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { withLimits } from '../common/driver-limits.js';
-import { findDrivers } from '../drivers/index.js';
+import { withLimits } from '../shared/node/driver-limits.js';
+import { findDrivers } from '../player/drivers/index.js';
 
 const never = () => new Promise(() => {});
 const settled = () => new Promise(done => setImmediate(done));

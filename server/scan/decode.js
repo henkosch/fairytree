@@ -1,7 +1,7 @@
 /* Reads a phone video of the scan pattern: finds the LEDs in the picture
  * and the number each one blinks.
  *
- *   node scan/decode.js VIDEO LEDS [OUT.json]       LEDS: on all strings together
+ *   node server/scan/decode.js VIDEO LEDS [OUT.json]       LEDS: on all strings together
  *
  * Result: { leds, width, height, cycles, points, maybe, shake, lost, room, glare }
  *   width, height   the analysed picture, see frames.js
@@ -14,8 +14,8 @@
  *   glare   how many pixels are burnt out white around a light; a small dot has a few
  */
 import fs from 'node:fs';
-import { SCAN, codeFor } from '../web/effects/measuring/scan.js';
-import { mod } from '../web/effects/lib/math.js';
+import { SCAN, codeFor } from '../../web/effects/measuring/scan.js';
+import { mod } from '../../web/effects/lib/math.js';
 import { FPS, ScanError, play } from './frames.js';
 import { brightest, peaksOf, RING } from './dots.js';
 import { follow, inFrame, nearestMove, overlay } from './motion.js';

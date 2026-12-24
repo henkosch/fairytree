@@ -231,7 +231,7 @@ test('the word for no group stays, for automations choose it by that', async () 
 });
 
 test('the blueprint asks for exactly what it uses, and says it as the light understands it', async () => {
-  const file = path.join(import.meta.dirname, '..', 'homeassistant', 'blueprints', 'automation', 'moment.yaml');
+  const file = path.join(import.meta.dirname, '..', 'packaging', 'homeassistant', 'blueprints', 'automation', 'moment.yaml');
   const text = fs.readFileSync(file, 'utf8');
   const [, inputs] = /\n {2}input:\n([^]*?)\n\n/.exec(text);
   const asked = [...inputs.matchAll(/^ {4}(\w+):$/gm)].map(([, name]) => name);

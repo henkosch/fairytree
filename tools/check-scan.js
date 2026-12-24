@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The whole phone scan on made-up trees whose LEDs are known: films them, reads
  * the videos, works out the layout, and prints how close it is to the truth.
- * For whoever changes something in scan/. Takes some minutes, and needs ffmpeg.
+ * For whoever changes something in server/scan/. Takes some minutes, and needs ffmpeg.
  *
  *   node tools/check-scan.js [--keep FOLDER] [NAME ...]      the trees are in lib/made-up-scan.js
  *
@@ -11,8 +11,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { decode } from '../scan/decode.js';
-import { solve } from '../scan/solve.js';
+import { decode } from '../server/scan/decode.js';
+import { solve } from '../server/scan/solve.js';
 import naturalTree from '../web/trees/natural.js';
 import { film } from './lib/made-up-film.js';
 import { TREES, compare, phonesAround } from './lib/made-up-scan.js';

@@ -10,8 +10,8 @@
  *   what lies over the show for a moment (moment.js)
  *   whoever chooses an effect: that switches the mode off
  */
-import { now } from '../common/clock.js';
-import { log } from '../common/log.js';
+import { now } from '../shared/node/clock.js';
+import { log } from '../shared/node/log.js';
 import livingRoom from '../web/trees/living_room.js';
 import { onTree } from '../web/effects/draw.js';
 import { MUSIC_EFFECTS, findMusicEffect } from '../web/music/index.js';

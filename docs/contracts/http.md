@@ -11,7 +11,7 @@ This page has what does not fit into a schema: why it is so, and what happens in
 - **409 `changed meanwhile`** can be the answer to every request that changes something: all settings were restored from a file while it was under way, so what it changed is gone ([settings-file.md](settings-file.md#restoring)).
 - **The answer is the state** wherever something changes, so the page need not ask again. It is always about one tree, also if all of them were meant ([player.md](player.md#several-trees)).
 - **Health** says nothing but whether the program is well, and needs no password: it is for Docker. As an app of Home Assistant that is not opened to the home network this is all that anybody on the same computer gets; everything else is 403 there, and comes only by way of Home Assistant.
-- **The log** has no addresses and no device ids. They are taken out when a line is written (`common/log.js`), so the console, a log file and the log in Home Assistant hold none either.
+- **The log** has no addresses and no device ids. They are taken out when a line is written (`shared/node/log.js`), so the console, a log file and the log in Home Assistant hold none either.
 
 ## Two people at the same time
 

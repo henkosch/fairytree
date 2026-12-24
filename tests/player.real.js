@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { flowing, forget, from, isDark, keep, made, picture, RETURN_MS, show } from './help/made-up-tree.js';
 import { eventually, pause } from './help/wait.js';
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 
 const FADE_MS = 3000;
 const RED = 3;

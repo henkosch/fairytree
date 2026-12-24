@@ -2,7 +2,7 @@
  * around the tree, and what a video from there would tell. All without a video;
  * made-up-film.js makes those, too.
  */
-import { look, phone } from '../../scan/camera.js';
+import { look, phone } from '../../server/scan/camera.js';
 import { Random } from '../../web/effects/lib/random.js';
 
 export const WIDTH = 540;

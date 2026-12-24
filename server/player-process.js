@@ -5,7 +5,7 @@
  */
 import { fork } from 'node:child_process';
 import path from 'node:path';
-import { now, sleep } from '../common/clock.js';
+import { now, sleep } from '../shared/node/clock.js';
 
 const PROGRAM = path.join(import.meta.dirname, '..', 'player', 'player.js');
 const GOODBYE_S = 2;                     // to give the lights back at the end

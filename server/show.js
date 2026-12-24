@@ -13,7 +13,7 @@
  * For a moment something else may lie over it (moment.js). It is seen like a show, but it is not what is on, and it
  * is never kept.
  */
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { FIRST } from '../web/shared/catalogue.js';
 import { seenOf } from '../web/shared/held-back.js';
 import { renamed } from '../web/effects/former-names.js';

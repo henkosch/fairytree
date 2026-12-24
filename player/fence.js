@@ -17,7 +17,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { goAlong, goLast } from '../common/priority.js';
+import { goAlong, goLast } from '../shared/node/priority.js';
 import { readEffect, readFrames, readProblem } from '../web/shared/answers.js';
 import { HELPERS, INSIDE, readLibrary } from '../web/shared/library.js';
 import { why } from '../web/shared/reasons.js';

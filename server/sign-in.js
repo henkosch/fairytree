@@ -3,7 +3,7 @@
  * nobody can read. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { send, textBody } from './http.js';
 import { cookieFor, openGuesses } from './password.js';
 

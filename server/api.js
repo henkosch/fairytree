@@ -4,7 +4,7 @@
  */
 import os from 'node:os';
 import { find, isMeasuring } from '../player/effects.js';
-import { log, recentLog } from '../common/log.js';
+import { log, recentLog } from '../shared/node/log.js';
 import { RATES, USUAL_RATE } from '../web/shared/frame-rate.js';
 import { SHORTEST } from '../web/shared/password.js';
 import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';

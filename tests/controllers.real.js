@@ -10,7 +10,7 @@ import { FakeArtnet, FakeE131 } from './help/fake-dmx.js';
 import { FakeWled } from './help/fake-wled.js';
 import { freePorts } from './help/pretended-lights.js';
 import { eventually, pause } from './help/wait.js';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers } from '../player/drivers/index.js';
 
 const [mdns, web, ddp, justDdp, sacn, node, reply] = await freePorts(7);
 process.env.WLED_PORTS = [mdns, web, ddp].join();
@@ -119,7 +119,7 @@ test('DMX: another first universe, another first channel, and universes without 
 });
 
 test('with 510 channels the first universe holds whole LEDs only, wherever it begins', async () => {
-  const { partsOf } = await import('../drivers/lib/universes.js');
+  const { partsOf } = await import('../player/drivers/lib/universes.js');
   // WLED's handleDMXData counts them alike.
   assert.deepEqual(partsOf({ universe: 1, channel: 10, size: 510, leds: 170 }), [
     { universe: 1, skip: 9, from: 0, to: 501 },
@@ -143,7 +143,7 @@ test('settings that cannot work are refused, and say which one it is', async () 
 
 // ------------------------------------------------------------------------ WLED
 test('WLED: answers the question who offers its service', async () => {
-  const { lookFor } = await import('../drivers/lib/mdns.js');
+  const { lookFor } = await import('../player/drivers/lib/mdns.js');
   const found = [];
   await lookFor('_wled._tcp.local', { timeout: 400, port: mdns, found: address => found.push(address) });
   assert.deepEqual(found, [wled.address], 'once, though it was asked twice');
@@ -265,7 +265,7 @@ test('something else at the address of a WLED is no WLED', async t => {
 });
 
 test('answers to a search that are none, or have no end, do no harm', async t => {
-  const { lookFor } = await import('../drivers/lib/mdns.js');
+  const { lookFor } = await import('../player/drivers/lib/mdns.js');
   const joker = dgram.createSocket('udp4');
   await new Promise(done => joker.bind(0, AT, done));
   t.after(() => joker.close());
@@ -404,7 +404,7 @@ test('Art-Net: a node that takes its time is well, a silent one is unsure, one t
 
 test('Art-Net: another program on this computer that listens there does not stop the picture', async t => {
   // A driver of its own, which has not opened the port yet.
-  const { default: another } = await import('../drivers/artnet.js?another');
+  const { default: another } = await import('../player/drivers/artnet.js?another');
   const [taken] = await freePorts(1);
   const other = dgram.createSocket('udp4');
   await new Promise(done => other.bind(taken, done));

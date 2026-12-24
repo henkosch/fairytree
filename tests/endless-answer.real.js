@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
 import { freePorts } from './help/pretended-lights.js';
-import twinkly from '../drivers/twinkly.js';
-import wled from '../drivers/wled.js';
+import twinkly from '../player/drivers/twinkly.js';
+import wled from '../player/drivers/wled.js';
 
 const AT = '127.0.0.9';
 const [web, other, another] = await freePorts(3);

@@ -1,4 +1,4 @@
-/* The heavy work of the scan, in a process of its own (scan/job.js): reading a
+/* The heavy work of the scan, in a process of its own (server/scan/job.js): reading a
  * video, and working out the map. One job at a time for all trees of the home,
  * for each needs a processor and a lot of memory. Whoever has work joins, and is
  * called whenever there may be something to do.
@@ -9,15 +9,15 @@
  */
 import { fork } from 'node:child_process';
 import path from 'node:path';
-import { haveFfmpeg } from '../scan/ffmpeg.js';
+import { haveFfmpeg } from './scan/ffmpeg.js';
 
-const PROGRAM = path.join(import.meta.dirname, '..', 'scan', 'job.js');
+const PROGRAM = path.join(import.meta.dirname, 'scan', 'job.js');
 /** Node clears up only when it has to; on a Raspberry Pi with 1 GB it has to early. */
 const LITTLE_MEMORY = ['--max-old-space-size=256', '--max-semi-space-size=2'];
 const LONGEST_MS = { decode: 20 * 60e3, solve: 15 * 60e3 };
 const LOOK_MS = 10e3;
 
-/** Runs scan/job.js with what it is told. `done(answer)` gets what it says at the end, also when it
+/** Runs server/scan/job.js with what it is told. `done(answer)` gets what it says at the end, also when it
  * could not say anything; null if it was stopped. */
 function runJob(message, done) {
   const options = { execArgv: LITTLE_MEMORY, stdio: ['ignore', 'ignore', 'pipe', 'ipc'], serialization: 'advanced' };
@@ -96,7 +96,7 @@ export function openJobs({ isThere = haveFfmpeg } = {}) {
       return () => members.delete(work);
     },
     isBusy: () => running !== null,
-    /** Starts a job, see scan/job.js for what it is told. `done(answer)` is not called if it was stopped.
+    /** Starts a job, see server/scan/job.js for what it is told. `done(answer)` is not called if it was stopped.
      * Returns { progress: 0 to 1, stop() }. */
     start(message, done) {
       running = runJob(message, answer => {

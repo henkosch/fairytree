@@ -14,7 +14,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `web/effects/` | the effects that come with the program, a file for each family: good ones to learn from are named below |
 | `web/effects/recipes/index.js` | effects made of layers, as data |
 | `web/effects/helpers.js` | what `import ... from 'magic-fairy-tree'` gives you |
-| `drivers/` | one file for each kind of lights |
+| `player/drivers/` | one file for each kind of lights |
 | `docs/architecture.md` | the map of the code, on one page |
 | `docs/contracts/` | what the parts have agreed on |
 | `docs/api/openapi.json` | every request of the web API, made from `server/schemas/` by `npm run api-docs` |
@@ -362,7 +362,7 @@ The person can also paste a program into the effect editor of their page and swi
 
 ## Make a driver
 
-A driver makes other lights understand the program: one file that finds them, sends them a picture, and asks if they are well. [docs/drivers.md](docs/drivers.md) leads through it, `drivers/_template.js` is the start, `drivers/govee.js` a grown one.
+A driver makes other lights understand the program: one file that finds them, sends them a picture, and asks if they are well. [docs/drivers.md](docs/drivers.md) leads through it, `player/drivers/_template.js` is the start, `player/drivers/govee.js` a grown one.
 
 - Read the maker's protocol first, or the source of a program that already talks to these lights. Do not guess it.
 - The core keeps the pace, fades and brightness, and looks for lights that are gone. The driver only speaks their language.

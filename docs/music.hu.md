@@ -60,7 +60,7 @@ Amit előtte tudni érdemes:
 
    packages:
      # Az itt lévő sor pontosan úgy marad, ahogy van, ez pedig alá kerül:
-     tree_music: github://henkosch/magic-fairy-tree/extras/voice-pe-music.yaml@main
+     tree_music: github://henkosch/magic-fairy-tree/packaging/voice-pe/voice-pe-music.yaml@main
    ```
 
    Ha már van `substitutions:` vagy `packages:` rész, csak a sort írd bele.

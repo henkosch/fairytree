@@ -44,11 +44,11 @@ const importedBy = file =>
 
 test('the document has a line for every part', () => {
   const parts = [
-    'common',
-    'drivers',
     'player',
-    'scan',
+    'player/drivers',
     'server',
+    'server/scan',
+    'shared/node',
     'web/app',
     'web/app/data',
     'web/app/own',

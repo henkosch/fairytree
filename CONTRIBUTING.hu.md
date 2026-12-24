@@ -58,7 +58,7 @@ Az effektműhelyben készült recept az első két lépés helyett a `web/effect
 
 Olyan füzérhez, amelyet a program még nem ismer:
 
-1. Másold le a `drivers/_template.js` fájlt `drivers/mylights.js` néven, és adj neki `id`-t (a fájl neve) és `name`-et. A program a következő indításkor megtalálja.
+1. Másold le a `player/drivers/_template.js` fájlt `player/drivers/mylights.js` néven, és adj neki `id`-t (a fájl neve) és `name`-et. A program a következő indításkor megtalálja.
 2. Írd meg az `open` és a `paint` függvényt, utána a `health`, végül a `discover` következik. A [drivers.md](docs/drivers.md) végigvezet rajtuk.
 3. Vegyél fel neki egy sort a `tests/drivers.real.js` fájlba, a sablon sorai mellé, és futtasd: `node --test tests/drivers.real.js`. A saját gépeden futó, utánzott füzérrel teszteld, ahogyan a `tests/help/fake-govee.js` teszi.
 4. Játszd le egy estén át a valódi füzéren, és mérd meg, amit a [drivers.md](docs/drivers.md#what-to-measure) felsorol.
@@ -70,7 +70,7 @@ Olyan füzérhez, amelyet a program még nem ismer:
 2. Vedd fel a `LANGUAGES` listába a `web/app/ui/i18n.js` fájlban, a saját nyelvén írt nevével.
 3. Fordítsd le a szövegeket. Amit későbbre hagysz, az legyen `'TO TRANSLATE'`: egyetlen szöveg vagy egy egész fájl (`export default 'TO TRANSLATE';`). Ott a felület az angolt mutatja. Csak a `sign_in.js` fájlnak kell teljesnek lennie. A `code.js` és a `helpers.js` a programozóknak szóló Effektíró szövege: ez a munka fele, és nyugodtan várhat.
 4. Az effektek neve mind különböző legyen, mert a Home Assistant is felsorolja őket. Hosszú szóban a `\u00ad` jelöli, hol választható el.
-5. Az egyes füzérfajták beállításának lépései a `drivers/*.js` fájlokban és a `drivers/lib/` mappában vannak, az angol szöveg mellett (`fr: [...]`), a Home Assistant-alkalmazás beállítása pedig a `homeassistant/translations` mappában.
+5. Az egyes füzérfajták beállításának lépései a `player/drivers/*.js` fájlokban és a `player/drivers/lib/` mappában vannak, az angol szöveg mellett (`fr: [...]`), a Home Assistant-alkalmazás beállítása pedig a `packaging/homeassistant/translations` mappában.
 6. Az `npm test` felsorolja, mi vár még fordításra, és megtalálja, ami hiányzik.
 7. Nézd meg a felületet a saját nyelveden, telefon szélességében is (320 képpont): a hosszú szavaknak hely kell. Először keress rövidebb szót; ha nincs, jöhet egy `:lang(fr)` szabály a `web/app/css` mappában.
 

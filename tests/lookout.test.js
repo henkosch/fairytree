@@ -1,7 +1,7 @@
 /* What looks at a show before the lights show it: every picture once, and only the show that is on. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { openLookout } from '../server/lookout.js';
 import { flashWatcher, picturesFlash } from '../web/shared/flashing.js';
 import { placesOf } from '../web/effects/draw.js';

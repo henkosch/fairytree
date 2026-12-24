@@ -6,9 +6,9 @@ import dgram from 'node:dgram';
 import test from 'node:test';
 import { flowing, forget, from, keep, made, RETURN_MS, twoStrings } from './help/made-up-tree.js';
 import { eventually, pause, timed } from './help/wait.js';
-import { now } from '../common/clock.js';
-import { recentLog } from '../common/log.js';
-import govee from '../drivers/govee.js';
+import { now } from '../shared/node/clock.js';
+import { recentLog } from '../shared/node/log.js';
+import govee from '../player/drivers/govee.js';
 import { openLightsAround } from '../server/lights-around.js';
 
 /** About what a night effect gives at 10%: 4 to 10. White is 765. */

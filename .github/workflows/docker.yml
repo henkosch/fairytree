@@ -69,7 +69,7 @@ jobs:
           $COMPOSE down && $COMPOSE up -d --pull never && shown aurora
       - name: A driver of one's own is found, put there as docs/drivers.md says
         run: |
-          mkdir -p my/drivers && sed "s/id: 'simulated'/id: 'mine'/" drivers/simulated.js > my/drivers/mine.js
+          mkdir -p my/drivers && sed "s/id: 'simulated'/id: 'mine'/" player/drivers/simulated.js > my/drivers/mine.js
           docker compose cp my/drivers tree:/data/ && $COMPOSE restart
           for i in $(seq 60); do curl -sf http://localhost:8765/api/setup | jq -e '.drivers | any(.id == "mine")' && break; sleep 1; done
           curl -sf http://localhost:8765/api/setup | jq -e '.drivers | any(.id == "mine")'

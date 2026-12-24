@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import { effectsOf, idOf, isShared, readTexts } from '../player/own-files.js';
 import { tryOut } from '../player/trial.js';
 import { why } from '../web/shared/reasons.js';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { openOwnVersions } from './own-versions.js';
 import { watchFolder } from './watched-folder.js';
 

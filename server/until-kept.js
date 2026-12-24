@@ -4,7 +4,7 @@
  * and meanwhile the page can say so. The log has one line about it at the
  * beginning and one at the end.
  */
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 
 /** A file that is held stops the program for up to a second (files.js), so not too often. */
 const AGAIN_MS = 60e3;

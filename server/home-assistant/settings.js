@@ -3,7 +3,7 @@
  * has to give it again.
  */
 import { randomBytes } from 'node:crypto';
-import { hide } from '../../common/log.js';
+import { hide } from '../../shared/node/log.js';
 import { isAddress } from '../entries.js';
 import { Refused } from '../http.js';
 import { openUntilKept } from '../until-kept.js';

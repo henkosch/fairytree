@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { now as clockNow } from '../common/clock.js';
+import { now as clockNow } from '../shared/node/clock.js';
 import { find, useLayout } from '../player/effects.js';
 import { openHome } from '../server/home.js';
 import { openStore } from '../server/store.js';

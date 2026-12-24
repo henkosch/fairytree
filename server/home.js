@@ -5,8 +5,8 @@
  * with one tree always had them is known here (belongings) and in the list, and
  * nowhere else.
  */
-import { hide, log } from '../common/log.js';
-import { findDrivers } from '../drivers/index.js';
+import { hide, log } from '../shared/node/log.js';
+import { findDrivers } from '../player/drivers/index.js';
 import { find } from '../player/effects.js';
 import { openFlashingRule, openFrameRate } from './brightness.js';
 import { openMessageStreams } from './message-stream.js';

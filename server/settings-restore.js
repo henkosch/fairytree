@@ -9,9 +9,9 @@
  * the others: after a power cut there is both the way back and the new settings, or
  * neither.
  */
-import { withLimits } from '../common/driver-limits.js';
-import { log } from '../common/log.js';
-import { findDrivers } from '../drivers/index.js';
+import { withLimits } from '../shared/node/driver-limits.js';
+import { log } from '../shared/node/log.js';
+import { findDrivers } from '../player/drivers/index.js';
 import { isMeasuring } from '../player/effects.js';
 import { LARGEST_FILE, fileTextOf } from '../web/shared/settings-file.js';
 import { dropClip } from './clips.js';

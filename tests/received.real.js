@@ -11,7 +11,7 @@ import { freePorts } from './help/fake-govee.js';
 import { made } from './help/made-up-tree.js';
 import { DATA, kept, start, stop } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
-import { now, until as clockUntil } from '../common/clock.js';
+import { now, until as clockUntil } from '../shared/node/clock.js';
 
 // Two kinds of lights, so together they need more than one packet.
 const LEDS = [200, 400];

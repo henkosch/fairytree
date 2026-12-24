@@ -6,9 +6,9 @@
  * by hand: that stays until the next slot starts, or until they go back to the
  * timetable.
  */
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { same } from '../web/shared/settings.js';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
 import { FIRST } from './show.js';

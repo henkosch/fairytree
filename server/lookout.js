@@ -14,8 +14,8 @@
  * It costs as much as playing on one more string that is as long as all of them.
  */
 import { setTimeout as sleep } from 'node:timers/promises';
-import { now } from '../common/clock.js';
-import { log } from '../common/log.js';
+import { now } from '../shared/node/clock.js';
+import { log } from '../shared/node/log.js';
 import { openRun } from '../player/run.js';
 import { placesOf } from '../web/effects/draw.js';
 import { flashWatcher, picturesFlash } from '../web/shared/flashing.js';

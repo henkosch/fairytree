@@ -7,7 +7,7 @@
  * never an old one. A page that cannot get them piece by piece asks for the newest again and
  * again.
  */
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { USUAL_RATE } from '../web/shared/frame-rate.js';
 import { KINDS, messageOf } from '../web/shared/messages.js';
 import { AnswerInPieces, Refused } from './http.js';

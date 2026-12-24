@@ -6,7 +6,7 @@
  * docs/pictures/banner.webp     on top of the README, moving; in Hungarian banner.hu.webp
  * docs/pictures/banner.jpg      the same for those who want nothing to move; banner.hu.jpg
  * web/preview.jpg               what a link shows in a chat, and on GitHub
- * web/icon.png, touch-icon.png, homeassistant/icon.png     from web/icon.svg
+ * web/icon.png, touch-icon.png, packaging/homeassistant/icon.png     from web/icon.svg
  *
  * The trees are filmed picture by picture from the page, on black. Then they are laid
  * over each other like light, with their own glow in the air around them, and the
@@ -174,7 +174,7 @@ await withChrome(async open => {
     await draw(open, wordsPage(words, 84), BANNER, wordsFile('banner', language));
   }
   await draw(open, wordsPage(WORDS.en, 64), PREVIEW, wordsFile('preview', 'en'));
-  for (const [file, size] of [['web/icon.png', 96], ['homeassistant/icon.png', 128]]) {
+  for (const [file, size] of [['web/icon.png', 96], ['packaging/homeassistant/icon.png', 128]]) {
     await draw(open, iconPage(icon), { width: size, height: size }, path.join(ROOT, file), { isSeeThrough: true });
   }
   // An iPhone rounds the corners itself.

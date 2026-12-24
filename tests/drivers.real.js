@@ -8,7 +8,7 @@ import { contract } from './help/driver-contract.js';
 import { FakeGovee, freePorts } from './help/fake-govee.js';
 import { FakeTwinkly } from './help/fake-twinkly.js';
 import { eventually, pause } from './help/wait.js';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers } from '../player/drivers/index.js';
 
 // Before the driver loads: never the real ports, never the real network.
 const ports = await freePorts();
@@ -19,7 +19,7 @@ process.env.TWINKLY_PORTS = twinklyPorts.join();
 process.env.TWINKLY_EVERYBODY = '127.0.0.6,127.0.0.7';
 const drivers = await findDrivers();
 const driver = id => drivers.find(d => d.id === id);
-const template = (await import('../drivers/_template.js')).default;
+const template = (await import('../player/drivers/_template.js')).default;
 
 // ------------------------------------------------ every driver, the same test
 const lamp = await new FakeGovee({ id: 'XX:XX:XX:XX:XX:XX:00:01', address: '127.0.0.2', ports }).power();

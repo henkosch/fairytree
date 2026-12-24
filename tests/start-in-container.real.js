@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-const PROGRAM = path.join(import.meta.dirname, '..', 'start-in-container.js');
+const PROGRAM = path.join(import.meta.dirname, '..', 'packaging', 'docker', 'start-in-container.js');
 /** Loaded first: writes down what root would do, and ends where the server would start as an ordinary user. */
 const PRETENDED_ROOT = `
   import fs from 'node:fs';

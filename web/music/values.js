@@ -1,6 +1,6 @@
 /* The ear for a device that has listened itself and sends finished values: how strong
  * 16 bands of pitches are, a byte each. Two kinds of them are understood: WLED ("UDP
- * Sound Sync"), and our own addition to the Voice PE (extras/esphome/tree_music), which
+ * Sound Sync"), and our own addition to the Voice PE (packaging/voice-pe/esphome/tree_music), which
  * is finer where it is quiet.
  *
  * Whatever gain they have is all the same here: everything is measured by what is

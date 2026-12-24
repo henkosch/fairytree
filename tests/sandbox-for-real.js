@@ -221,7 +221,7 @@ try {
   await embedded(ROOT, 'as it is', []);
   // The same program without the loop that takes everything away from the worker.
   const copy = path.join(work, 'copy');
-  for (const part of ['package.json', 'server.js', 'common', 'drivers', 'player', 'scan', 'server', 'web'])
+  for (const part of ['package.json', 'server.js', 'player', 'server', 'shared', 'web'])
     fs.cpSync(path.join(ROOT, part), path.join(copy, part), {
       recursive: true,
       filter: from => !/[\\/]clips$/.test(from),

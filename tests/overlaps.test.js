@@ -1,7 +1,7 @@
 /* Which strings may not be played together (server/overlaps.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers } from '../player/drivers/index.js';
 import { asKept, asTold, isAside, setAside } from '../server/overlaps.js';
 
 const drivers = await findDrivers();

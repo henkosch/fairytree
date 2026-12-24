@@ -21,7 +21,7 @@ the server:  device -> sound-port.js -> values.js -> effect (music-mode.js) ----
 | `web/music/calming.js` | makes any pictures so soft that they do not flash |
 | `web/app/panels/music/` | the place on the page: `session.js` from start to stop, `tree-side.js` its real tree, `band.js` what plays, `microphone.js` and `ear.js` the sound, `quick-feed.js` the way to the real tree. `music.js` asks who listens: `here.js` or `device.js` |
 | `server/sound-port.js`, `server/music-mode.js` | a [microphone device](#a-separate-microphone-device) |
-| `extras/` | what makes such a device of a Home Assistant Voice PE |
+| `packaging/voice-pe/` | what makes such a device of a Home Assistant Voice PE |
 
 ## The sound of a moment
 
@@ -100,8 +100,8 @@ Eight bars, from deep to high, show what a microphone gives, so that one can tel
 - In the panel there is one for each device that speaks, also before the tree follows any: so one finds out which is which. On the picture there is a tiny one while the lights follow a microphone. Of what another phone or another light program hears nothing is known, so there is none.
 - With less motion the bars follow slowly.
 
-**The addition to the Voice PE** (`extras/`) is a remote ESPHome package that fetches a component from this repository, so nobody needs files beside it. `extras/voice-pe-music.yaml` puts it together, `extras/esphome/tree_music/` is the component: `tree_music.cpp` copies the samples in the microphone's own task and works them out in `loop()`, and `bands.h` is the arithmetic, plain C++ that `tests/device-arithmetic.real.js` compiles with whatever compiler is there and holds against the pretended device. It listens only while the microphone runs anyway, and while its switch is off nothing is worked out and nothing is sent. The samples are still converted for it, though, and once it has been on, 8 KB stay taken.
+**The addition to the Voice PE** (`packaging/voice-pe/`) is a remote ESPHome package that fetches a component from this repository, so nobody needs files beside it. `packaging/voice-pe/voice-pe-music.yaml` puts it together, `packaging/voice-pe/esphome/tree_music/` is the component: `tree_music.cpp` copies the samples in the microphone's own task and works them out in `loop()`, and `bands.h` is the arithmetic, plain C++ that `tests/device-arithmetic.real.js` compiles with whatever compiler is there and holds against the pretended device. It listens only while the microphone runs anyway, and while its switch is off nothing is worked out and nothing is sent. The samples are still converted for it, though, and once it has been on, 8 KB stay taken.
 
 - Its 18 KB of memory are taken only when it is switched on and the network is there, from PSRAM if there is any. A restored switch would otherwise do that in the middle of the start, and a lack of memory would come back with every start. If there is not enough, the log says so and the switch goes back to off.
 - The official firmware comes in two variants, for 16 and for 8 MB of flash, and the wrong one would most likely not start. So its line is written by the ESPHome Builder and never given by us. The one for 8 MB brings the factory parts along: Bluetooth for the first setup, which is switched off five seconds after the Wi-Fi is there and may come back when that is lost, and the updates of the maker. Nothing of ours has a name or a port of either.
-- `tree_music_source` may be a folder instead of the repository, for trials; `extras/voice-pe-music.yaml` says how. Compiled with ESPHome 2026.12 on Windows, and run on one Voice PE with 8 MB.
+- `tree_music_source` may be a folder instead of the repository, for trials; `packaging/voice-pe/voice-pe-music.yaml` says how. Compiled with ESPHome 2026.12 on Windows, and run on one Voice PE with 8 MB.

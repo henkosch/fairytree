@@ -5,7 +5,7 @@
  *
  * Devices are heard for it only while a page shows the meter. Nothing is kept.
  */
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { KINDS, messageOf } from '../web/shared/messages.js';
 import { openTopic } from './message-stream.js';
 

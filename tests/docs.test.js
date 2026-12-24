@@ -91,7 +91,7 @@ test('the changelog begins with the version the program says it has, after what 
 });
 
 test('Home Assistant shows the changes of every released version, as our changelog has them', () => {
-  const shown = fs.readFileSync(path.join(ROOT, 'homeassistant/CHANGELOG.md'), 'utf8').replaceAll('\r\n', '\n');
+  const shown = fs.readFileSync(path.join(ROOT, 'packaging/homeassistant/CHANGELOG.md'), 'utf8').replaceAll('\r\n', '\n');
   const ours = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
   assert.ok(shown === forHomeAssistant(ours), 'CHANGELOG.md is another one: npm run changelog');
   const example = forHomeAssistant(
@@ -106,7 +106,7 @@ test('Home Assistant shows the changes of every released version, as our changel
 
 test('the app for Home Assistant has the version of the program', () => {
   const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-  const app = fs.readFileSync(path.join(ROOT, 'homeassistant/config.yaml'), 'utf8');
+  const app = fs.readFileSync(path.join(ROOT, 'packaging/homeassistant/config.yaml'), 'utf8');
   assert.match(app, new RegExp(`^version: "${version.replaceAll('.', '\\.')}"$`, 'm'));
 });
 

@@ -12,7 +12,7 @@ import { ballad, noise, song } from '../tools/lib/made-up-song.js';
 import { readSound } from '../server/sound-port.js';
 import { openOurs } from './help/pretended-device.js';
 
-const HEADER = path.join(import.meta.dirname, '..', 'extras', 'esphome', 'tree_music');
+const HEADER = path.join(import.meta.dirname, '..', 'packaging', 'voice-pe', 'esphome', 'tree_music');
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-bands-'));
 after(() => fs.rmSync(folder, { recursive: true, force: true }));
 

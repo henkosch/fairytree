@@ -9,7 +9,7 @@
 import { open, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { NotSaved } from './store.js';
 
 const TYPES = {

@@ -4,7 +4,7 @@
  * settings, and everything else is done by the ordinary user. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { appSettings } from './homeassistant/app-settings.js';
+import { appSettings } from '../homeassistant/app-settings.js';
 
 const USER = 'node';                 // the one the image of Node brings along
 
@@ -36,4 +36,4 @@ function becomeOrdinary(folder) {
 
 if (process.env.SUPERVISOR_TOKEN) Object.assign(process.env, appSettings());
 if (process.getuid?.() === 0) becomeOrdinary(process.env.TREE_DATA);
-await import('./server.js');
+await import('../../server/main.js');

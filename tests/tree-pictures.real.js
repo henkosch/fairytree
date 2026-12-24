@@ -10,7 +10,7 @@ import test, { after, before } from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, click } from '../tools/lib/in-page.js';
 import { song } from '../tools/lib/made-up-song.js';
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { openPageStream } from '../web/app/data/page-stream.js';
 import { KINDS, openMessages } from '../web/shared/messages.js';
 import { freePorts } from './help/fake-govee.js';

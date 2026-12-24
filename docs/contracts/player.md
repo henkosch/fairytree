@@ -6,11 +6,11 @@ The supervisor, the players, and what decides which show is on.
 
 The supervisor (`server/keeper.js`) runs inside the server. It holds the strings together; each has a player process (`server/player-process.js`), its lights with all that is known about them (`server/string-lights.js`), and a watch that asks them how they are (`server/light-watch.js`). `player/player.js` is told everything by the supervisor over their channel (its entry, the layout, the show, "start again"), so it reads no file but the effects. It ends when its server ends. `player/mixer.js` is what it shows: the show, the one that fades out, and the one that is getting ready.
 
-- Every show has a start on a clock that never jumps and is the same for all processes of a computer (`common/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
+- Every show has a start on a clock that never jumps and is the same for all processes of a computer (`shared/node/clock.js`). That keeps the strings in step, also after a player is started again. The computer's own clock is read once, when the server starts.
 - A late frame is left out, never sent in a burst.
 - A string gets as many frames a second as its lights take, but no more than the owner wants (`fps` in the settings, one answer for the home). A pattern that measures the tree or the LEDs always gets all of them. Checks for flashing look at 30 a second whatever is chosen: fewer pictures of the same show cannot flash more often.
 - A player reports every second. One that is silent for 20 s is ended and started again. A driver that never comes back would not keep it from reporting, so every call to a driver has a limit ([driver.md](driver.md)); what an effect of somebody's own does, the player never waits for. Whoever stops twice without having played is `no player` in the state.
-- Players and server put themselves one priority class above the usual programs (`common/priority.js`). Linux usually refuses that; there the service file does it.
+- Players and server put themselves one priority class above the usual programs (`shared/node/priority.js`). Linux usually refuses that; there the service file does it.
 - Who a string is gets checked after every lost answer, and about once a minute: two strings can swap their addresses.
 - Strings are asked every 5 s. Without an answer the pauses are 1, 2, 4, 8, 10 s; after three questions the string counts as gone and is looked for. So the picture is back within 15 s after the string can answer again, also at a new address.
 - Lights that never answer are played on without asking (`unsure` in the state). Nobody can notice that they are gone, so nobody looks for them either.

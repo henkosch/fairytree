@@ -28,17 +28,17 @@
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
-import { findDrivers } from '../drivers/index.js';
+import { findDrivers } from './drivers/index.js';
 import { createDimmer } from '../web/shared/dimmer.js';
 import { USUAL_RATE } from '../web/shared/frame-rate.js';
-import { now, sleep, until } from '../common/clock.js';
+import { now, sleep, until } from '../shared/node/clock.js';
 import { isMeasuring, onEdit, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
 import { openLive } from './live.js';
 import { openMixer } from './mixer.js';
 import { openReceived } from './received.js';
-import { withLimits } from '../common/driver-limits.js';
-import { goFirst } from '../common/priority.js';
+import { withLimits } from '../shared/node/driver-limits.js';
+import { goFirst } from '../shared/node/priority.js';
 import { openOwnColour } from './own-colour.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake

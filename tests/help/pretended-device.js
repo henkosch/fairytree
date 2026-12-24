@@ -1,7 +1,7 @@
 /* A pretended microphone device: turns a made-up song into the packets that one at the
  * tree would send, and sends them.
  *
- *   openOurs     our addition to the Voice PE: the same arithmetic as extras/esphome/tree_music/bands.h
+ *   openOurs     our addition to the Voice PE: the same arithmetic as packaging/voice-pe/esphome/tree_music/bands.h
  *   openWled     an ESP32 with WLED: what usermods/audioreactive_v1/audio_reactive.cpp does with its usual settings
  *
  * By hand, to try the place on the page:  node tests/help/pretended-device.js PORT [ours|wled] [BPM] [NAME] [ADDRESS]
@@ -11,7 +11,7 @@ import dgram from 'node:dgram';
 import { pathToFileURL } from 'node:url';
 import { openSpectrum } from '../../web/music/spectrum.js';
 import { ballad, song } from '../../tools/lib/made-up-song.js';
-import { until } from '../../common/clock.js';
+import { until } from '../../shared/node/clock.js';
 
 const BANDS = 16;
 /** A packet of the kind that is described in bands.h. */

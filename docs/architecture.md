@@ -11,13 +11,13 @@ browser   web/app        the page: cards, 3D tree, editors
 server    server.js      serves the page, keeps data/, decides what is on
    |  a channel per string: the layout, the show, "start again"
 player    player/        one process per string: up to 30 pictures a second
-   |  drivers/           the language of one kind of lights
+   |  player/drivers/           the language of one kind of lights
 lights
 ```
 
 - Page and player draw with the same files, `web/effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)). The pages that are open get them, too.
 - Without a server the page runs alone, in the browser (the online demo). `web/app/data/connection.js` hides which of the two it is.
-- What may hang runs in a process of its own: a player, reading a video (`scan/job.js`).
+- What may hang runs in a process of its own: a player, reading a video (`server/scan/job.js`).
 - An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`web/app/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
 
 ## From a tap to the lights
@@ -44,16 +44,16 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 
 | Folder | May import from |
 |---|---|
-| `common` | nothing |
-| `drivers` | nothing |
+| `shared/node` | nothing |
+| `player/drivers` | nothing |
 | `web/locales` | nothing |
 | `web/trees` | `web/effects` |
 | `web/effects` | `web/trees` |
 | `web/music` | `web/effects`, `web/shared` |
 | `web/shared` | `web/effects`, `web/trees`, `web/locales` |
-| `scan` | `common`, `web/shared`, `web/effects`, `web/trees` |
-| `player` | `common`, `drivers`, `web/shared`, `web/effects`, `web/trees` |
-| `server` | `common`, `drivers`, `player`, `scan`, `web/shared`, `web/effects`, `web/music`, `web/trees`, `web/locales` |
+| `server/scan` | `shared/node`, `web/shared`, `web/effects`, `web/trees` |
+| `player` | `shared/node`, `player/drivers`, `web/shared`, `web/effects`, `web/trees` |
+| `server` | `shared/node`, `player/drivers`, `player`, `server/scan`, `web/shared`, `web/effects`, `web/music`, `web/trees`, `web/locales` |
 | `web/app` (`main.js`) | `web/app/data`, `web/app/ui`, `web/app/own`, `web/app/tree3d`, `web/app/panels`, `web/app/shell`, `web/shared` |
 | `web/app/data` | `web/app/sandbox`, `web/shared`, `web/effects` |
 | `web/app/ui` | `web/app/data`, `web/shared`, `web/locales` |
@@ -69,7 +69,7 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 
 - `web/shared`, `web/effects`, `web/music` and `web/trees` run in the browser and in Node: no `fs`, no `document`.
 - No dependencies: Node 22.15 or newer and what the browser has. The 3D library, the code editor and the fonts are shipped as files, in `web/vendor`.
-- No kind of lights is named outside `drivers/`, except in texts for people.
+- No kind of lights is named outside `player/drivers/`, except in texts for people.
 - Nothing assumes a number of strings or LEDs. The page makes no request to any other machine.
 
 ## To change X, go to Y
@@ -80,8 +80,8 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | the name of a setting (the old one goes on working) | `web/effects/former-names.js` | [effects.md](contracts/effects.md) |
 | what can be put on the tree: profiles, groups, brightness, flashing | `web/shared/` | [effects.md](contracts/effects.md) |
 | where the LEDs are, sample trees | `web/trees/` | [layout.md](contracts/layout.md) |
-| the app for Home Assistant | `homeassistant/`, `start-in-container.js`, `server/guard.js` | |
-| another kind of lights | `drivers/`; what several of them need: `drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
+| the app for Home Assistant | `packaging/homeassistant/`, `packaging/docker/start-in-container.js`, `server/guard.js` | |
+| another kind of lights | `player/drivers/`; what several of them need: `player/drivers/lib/` | [driver.md](contracts/driver.md), guide: [drivers.md](drivers.md) |
 | pace, fades | `player/player.js`, `player/mixer.js` | [player.md](contracts/player.md) |
 | lights that are gone, or have another address | `server/string-lights.js`; when they are asked: `server/light-watch.js` | [player.md](contracts/player.md) |
 | two strings on the same part of a controller | in the setup: `server/setup.js`; if the files say so: `server/overlaps.js` | [driver.md](contracts/driver.md) |
@@ -100,13 +100,13 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
 | pictures of other light programs (DDP) | `server/ddp.js`, `server/listening.js`, `server/received.js`, `player/received.js`, `web/app/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
 | lights that follow music | the ear and the effects: `web/music/`; the page: `web/app/panels/music/`; the way to the lights: `server/live.js`, `web/shared/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
-| a tree that follows a separate microphone device | what comes: `server/sound-port.js`; what is made of it: `web/music/values.js`, `resting.js`; when it is seen: `server/music-mode.js`; the firmware: `extras/` | [music.md](contracts/music.md#a-separate-microphone-device), for people: [music.md](music.md) |
+| a tree that follows a separate microphone device | what comes: `server/sound-port.js`; what is made of it: `web/music/values.js`, `resting.js`; when it is seen: `server/music-mode.js`; the firmware: `packaging/voice-pe/` | [music.md](contracts/music.md#a-separate-microphone-device), for people: [music.md](music.md) |
 | what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `server/message-stream.js`, `web/shared/messages.js`, `web/app/data/page-stream.js`, `web/app/shell/tree-pictures.js`; the fades, there as on the lights: `web/shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
 | the meter of what a microphone hears | the scale: `web/music/strengths.js`; from the devices: `server/sound-meter.js`; the bars: `web/app/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `web/app/shell/microphone-sign.js`, `web/app/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `web/app/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |
-| the phone scan | `scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
+| the phone scan | `server/scan/`, `server/scan.js` and `server/scan-*.js`, `web/app/panels/scan/` | [scan.md](contracts/scan.md), how it works: [scanning.md](scanning.md) |
 | a text or a language | `web/locales/` | [page.md](contracts/page.md#texts) |
 
 ## Words

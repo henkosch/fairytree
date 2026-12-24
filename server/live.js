@@ -14,11 +14,11 @@
  * pictures in between. Whoever chooses a show or switches the lights ends it.
  */
 import { randomUUID } from 'node:crypto';
-import { now, sleep } from '../common/clock.js';
+import { now, sleep } from '../shared/node/clock.js';
 import { flashWatcher } from '../web/shared/flashing.js';
 import { placesOf } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { Refused } from './http.js';
 import { coloursOf, openQuickWay } from './quick-way.js';
 import { openSteady } from '../web/shared/steady.js';

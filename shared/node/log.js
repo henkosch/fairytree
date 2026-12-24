@@ -57,7 +57,7 @@ export function hide(words) {
 }
 const escaped = word => word.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 
-const ROOT = path.join(import.meta.dirname, '..');
+const ROOT = path.join(import.meta.dirname, '..', '..');
 /** All ways to write a folder. In a container the home may be just "/", and that says nothing. */
 function spellings(folder) {
   return folder.length < 4 ? [] : [pathToFileURL(folder).href, folder, folder.replaceAll('\\', '/')];

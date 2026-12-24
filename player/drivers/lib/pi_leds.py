@@ -1,4 +1,4 @@
-"""Lights the LEDs that are wired to this Raspberry Pi. drivers/raspberry.js starts
+"""Lights the LEDs that are wired to this Raspberry Pi. player/drivers/raspberry.js starts
 it, for Node cannot reach the pins by itself.
 
     python3 pi_leds.py --check            can it work here? Says what is missing

@@ -1,6 +1,6 @@
 /* Works out where each LED is in the room from several decoded views.
  *
- *   node scan/solve.js 200,200 VIEW.json VIEW.json ... [--out LAYOUT.json]
+ *   node server/scan/solve.js 200,200 VIEW.json VIEW.json ... [--out LAYOUT.json]
  *
  * It starts from trees wound in many ways (start.js), lets the likeliest of
  * them settle on what the videos saw (adjust.js), and goes on with the one that

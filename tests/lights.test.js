@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import govee from '../drivers/govee.js';
+import govee from '../player/drivers/govee.js';
 import { find, setOwn, shows } from '../web/shared/catalogue.js';
 import { createDimmer, factor } from '../web/shared/dimmer.js';
 import { watchFlashes } from '../web/shared/flashing.js';

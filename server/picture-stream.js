@@ -4,7 +4,7 @@
  * message-stream.js. Without a page nothing is made and nothing is kept but the newest
  * picture.
  */
-import { now } from '../common/clock.js';
+import { now } from '../shared/node/clock.js';
 import { KINDS, messageOf } from '../web/shared/messages.js';
 import { openTopic } from './message-stream.js';
 

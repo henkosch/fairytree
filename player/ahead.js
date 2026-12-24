@@ -20,7 +20,7 @@
  * - A mistake somewhere among several: they are asked for once more, one by one up
  *   to the number `singly`. The one with the mistake says so when it is due.
  */
-import { sleep } from '../common/clock.js';
+import { sleep } from '../shared/node/clock.js';
 
 const AHEAD_S = 1;
 const REST_MS = 50;                      // between two looks whether there is something to do

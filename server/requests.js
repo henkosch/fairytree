@@ -2,7 +2,7 @@
  * (guard.js, sign-in.js), then it is something the page asks (api.js), or a file.
  */
 import path from 'node:path';
-import { log } from '../common/log.js';
+import { log } from '../shared/node/log.js';
 import { FIRST_TREE } from './home.js';
 import {
   HEADERS, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,

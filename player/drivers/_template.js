@@ -1,4 +1,4 @@
-/* A driver to start from. Copy this file to drivers/mylights.js, fill in what
+/* A driver to start from. Copy this file to player/drivers/mylights.js, fill in what
  * your lights understand, and it is found at the next start.
  *
  * These made-up lights take their frames over UDP, and answer the word "hello".

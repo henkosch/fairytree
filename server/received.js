@@ -13,8 +13,8 @@
  *                          as they are on
  *   the rule that nothing may flash    as with a chosen show
  */
-import { now } from '../common/clock.js';
-import { log } from '../common/log.js';
+import { now } from '../shared/node/clock.js';
+import { log } from '../shared/node/log.js';
 import { placesOf } from '../web/effects/draw.js';
 import livingRoom from '../web/trees/living_room.js';
 import { flashWatcher, pictureOf } from '../web/shared/flashing.js';
