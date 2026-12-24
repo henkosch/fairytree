@@ -17,8 +17,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { needHelpers, withChrome } from './lib/chrome.js';
-import { FILMED, filmTree, goRound, picturesIn, takeStill } from './lib/film.js';
-import { filmAlone } from './lib/in-page.js';
+import { FILMED, FINE_TREE, filmTree, goRound, picturesIn, takeStill } from './lib/film.js';
+import { filmThis } from './lib/in-page.js';
 import { ffmpeg, writeMoving } from './lib/webp.js';
 import { Random } from '../effects/helpers.js';
 
@@ -36,20 +36,17 @@ const TREES = [
   { id: 'echoes_3d', from: 7.6, high: 545, x: 1050, y: -12 },
   { id: 'velvet', from: 3, pace: 1.8, high: 606, x: 842, y: -20 },
 ];
-/** All three are this tree: slim and dense, and wound by hand with enough lights to show a shape. */
-const STRINGS = { leds: [250, 250, 250, 250], turns: 16, width: 0.5, seed: 6, from: 'bottom', stacked: true };
-const TREE = { tree: 'own', own: STRINGS, fir: 'slim', baubles: true, table: null };
 /** How much light there is around them in the evening, and how much shows only their shape. */
 const EVENING = 22, BROAD_DAY = 3000;
 const WORDS = {
-  en: ['Bring your Christmas tree to life!', 'Light that breathes, flows and smoulders. Build your own.'],
-  hu: ['Keltsd életre a karácsonyfádat!', 'Lélegző, áramló, füstölgő fények. Alkoss sajátot!'],
+  en: ['Bring your Christmas tree to life!', 'A tree that tells stories. Make up your own!'],
+  hu: ['Keltsd életre a karácsonyfádat!', 'Egy fa, amely történeteket mesél. Találj ki te is egyet!'],
 };
 const ENDINGS = { en: '', hu: '.hu' };
 /** The two shapes: how large, how far the trees and the hill are moved from where TREES and HILL put them, and where
- * the words begin. */
-const BANNER = { width: 1440, height: 540, left: 0, down: 0, words: [84, 50] };
-const PREVIEW = { width: 1200, height: 630, left: 178, down: 62, words: [44, 92] };
+ * the words begin and how wide they may be. */
+const BANNER = { width: 1440, height: 540, left: 0, down: 0, words: [84, 50, 620] };
+const PREVIEW = { width: 1200, height: 630, left: 178, down: 62, words: [44, 80, 530] };
 /** The hill they stand on: the upper part of an ellipse. */
 const HILL = { x: 1220, top: 432, wide: 750, high: 230 };
 
@@ -89,7 +86,7 @@ function flake() {
 const LIGHTS = many(34, lamp), SNOW = many(150, flake);
 
 /** The winter evening with the words. The mark stands in it without its tile. */
-const eveningPage = ([tagline, more], { height, left, down, words: [x, y] }) => `
+const eveningPage = ([tagline, more], { height, left, down, words: [x, y, wide] }) => `
 <style>
   ${FONTS.flatMap(font => HALVES.map(half => fontFace(font, half))).join('\n')}
   body { margin: 0; height: ${height}px; overflow: hidden; position: relative;
@@ -101,7 +98,7 @@ const eveningPage = ([tagline, more], { height, left, down, words: [x, y] }) => 
   .far { left: -420px; top: 474px; width: 1300px; height: 420px; background: linear-gradient(#8f9bd6, #5a68ad 40%); }
   .near { left: ${HILL.x - HILL.wide}px; top: ${HILL.top}px; width: ${2 * HILL.wide}px; height: ${2 * HILL.high}px;
     background: linear-gradient(#dfe4ff, #a9b4e6 22%, #7f8bc9 50%); }
-  .words { position: absolute; left: ${x}px; top: ${y}px; text-shadow: 0 1px 14px rgba(5, 10, 35, 0.6); }
+  .words { position: absolute; left: ${x}px; top: ${y}px; width: ${wide}px; text-shadow: 0 1px 14px rgba(5, 10, 35, 0.6); }
   svg { display: block; width: 92px; height: 92px; margin-left: -14px; }
   h1 { font: 600 88px/1 Fraunces; letter-spacing: -1.5px; color: #fffaf0; margin: 14px 0 22px; }
   p { font: 600 33px/1.25 Fraunces; color: #ffd591; margin: 0; }
@@ -232,9 +229,9 @@ const films = [], outline = path.join(work, 'outline.png');
 await withChrome(async open => {
   for (const tree of TREES) {
     console.log('filming', tree.id);
-    films.push(await filmTree(open, tree, { count: FPS * LENGTH_S, fps: FPS, prepare: filmAlone(TREE, { around: EVENING }), work }));
+    films.push(await filmTree(open, tree, { count: FPS * LENGTH_S, fps: FPS, prepare: filmThis(FINE_TREE, { around: EVENING }), work }));
   }
-  await takeStill(open, { prepare: filmAlone(TREE, { around: BROAD_DAY, isOff: true }), file: outline });
+  await takeStill(open, { prepare: filmThis(FINE_TREE, { around: BROAD_DAY, isOff: true }), file: outline });
   for (const [language, words] of Object.entries(WORDS)) {
     await draw(open, eveningPage(words, BANNER), BANNER, eveningFile('banner', language));
   }

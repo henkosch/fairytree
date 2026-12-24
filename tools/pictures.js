@@ -19,8 +19,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { needHelpers, sleep, withChrome } from './lib/chrome.js';
-import { FILMED, filmTree, goRound, picturesIn } from './lib/film.js';
-import { PAGE_IS_READY, RELOAD, TREE_IS_READY, forget, showBestMoment } from './lib/in-page.js';
+import { FILMED, FINE_TREE, filmTree, goRound, picturesIn } from './lib/film.js';
+import { PAGE_IS_READY, RELOAD, TREE_IS_READY, filmThis, forget, showBestMoment } from './lib/in-page.js';
 import { BEST_SECONDS, STILLS } from './lib/stills.js';
 import { ffmpeg, writeMoving } from './lib/webp.js';
 
@@ -39,6 +39,8 @@ const SIDE_BY_SIDE = [
   { id: 'elves', from: 6 },
   { id: 'flood', from: 5 },
 ];
+/** A little more light than in the page, so that the dark tree is still a green one. */
+const ROOM = { around: 3, walls: 1 };
 const FPS = 15;
 const LENGTH_S = 6;
 const BLEND_S = 0.8; // so long the end is blended into the beginning
@@ -50,7 +52,7 @@ async function makeTrees(open, file, still) {
   const films = [];
   for (const one of SIDE_BY_SIDE) {
     console.log('filming', one.id);
-    films.push(await filmTree(open, one, { count: FPS * LENGTH_S, fps: FPS, work }));
+    films.push(await filmTree(open, one, { count: FPS * LENGTH_S, fps: FPS, prepare: filmThis(FINE_TREE, ROOM), work }));
   }
   const wide = Math.round((FILMED.height * EACH.width) / EACH.height);
   const small = `crop=${wide}:${FILMED.height}:4:0,scale=${EACH.width}:${EACH.height}:flags=area,setsar=1`;

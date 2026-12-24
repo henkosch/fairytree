@@ -8,9 +8,9 @@
 
 # Keltsd életre a karácsonyfádat!
 
-A legtöbb karácsonyi fényfüzér ugyanazt a pár mintát villogja újra és újra. Itt a fények élnek: füst gomolyog fel az ágak között, a gyertyák meghajolnak a huzatban, majd újra fellobbannak, manók kukucskálnak ki a sötétből, és odébb iszkolnak. Szinte semmi sem történik kétszer ugyanúgy.
+Ez a fa történeteket mesél, mert lakik benne valaki. Manók kukucskálnak ki az ágak közül, pislognak egyet, és odébb iszkolnak. Egy tündér csigavonalban felröppen a csillagig, és aranypor hull utána. Füstpamacsok gomolyognak, gyertyák hajladoznak a huzatban, és egy kis gőzös kapaszkodik körbe-körbe a csúcs felé. Ha később újra odanézel, már egészen más történik.
 
-A te fád pedig olyan lehet, amilyen senki másnak nincs. Az **Effektműhelyben** programozás nélkül rakhatsz egymásra fényrétegeket, az **Effektíróban** saját effektet írhatsz, saját szikrákkal, hullámokkal és füsttel. Az eredményt azonnal látod egy 3D-s fán, aztán a valódin is.
+Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: Govee, WLED, Twinkly vagy más, amelynek az égői egyenként vezérelhetők. A varázslat többi része a tiéd. Az **Effektműhelyben** fényrétegeket rakhatsz egymásra, amíg olyan fád nem lesz, amilyen senki másnak nincs, az **Effektíróban** pedig bármit megírhatsz, amit elképzelsz, saját szikrákkal, hullámokkal és füsttel. Az eredményt azonnal látod egy 3D-s fán, aztán a valódin is.
 
 <p>
 <img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett: felszálló füstpamacs, huzatban hajladozó gyertyák, az ágak közül pislogó manók és emelkedő víz" width="100%">
@@ -129,6 +129,7 @@ Telefonon koppints a képre, hogy nagyban lásd. Részletesen: **[Architektúra]
 | [A fa lámpaként a Home Assistantban](docs/home-assistant.hu.md) | Csatlakoztatás, példa automatizmusok, MQTT |
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |
 | [Illesztőprogram írása](docs/drivers.md) | Új füzértípus támogatása (angolul) |
+| [Útiterv](docs/roadmap.hu.md) | Ami ezután jön |
 | [Felépítés](docs/architecture.md) | A kód szerkezete (angolul) |
 | [Webes API](docs/api/openapi.json) | Az oldal összes kérése, saját szkriptekhez (angolul); az `npm run api-docs` Swagger UI-ban mutatja meg |
 

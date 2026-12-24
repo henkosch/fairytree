@@ -8,9 +8,9 @@
 
 # Bring your Christmas tree to life
 
-Most Christmas lights blink through the same few patterns over and over. Here the light lives: smoke billows up through the branches, candles bow in a draught and flare up again, elves peek out of the dark and scurry off. Hardly anything ever happens twice in the same way.
+This tree tells stories, for somebody is living in it. Elves peek out between the branches, blink, and scurry off. A fairy spirals up to the star, and gold dust falls behind her. Puffs of smoke drift up, candles bow in a draught, and a little steam train climbs round and round to the top. Look again later, and something quite different is going on.
 
-And your tree can be one that nobody else has. Stack layers of light in the **effect lab**, without programming, or write an effect in the **effect editor**, with sparks, waves and smoke of your own. You see it at once on a tree in 3D, and then on the real one.
+All it takes is a string of lights that may be on your tree already: Govee, WLED, Twinkly or another whose lights can be set one by one. The rest of the magic is yours. In the **effect lab** you stack layers of light until there is a tree that nobody else has, and in the **effect editor** you write whatever you can dream up, with sparks, waves and smoke of your own. You see it at once on a tree in 3D, and then on the real one.
 
 <p>
 <img src="docs/pictures/trees.webp" alt="Four trees side by side: a puff of smoke drifts up, candles bow in a draught, elves blink among the branches, and a tide rises" width="100%">
@@ -129,6 +129,7 @@ On a phone, tap the picture to see it large. In detail: **[Architecture](docs/ar
 | [The tree as a light in Home Assistant](docs/home-assistant.md) | Connecting it, example automations, MQTT |
 | [Security](docs/security.md) | Password, access from outside |
 | [Writing a driver](docs/drivers.md) | Support for another kind of lights |
+| [Roadmap](docs/roadmap.md) | What comes next |
 | [Architecture](docs/architecture.md) | How the code is organised |
 | [Web API](docs/api/openapi.json) | Every request the page makes, for scripts of your own; `npm run api-docs` shows it with Swagger UI |
 

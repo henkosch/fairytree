@@ -7,6 +7,11 @@ import { TREE_IS_READY, playAt } from './in-page.js';
 /** The size of the tree's picture in the page, whose window is a little larger. */
 export const FILMED = { width: 540, height: 720 };
 
+/** The tree in the pictures that are to be beautiful: slim and dense, and wound by hand with enough lights to show a
+ * shape (shared/tree-choice.js). */
+const STRINGS = { leds: [250, 250, 250, 250], turns: 16, width: 0.5, seed: 6, from: 'bottom', stacked: true };
+export const FINE_TREE = { tree: 'own', own: STRINGS, fir: 'slim', baubles: true, table: null };
+
 /** Films `count` pictures of an effect from that second on, `fps` a second, into a folder of its own, `pace` times as
  * fast as it is. `prepare` is a script for the page before that. Returns what ffmpeg needs to read them. */
 export async function filmTree(open, { id, from, pace = 1 }, { count, fps, prepare = TREE_IS_READY, work }) {

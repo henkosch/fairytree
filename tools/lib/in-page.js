@@ -89,9 +89,10 @@ export const showBestMoment = inPage(async bestSeconds => {
     if (video.src) video.currentTime = 2.2;
   }
 });
-/** With ?record: this tree alone, without the room, so that it can stand in front of anything. `around` is how much
- * light there is besides its own: 1 is the dark room of the page. With `isOff` its own are off. */
-export const filmAlone = inPage(async (choice, { around, isOff = false }) => {
+/** With ?record: this tree instead of the page's own. `around` is how much light there is besides its own: 1 is the
+ * dark room of the page. `walls` is how light the room behind it is; without a room it can stand in front of anything.
+ * With `isOff` its own lights are off. */
+export const filmThis = inPage(async (choice, { around, walls = null, isOff = false }) => {
   const { view3d } = window;
   const { pictureOf } = await import('./shared/tree-choice.js');
   const { layout, looks } = pictureOf(choice);
@@ -99,7 +100,7 @@ export const filmAlone = inPage(async (choice, { around, isOff = false }) => {
   await new Promise(done => setTimeout(done, 300));
   await view3d.ready();
   view3d.film(false);
-  view3d.lightRoom({ walls: null, room: around, fir: 1 });
+  view3d.lightRoom({ walls, room: around, fir: 1 });
   view3d.lookFrom([3.35, 1.22, 3.15], [0.95, 0.98, 0.95]);
   if (!isOff) return;
   const { find } = await import('./effects/engine/catalogue/catalogue.js');
