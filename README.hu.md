@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/banner.hu.jpg">
-  <img src="docs/pictures/banner.hu.webp" alt="Magic Fairy Tree: három karácsonyfa egymás mellett, az egyiken színes fénysíkok, a másikon gyertyafény, a harmadikon sarki fény" width="100%">
-</picture>
+<img src="docs/pictures/banner.hu.webp" alt="Magic Fairy Tree: három karácsonyfa egymás mellett, az egyiken színes fénysíkok, a másikon gyertyafény, a harmadikon sarki fény" width="100%">
 
 **[Kipróbálom a böngészőben](https://henkosch.github.io/magic-fairy-tree/)** · [Telepítés](#telepítés) · [Használati útmutató](docs/guide.hu.md) · [Saját effektek](docs/effects.hu.md) · [In English](README.md)
 
@@ -14,10 +11,7 @@
 Egy átlagos fényfüzér a vezeték mentén villog. A Magic Fairy Tree minden egyes égőről tudja, hol van a fán, így nála az egész fa a színpad: lángok csapnak fel az ágak között, sarki fény hullámzik rajta végig, fénypengék szelik át, és egy kis gőzmozdony kapaszkodik fel a csúcsdíszig.
 
 <p>
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/pictures/trees.jpg">
-  <img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett, mindegyiken más effekt mozog: fénypengék, széllökéses lángok, áradás és jégcsengők" width="100%">
-</picture>
+<img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett, mindegyiken más effekt mozog: fénypengék, széllökéses lángok, áradás és jégcsengők" width="100%">
 </p>
 
 - **Több mint hetven effekt**, a csendes gyertyafénytől a viharig. Átszínezheted őket, vagy kitalálhatsz sajátot.
