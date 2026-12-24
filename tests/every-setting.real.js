@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
+import * as schemas from '../server/schemas/index.js';
 import { made } from './help/made-up-tree.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
@@ -65,6 +66,10 @@ const NOT_KEPT = {
   received: ['resume'],          // about pictures of a moment
   timetable: ['slot', 'remove', 'was', 'follow', 'copy'],
   tree: ['sample'],              // makes a look and a layout
+  setup: ['revision', 'strings', 'wound', 'anew'],           // set below
+  'scan/by_hand': ['stacked', 'width'],                      // how the layout is made
+  group: ['id'], profile: ['id'], recipe: ['id', 'flashes'], // which one; and what is found out anew
+  mqtt: ['on', 'automatic', 'address', 'port', 'tls', 'name', 'password'],         // left out: it stays as it is
 };
 /** Of a home, not a setting: what is on, what was found out, and what is left out on purpose. */
 const OTHER_FILES = /^(?:trees[\\/]\d+[\\/])?(?:show|flashing|own_effects|before_restore|together|scans[\\/].*)\.json$/;
@@ -85,7 +90,7 @@ function partsIn(text, from) {
 }
 /** Every request that changes something, with the parts of its body as far as they stand there: { name: [parts] }. */
 function requestsInSource() {
-  const files = fs.readdirSync(SERVER, { recursive: true }).filter(file => file.endsWith('.js'));
+  const files = fs.readdirSync(SERVER, { recursive: true }).filter(file => /^(?!schemas).*\.js$/.test(file));
   const found = {};
   for (const file of files) {
     const text = fs.readFileSync(path.join(SERVER, file), 'utf8');
@@ -96,6 +101,13 @@ function requestsInSource() {
     }
   }
   return found;
+}
+
+/** The parts of its body by the description of the web API. */
+function describedParts(name) {
+  const { body = {} } = schemas.requests[`POST /api/${name}`];
+  const { properties = {} } = body.$ref ? schemas.shared.find(({ $id }) => body.$ref === `${$id}#`) : body;
+  return Object.keys(properties);
 }
 
 let home;
@@ -128,9 +140,14 @@ test('every request that sets something is known here, with every part of it', (
   const known = name => name in SET || name in NO_SETTING;
   const forgotten = Object.keys(requests).filter(name => !known(name));
   assert.deepEqual(forgotten, [], 'say in SET how it is set, or in NO_SETTING why it is no setting');
+  // Not every part stands in the source where it is found: those are in the description.
+  for (const [name, parts] of Object.entries(requests)) {
+    const described = describedParts(name);
+    assert.deepEqual(parts.filter(part => !described.includes(part)), [], `POST ${name}: missing in server/schemas`);
+  }
   for (const [name, bodies] of Object.entries(SET)) {
     const said = new Set([...bodies.flatMap(Object.keys), ...(NOT_KEPT[name] ?? [])]);
-    const missing = (requests[name] ?? []).filter(part => !said.has(part));
+    const missing = describedParts(name).filter(part => !said.has(part));
     assert.deepEqual(missing, [], `POST ${name}: set it in SET, or name it in NOT_KEPT`);
   }
 });
