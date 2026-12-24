@@ -8,8 +8,8 @@ function doLightsAnswer(strings) {
   return strings.length && strings.every(string => string.ok) ? true : null;
 }
 
-/** `state` is that of the tree (tree.js). Of the names `shows` and `groups` are [{ id, name }], `none` is the word for no
- * group, and `words` are those of now-playing.js. */
+/** `state` is that of the tree (trees/tree.js). Of the names `shows` and `groups` are [{ id, name }], `none` is the
+ * word for no group, and `words` are those of now-playing.js. */
 export function stateOf(state, names) {
   const { shows, groups, none } = names;
   const { show, brightness, rotate, group, timetable, strings } = state;

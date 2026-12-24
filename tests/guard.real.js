@@ -11,10 +11,10 @@ import { DATA, start } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 import {
   PAGE_FOLDERS, isEncrypted, isFromHomeAssistant, isPublic, mayConnect, refusal, SANDBOX_POLICY,
-} from '../server/guard.js';
-import { sendFile } from '../server/http.js';
-import { openRequests } from '../server/requests.js';
-import { openStore } from '../server/store.js';
+} from '../server/api/guard.js';
+import { sendFile } from '../server/lib/http.js';
+import { openWebServer } from '../server/api/web-server.js';
+import { openStore } from '../server/storage/store.js';
 
 const JSON_TYPE = { 'content-type': 'application/json' };
 const settings = value => {
@@ -66,7 +66,7 @@ test('as an app of Home Assistant it tells others on this computer only that it 
     for (const address of ['/state', '/log']) app.get(address, () => ({ secret: true }));
     app.post('/show', () => ({ secret: true }));
   };
-  const server = openRequests({ store, api, root: '.' });
+  const server = openWebServer({ store, api, root: '.' });
   await server.listen({ port: 0, host: '127.0.0.1' });
   t.after(() => server.close());
   t.after(() => delete process.env.TREE_HOME_ASSISTANT);

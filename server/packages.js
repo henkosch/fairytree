@@ -4,7 +4,7 @@ import { execFile, exec } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { patiently } from './files.js';
+import { patiently } from './storage/atomic-files.js';
 
 export const ROOT = path.join(import.meta.dirname, '..');
 /** Gets just what package-lock.json says, and runs nothing of it. */

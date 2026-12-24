@@ -1,4 +1,4 @@
-/* The sign-in page (server/sign-in.js). Stands alone, in the page's colours. */
+/* The sign-in page (server/api/sign-in.js). Stands alone, in the page's colours. */
 :root {
   color-scheme: dark;
 }

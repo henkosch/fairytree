@@ -2,7 +2,7 @@
  * around the tree, and what a video from there would tell. All without a video;
  * made-up-film.js makes those, too.
  */
-import { look, phone } from '../../server/scan/camera.js';
+import { look, phone } from '../../server/scan/worker/camera.js';
 import { Random } from '../../shared/math/random.js';
 
 export const WIDTH = 540;
@@ -59,7 +59,7 @@ export function visible(layout, camera, chance, { front = 0.85, behind = 0.22 } 
   });
 }
 
-/** What decode.js would read from a video: places a little off, and some wrong numbers. */
+/** What server/scan/worker/decode.js would read from a video: places a little off, and some wrong numbers. */
 export function viewOf(layout, camera, { seed = 1, noise = 0.8, wrong = 0.03, ...seen } = {}) {
   const chance = Random(seed * 77 + 5);
   const points = pointsOf(layout);

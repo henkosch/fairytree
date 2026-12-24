@@ -1,5 +1,5 @@
 /* Pictures from a browser, on top of the show: somebody writes an effect there
- * and tries it on the real tree (server/live.js). They come numbered, 30 for each
+ * and tries it on the real tree (server/inputs/editor-pictures.js). They come numbered, 30 for each
  * second since `start` on our clock, and ahead of time, so a slow Wi-Fi is not
  * seen. The clock alone says which one is due: that keeps the strings in step.
  * When the next one is late the last one stays, and what comes after it blends in.
@@ -13,7 +13,7 @@ const IN_S = 1;                          // the fade from the show to them
 const OUT_S = 1;                         // and back, if nothing else is said
 const BRIDGE_S = 1;                      // from a picture that had to stay too long to what comes after it
 
-export function openLive() {
+export function openEditorPictures() {
   let start = null;                      // when picture 0 is due, on our clock. Null: there are none
   let end = { at: 0, lasts: OUT_S };     // when it begins to fade, and how long that takes
   let since = null;                      // when the first picture is due, and with it the fade from the show

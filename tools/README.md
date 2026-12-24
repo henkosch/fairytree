@@ -32,7 +32,7 @@ How a version is published: [releasing.md](../docs/releasing.md).
 | `npm run landing -- FOLDER` | makes the pictures of the [landing page](../landing/index.html): stills from the films in a folder and the quiet moment that moves on the first screen; without a folder only the pictures of a link, the page on a phone and the icons. When a film, the first words of that page or the page on a phone changes. The films themselves are on YouTube (`lib/online.js`) |
 | `npm run site` | shows the whole site fairytree.app at home, the landing page and the online demo, as GitHub Pages gets it. While you work on the landing page |
 | `npm run changelog` | makes the list of changes that Home Assistant shows beside an update, `packaging/homeassistant/CHANGELOG.md`, from `CHANGELOG.md`. When a version is released, or what was said about one is changed |
-| `npm run api-docs` | makes [openapi.json](../docs/api/openapi.json), the description of the web API, from `server/schemas`, and shows it with Swagger UI. What is tried out there it hands on to a running server. When a request is new or another one, or when you want to use them |
+| `npm run api-docs` | makes [openapi.json](../docs/api/openapi.json), the description of the web API, from `server/api/schemas`, and shows it with Swagger UI. What is tried out there it hands on to a running server. When a request is new or another one, or when you want to use them |
 | `npm run privacy` | looks for home addresses and device ids in all files and commits. Before you push |
 | `node tools/check-scan.js` | runs the whole phone scan on made-up trees and says how close it came. When something in `server/scan/` changed |
 

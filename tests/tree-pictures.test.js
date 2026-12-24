@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { openMessageStreams, openTopic } from '../server/message-stream.js';
-import { openPictureTopic } from '../server/picture-stream.js';
+import { openMessageStreams, openTopic } from '../server/lib/message-stream.js';
+import { openPictureTopic } from '../server/inputs/picture-stream.js';
 import { announcer } from '../frontend/data/announcer.js';
 import { KINDS, messageOf, openMessages } from '../shared/messages.js';
 

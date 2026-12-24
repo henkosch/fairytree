@@ -6,12 +6,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import * as schemas from '../server/schemas/index.js';
+import * as schemas from '../server/api/schemas/index.js';
 import { made } from './help/made-up-tree.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
-const ROUTES = path.join(import.meta.dirname, '..', 'server', 'routes');
+const ROUTES = path.join(import.meta.dirname, '..', 'server', 'api', 'routes');
 const lamps = [made(1), made(2)];
 const strings = lamps.map(({ address, id }, i) => [{ name: `String ${i + 1}`, driver: 'govee', address, id, leds: 200 }]);
 const MARKS = [0, 30, 58, 84, 108, 130, 150, 168, 184, 198];
@@ -150,7 +150,7 @@ test('every request that sets something is known here, with every part of it', (
   // Not every part stands in the source where it is found: those are in the description.
   for (const [name, parts] of Object.entries(requests)) {
     const described = describedParts(name);
-    assert.deepEqual(parts.filter(part => !described.includes(part)), [], `POST ${name}: missing in server/schemas`);
+    assert.deepEqual(parts.filter(part => !described.includes(part)), [], `POST ${name}: missing in server/api/schemas`);
   }
   for (const [name, bodies] of Object.entries(SET)) {
     const said = new Set([...bodies.flatMap(Object.keys), ...(NOT_KEPT[name] ?? [])]);

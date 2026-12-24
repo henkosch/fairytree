@@ -13,7 +13,7 @@
  * counts as well.
  *
  * Here is the rule only: pictures go in, the answer comes out. The page asks it
- * directly, the server through server/flashing.js, which keeps the answers.
+ * directly, the server through server/playback/flash-checks.js, which keeps the answers.
  */
 import { drawer, strings } from './draw.js';
 import { SONG_S } from './hearing/rhythm.js';

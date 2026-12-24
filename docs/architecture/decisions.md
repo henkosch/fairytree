@@ -29,7 +29,7 @@ The [picture](overview.md) shows how things are meant to be now. It may change: 
 - **`flashes` is new,** with `mayFlash` in the show: whoever draws looks ahead, too. Otherwise the server would draw effects of strangers.
 - **Only copies go through,** and of what JSON cannot hold nothing. Both sides are in one process today, so without that a shared object would work, and nobody would notice until the network comes.
 
-**Also thought of:** the names and settings of the effects as an answer of the player. The server takes them from `effects/` itself (`server/catalogue.js`), and of own effects it keeps what the trial has said. To watch the strings in a process of its own: later, if the player moves to another computer.
+**Also thought of:** the names and settings of the effects as an answer of the player. The server takes them from `effects/` itself (`server/shows/catalogue.js`), and of own effects it keeps what the trial has said. To watch the strings in a process of its own: later, if the player moves to another computer.
 
 ## 24 December 2026: the folders are the parts
 

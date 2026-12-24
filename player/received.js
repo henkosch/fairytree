@@ -1,10 +1,10 @@
-/* Pictures of another light program on top of the show (server/received.js), for the lights of
+/* Pictures of another light program on top of the show (server/inputs/external-pictures.js), for the lights of
  * one string. How they cover it is in shared/covering.js; here is only that the player is
  * woken up as soon as one comes.
  */
 import { openCovering } from '../shared/covering.js';
 
-export function openReceived() {
+export function openExternalPictures() {
   const covering = openCovering();
   let isShown = true;                    // the newest one was asked for already
   let wake = () => {};

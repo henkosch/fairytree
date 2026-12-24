@@ -65,7 +65,17 @@ test('the document has a line for every part', () => {
     'player',
     'player/drivers',
     'server',
+    'server/api',
+    'server/backup',
+    'server/home-assistant',
+    'server/inputs',
+    'server/lib',
+    'server/playback',
     'server/scan',
+    'server/scan/worker',
+    'server/shows',
+    'server/storage',
+    'server/trees',
     'shared',
     'shared/locales',
     'shared/math',
@@ -173,7 +183,7 @@ test('what the browser and Node share needs neither of them', () => {
 
 test('what starts programs or listens at a port is a .real.js test, and does not run beside forty others', () => {
   const REAL =
-    /child_process|node:dgram|node:net|help\/(?:run-server|made-up-tree|fake-(?:govee|wled|ddp|dmx)|pretended-lights|driver-contract)\.js|server\/own-effects\.js/;
+    /child_process|node:dgram|node:net|help\/(?:run-server|made-up-tree|fake-(?:govee|wled|ddp|dmx)|pretended-lights|driver-contract)\.js|server\/shows\/own-effects\.js/;
   const quick = filesOf('tests').filter(file => file.endsWith('.test.js'));
   for (const file of quick) {
     const real = importsOf(file).filter(name => REAL.test(name));

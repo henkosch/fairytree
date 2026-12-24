@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { DATA, start, stop } from './help/run-server.js';
-import { clipsOf, dropClip, keepClip, sweepClips } from '../server/clips.js';
+import { clipsOf, dropClip, keepClip, sweepClips } from '../server/shows/clips.js';
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
 const noFfmpeg = spawnSync(ffmpeg, ['-version']).status !== 0;

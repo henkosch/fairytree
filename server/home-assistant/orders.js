@@ -1,13 +1,14 @@
-/* What somebody asks of a tree through the broker. It goes the way of every choice on the page (play-on.js,
- * choosing.js), so the same holds for it: it is "chosen by hand" for the timetable, and nothing flashes that may not.
+/* What somebody asks of a tree through the broker. It goes the way of every choice on the page
+ * (playback/play-on-trees.js, playback/show-selection.js), so the same holds for it: it is "chosen by hand" for the
+ * timetable, and nothing flashes that may not.
  */
 import { now } from '../../shared/node/clock.js';
-import { find } from '../catalogue.js';
+import { find } from '../shows/catalogue.js';
 import { log } from '../../shared/node/log.js';
-import { Refused } from '../http.js';
+import { Refused } from '../lib/http.js';
 import { applyGivenNow } from '../../shared/given.js';
-import { LONGEST_S, isMomentLength } from '../moment.js';
-import { playForAMoment, playOn, switchAll } from '../play-on.js';
+import { LONGEST_S, isMomentLength } from '../playback/moment.js';
+import { playForAMoment, playOn, switchAll } from '../playback/play-on-trees.js';
 
 /** What can be asked: the end of the topic (topics.js). */
 export const ORDER = {
@@ -51,7 +52,7 @@ export function lightOrder(text) {
 /** The one that is meant, by its name or by its id. */
 const idOf = (list, asked) => (list.find(one => one.name === asked) ?? list.find(one => one.id === asked))?.id;
 
-/** `home`: home.js. `names()`: { shows, groups, none }, as they are now (state.js). `clock`: so tests can bring
+/** `home`: trees/home.js. `names()`: { shows, groups, none }, as they are now (state.js). `clock`: so tests can bring
  * their own. */
 export function openOrders({ home, names, clock = now }) {
   /** Trees for which it is just being found out whether a show flashes. */

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { pageVersion } from '../server/page-version.js';
+import { pageVersion } from '../server/api/page-version.js';
 import { announcer } from '../frontend/data/announcer.js';
 import { loadAnew } from '../frontend/data/entry.js';
 import { openNewer } from '../frontend/shell/newer.js';

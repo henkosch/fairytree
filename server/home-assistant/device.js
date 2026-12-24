@@ -8,12 +8,13 @@ import { ORDER } from './orders.js';
 const PROGRAM = 'Magic Fairy Tree', PROJECT = 'https://github.com/henkosch/fairytree';
 /** Our brightness is a percentage. */
 const FULL = 100;
-/** `flash: short` and `long` of the action light.turn_on: something for a moment, and then back (moment.js). */
+/** `flash: short` and `long` of the action light.turn_on: something for a moment, and then back (playback/moment.js). */
 const SHORT_S = 5, LONG_S = 20;
 /** Parts there were until 24 December 2026. With nothing but its platform Home Assistant takes one away. */
 const GONE = { music: { platform: 'switch' }, music_effect: { platform: 'select' } };
 const piece = name => `{{ value_json.${name} }}`;
-/** Beside the name of what plays. Nothing that changes with every message: Home Assistant would write it down each time. */
+/** Beside the name of what plays. Nothing that changes with every message: Home Assistant would write it down each
+ * time. */
 const ABOUT_PLAYING = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by, 'show': value_json.show} | tojson }}";
 
 /**

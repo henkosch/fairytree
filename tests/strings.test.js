@@ -1,7 +1,8 @@
-/* The strings of a tree, as the server keeps them: what the player finds out about one is kept (server/strings.js). */
+/* The strings of a tree, as the server keeps them: what the player finds out about one is kept
+ * (server/trees/strings.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openStrings } from '../server/strings.js';
+import { openStrings } from '../server/trees/strings.js';
 
 const ONE = { name: 'Low', driver: 'govee', address: '192.0.2.1', id: 'one', leds: 100 };
 const TWO = { name: '', driver: 'govee', address: '192.0.2.2', leds: 100 };

@@ -8,7 +8,7 @@ import { flowing, made } from './help/made-up-tree.js';
 import { kept, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
 import twinkly from '../player/drivers/twinkly.js';
-import { fitted, isFlat } from '../server/lights-map.js';
+import { fitted, isFlat } from '../server/trees/map-from-lights.js';
 
 const ports = process.env.TWINKLY_PORTS.split(',').map(Number);
 const lights = [];

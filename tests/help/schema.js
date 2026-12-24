@@ -1,5 +1,5 @@
 /* Whether a value is what a schema says, for the part of JSON Schema (2020-12) that the web API uses
- * (server/schemas). Only for the tests. A word it does not know is an error, so no schema can ask for something
+ * (server/api/schemas). Only for the tests. A word it does not know is an error, so no schema can ask for something
  * that nobody looks at; neither can one for which Ajv would complain in its strict mode, because it says nothing
  * about the type it means. */
 

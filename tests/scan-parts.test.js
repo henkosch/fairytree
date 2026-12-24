@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { openJobs } from '../server/scan-jobs.js';
-import { openPattern } from '../server/scan-pattern.js';
-import { sweepScans } from '../server/scan-videos.js';
-import { openStore } from '../server/store.js';
+import { openJobs } from '../server/scan/scan-jobs.js';
+import { openPattern } from '../server/scan/scan-pattern.js';
+import { sweepScans } from '../server/scan/scan-videos.js';
+import { openStore } from '../server/storage/store.js';
 import { settled } from './help/wait.js';
 
 test('what was on before the very first pattern is kept, so it comes back after a restart', t => {

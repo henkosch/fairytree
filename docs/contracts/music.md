@@ -5,8 +5,8 @@ An effect with `sound: true` is one like all others ([effects.md](effects.md#eff
 ```
 microphone of a page:    ear.js -> hearing.js --+-> the screen
                                                 +-> POST api/sound --+
-                                                                     +-> tree-sound.js --+-> setSound -> the process of each string
-microphone device:       sound-port.js -> values.js -----------------+                   +-> api/stream -> the 3D tree of the pages
+                                                                     +-> server/inputs/tree-sound.js --+-> setSound -> the process of each string
+microphone device:       server/inputs/microphone-devices.js -> values.js -----------------+                   +-> api/stream -> the 3D tree of the pages
 
 none of them:            rhythm.js, in every process and every page by itself
 ```
@@ -30,7 +30,7 @@ Only values go over all these ways: how loud it is, and the beats. Whoever shows
 | `effects/engine/hearing/values.js` | the bands from what a microphone device says |
 | `effects/engine/hearing/strengths.js` | how strong the sound is on a fixed scale, for [the meter](#the-meter) |
 | `effects/music/` | the effects |
-| `server/tree-sound.js` | whom a tree follows |
+| `server/inputs/tree-sound.js` | whom a tree follows |
 | `frontend/shell/sound.js` | what the screen follows |
 | `frontend/panels/music/` | the place on the page: `listening.js` from start to stop, `microphone.js` and `ear.js` the sound, `sound-feed.js` the way to the real tree. `music.js` lists the effects and asks who listens: `here.js` or `device.js` |
 | `packaging/voice-pe/` | what makes a microphone device of a Home Assistant Voice PE |
@@ -87,7 +87,7 @@ The ear works in pieces of 10 to 25 ms. Each is plain data: `{ at, level, bass, 
 
 ## Whom a tree follows
 
-`server/tree-sound.js`, for each tree: the microphone device somebody chose for it, while that speaks; or else a page that listens; or else whichever device there is. Nobody listens while the effect that is on does not move to sound. `microphone` in the state says who it is.
+`server/inputs/tree-sound.js`, for each tree: the microphone device somebody chose for it, while that speaks; or else a page that listens; or else whichever device there is. Nobody listens while the effect that is on does not move to sound. `microphone` in the state says who it is.
 
 A page sends what it hears some thirty times a second, at once at a beat, with up to five requests on their way (`frontend/panels/music/sound-feed.js`). One page at a time: another one is heard when nothing has come for a second and a half, and is told `other page` until then.
 

@@ -92,9 +92,9 @@ test('a panel names all files of texts it needs, for after a reload it may be th
 
 test('every reason why a file of data/effects is not used has its text', async () => {
   const own =
-    fs.readFileSync(path.join(ROOT, 'server', 'own-effects.js'), 'utf8') +
+    fs.readFileSync(path.join(ROOT, 'server', 'shows', 'own-effects.js'), 'utf8') +
     [
-      'server/own-files.js',
+      'server/shows/own-effect-files.js',
       'player/trial.js',
       'shared/own-effects.js',
       'shared/frame-check.js',

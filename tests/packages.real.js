@@ -102,7 +102,7 @@ test('a service fetches them by itself; if it cannot, it says so once and goes o
   /** What tools/install.js has made on Windows is known by its log; elsewhere the test says that it is one. */
   const asService = WINDOWS
     ? ['server.js', '--log', copy.at('magic-fairy-tree', 'log.txt')]
-    : ['-e', `import('./server/without-packages.js').then(m => m.helpWithout(undefined, true))`];
+    : ['-e', `import('./server/missing-packages.js').then(m => m.handleMissingPackages(undefined, true))`];
   const run = does => {
     const child = copy.begin(does, asService), it = { child, said: '', code: undefined };
     child.stdout.on('data', text => {

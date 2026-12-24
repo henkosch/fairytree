@@ -1,7 +1,8 @@
 /* A program as one word for an address, and back. It is squeezed, or a link
  * would soon be too long for most messengers. */
 const LONGEST = 12000; // characters of a link; more do not arrive everywhere
-export const LARGEST = 200000; // characters of a program: the server takes no larger file (server/own-files.js)
+/** Characters of a program: the server takes no larger file (server/shows/own-effect-files.js). */
+export const LARGEST = 200000;
 
 async function through(bytes, stream, most = Infinity) {
   const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();

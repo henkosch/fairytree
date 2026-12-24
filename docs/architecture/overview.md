@@ -1,6 +1,6 @@
 # Architecture
 
-**State: decided on 24 December 2026.** The folders are as they are described here, nothing goes in a circle any more, and the player has one door and sends events. Fastify answers the web API. The smaller folders that the picture names inside the parts are still to come. · [Magyarul](overview.hu.md)
+**State: decided on 24 December 2026.** The folders are as they are described here, nothing goes in a circle any more, and the player has one door and sends events. Fastify answers the web API. The server and the player have a folder for each topic now, and files have the names that are usual for what they do; the tables in [`server/`](../../server/README.md) and [`player/`](../../player/README.md) say what is where. · [Magyarul](overview.hu.md)
 
 ## What runs, and who talks to whom
 
@@ -37,7 +37,7 @@ A **call** waits for the answer. A **message** is sent, and nobody waits.
 Some effects move to sound. They are effects like all others, and get the sound of the moment besides the time.
 
 1. The Voice PE says 50 times a second how strong each band is *(6)*; or a phone hears the music, and says how loud it is and when there is a beat *(3)*.
-2. The server finds loudness and beats in what the Voice PE says, and decides whom the tree follows. *(`server/tree-sound.js`)*
+2. The server finds loudness and beats in what the Voice PE says, and decides whom the tree follows. *(`server/inputs/tree-sound.js`)*
 3. These values go to the player *(8)*, which draws and sends the picture *(11)*; and to the 3D tree if somebody looks *(2)*, which draws by itself, too.
 
 If no microphone listens there is nothing to send: every string and every page works out the same made-up rhythm from the time.

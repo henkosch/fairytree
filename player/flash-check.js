@@ -1,6 +1,6 @@
 /* Finds out whether an effect flashes on the tree of a layout: has it drawn (run.js), and
  * effects/engine/flashing.js look at the pictures. The server decides what has to be checked,
- * and keeps the answers (server/flashing.js). Our own effects are drawn in this process, on
+ * and keeps the answers (server/playback/flash-checks.js). Our own effects are drawn in this process, on
  * one tree after the other.
  */
 import { placesOf } from '../effects/engine/draw.js';

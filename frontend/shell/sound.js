@@ -76,7 +76,7 @@ export function openSound({ view, realTree, current, borrowing, news, redraw }) 
       const { connection, going } = realTree;
       return !going && realTree.plays() && !!connection.sendSound && current.isInStep() && isToSound(current.show.id);
     },
-    /** Tells the real tree, resolves to who it follows (server/tree-sound.js). */
+    /** Tells the real tree, resolves to who it follows (server/inputs/tree-sound.js). */
     send: body => realTree.connection.sendSound(body),
   };
 }

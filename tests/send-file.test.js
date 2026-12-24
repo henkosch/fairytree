@@ -5,7 +5,7 @@ import test from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
-import { sendFile } from '../server/http.js';
+import { sendFile } from '../server/lib/http.js';
 
 /** Somebody who asks for a file. The bytes are thrown away. */
 function visitor() {

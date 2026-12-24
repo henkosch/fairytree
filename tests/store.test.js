@@ -6,9 +6,9 @@ import test, { after } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { now } from '../shared/node/clock.js';
 import { hide, log, logTo, recentLog } from '../shared/node/log.js';
-import { openShow } from '../server/show.js';
+import { openCurrentShow } from '../server/playback/current-show.js';
 import { find } from '../effects/engine/catalogue/catalogue.js';
-import { NotSaved, openStore } from '../server/store.js';
+import { NotSaved, openStore } from '../server/storage/store.js';
 import { endAt } from './help/end-at.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
@@ -557,21 +557,21 @@ test('a forgotten layout stays forgotten', () => {
 
 test('the show survives a restart, and goes on where it was', () => {
   const store = openStore(fresh());
-  assert.equal(openShow(store, known).get().id, 'blades', 'a tree that was never told plays something');
+  assert.equal(openCurrentShow(store, known).get().id, 'blades', 'a tree that was never told plays something');
   store.write('show', { id: 'aurora', params: { speed: 2 }, since: new Date(Date.now() - 60000).toISOString() });
-  const show = openShow(store, known);
+  const show = openCurrentShow(store, known);
   const { id, params, start } = show.forPlayers();
   assert.equal(id, 'aurora');
   assert.deepEqual(params, { speed: 2 });
   assert.ok(Math.abs(now() - start - 60) < 1);
-  assert.equal(openShow(store, one => one !== 'aurora' && known(one)).get().id, 'blades', 'an effect that is gone');
+  assert.equal(openCurrentShow(store, one => one !== 'aurora' && known(one)).get().id, 'blades', 'an effect that is gone');
   store.write('show', {
     id: 'aurora',
     params: { mint_s: 6 },
     since: new Date().toISOString(),
     last: { id: 'planes', params: { colors_1: [1, 2, 3] } },
   });
-  const later = openShow(store, find);
+  const later = openCurrentShow(store, find);
   // Settings that were renamed since.
   assert.deepEqual(later.get().params, { low_s: 6 });
   assert.deepEqual(later.last().params, { colour_1: [1, 2, 3] });
@@ -579,7 +579,7 @@ test('the show survives a restart, and goes on where it was', () => {
 
 test('tuning keeps the start, and is saved a moment later', () => {
   const store = openStore(fresh());
-  const show = openShow(store, known);
+  const show = openCurrentShow(store, known);
   show.set('aurora');
   const { start } = show.forPlayers();
   const { since } = show.get();
@@ -590,18 +590,18 @@ test('tuning keeps the start, and is saved a moment later', () => {
   show.close();
   assert.deepEqual(store.read('show').params, { speed: 3 });
   show.set(null);
-  assert.equal(openShow(store, known).get().id, null, 'lights off stays off');
+  assert.equal(openCurrentShow(store, known).get().id, null, 'lights off stays off');
 });
 
 test('a wrong computer clock does not move the show', t => {
   const store = openStore(fresh());
-  const show = openShow(store, known);
+  const show = openCurrentShow(store, known);
   show.set('aurora');
   const { start } = show.forPlayers();
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() - 1e9 });
   assert.equal(show.forPlayers().start, start);
   // A restart with a clock that is behind: the show starts now, not in the future.
-  assert.ok(openShow(store, known).forPlayers().start <= now());
+  assert.ok(openCurrentShow(store, known).forPlayers().start <= now());
 });
 
 test('the log holds nothing private, wherever it is read', t => {

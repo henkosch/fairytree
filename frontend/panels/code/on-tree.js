@@ -18,7 +18,7 @@ const SAID = {
   stands: 'code.tree_stands',
   slow: 'code.tree_slow',
 };
-/** Why it is off, as the server says it (server/live.js), or the page itself. */
+/** Why it is off, as the server says it (server/inputs/editor-pictures.js), or the page itself. */
 const ENDED = {
   chosen: 'code.tree_chosen',
   lights: 'code.tree_lights',

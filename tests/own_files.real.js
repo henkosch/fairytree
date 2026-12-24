@@ -5,11 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { openLine } from '../server/line.js';
+import { openSerialQueue } from '../server/lib/serial-queue.js';
 import { tryOut } from '../player/trial.js';
-import { openOwnEffects } from '../server/own-effects.js';
-import { effectsOf } from '../server/own-files.js';
-import { openStore } from '../server/store.js';
+import { openOwnEffects } from '../server/shows/own-effects.js';
+import { effectsOf } from '../server/shows/own-effect-files.js';
+import { openStore } from '../server/storage/store.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { eventually, pause } from './help/wait.js';
 
@@ -189,7 +189,7 @@ function slowly() {
 const orReplaced = answer => answer.catch(e => (e.replaced ? 'replaced' : e));
 
 test('settings are measured one at a time, for the newest', async () => {
-  const inTurn = openLine();
+  const inTurn = openSerialQueue();
   const { asked, ask } = slowly();
   const answers = [1, 2, 3, 4, 5].map(n => orReplaced(inTurn('own-lean', ask(n), { tuning: true })));
   assert.deepEqual(await Promise.all(answers), [1, 'replaced', 'replaced', 'replaced', 5]);
@@ -197,7 +197,7 @@ test('settings are measured one at a time, for the newest', async () => {
 });
 
 test('every question about flashing gets its own answer, whatever is tuned meanwhile', async () => {
-  const inTurn = openLine();
+  const inTurn = openSerialQueue();
   const { ask } = slowly();
   const question = (subject, answer, tuning) => orReplaced(inTurn(subject, ask(answer), { tuning }));
   const answers = await Promise.all([

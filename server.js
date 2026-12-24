@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { arePackagesFine } from './server/packages.js';
-import { helpWithout } from './server/without-packages.js';
+import { handleMissingPackages } from './server/missing-packages.js';
 import { logTo } from './shared/node/log.js';
 
 if (await arePackagesFine()) await import('./server/main.js');
@@ -11,5 +11,5 @@ else {
   const { log } = parseArgs({ options: { log: { type: 'string' } }, strict: false }).values;
   const logFile = typeof log === 'string' ? path.resolve(log) : null;
   if (logFile) logTo(logFile);
-  await helpWithout(logFile);
+  await handleMissingPackages(logFile);
 }

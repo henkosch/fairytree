@@ -7,7 +7,7 @@ import test from 'node:test';
 import {
   RATE, ballad, carol, clicks, inRoom, noise, rain, rumble, samplesOf, silence, song, speech, throughPhone,
 } from '../tools/lib/made-up-song.js';
-import { openReceived } from '../player/received.js';
+import { openExternalPictures } from '../player/received.js';
 import { openSteady } from '../shared/steady.js';
 import { drawer, onTree, strings } from '../effects/engine/draw.js';
 import { openCalming } from '../effects/engine/hearing/calming.js';
@@ -572,7 +572,7 @@ test('a sound that never starts is given up, and one that listens is let go at t
 });
 
 test('a player shows it at once, and after a gap it blends in instead of jumping', () => {
-  const player = openReceived();
+  const player = openExternalPictures();
   const under = [[0, 0, 0]];
   const one = value => ({ rgb: Buffer.from([value, value, value]).toString('base64'), eased: true });
   const seen = time => player.over(under, time)[0][0];

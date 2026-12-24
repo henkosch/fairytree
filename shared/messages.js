@@ -1,5 +1,5 @@
 /* The pictures on the real tree, and what the microphones hear, on their way to a page: how
- * they are written on the server (server/message-stream.js) and read in the page
+ * they are written on the server (server/lib/message-stream.js) and read in the page
  * (frontend/data/page-stream.js).
  *
  * A message, little-endian:

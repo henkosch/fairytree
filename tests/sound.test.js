@@ -22,8 +22,8 @@ import { flashWatcher, secondsOf, watchFlashes } from '../effects/engine/flashin
 import { EFFECTS } from '../effects/index.js';
 import livingRoom from '../shared/trees/living_room.js';
 import { openLateness } from '../shared/lateness.js';
-import { carryOverMusic } from '../server/former-music.js';
-import { openStore } from '../server/store.js';
+import { migrateOldMusic } from '../server/inputs/old-music-migration.js';
+import { openStore } from '../server/storage/store.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { RATE, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
 
@@ -333,9 +333,9 @@ test('a tree in the former mode of following music gets that effect as its show,
     store.write('settings', settings);
     if (show) store.write('show', show);
     if (favourites) store.write('favourites', favourites);
-    carryOverMusic(store, files);
+    migrateOldMusic(store, files);
     const now = [store.read('settings'), store.read('show')?.id, store.read('favourites').rotate];
-    carryOverMusic(store, files);
+    migrateOldMusic(store, files);
     assert.deepEqual(store.read('settings'), now[0], 'once is enough');
     return now;
   }

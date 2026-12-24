@@ -1,4 +1,4 @@
-/* What comes from the server by itself (server/message-stream.js): the pictures that cover
+/* What comes from the server by itself (server/lib/message-stream.js): the pictures that cover
  * the show on the real tree, what its effect moves to, and what the microphone devices say. Whatever the page wants
  * comes in one answer that goes on and on, for a browser has only six connections to a
  * server, and other tabs need some of them. If the page wants something else, or the answer

@@ -5,12 +5,12 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { find } from '../server/catalogue.js';
+import { find } from '../server/shows/catalogue.js';
 import { homeOf } from './help/home.js';
 
-import { playOn, switchAll } from '../server/play-on.js';
-import { openShow } from '../server/show.js';
-import { openStore } from '../server/store.js';
+import { playOn, switchAll } from '../server/playback/play-on-trees.js';
+import { openCurrentShow } from '../server/playback/current-show.js';
+import { openStore } from '../server/storage/store.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { seenOf } from '../effects/engine/catalogue/held-back.js';
 import { openOwnChecks } from '../shared/own-checks.js';
@@ -164,7 +164,7 @@ test('on a tree with so few LEDs that even the first show flashes, something els
 test('the players get what the page is told', () => {
   const store = { read: () => null, write() {} };
   let isAllowed = false;
-  const show = openShow(store, find, { mayPlay: (one, params) => isAllowed || !Object.keys(params).length });
+  const show = openCurrentShow(store, find, { mayPlay: (one, params) => isAllowed || !Object.keys(params).length });
   show.set(WILD.id, WILD.params);
   assert.deepEqual([show.forPlayers().params, show.asSeen().params, show.isHeldBack()], [{}, {}, true]);
   assert.deepEqual(show.get().params, WILD.params);

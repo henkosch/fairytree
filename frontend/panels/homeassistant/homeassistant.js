@@ -10,7 +10,8 @@ import { portFor, toSend } from './typed.js';
 export const title = 'homeassistant.title';
 
 const LOOK_MS = 1500;
-/** Why there is no connection, in the server's words (server/mqtt/connection.js, client.js). */
+/** Why there is no connection, in the server's words (server/home-assistant/mqtt/connection.js,
+ * server/home-assistant/mqtt/client.js). */
 const REASONS = {
   no_such_name: 'homeassistant.no_such_name',
   nobody: 'homeassistant.nobody',

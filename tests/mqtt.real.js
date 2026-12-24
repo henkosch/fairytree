@@ -1,4 +1,4 @@
-/* The MQTT client (server/mqtt/) against a pretended broker that takes the specification at its word. */
+/* The MQTT client (server/home-assistant/mqtt/) against a pretended broker that takes the specification at its word. */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { StrictBroker, fits } from './help/strict-broker.js';
 import { eventually, pause } from './help/wait.js';
-import { DEAF, SHORT, WHY, openClient } from '../server/mqtt/client.js';
+import { DEAF, SHORT, WHY, openClient } from '../server/home-assistant/mqtt/client.js';
 
 const FAST = { answer_s: 0.5, keepAlive_s: 1, first_s: 0.02, longest_s: 0.1, steady_s: 0.1 };
 const SOON = 10000;

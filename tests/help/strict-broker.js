@@ -2,7 +2,7 @@
  * out, and the rule is noted in `faults` with its number.
  * http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
  *
- * It is only here on this computer, for the tests of server/mqtt/ and server/home-assistant/.
+ * It is only here on this computer, for the tests of server/home-assistant/mqtt/ and server/home-assistant/.
  */
 import net from 'node:net';
 import tls from 'node:tls';

@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import test from 'node:test';
 import { ballad, noise, song } from '../tools/lib/made-up-song.js';
-import { readSound } from '../server/sound-port.js';
+import { readSound } from '../server/inputs/microphone-devices.js';
 import { compile } from './help/compile.js';
 import { openOurs } from './help/pretended-device.js';
 

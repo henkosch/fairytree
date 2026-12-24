@@ -6,11 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { openPlayer } from '../player/index.js';
-import { openLastingHome } from '../server/lasting-home.js';
-import { changesFor, settingsNow } from '../server/settings-backup.js';
-import { FORMAT, checkSettings } from '../server/settings-check.js';
-import { NotSaved, openStore } from '../server/store.js';
-import { isHomeAddress } from '../server/home-addresses.js';
+import { openReloadableHome } from '../server/trees/reloadable-home.js';
+import { changesFor, settingsNow } from '../server/backup/settings-backup.js';
+import { FORMAT, checkSettings } from '../server/backup/settings-check.js';
+import { NotSaved, openStore } from '../server/storage/store.js';
+import { isHomeAddress } from '../server/lib/home-addresses.js';
 import { LARGEST_FILE, fileNameOf, fileTextOf } from '../shared/settings-file.js';
 import { endAt } from './help/end-at.js';
 
@@ -257,7 +257,7 @@ test('lights are at addresses of a home network only, and the refusal names the 
 test('a home that was opened anew cannot be written over by the one before, and its checks end', async t => {
   const folder = fresh();
   const store = openStore(folder);
-  const home = openLastingHome(store, { version: '1', plays: false, player });
+  const home = openReloadableHome(store, { version: '1', plays: false, player });
   t.after(() => home.close());
   const tree = home.treeOf('1');
   tree.setBrightness(50);
@@ -288,7 +288,7 @@ test('what could not be saved before is no danger to the files that were restore
   const folder = fresh();
   fs.mkdirSync(folder);
   const store = openStore(folder);
-  const home = openLastingHome(store, { version: '1', plays: false, player });
+  const home = openReloadableHome(store, { version: '1', plays: false, player });
   t.after(() => home.close());
   const inTheWay = ['settings.json.bak.tmp', 'show.json.tmp'].map(name => path.join(folder, name));
   for (const one of inTheWay) fs.mkdirSync(one);
@@ -438,7 +438,7 @@ test('if no home can be opened with the new files, everything goes on with those
       treeOf: id => (id === '1' || number === 0 ? { id } : undefined),
     };
   };
-  const home = openLastingHome(null, { plays: true, player: { closeTree: id => done.push(`tree ${id} closed`) } }, open);
+  const home = openReloadableHome(null, { plays: true, player: { closeTree: id => done.push(`tree ${id} closed`) } }, open);
   const breakIt = () => {
     isBroken = true;
   };

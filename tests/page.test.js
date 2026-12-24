@@ -11,7 +11,7 @@ import { atTempo, fromLink, limits, tempo, tidy, toLink } from '../effects/engin
 import { growFir } from '../frontend/tree3d/fir.js';
 import { fit } from '../frontend/tree3d/fit.js';
 import { LIGHTS, createLight } from '../frontend/tree3d/light.js';
-import { PAGE_FOLDERS } from '../server/guard.js';
+import { PAGE_FOLDERS } from '../server/api/guard.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const all = (dir, ends) =>

@@ -1,12 +1,12 @@
-/* The timetable and the program, on a made-up clock. */
+/* The timetable and the scheduler, on a made-up clock. */
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import { FIRST, find, isMeasuring, setOwn, shows } from '../effects/engine/catalogue/catalogue.js';
 import { nextOf, openBook } from '../effects/engine/catalogue/book.js';
-import { openProgram } from '../server/program.js';
-import { endOldPattern } from '../server/scan-pattern.js';
-import { openShow } from '../server/show.js';
-import { cleanSlots, meanwhile, slotAt } from '../server/timetable.js';
+import { openScheduler } from '../server/playback/scheduler.js';
+import { endOldPattern } from '../server/scan/scan-pattern.js';
+import { openCurrentShow } from '../server/playback/current-show.js';
+import { cleanSlots, meanwhile, slotAt } from '../server/playback/timetable.js';
 
 // Budapest: summer time begins on 28 March 2027 at 2:00 and ends on 31 October 2027 at 3:00.
 const zone = process.env.TZ;
@@ -113,8 +113,8 @@ test('slots that make no sense are refused', () => {
   );
 });
 
-// ------------------------------------------------------------- the program
-/** A program on a clock that only moves when told. `files` is its data folder. */
+// ----------------------------------------------------------- the scheduler
+/** A scheduler on a clock that only moves when told. `files` is its data folder. */
 function made(files = {}, when = '2026-12-22T17:00') {
   const time = { wall: at(when), clock: 1000 };
   const store = {
@@ -135,7 +135,7 @@ function made(files = {}, when = '2026-12-22T17:00') {
     { groups: store.read('favourites'), profiles: [] },
     { find, shows, save: () => store.write('favourites', book.kept()) },
   );
-  const show = openShow(store, find, { wall: () => time.wall });
+  const show = openCurrentShow(store, find, { wall: () => time.wall });
   const lights = {
     percent: 100,
     allowed: true,
@@ -148,7 +148,7 @@ function made(files = {}, when = '2026-12-22T17:00') {
     },
     setAtOnce: (v, s) => lights.setBrightness(v, s),
   };
-  const program = openProgram({
+  const scheduler = openScheduler({
     store,
     show,
     book,
@@ -158,23 +158,23 @@ function made(files = {}, when = '2026-12-22T17:00') {
     wall: () => time.wall,
     clock: () => time.clock,
   });
-  open.push(program);
+  open.push(scheduler);
   return {
     files,
     time,
     book,
     show,
     lights,
-    program,
+    scheduler,
     id: () => show.get().id,
-    by: () => program.state().timetable,
+    by: () => scheduler.state().timetable,
     in: group => book.group(group).shows.includes(show.get().id),
     pass(ms) {
       for (const end = time.wall + ms; time.wall < end;) {
         const step = Math.min(10e3, end - time.wall);
         time.wall += step;
         time.clock += step / 1000;
-        program.tick();
+        scheduler.tick();
       }
     },
     goTo(text) {
@@ -188,20 +188,20 @@ after(() => open.forEach(p => p.close()));
 test('without a timetable the favourites take turns as ever, and do not repeat the last ones', () => {
   const tree = made();
   tree.show.set('candles');
-  assert.equal(tree.program.state().rotate, false);
+  assert.equal(tree.scheduler.state().rotate, false);
   tree.pass(HOUR);
   assert.equal(tree.id(), 'candles');
-  tree.program.setRotation(true);
+  tree.scheduler.setRotation(true);
   const seen = [];
   tree.show.onChange(() => seen.push(tree.id()));
   tree.pass(2 * HOUR);
   assert.ok(seen.length >= 38 && seen.length <= 62, `${seen.length} in two hours`);
   seen.forEach((id, i) => assert.ok(!seen.slice(Math.max(0, i - 2), i).includes(id), 'one of the last two again'));
   const last = tree.id();
-  tree.program.switchOff();
+  tree.scheduler.switchOff();
   tree.pass(HOUR);
   assert.equal(tree.id(), null, 'off means off');
-  tree.program.switchOn();
+  tree.scheduler.switchOn();
   assert.equal(tree.id(), last);
   assert.equal(tree.by().by_hand, false);
 });
@@ -209,62 +209,62 @@ test('without a timetable the favourites take turns as ever, and do not repeat t
 test('"next" takes the next one of the group at once, with a full turn', () => {
   const tree = made();
   const first = tree.id();
-  assert.equal(tree.program.next(), false, 'nobody takes turns');
+  assert.equal(tree.scheduler.next(), false, 'nobody takes turns');
   assert.equal(tree.id(), first);
-  tree.program.setRotation(true);
+  tree.scheduler.setRotation(true);
   tree.pass(100e3);
   const seen = [tree.id()];
   for (let i = 0; i < 6; i++) {
-    assert.ok(tree.program.next());
+    assert.ok(tree.scheduler.next());
     assert.ok(tree.in('favourites'));
     assert.ok(!seen.slice(-2).includes(tree.id()));
     seen.push(tree.id());
   }
-  const { next_s: left, by_timetable: planned } = tree.program.state();
+  const { next_s: left, by_timetable: planned } = tree.scheduler.state();
   assert.ok(left >= 120);
   assert.ok(!planned);
   tree.pass(110e3);
   assert.equal(tree.id(), seen.at(-1));
-  tree.program.switchOff();
-  tree.program.next();
+  tree.scheduler.switchOff();
+  tree.scheduler.next();
   assert.notEqual(tree.id(), null, 'who asks for the next one wants to see it');
 });
 
 test('the time left is that of the timetable if its next slot comes first, and nothing without another one', () => {
   const tree = made({}, '2026-12-22T22:28');
-  tree.program.setTimetable({ slots: day });
-  const left = tree.program.state().next_s;
+  tree.scheduler.setTimetable({ slots: day });
+  const left = tree.scheduler.state().next_s;
   assert.ok(left > 100 && left <= 120, `${left}`);
   tree.book.saveGroup({ id: 'favourites', shows: [tree.id()] });
-  assert.equal(tree.program.state().next_s, null);
-  assert.equal(tree.program.state().rotate, true);
+  assert.equal(tree.scheduler.state().next_s, null);
+  assert.equal(tree.scheduler.state().rotate, true);
   tree.book.saveGroup({ id: 'favourites', shows: [] });
-  assert.equal(tree.program.state().next_s, null);
+  assert.equal(tree.scheduler.state().next_s, null);
 });
 
 test('one step back while a group takes turns: it gets a full turn, then the group goes on', () => {
   const tree = made();
-  tree.program.setTimetable({ slots: day });
-  assert.ok(tree.program.state().by_timetable);
-  tree.program.pick('storm', {}, { goOn: true });
+  tree.scheduler.setTimetable({ slots: day });
+  assert.ok(tree.scheduler.state().by_timetable);
+  tree.scheduler.pick('storm', {}, { goOn: true });
   assert.equal(tree.id(), 'storm');
   assert.equal(tree.by().by_hand, false);
-  assert.equal(tree.program.state().rotate, true);
+  assert.equal(tree.scheduler.state().rotate, true);
   tree.pass(5 * MINUTE);
   assert.ok(tree.in('favourites'), 'the slot goes on');
-  tree.program.next();
+  tree.scheduler.next();
   assert.ok(tree.in('favourites'));
   assert.ok(!tree.by().by_hand);
   // Chosen by hand it stays, as ever, and then there is no group to go on.
-  tree.program.pick('storm', {});
-  tree.program.pick('snow', {}, { goOn: true });
+  tree.scheduler.pick('storm', {});
+  tree.scheduler.pick('snow', {}, { goOn: true });
   tree.pass(HOUR);
   assert.equal(tree.id(), 'snow');
   assert.equal(tree.by().by_hand, true);
-  assert.equal(tree.program.state().by_timetable, false);
-  tree.program.setRotation(true, 'g-calm');
-  assert.equal(tree.program.state().rotate, true);
-  assert.equal(tree.program.state().by_timetable, false);
+  assert.equal(tree.scheduler.state().by_timetable, false);
+  tree.scheduler.setRotation(true, 'g-calm');
+  assert.equal(tree.scheduler.state().rotate, true);
+  assert.equal(tree.scheduler.state().by_timetable, false);
 });
 
 test('whose turn is next', () => {
@@ -277,7 +277,7 @@ test('whose turn is next', () => {
 
 test('a day by the timetable: groups, brightness, and soft changes', () => {
   const tree = made();
-  assert.ok(tree.program.setTimetable({ slots: day }));
+  assert.ok(tree.scheduler.setTimetable({ slots: day }));
   assert.equal(tree.by().now, 'evening');
   assert.ok(tree.in('favourites'));
   tree.goTo('2026-12-22T22:31');
@@ -303,25 +303,25 @@ test('a day by the timetable: groups, brightness, and soft changes', () => {
 
 test('what is chosen by hand stays until the next slot, or until they go back', () => {
   const tree = made();
-  tree.program.setTimetable({ slots: day });
-  tree.program.pick('storm', {});
+  tree.scheduler.setTimetable({ slots: day });
+  tree.scheduler.pick('storm', {});
   tree.pass(HOUR);
   assert.equal(tree.id(), 'storm');
   assert.equal(tree.by().by_hand, true);
-  assert.equal(tree.program.state().rotate, false);
-  tree.program.follow();
+  assert.equal(tree.scheduler.state().rotate, false);
+  tree.scheduler.follow();
   assert.ok(tree.in('favourites'));
   assert.ok(!tree.by().by_hand);
-  assert.ok(tree.program.state().rotate);
+  assert.ok(tree.scheduler.state().rotate);
   tree.lights.setBrightness(50);
   assert.ok(tree.by().by_hand, 'another brightness, too');
-  tree.program.pick('storm', {});
+  tree.scheduler.pick('storm', {});
   tree.goTo('2026-12-22T22:31');
   assert.ok(tree.in('g-night'));
   assert.ok(!tree.by().by_hand);
   assert.equal(tree.lights.percent, 30);
   // Another group takes turns by hand.
-  tree.program.setRotation(true, 'g-calm');
+  tree.scheduler.setRotation(true, 'g-calm');
   tree.pass(HOUR);
   assert.ok(tree.in('g-calm'));
   assert.ok(tree.by().by_hand);
@@ -331,67 +331,67 @@ test('what is chosen by hand stays until the next slot, or until they go back', 
 
 test('who decided what is on', () => {
   const tree = made();
-  const by = () => tree.program.state().by;
-  tree.program.pick('sea', {});
+  const by = () => tree.scheduler.state().by;
+  tree.scheduler.pick('sea', {});
   assert.equal(by(), 'hand');
-  tree.program.setRotation(true, 'favourites');
+  tree.scheduler.setRotation(true, 'favourites');
   assert.equal(by(), 'group');
-  tree.program.pick('sea', {});
+  tree.scheduler.pick('sea', {});
   assert.equal(by(), 'hand', 'it is none of the group, though that goes on after it');
-  tree.program.next();
+  tree.scheduler.next();
   assert.equal(by(), 'group');
-  tree.program.switchOff();
+  tree.scheduler.switchOff();
   assert.equal(by(), 'hand', 'nothing takes turns in the dark');
-  tree.program.setTimetable({ slots: day });
+  tree.scheduler.setTimetable({ slots: day });
   assert.equal(by(), 'timetable');
-  tree.program.next();
+  tree.scheduler.next();
   assert.equal(by(), 'timetable', 'the next one of its group is still its choice');
-  tree.program.setRotation(true, 'g-night');
+  tree.scheduler.setRotation(true, 'g-night');
   assert.equal(by(), 'group');
-  tree.program.setTimetable({ slots: [slot('dark', '00:00')] });
+  tree.scheduler.setTimetable({ slots: [slot('dark', '00:00')] });
   assert.deepEqual([tree.id(), by()], [null, 'timetable']);
 });
 
 test('tuning what the timetable shows is not a choice of another', () => {
   const tree = made();
-  tree.program.setTimetable({ slots: day });
-  tree.program.pick(tree.id(), { seed: 3 });
+  tree.scheduler.setTimetable({ slots: day });
+  tree.scheduler.pick(tree.id(), { seed: 3 });
   assert.equal(tree.by().by_hand, false);
-  tree.program.pick(tree.id(), { seed: 3 });
+  tree.scheduler.pick(tree.id(), { seed: 3 });
   assert.equal(tree.by().by_hand, true, 'tapping it is');
 });
 
 test('switched off by hand, and on again', () => {
   const tree = made();
-  tree.program.setTimetable({ slots: day });
+  tree.scheduler.setTimetable({ slots: day });
   const id = tree.id();
-  tree.program.switchOff();
+  tree.scheduler.switchOff();
   tree.pass(HOUR);
   assert.equal(tree.id(), null);
   assert.equal(tree.by().by_hand, true);
-  tree.program.switchOn();
+  tree.scheduler.switchOn();
   // The timetable goes on.
   assert.equal(tree.id(), id);
   assert.equal(tree.by().by_hand, false);
   tree.pass(HOUR);
   assert.ok(tree.in('favourites'));
-  tree.program.switchOff();
+  tree.scheduler.switchOff();
   tree.goTo('2026-12-22T22:31');
   assert.ok(tree.in('g-night'), 'the next slot switches them on');
 });
 
 test('lights off by the timetable, and somebody who wants them on', () => {
   const tree = made({}, '2026-12-22T23:00');
-  tree.program.setTimetable({ slots: [slot('dark', '23:30'), slot('show', '08:00', { show: 'aurora' })] });
+  tree.scheduler.setTimetable({ slots: [slot('dark', '23:30'), slot('show', '08:00', { show: 'aurora' })] });
   assert.equal(tree.id(), 'aurora');
   tree.goTo('2026-12-22T23:31');
   assert.equal(tree.id(), null);
   assert.equal(tree.by().by_hand, false);
-  tree.program.switchOn();
+  tree.scheduler.switchOn();
   tree.pass(5 * MINUTE);
   assert.equal(tree.id(), 'aurora');
   assert.equal(tree.by().by_hand, true);
-  tree.program.follow();
+  tree.scheduler.follow();
   assert.equal(tree.id(), null);
   tree.goTo('2026-12-23T08:00');
   assert.equal(tree.id(), 'aurora');
@@ -405,30 +405,30 @@ test('lights off leaves the brightness alone, so nobody is dazzled at night', ()
     bright.push(v);
     set(v, s);
   };
-  tree.program.setTimetable({ slots: [...day, slot('off', '23:30', null, { brightness: 100 })] });
+  tree.scheduler.setTimetable({ slots: [...day, slot('off', '23:30', null, { brightness: 100 })] });
   tree.goTo('2026-12-23T03:00');
   assert.equal(tree.id(), null);
   assert.deepEqual(bright, [30]);
   assert.equal(tree.by().by_hand, false);
-  tree.program.switchOn();
+  tree.scheduler.switchOn();
   assert.equal(tree.in('g-night'), true);
   assert.equal(tree.lights.percent, 30);
 });
 
 test('the clock is wrong after a start: everything waits until it is right', () => {
   const first = made({}, '2026-12-22T22:40');
-  first.program.setTimetable({ slots: day });
-  first.program.pick('snow', {});
+  first.scheduler.setTimetable({ slots: day });
+  first.scheduler.pick('snow', {});
   for (const wrong of ['2026-12-22T21:30', '1970-01-01T00:00']) {
     const tree = made(structuredClone(first.files), wrong);
     tree.pass(5 * MINUTE);
     assert.equal(tree.id(), 'snow', wrong);
     assert.equal(tree.by().now, null, wrong);
     // It has nothing to say yet, but does as it is told.
-    tree.program.setTimetable({ slot: { ...day[0], brightness: 50 } });
+    tree.scheduler.setTimetable({ slot: { ...day[0], brightness: 50 } });
     assert.equal(tree.id(), 'snow');
     tree.time.wall = at('2026-12-23T02:30');
-    tree.program.tick();
+    tree.scheduler.tick();
     // What was chosen by hand is not lost.
     assert.equal(tree.id(), 'snow');
     assert.equal(tree.by().now, 'night');
@@ -451,7 +451,7 @@ test('the clock is wrong after a start: everything waits until it is right', () 
 
 test('power is back at night: dim from the first moment', () => {
   const first = made();
-  first.program.setTimetable({ slots: day });
+  first.scheduler.setTimetable({ slots: day });
   const second = made(first.files, '2026-12-23T01:00'); // nothing has ticked yet
   assert.ok(second.in('g-night'));
   assert.equal(second.lights.percent, 30);
@@ -461,20 +461,20 @@ test('power is back at night: dim from the first moment', () => {
 
 test('a clock that was ahead does not stop the timetable at the next start', () => {
   const tree = made({}, '2027-06-10T17:00');
-  tree.program.setTimetable({ slots: [...day.slice(0, 1), slot('dark', '16:00')] });
-  tree.program.switchOn(); // the show has a start in June, too
+  tree.scheduler.setTimetable({ slots: [...day.slice(0, 1), slot('dark', '16:00')] });
+  tree.scheduler.switchOn(); // the show has a start in June, too
   tree.time.wall = at('2026-12-22T17:00'); // corrected
-  tree.program.tick();
+  tree.scheduler.tick();
   const again = made(tree.files, '2026-12-22T17:05');
   assert.equal(again.by().now, 'dark');
   assert.equal(again.by().no_time, false);
   // An hour back, in the middle of a slot.
   tree.time.wall = at('2026-12-22T19:00');
-  tree.program.tick();
-  tree.program.switchOn();
-  tree.program.switchOff();
+  tree.scheduler.tick();
+  tree.scheduler.switchOn();
+  tree.scheduler.switchOff();
   tree.time.wall -= HOUR;
-  tree.program.tick();
+  tree.scheduler.tick();
   const third = made(tree.files, '2026-12-22T18:05');
   assert.equal(third.by().now, 'dark');
   assert.equal(third.by().no_time, false);
@@ -482,11 +482,11 @@ test('a clock that was ahead does not stop the timetable at the next start', () 
 
 test('as long as nobody knows the time, that is said', () => {
   const first = made();
-  first.program.setTimetable({ slots: day });
+  first.scheduler.setTimetable({ slots: day });
   const tree = made(first.files, '1970-01-01T00:00');
   assert.equal(tree.by().no_time, true);
   assert.equal(tree.by().now, null);
-  assert.ok(tree.program.setTimetable({ slot: slot('new', '12:00') }));
+  assert.ok(tree.scheduler.setTimetable({ slot: slot('new', '12:00') }));
   assert.equal(tree.by().slots.length, 4);
   tree.time.wall = at('2026-12-22T17:10');
   assert.equal(tree.by().no_time, false);
@@ -495,7 +495,7 @@ test('as long as nobody knows the time, that is said', () => {
 
 test('the scan pattern after a restart: only while somebody may still be filming', () => {
   const evening = made({}, '2026-12-22T22:00');
-  evening.program.setTimetable({ slots: day });
+  evening.scheduler.setTimetable({ slots: day });
   const before = evening.show.get();
   evening.show.set('scan', {});
   const files = { ...evening.files, 'scans/pattern': { before } };
@@ -507,7 +507,7 @@ test('the scan pattern after a restart: only while somebody may still be filming
         f[name] = value;
       },
     };
-    const show = openShow(store, find, { wall: () => at(when) });
+    const show = openCurrentShow(store, find, { wall: () => at(when) });
     endOldPattern(store, show, find, () => at(when));
     show.close();
     return [show.get().id, f];
@@ -515,7 +515,7 @@ test('the scan pattern after a restart: only while somebody may still be filming
   assert.equal(startedAt('2026-12-22T22:10')[0], 'scan', 'a short restart');
   for (const when of ['2026-12-22T22:46', '2026-12-23T01:00', '2026-12-22T21:00', '1970-01-01T00:00'])
     assert.equal(startedAt(when)[0], before.id, when);
-  // At night the program then goes on with what is due, and nothing bright comes in between.
+  // At night the scheduler then goes on with what is due, and nothing bright comes in between.
   const night = made(startedAt('2026-12-23T01:00')[1], '2026-12-23T01:00');
   assert.equal(night.in('g-night'), true);
   assert.equal(night.lights.percent, 30);
@@ -524,10 +524,10 @@ test('the scan pattern after a restart: only while somebody may still be filming
 test('after a scan in the dark, "on" brings what was on before', () => {
   const tree = made();
   tree.show.set('snow');
-  tree.program.switchOff();
+  tree.scheduler.switchOff();
   tree.show.set('scan', {});
   tree.show.set(null);
-  tree.program.switchOn();
+  tree.scheduler.switchOn();
   assert.equal(tree.id(), 'snow');
 });
 
@@ -540,12 +540,12 @@ test('switched on at night while the timetable has them off: dim, whatever the e
   ]) {
     for (const how of ['switchOn', 'pick']) {
       const tree = made({}, '2026-12-22T18:10');
-      tree.program.setTimetable({ slots: [...slots, ...more] });
+      tree.scheduler.setTimetable({ slots: [...slots, ...more] });
       const { files } = tree;
       files.timetable.begun = { at: at('2026-12-22T22:30'), slot: files.timetable.slots.find(s => s.id === 'off') };
       files.show = { ...files.show, id: null, last: { id: 'snow', params: {} } };
       const woken = made(files, wake);
-      woken.program[how]('aurora', {});
+      woken.scheduler[how]('aurora', {});
       assert.equal(woken.id() !== null, true, `${wake} ${how}`);
       assert.equal(woken.lights.percent, percent, `${wake} ${how}`);
     }
@@ -556,18 +556,18 @@ test('a group that switches the lights on does it as gently as a switch, and nob
   const dark = cleanSlots([slot('evening', '16:00', { show: 'aurora' }), slot('dark', '23:00')]);
   const tree = made({ timetable: { slots: dark } }, '2026-12-23T03:00');
   tree.lights.percent = 100;
-  tree.program.setRotation(true, 'favourites');
+  tree.scheduler.setRotation(true, 'favourites');
   assert.equal(tree.id(), null, 'the page only says which group it will be');
-  tree.program.setRotation(true, 'favourites', undefined, { lightsOn: true });
+  tree.scheduler.setRotation(true, 'favourites', undefined, { lightsOn: true });
   assert.ok(tree.in('favourites'));
   assert.equal(tree.lights.percent, 30, 'nobody is dazzled');
-  assert.equal(tree.program.state().by, 'group');
-  tree.program.switchOff();
-  tree.program.setRotation(false, 'favourites', undefined, { lightsOn: true });
+  assert.equal(tree.scheduler.state().by, 'group');
+  tree.scheduler.switchOff();
+  tree.scheduler.setRotation(false, 'favourites', undefined, { lightsOn: true });
   assert.equal(tree.id(), null, 'no group switches nothing on');
   tree.book.saveGroup({ name: 'Empty', shows: [] });
   const { id } = tree.book.groups().find(({ name }) => name === 'Empty');
-  tree.program.setRotation(true, id, undefined, { lightsOn: true });
+  tree.scheduler.setRotation(true, id, undefined, { lightsOn: true });
   assert.notEqual(tree.id(), null, 'an empty one: what was on before');
 });
 
@@ -575,41 +575,41 @@ test('switched on at night: what somebody set on purpose stays, also over off an
   const evening = [slot('evening', '18:00', { group: 'favourites' }), slot('off', '22:30')];
   const night = () => {
     const tree = made({}, '2026-12-22T18:10');
-    tree.program.setTimetable({ slots: evening });
+    tree.scheduler.setTimetable({ slots: evening });
     tree.goTo('2026-12-23T03:00');
     assert.equal(tree.id(), null);
     return tree;
   };
   const one = night();
-  one.program.switchOn();
+  one.scheduler.switchOn();
   assert.equal(one.lights.percent, 30);
-  one.program.setBrightness(100);
-  one.program.switchOff();
-  one.program.switchOn();
+  one.scheduler.setBrightness(100);
+  one.scheduler.switchOff();
+  one.scheduler.switchOn();
   assert.equal(one.lights.percent, 100);
   const two = night(); // set while they are off
-  two.program.setBrightness(80);
-  two.program.switchOn();
+  two.scheduler.setBrightness(80);
+  two.scheduler.switchOn();
   assert.equal(two.lights.percent, 80);
-  two.program.switchOff();
+  two.scheduler.switchOff();
   const three = made(two.files, '2026-12-23T03:05');
   three.lights.percent = 80;
-  three.program.switchOn();
+  three.scheduler.switchOn();
   assert.equal(three.lights.percent, 80);
   // The next night begins anew.
   three.goTo('2026-12-24T03:00');
-  three.program.switchOn();
+  three.scheduler.switchOn();
   assert.equal(three.lights.percent, 30);
 });
 
 test('dark since the night: dim until the next slot with lights, and until 8:00 at most', () => {
   const at620 = (dark, wake) => {
     const tree = made({}, '2026-12-22T18:10');
-    tree.program.setTimetable({
+    tree.scheduler.setTimetable({
       slots: [slot('evening', '18:00', { group: 'favourites' }), ...dark.map((start, i) => slot('off' + i, start))],
     });
     tree.goTo(wake);
-    tree.program.switchOn();
+    tree.scheduler.switchOn();
     return tree.lights.percent;
   };
   assert.equal(at620(['22:30'], '2026-12-23T06:20'), 30);
@@ -628,7 +628,7 @@ test('a slot waits for a profile that is just being measured', () => {
     mine();
     const tree = made();
     tree.lights.allowed = false;
-    tree.program.setTimetable({ slots: [slot('x', '00:00', { show: 'p-new' })] });
+    tree.scheduler.setTimetable({ slots: [slot('x', '00:00', { show: 'p-new' })] });
     tree.pass(MINUTE);
     assert.equal(tree.id(), FIRST);
     mine(flashes);
@@ -644,20 +644,20 @@ test('a slot waits for a profile that is just being measured', () => {
 
 test('two people change the timetable at the same time', () => {
   const tree = made();
-  tree.program.setTimetable({ slots: day });
+  tree.scheduler.setTimetable({ slots: day });
   const names = () => tree.by().slots.map(s => `${s.id} ${s.start}`);
   // Both opened their form on the same list.
-  assert.ok(tree.program.setTimetable({ slot: slot('noon', '12:00', { show: 'snow' }) }));
-  assert.ok(tree.program.setTimetable({ slot: { ...day.find(s => s.id === 'morning'), start: '08:00' } }));
+  assert.ok(tree.scheduler.setTimetable({ slot: slot('noon', '12:00', { show: 'snow' }) }));
+  assert.ok(tree.scheduler.setTimetable({ slot: { ...day.find(s => s.id === 'morning'), start: '08:00' } }));
   assert.deepEqual(names(), ['morning 08:00', 'noon 12:00', 'evening 16:00', 'night 22:30']);
-  assert.ok(tree.program.setTimetable({ remove: 'noon' }));
+  assert.ok(tree.scheduler.setTimetable({ remove: 'noon' }));
   const { id, ...fresh } = slot('', '13:00');
-  assert.ok(tree.program.setTimetable({ slot: fresh }));
+  assert.ok(tree.scheduler.setTimetable({ slot: fresh }));
   assert.deepEqual(
     names().map(n => n.slice(-5)),
     ['08:00', '13:00', '16:00', '22:30'],
   );
-  assert.equal(tree.program.setTimetable({ slot: null }), false);
+  assert.equal(tree.scheduler.setTimetable({ slot: null }), false);
   assert.equal(tree.by().slots.length, 4);
 });
 
@@ -676,45 +676,45 @@ test('whether somebody else was faster: by how the slot was when it was opened',
 
 test('a restart in the middle of a slot goes on, also with what was chosen by hand', () => {
   const first = made();
-  first.program.setTimetable({ slots: day });
+  first.scheduler.setTimetable({ slots: day });
   const id = first.id();
   const second = made(first.files, '2026-12-22T18:00');
-  second.program.tick();
+  second.scheduler.tick();
   assert.equal(second.id(), id);
   assert.equal(second.by().by_hand, false);
-  second.program.pick('storm', {});
+  second.scheduler.pick('storm', {});
   const third = made(first.files, '2026-12-22T19:00');
   third.pass(MINUTE);
   assert.equal(third.id(), 'storm');
   assert.equal(third.by().by_hand, true);
   // Switched off over the change of slots: what is due now is put on.
   const fourth = made(first.files, '2026-12-23T01:00');
-  fourth.program.tick();
+  fourth.scheduler.tick();
   assert.ok(fourth.in('g-night'));
   assert.ok(!fourth.by().by_hand);
 });
 
 test('the clock is corrected', () => {
   const tree = made({}, '2026-12-22T22:29:50');
-  tree.program.setTimetable({ slots: day });
+  tree.scheduler.setTimetable({ slots: day });
   tree.pass(20e3);
   assert.equal(tree.by().now, 'night');
-  tree.program.pick('storm', {});
+  tree.scheduler.pick('storm', {});
   tree.time.wall -= MINUTE; // back over the start
   tree.pass(30e3);
   assert.equal(tree.id(), 'storm');
   tree.time.wall -= 12 * HOUR; // it was completely wrong
-  tree.program.tick();
+  tree.scheduler.tick();
   assert.ok(tree.in('g-calm'));
   tree.time.wall += 12 * HOUR + MINUTE;
-  tree.program.tick();
+  tree.scheduler.tick();
   assert.ok(tree.in('g-night'));
 });
 
 test('an empty group, a missing one or a show that is gone: something stays on', () => {
   const tree = made();
   tree.book.saveGroup({ id: 'favourites', shows: [] });
-  tree.program.setTimetable({
+  tree.scheduler.setTimetable({
     slots: [
       slot('a', '16:00', { group: 'favourites' }),
       slot('b', '18:00', { group: 'g-gone' }),
@@ -734,29 +734,29 @@ test('an empty group, a missing one or a show that is gone: something stays on',
 
 test('a changed timetable counts at once, and none leaves everything as it is', () => {
   const tree = made();
-  tree.program.setTimetable({ slots: day });
-  tree.program.setTimetable({
+  tree.scheduler.setTimetable({ slots: day });
+  tree.scheduler.setTimetable({
     slots: day.map(s => (s.id === 'evening' ? { ...s, play: { show: 'snow' }, brightness: 80 } : s)),
   });
   assert.equal(tree.id(), 'snow');
   assert.equal(tree.lights.percent, 80);
-  tree.program.setTimetable({
+  tree.scheduler.setTimetable({
     slots: [...day.filter(s => s.id !== 'evening'), slot('evening', '16:00', { show: 'snow' }, { brightness: 80 })],
   });
-  tree.program.setTimetable({ on: false });
+  tree.scheduler.setTimetable({ on: false });
   assert.equal(tree.id(), 'snow');
   assert.equal(tree.by().now, null);
   assert.equal(tree.by().by_hand, false);
   tree.goTo('2026-12-23T12:00');
   assert.equal(tree.id(), 'snow');
-  tree.program.setTimetable({ on: true });
+  tree.scheduler.setTimetable({ on: true });
   assert.ok(tree.in('g-calm'));
-  assert.equal(tree.program.setTimetable({ slots: [{}] }), false);
+  assert.equal(tree.scheduler.setTimetable({ slots: [{}] }), false);
 });
 
 test('while somebody films the measuring pattern nothing comes between', () => {
   const tree = made({}, '2026-12-22T22:20');
-  tree.program.setTimetable({ slots: day });
+  tree.scheduler.setTimetable({ slots: day });
   tree.show.set('scan');
   tree.goTo('2026-12-22T23:15');
   assert.equal(tree.id(), 'scan');
@@ -767,34 +767,34 @@ test('while somebody films the measuring pattern nothing comes between', () => {
 test('nothing that flashes comes by itself when it is not wanted', () => {
   const tree = made();
   tree.lights.allowed = false;
-  tree.program.setRotation(true, 'g-party');
+  tree.scheduler.setRotation(true, 'g-party');
   const seen = new Set();
   tree.show.onChange(() => seen.add(tree.id()));
   tree.pass(2 * HOUR);
   for (const id of seen) assert.ok(!find(id).flashes, id);
-  tree.program.setTimetable({ slots: [slot('x', '00:00', { show: 'disco' })] });
+  tree.scheduler.setTimetable({ slots: [slot('x', '00:00', { show: 'disco' })] });
   assert.notEqual(tree.id(), 'disco');
   // Not measured yet: it does not come by itself, but nobody takes it off either.
   setOwn({ profiles: [{ id: 'p-new', name: 'New', effect: 'disco', params: {} }] });
   tree.show.set('p-new');
-  tree.program.tick();
+  tree.scheduler.tick();
   assert.equal(tree.id(), 'p-new');
   setOwn({ profiles: [{ id: 'p-new', name: 'New', effect: 'disco', params: {}, flashes: true }] });
-  tree.program.tick();
+  tree.scheduler.tick();
   assert.notEqual(tree.id(), 'p-new');
-  assert.equal(tree.program.state().stopped, 'p-new', 'and it is said');
+  assert.equal(tree.scheduler.state().stopped, 'p-new', 'and it is said');
   tree.lights.allowed = true;
-  assert.equal(tree.program.state().stopped, null, 'but no longer than the rule is on');
+  assert.equal(tree.scheduler.state().stopped, null, 'but no longer than the rule is on');
   tree.lights.allowed = false;
-  tree.program.pick('snow', {});
-  tree.program.another();
+  tree.scheduler.pick('snow', {});
+  tree.scheduler.another();
   // What is gone did not flash.
   assert.equal(tree.id() !== 'snow', true);
-  assert.equal(tree.program.state().stopped, null);
+  assert.equal(tree.scheduler.state().stopped, null);
   setOwn({});
   tree.lights.allowed = true;
-  tree.program.pick('disco', {});
+  tree.scheduler.pick('disco', {});
   tree.lights.allowed = false;
-  tree.program.tick();
+  tree.scheduler.tick();
   assert.notEqual(tree.id(), 'disco');
 });

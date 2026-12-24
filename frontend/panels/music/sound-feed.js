@@ -12,8 +12,8 @@ const GONE_S = 3; // without an answer
 
 const seconds = () => performance.now() / 1000;
 
-/** `send(body)` is page.sound.send, and `tell(by)` hears who the tree follows (server/tree-sound.js), 'gone' if it does not
- * answer. Returns { add(pieces), stop() }. */
+/** `send(body)` is page.sound.send, and `tell(by)` hears who the tree follows (server/inputs/tree-sound.js), 'gone' if
+ * it does not answer. Returns { add(pieces), stop() }. */
 export function openSoundFeed({ send, tell }) {
   const listener = crypto.randomUUID();
   let waiting = [];

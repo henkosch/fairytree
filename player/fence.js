@@ -73,8 +73,8 @@ function endOf(reason) {
   return { reason: ['endless', 'rules', 'untried', 'long'].includes(reason) ? reason : 'ended' };
 }
 
-/** Starts the code of an own effect, { id, file, files } (server/own-files.js), on the tree of this layout. What it
- * returns is a run (run.js). `background`: it is only tried or measured, so everything else goes first. */
+/** Starts the code of an own effect, { id, file, files } (server/shows/own-effect-files.js), on the tree of this
+ * layout. What it returns is a run (run.js). `background`: it is only tried or measured, so everything else goes first. */
 export function openFence({ id, file, files }, layout, { background = false, patience_s } = {}) {
   const leds = layout.strings.map(string => string.points.length);
   const names = Object.keys(files);

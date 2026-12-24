@@ -5,16 +5,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RATE, ballad, noise, rain, rumble, samplesOf, silence, song, speech } from '../tools/lib/made-up-song.js';
-import { openSoundPort, readSound } from '../server/sound-port.js';
-import { bySchema } from '../server/by-schema.js';
-import { requests } from '../server/schemas/index.js';
-import { openTreeSound } from '../server/tree-sound.js';
+import { openMicrophoneDevices, readSound } from '../server/inputs/microphone-devices.js';
+import { schemaValidator } from '../server/api/schema-validation.js';
+import { requests } from '../server/api/schemas/index.js';
+import { openTreeSound } from '../server/inputs/tree-sound.js';
 import { openHearing } from '../effects/engine/hearing/hearing.js';
 import { openValues } from '../effects/engine/hearing/values.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
-/** Whether a page may send these (server/schemas/music.js). */
-const arePieces = bySchema({ schema: requests['POST /api/sound'].body.properties.pieces, httpPart: 'body' });
+/** Whether a page may send these (server/api/schemas/music.js). */
+const arePieces = schemaValidator({ schema: requests['POST /api/sound'].body.properties.pieces, httpPart: 'body' });
 const BANDS = Array.from({ length: 16 }, (_, i) => 10 * i);
 
 test('a packet of WLED is read as its source says, and everything else is nothing', () => {
@@ -129,7 +129,7 @@ test('lost and late packets do no harm, and when none comes it is silent', () =>
 
 test('one port for the home, open while somebody listens, and one device at a time', () => {
   const now = { time: 100, open: 0, closed: 0, hear: null };
-  const port = openSoundPort({
+  const port = openMicrophoneDevices({
     clock: () => now.time,
     listen(number, { hear }) {
       now.open++;
@@ -158,7 +158,7 @@ test('one port for the home, open while somebody listens, and one device at a ti
 
 test('several devices are kept apart: each tree hears the one it wants, or whichever spoke first', () => {
   const now = { time: 100, hear: null };
-  const port = openSoundPort({
+  const port = openMicrophoneDevices({
     clock: () => now.time,
     listen(_, { hear }) {
       now.hear = hear;
@@ -201,7 +201,7 @@ test('several devices are kept apart: each tree hears the one it wants, or which
 
 test('no more than eight, and none of them can shout the others down', () => {
   const now = { time: 100, hear: null };
-  const port = openSoundPort({
+  const port = openMicrophoneDevices({
     clock: () => now.time,
     listen(_, { hear }) {
       now.hear = hear;
@@ -229,7 +229,7 @@ function tree(t, { kept = {} } = {}) {
   const now = { time: 1000, toSound: true, told: [], kept, hear: null };
   now.sound = openTreeSound({
     kept: { read: () => now.kept, write: settings => (now.kept = settings) },
-    soundPort: {
+    microphones: {
       trouble: () => null,
       devices: () => [],
       listen(tell) {

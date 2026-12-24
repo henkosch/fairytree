@@ -1,9 +1,9 @@
 /* Films a tree that exists only in the computer, the way a hand holds a phone,
  * while its LEDs blink their numbers: for trying the whole scan. Needs ffmpeg. */
 import { spawn } from 'node:child_process';
-import { look } from '../../server/scan/camera.js';
-import { FPS } from '../../server/scan/decode.js';
-import { ffmpeg } from '../../server/scan/ffmpeg.js';
+import { look } from '../../server/scan/worker/camera.js';
+import { FPS } from '../../server/scan/worker/decode.js';
+import { ffmpeg } from '../../server/lib/ffmpeg.js';
 import { Random, noise } from '../../shared/math/random.js';
 import { SCAN, codeFor, litIn } from '../../effects/measuring/scan.js';
 import { HEIGHT, WIDTH, pointsOf, visible } from './made-up-scan.js';

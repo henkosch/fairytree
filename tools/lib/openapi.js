@@ -1,6 +1,6 @@
-/* Makes the OpenAPI document of the web API from its schemas (server/schemas), by the same rules as the plugin
+/* Makes the OpenAPI document of the web API from its schemas (server/api/schemas), by the same rules as the plugin
  * @fastify/swagger: they are written the way it reads them. */
-import { aboutApi, requests, shared } from '../../server/schemas/index.js';
+import { aboutApi, requests, shared } from '../../server/api/schemas/index.js';
 
 /** 'State#' is '#/components/schemas/State' there. The word for a refusal is only for the server: here it stands with the
  * answers. */

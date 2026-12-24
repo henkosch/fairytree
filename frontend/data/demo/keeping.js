@@ -1,6 +1,6 @@
 /* What the online demo keeps in this browser: the show that is on, the brightness,
  * and the book of groups, profiles and recipes. On the server that is
- * server/store.js.
+ * server/storage/store.js.
  */
 import { renamed } from '../../../effects/engine/former-names.js';
 import { openBook } from '../../../effects/engine/catalogue/book.js';

@@ -18,13 +18,13 @@ import { openPlayer } from '../player/index.js';
 import { log, logTo } from '../shared/node/log.js';
 import { onEdit } from '../shared/node/fresh.js';
 import { goFirst } from '../shared/node/priority.js';
-import { openApi } from './api.js';
-import { mayConnect } from './guard.js';
+import { openApi } from './api/api.js';
+import { mayConnect } from './api/guard.js';
 import { openLink } from './home-assistant/link.js';
-import { openLastingHome } from './lasting-home.js';
-import { pageVersion } from './page-version.js';
-import { openRequests } from './requests.js';
-import { openStore } from './store.js';
+import { openReloadableHome } from './trees/reloadable-home.js';
+import { pageVersion } from './api/page-version.js';
+import { openWebServer } from './api/web-server.js';
+import { openStore } from './storage/store.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 
@@ -44,7 +44,7 @@ const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 
 const plays = !options['no-players'];
 const inData = store.pathOf('drivers'), ownDrivers = process.env.TREE_DRIVERS || (fs.existsSync(inData) ? inData : null);
 const player = openPlayer({ onEvent: event => home.hear(event), drivers: ownDrivers });
-const home = openLastingHome(store, { version, plays, player });
+const home = openReloadableHome(store, { version, plays, player });
 onEdit(() => log('effects reloaded'), log);
 
 const link = openLink({ home, store, version, plays });
@@ -52,7 +52,7 @@ const api = openApi({
   home, player, store, version, page: pageVersion(ROOT), plays, link,
   filmFolder: options.film ? path.join(ROOT, 'frontend', 'clips') : null,
 });
-const requests = openRequests({ store, home, api, root: ROOT });
+const requests = openWebServer({ store, home, api, root: ROOT });
 requests.server.on('connection', socket => mayConnect(socket) || socket.destroy());
 
 // Everything above answers for its own mistakes. If one slips through all the

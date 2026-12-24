@@ -19,7 +19,7 @@ An effect is a pure function: the time goes in, one colour for each LED comes ou
 | `landing/` | the first page of fairytree.app, three static pages built alike; `npm run site` shows it with the demo beside it |
 | `docs/architecture.md` | the map of the code, on one page |
 | `docs/contracts/` | what the parts have agreed on |
-| `docs/api/openapi.json` | every request of the web API, made from `server/schemas/` by `npm run api-docs` |
+| `docs/api/openapi.json` | every request of the web API, made from `server/api/schemas/` by `npm run api-docs` |
 
 You need Node 22.15 or newer and this repository; the server also needs `npm ci --ignore-scripts` once, the tools for effects do not. Without them you can still write an effect. Give the person the whole code to paste into the effect editor: <https://fairytree.app/play/>, "My effects", "As code". It runs there at once on a tree in 3D, says on which line a mistake is, and its "Check" tells the numbers explained [below](#check-it-and-look-at-it). Ask them what they see and for these numbers, for you cannot look yourself. From there they save the file for their own tree.
 
@@ -411,7 +411,7 @@ A driver makes other lights understand the program: one file that finds them, se
 Read [docs/architecture.md](docs/architecture.md) first: it is one page, and leads to the contracts between the parts. If a change breaks one, change the document in the same commit.
 
 - No packages but Fastify and Ajv, which only the server uses: Node, ES modules, and what the browser has. `npm ci --ignore-scripts` gets them. Another version of them goes into `package.json` exactly, with a new `package-lock.json`; look at `npm audit`, and at what else came along.
-- A new request is a route in `server/routes/` and a schema in `server/schemas/`, in the files of the same topic: what is in the schema need not be checked in the route.
+- A new request is a route in `server/api/routes/` and a schema in `server/api/schemas/`, in the files of the same topic: what is in the schema need not be checked in the route.
 - Simple and readable before clever. Comments say why, in plain English, for somebody who does not know the code.
 - No checks for `undefined`, in whatever dress: what may be left out gets a default in the destructuring, or goes through `shared/given.js`. Our own "nothing" is `null`.
 - Code in `effects`, `shared` (but for `shared/node`) and parts of `frontend` runs in the browser and in Node: no `fs`, no `document` there.

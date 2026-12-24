@@ -13,7 +13,7 @@ import { openPictures } from '../server/home-assistant/picture.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
-import { openWaiting } from '../server/home-assistant/waiting.js';
+import { openOrderQueue } from '../server/home-assistant/order-queue.js';
 import { find, shows } from '../effects/engine/catalogue/catalogue.js';
 import { eventually, settled } from './help/wait.js';
 
@@ -136,7 +136,7 @@ test('the token of Home Assistant is for this program alone, and not for those i
 
 test('orders are done one after the other, and of far too many the newest', async () => {
   const done = [];
-  const waiting = openWaiting(async order => {
+  const waiting = openOrderQueue(async order => {
     await null;
     done.push(order);
   });

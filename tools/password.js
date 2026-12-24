@@ -9,9 +9,9 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
-import { setPassword } from '../server/password.js';
-import { writeAs } from '../server/files.js';
-import { openStore } from '../server/store.js';
+import { setPassword } from '../server/api/password.js';
+import { writeAs } from '../server/storage/atomic-files.js';
+import { openStore } from '../server/storage/store.js';
 import { SHORTEST } from '../shared/password.js';
 
 const {

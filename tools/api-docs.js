@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Makes the description of the web API, docs/api/openapi.json, from the schemas (server/schemas), and shows it in a
+/* Makes the description of the web API, docs/api/openapi.json, from the schemas (server/api/schemas), and shows it in a
  * browser, on this computer only. "Try it out" there sends real requests: this program hands them on to a running
  * server, because that one refuses those of every page that is not its own.
  *

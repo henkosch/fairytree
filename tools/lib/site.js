@@ -2,7 +2,7 @@
  * the page itself without a server, in a folder of its own. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { PAGE, PAGE_FOLDERS } from '../../server/guard.js';
+import { PAGE, PAGE_FOLDERS } from '../../server/api/guard.js';
 import { COUNTER_TOKEN, VIDEOS } from './online.js';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
@@ -13,7 +13,7 @@ export const DEMO = 'play';
 const LANDING_PAGES = ['index.html', 'hu/index.html', 'de/index.html'];
 
 /** [what of the repository, where it lies on the site], a later one over an earlier one. The demo has the same places
- * as in the server (server/guard.js). Whoever gets the page gets the licence, too. */
+ * as in the server (server/api/guard.js). Whoever gets the page gets the licence, too. */
 export const PLACES = [
   ['landing', ''],
   ['LICENSE', 'LICENSE'],

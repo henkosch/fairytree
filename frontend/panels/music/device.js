@@ -1,5 +1,5 @@
 /* A separate microphone device listens for the tree, with no page open
- * (server/tree-sound.js). Here one sees whether anything comes, and chooses which device.
+ * (server/inputs/tree-sound.js). Here one sees whether anything comes, and chooses which device.
  */
 import { PROJECT } from '../../ui/addresses.js';
 import { el } from '../../ui/dom.js';

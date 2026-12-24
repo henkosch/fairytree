@@ -23,7 +23,7 @@ const NO_MICROPHONE = {
   slow: 'music.microphone_slow',
   failed: 'music.microphone_failed',
 };
-/** Why the real tree does not follow it (server/tree-sound.js). */
+/** Why the real tree does not follow it (server/inputs/tree-sound.js). */
 const NOT_ON_TREE = { 'other page': 'music.tree_busy', device: 'music.tree_device', gone: 'music.tree_gone' };
 
 const seconds = () => performance.now() / 1000;

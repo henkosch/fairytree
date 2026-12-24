@@ -1,6 +1,6 @@
 # Architektúra
 
-**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, kör sincs többé, és a lejátszónak egyetlen bejárata van, ahonnan eseményeket küld. A webes API-t a Fastify szolgálja ki. Az ábrán a részeken belül látható kisebb mappák még hátravannak. · [In English](overview.md)
+**Állapot: 2026. december 24-én elfogadva.** A mappák már az itt leírt rendben vannak, kör sincs többé, és a lejátszónak egyetlen bejárata van, ahonnan eseményeket küld. A webes API-t a Fastify szolgálja ki. A szerverben és a lejátszóban már minden témának külön mappája van, és a fájlok neve a szokásos szóval mondja meg, mit csinálnak; hogy mi hol van, a [`server/`](../../server/README.md) és a [`player/`](../../player/README.md) táblázata mutatja. · [In English](overview.md)
 
 ## Mi fut, és ki kivel beszél
 
@@ -37,7 +37,7 @@
 Némelyik effekt hangra mozog. Ugyanolyan effekt, mint a többi, csak az idő mellett azt is megkapja, mi hallatszik éppen.
 
 1. A Voice PE másodpercenként 50-szer elküldi, melyik hangsáv milyen erős *(6)*; vagy egy telefon hallja a zenét, és megmondja, milyen hangos, és mikor jön egy ütés *(3)*.
-2. A szerver megkeresi a hangerőt és az ütéseket abban, amit a Voice PE küld, és eldönti, kit kövessen a fa. *(`server/tree-sound.js`)*
+2. A szerver megkeresi a hangerőt és az ütéseket abban, amit a Voice PE küld, és eldönti, kit kövessen a fa. *(`server/inputs/tree-sound.js`)*
 3. Ezek az értékek a lejátszóhoz mennek *(8)*, amely megrajzolja és kiküldi a képet *(11)*; és ha valaki nézi, a 3D fához is *(2)*, amely szintén maga rajzol.
 
 Ha egy mikrofon sem figyel, nincs mit küldeni: minden füzér és minden oldal ugyanazt a kitalált ritmust számolja ki az időből.

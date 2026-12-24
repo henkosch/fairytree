@@ -31,8 +31,9 @@
 import { layoutInUse, runOf } from './effects.js';
 import { openFence } from './fence.js';
 
-/** `code` is the text of an effect somebody wrote (server/own-files.js); without it `effect` is the id of one of ours.
- * It is drawn on the tree of that `layout`, or on the one in use. `background` and `patience_s` are for the fence.
+/** `code` is the text of an effect somebody wrote (server/shows/own-effect-files.js); without it `effect` is the id of
+ * one of ours. It is drawn on the tree of that `layout`, or on the one in use. `background` and `patience_s` are for
+ * the fence.
  * @returns {Run} */
 export function openRun({ effect, code }, { layout = layoutInUse(), ...fence } = {}) {
   return code ? openFence(code, layout, fence) : runOf(effect, layout);

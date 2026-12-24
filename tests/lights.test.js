@@ -14,9 +14,9 @@ import livingRoom from '../shared/trees/living_room.js';
 import { FINGERPRINTS, FLASHING, readRecord } from '../tools/lib/fingerprints.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { homeOf } from './help/home.js';
-import { openMarks } from '../server/flashing.js';
+import { openFlashChecks } from '../server/playback/flash-checks.js';
 import { openOwnChecks } from '../shared/own-checks.js';
-import { openStore } from '../server/store.js';
+import { openStore } from '../server/storage/store.js';
 import { eventually } from './help/wait.js';
 
 useTree(livingRoom);
@@ -197,7 +197,7 @@ test('on few LEDs more effects flash, and the server finds out which', async () 
   let forgotten = 0;
   let version = '1.0.0';
   const open = () =>
-    openMarks({
+    openFlashChecks({
       store,
       version,
       shows,

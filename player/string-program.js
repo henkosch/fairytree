@@ -40,9 +40,9 @@ import { withLimits } from './driver-limits.js';
 import { OURS, findDrivers } from './drivers/index.js';
 import { isMeasuring, pointsOf, useLayout } from './effects.js';
 import { evenness } from './evenness.js';
-import { openLive } from './live.js';
+import { openEditorPictures } from './live.js';
 import { openMixer } from './mixer.js';
-import { openReceived } from './received.js';
+import { openExternalPictures } from './received.js';
 
 const COMPLAIN_S = 60;                   // not more often about the same mistake
 const BLINK_S = 4;
@@ -67,7 +67,7 @@ if (!process.send || !string) {
 goFirst();
 let news = {};
 let stopping = false;
-const live = openLive(), received = openReceived(), heard = openHeard();
+const live = openEditorPictures(), received = openExternalPictures(), heard = openHeard();
 process.on('message', ({ live: next, pictures, received: one, sound, ...message }) => {
   if (next) live.set(next, now());
   if (pictures) live.add(pictures, now());

@@ -4,9 +4,9 @@
  */
 import { randomBytes } from 'node:crypto';
 import { hide } from '../../shared/node/log.js';
-import { isAddress } from '../entries.js';
-import { Refused } from '../http.js';
-import { openUntilKept } from '../until-kept.js';
+import { isAddress } from '../trees/string-entries.js';
+import { Refused } from '../lib/http.js';
+import { openSaveWithRetry } from '../storage/save-with-retry.js';
 import { LANGUAGES } from './names.js';
 
 const USUAL_PORT = 1883;
@@ -51,11 +51,11 @@ export function openBrokerSettings(store, { isApp = false } = {}) {
     now = next;
     notes.isKept();
   }
-  const notes = openUntilKept(() => store.write('mqtt', now));
+  const notes = openSaveWithRetry(() => store.write('mqtt', now));
   return {
     now: () => now,
-    /** Takes over what is given, each what it can be (schemas/home-assistant.js). Refused with the name of a setting that
-     * does not go with the others, or with 'password again'. */
+    /** Takes over what is given, each what it can be (api/schemas/home-assistant.js). Refused with the name of a
+     * setting that does not go with the others, or with 'password again'. */
     change(given) {
       const changes = Object.fromEntries(Object.entries(given).filter(([key]) => Object.hasOwn(CAN_BE, key)));
       const next = { ...now, ...changes }, isElsewhere = PLACE.some(key => next[key] !== now[key]);

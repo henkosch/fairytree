@@ -11,7 +11,7 @@ export const wordsIn = text => ({
 });
 const nameIn = (list, id) => list.find(one => one.id === id)?.name;
 
-/** { playing, by, by_text } for the state of a tree (tree.js). All null while a pattern measures the tree. */
+/** { playing, by, by_text } for the state of a tree (trees/tree.js). All null while a pattern measures the tree. */
 export function nowPlaying(state, names) {
   const { words, shows } = names;
   const about = (playing, by) => ({ playing, by, by_text: words[by] });

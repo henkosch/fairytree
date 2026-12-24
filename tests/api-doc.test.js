@@ -1,4 +1,4 @@
-/* The description of the web API is held to the code: the schemas (server/schemas) have the requests that there
+/* The description of the web API is held to the code: the schemas (server/api/schemas) have the requests that there
  * are, their examples are what they say, and docs/api/openapi.json is made of them. What the server really answers
  * is compared with it in api-doc.real.js. */
 import assert from 'node:assert/strict';
@@ -7,8 +7,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { document, examplesOf, meant, mistakesIn, requests } from './help/api-doc.js';
 import { openWeb } from './help/web.js';
-import { HEALTH } from '../server/guard.js';
-import * as schemas from '../server/schemas/index.js';
+import { HEALTH } from '../server/api/guard.js';
+import * as schemas from '../server/api/schemas/index.js';
 import { openApiOf } from '../tools/lib/openapi.js';
 
 const { version } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'package.json'), 'utf8'));
@@ -31,7 +31,7 @@ test('every request with a schema has a route; one without a schema does not get
     const [method, url] = request.split(' ');
     return web.hasRoute({ method, url });
   };
-  // This one is answered before anybody looks for a route (server/requests.js).
+  // This one is answered before anybody looks for a route (server/api/web-server.js).
   assert.deepEqual(Object.keys(schemas.requests).filter(request => !isThere(request)), [`GET ${HEALTH}`]);
   await assert.rejects(openWeb(t, { also: api => api.get('/nobody', () => null) }), /GET \/api\/nobody has no schema/);
 });

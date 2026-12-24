@@ -1,6 +1,6 @@
 # MQTT
 
-What the program says to an MQTT broker and what it hears from it, for Home Assistant and for any other program. The guide is [home-assistant.md](../home-assistant.md). The code: `server/home-assistant/` says what, `server/mqtt/` how.
+What the program says to an MQTT broker and what it hears from it, for Home Assistant and for any other program. The guide is [home-assistant.md](../home-assistant.md). The code: `server/home-assistant/` says what, `server/home-assistant/mqtt/` how.
 
 It speaks MQTT 3.1.1, over TCP or TLS, and is off until somebody switches it on. With `--no-players` it never connects: then another computer plays the lights, and that one is meant to.
 
@@ -49,7 +49,7 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 | `homeassistant/status` | `online`: Home Assistant has started, and two seconds later everything is said again |
 
 - **Do not retain an order.** One that the broker had kept is ignored, or it would be carried out again after every power cut.
-- An order goes the same way as a choice on the page (`server/play-on.js`, `server/choosing.js`): for the timetable it is chosen by hand, and what flashes is refused while nothing may flash. One thing is different: a group that is chosen on the page while the lights are off waits until somebody switches them on.
+- An order goes the same way as a choice on the page (`server/playback/play-on-trees.js`, `server/playback/show-selection.js`): for the timetable it is chosen by hand, and what flashes is refused while nothing may flash. One thing is different: a group that is chosen on the page while the lights are off waits until somebody switches them on.
 - Orders are done one after the other, so several can be sent at once. If more than a hundred are waiting, the oldest are left out.
 - What cannot be done is answered with the state as it is, and with a line in the log; for the same thing again and again there is only one line.
 - If names and ids are the same, names count more. If two effects or groups have the same name, the second is called `Snow 2`; so ids are safer in a script.

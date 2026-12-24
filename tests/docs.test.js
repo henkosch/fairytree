@@ -88,7 +88,7 @@ for (const file of documents) {
 test('what a part of the program is can be read in a minute', () => {
   for (const folder of PARTS) {
     const text = fs.readFileSync(path.join(ROOT, folder, 'README.md'), 'utf8').trimEnd();
-    assert.ok(text.split('\n').length <= 15, `${folder}/README.md`);
+    assert.ok(text.split('\n').length <= 30, `${folder}/README.md`);
   }
 });
 

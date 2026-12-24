@@ -5,9 +5,9 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { openMessageStreams } from '../server/message-stream.js';
-import { openSoundTopic } from '../server/sound-meter.js';
-import { openSoundPort, readSound } from '../server/sound-port.js';
+import { openMessageStreams } from '../server/lib/message-stream.js';
+import { openSoundTopic } from '../server/inputs/sound-meter.js';
+import { openMicrophoneDevices, readSound } from '../server/inputs/microphone-devices.js';
 import { RATE, rain, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
 import { openShared } from '../frontend/data/shared-stream.js';
 import { openBars } from '../frontend/panels/music/bars.js';
@@ -157,18 +157,18 @@ function home(t) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const now = { time: 100, hear: null, open: false, said: 0 };
   const clock = () => now.time;
-  const soundPort = openSoundPort({
+  const microphones = openMicrophoneDevices({
     clock,
     listen(_, { hear }) {
       Object.assign(now, { hear, open: true });
       return { close: () => (now.open = false) };
     },
   });
-  const sound = openSoundTopic({ soundPort, clock });
+  const sound = openSoundTopic({ microphones, clock });
   const streams = openMessageStreams({ clock });
   return Object.assign(now, {
     ask: () => openMessages()(streams.watch({ topics: [sound], isOne: true }))[1],
-    soundPort,
+    microphones,
     say: (address, how) => now.hear(readSound(packetOf({ bands: BANDS, ...how })), { address, port: 1 }),
     async pass(ms) {
       for (let i = 0; i < ms; i++) {
@@ -217,7 +217,7 @@ test('devices are heard for the meter only while somebody looks, all of them, so
   assert.ok(page.heard.length <= length + 1, 'nothing comes, nothing is sent');
   page.leave();
   assert.equal(now.open, false);
-  assert.equal(now.soundPort.devices().length, 2, 'who was heard is still known');
+  assert.equal(now.microphones.devices().length, 2, 'who was heard is still known');
 });
 
 test('the strongest between two messages is what counts', async t => {

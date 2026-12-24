@@ -1,5 +1,5 @@
 /* Two strings that write to the same part of a controller would fight over it: two
- * processes, one set of LEDs. The setup refuses that (server/setup.js). But the files may say
+ * processes, one set of LEDs. The setup refuses that (server/trees/setup.js). But the files may say
  * so all the same, from an older version or changed by hand. Then the later one is
  * set aside, `isAside`: it stays in the files as it is and keeps its number, so the others
  * keep their places on the tree, but nobody plays on it, and the page says why (`overlaps`).

@@ -18,7 +18,7 @@ import { FFMPEG, needHelpers, sleep, withChrome } from './lib/chrome.js';
 const PICTURES = path.join(import.meta.dirname, '..', 'server', 'home-assistant', 'pictures');
 /** The colour of all lights, and what is done to the picture: on a small card one would not see that there is a tree. */
 const STILLS = { dark: { colour: [0, 0, 0], filter: ',colorlevels=rimax=0.5:gimax=0.48:bimax=0.38' }, lit: { colour: [110, 48, 10], filter: '' } };
-/** As large as the still of a clip (server/clips.js). */
+/** As large as the still of a clip (server/shows/clips.js). */
 const WIDTH = 360;
 const HEIGHT = 480;
 

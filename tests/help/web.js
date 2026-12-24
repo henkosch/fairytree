@@ -5,11 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import './pretended-home.js';
 import { openPlayer } from '../../player/index.js';
-import { openApi } from '../../server/api.js';
+import { openApi } from '../../server/api/api.js';
 import { openLink } from '../../server/home-assistant/link.js';
-import { openHome } from '../../server/home.js';
-import { openRequests } from '../../server/requests.js';
-import { openStore } from '../../server/store.js';
+import { openHome } from '../../server/trees/home.js';
+import { openWebServer } from '../../server/api/web-server.js';
+import { openStore } from '../../server/storage/store.js';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
 
@@ -24,7 +24,7 @@ export async function openWeb(t, { also = () => {} } = {}) {
     await ours(app);
     also(app);
   }
-  const web = openRequests({ store, home, api, root: ROOT });
+  const web = openWebServer({ store, home, api, root: ROOT });
   t.after(async () => {
     await web.close();
     await home.close();

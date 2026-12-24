@@ -1,8 +1,8 @@
-/* Two pages set up lights at the same time (server/setup.js). The player takes its time to look at the settings, and
- * whoever is later has to hear of what the other one did meanwhile. */
+/* Two pages set up lights at the same time (server/trees/setup.js). The player takes its time to look at the settings,
+ * and whoever is later has to hear of what the other one did meanwhile. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openSetup } from '../server/setup.js';
+import { openSetup } from '../server/trees/setup.js';
 import { sameLights } from '../shared/same-lights.js';
 
 const LAMP = { name: '', driver: 'pretended', address: '169.254.2.1', id: 'one', leds: 50 };

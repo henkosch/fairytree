@@ -5,8 +5,8 @@ import path from 'node:path';
 import test, { before } from 'node:test';
 import { DATA, start } from './help/run-server.js';
 import { pause } from './help/wait.js';
-import { setPassword } from '../server/password.js';
-import { openRequests } from '../server/requests.js';
+import { setPassword } from '../server/api/password.js';
+import { openWebServer } from '../server/api/web-server.js';
 
 const PASSWORD = 'három manó & 7 tündér';
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' };
@@ -156,7 +156,7 @@ test('many who guess at once make the owner wait a little, but do not keep them 
     },
   };
   await setPassword(store, PASSWORD);
-  const web = openRequests({ store: { read: () => ({ password: store.password }) }, api: async () => {} });
+  const web = openWebServer({ store: { read: () => ({ password: store.password }) }, api: async () => {} });
   const ask = async (remoteAddress, password) => (
     await web.inject({ method: 'POST', url: '/sign-in', headers: FORM, remoteAddress, payload: form(password) })
   ).statusCode;

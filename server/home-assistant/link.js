@@ -1,14 +1,14 @@
 /* The connection to Home Assistant, by way of an MQTT broker. It is off until somebody switches it on.
  *
- *   settings.js   which broker
- *   supervisor.js Home Assistant says it itself, if we are an app of it
- *   ../mqtt/      stays connected with it
- *   device.js     a tree as Home Assistant wants it described, so that it appears by itself
- *   state.js      what is on, in its words; now-playing.js: what plays, and who decided that
- *   picture.js    a picture of it
- *   orders.js     what is asked, the same way as from the page
- *   waiting.js    one after the other
- *   names.js      what shows and groups are called there
+ *   settings.js     which broker
+ *   supervisor.js   Home Assistant says it itself, if we are an app of it
+ *   mqtt/           stays connected with it
+ *   device.js       a tree as Home Assistant wants it described, so that it appears by itself
+ *   state.js        what is on, in its words; now-playing.js: what plays, and who decided that
+ *   picture.js      a picture of it
+ *   orders.js       what is asked, the same way as from the page
+ *   order-queue.js  one after the other
+ *   names.js        what shows and groups are called there
  *
  * Nobody has to tell this part when something changes. It looks once a second, and at once after a change of the
  * show or the brightness, and says what is another thing than the last time. It never hears its own words, so
@@ -16,11 +16,11 @@
  */
 import fs from 'node:fs';
 import tls from 'node:tls';
-import { find, shows } from '../catalogue.js';
+import { find, shows } from '../shows/catalogue.js';
 import { log } from '../../shared/node/log.js';
-import { Refused } from '../http.js';
-import { USUAL_PACE, openClient } from '../mqtt/client.js';
-import { NotSaved } from '../store.js';
+import { Refused } from '../lib/http.js';
+import { USUAL_PACE, openClient } from './mqtt/client.js';
+import { NotSaved } from '../storage/store.js';
 import { deviceOf } from './device.js';
 import { openNames } from './names.js';
 import { wordsIn } from './now-playing.js';
@@ -30,7 +30,7 @@ import { openBrokerSettings } from './settings.js';
 import { stateOf } from './state.js';
 import { brokerOfHomeAssistant, isApp, pageInHomeAssistant } from './supervisor.js';
 import { GONE, HERE, STARTED, topicsOf } from './topics.js';
-import { openWaiting } from './waiting.js';
+import { openOrderQueue } from './order-queue.js';
 
 const LOOK_MS = 1000, SOON_MS = 50;
 /** Home Assistant takes a moment to build a device. A state that comes meanwhile would be read with the old names,
@@ -42,9 +42,9 @@ const AFTER_START_MS = 2000;
 const OWN_AUTHORITY = 'mqtt-ca.pem';
 
 /**
- * home, store, version   home.js, store.js, and of the program
+ * home, store, version   trees/home.js, storage/store.js, and of the program
  * plays                  whether the lights are played from here. If not, another computer does, and tells the broker
- * pace                   see client.js; so tests need not wait
+ * pace                   see home-assistant/mqtt/client.js; so tests need not wait
  */
 export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
   let settings = openBrokerSettings(store, { isApp: isApp() });
@@ -158,7 +158,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     if (what !== refused) log('mqtt:', what);
     refused = what;
   }
-  const waiting = openWaiting(doIt);
+  const waiting = openOrderQueue(doIt);
   function hear({ topic, text, isRetained }) {
     // What the broker has kept was asked some time ago, perhaps last year.
     if (isRetained) return;
@@ -271,7 +271,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
 
   return {
     readAgain,
-    /** These two are for the page (routes/home-assistant.js). */
+    /** These two are for the page (api/routes/home-assistant.js). */
     forPage,
     async change(given) {
       if (!plays) throw new Refused(409, 'the lights are not played from here');

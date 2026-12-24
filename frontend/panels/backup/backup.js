@@ -9,7 +9,7 @@ import { focusOn, keyed, refill } from '../../ui/refill.js';
 export const title = 'backup.title';
 
 const JSON_FILE = 'application/json';
-/** The parts of a file that can be wrong, in the server's words (server/settings-check.js). */
+/** The parts of a file that can be wrong, in the server's words (server/backup/settings-check.js). */
 const PARTS = {
   file: 'backup.part_file',
   home: 'backup.part_home',

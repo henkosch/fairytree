@@ -6,7 +6,7 @@ import { button, element, fakePage } from './help/fake-page.js';
 import { settled } from './help/wait.js';
 import { findDrivers } from '../player/drivers/index.js';
 import { aboutDrivers, whichAreAvailable } from '../player/about-drivers.js';
-import { driversForPage } from '../server/entries.js';
+import { driversForPage } from '../server/trees/string-entries.js';
 import { LANGUAGES } from '../frontend/ui/i18n.js';
 
 fakePage();

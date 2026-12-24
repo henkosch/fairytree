@@ -2,7 +2,7 @@
  * browser, and the only tree is the one on the screen. It is the online demo.
  *
  * demo/keeping.js        what is kept
- * demo/program.js        what plays, and the group that takes turns
+ * demo/scheduler.js      what plays, and the group that takes turns
  * demo/flash-checks.js   what may be seen while nothing may flash
  */
 import { asShow } from '../../effects/engine/catalogue/book.js';
@@ -12,7 +12,7 @@ import { applyGivenNow } from '../../shared/given.js';
 import { guarded } from './announcer.js';
 import { openFlashChecks } from './demo/flash-checks.js';
 import { openKeeping } from './demo/keeping.js';
-import { openProgram } from './demo/program.js';
+import { openScheduler } from './demo/scheduler.js';
 
 const refuse = reason => {
   throw Object.assign(new Error(reason), { reason });
@@ -23,13 +23,13 @@ export function inBrowser() {
   const keeping = openKeeping();
   const { book } = keeping;
   const checks = openFlashChecks({ keeping, changed, replace: takeOff });
-  const program = openProgram({ keeping, isAllowed: checks.isAllowed, changed });
+  const scheduler = openScheduler({ keeping, isAllowed: checks.isAllowed, changed });
   let stopped = null; // taken off because it flashes, until something else is chosen
   let tell = () => {};
 
   /** As the server says it (docs/api/openapi.json), as far as there is something to say. */
   const state = () => ({
-    show: { ...checks.seen(), seconds: program.seconds() },
+    show: { ...checks.seen(), seconds: scheduler.seconds() },
     brightness: keeping.get('brightness'),
     flashing: keeping.get('flashing'),
     favourites: book.group().shows,
@@ -38,7 +38,7 @@ export function inBrowser() {
     recipes: book.recipes(),
     rotate: book.rotation().on,
     group: book.rotation().group,
-    next_s: program.secondsLeft(),
+    next_s: scheduler.secondsLeft(),
     by_timetable: false,
     moment: null,
     stopped: keeping.get('flashing') ? null : stopped,
@@ -56,7 +56,7 @@ export function inBrowser() {
   /** Something that flashes is on and must not be. */
   function takeOff() {
     const { id } = keeping.get('show');
-    program.play(shows().find(show => checks.isAllowed(show.id)).id);
+    scheduler.play(shows().find(show => checks.isAllowed(show.id)).id);
     stopped = id;
     changed();
   }
@@ -121,17 +121,17 @@ export function inBrowser() {
     can: { tree: false, setup: false, scan: false, timetable: false, clips: false, broker: false, backup: false, password: false },
     watch(callback) {
       tell = guarded(callback);
-      program.startTurn();
+      scheduler.startTurn();
       changed();
       checks.checkAll();
     },
     async show(id, params = {}) {
       const show = id === null ? null : find(id);
       if (show && !keeping.get('flashing') && (await checks.wouldFlash(show, params))) refuse('flashing');
-      const isSame = program.isOn(id);
+      const isSame = scheduler.isOn(id);
       stopped = null;
-      program.play(id, params);
-      if (!isSame) program.startTurn();
+      scheduler.play(id, params);
+      if (!isSame) scheduler.startTurn();
       changed();
     },
     async lights(changes) {
@@ -139,11 +139,11 @@ export function inBrowser() {
         brightness: brightness => keeping.set({ brightness }),
         flashing: flashing => keeping.set({ flashing }),
       });
-      const { on } = changes, isDark = program.isOn(null);
-      if (on === false && !isDark) program.play(null);
+      const { on } = changes, isDark = scheduler.isOn(null);
+      if (on === false && !isDark) scheduler.play(null);
       if (on && isDark) {
         const { id, params } = keeping.lastOne();
-        program.play(id, params);
+        scheduler.play(id, params);
       }
       changed();
     },
@@ -154,16 +154,16 @@ export function inBrowser() {
     async rotate(on, group) {
       book.setRotation(on, group);
       // Starting on something that is not in the group: switch right away.
-      const isOutside = on && !book.group(group).shows.some(program.isOn);
-      if (isOutside) program.startTurn(0);
-      else program.startTurn();
+      const isOutside = on && !book.group(group).shows.some(scheduler.isOn);
+      if (isOutside) scheduler.startTurn(0);
+      else scheduler.startTurn();
       changed();
     },
     async next() {
       if (!book.rotation().on) return;
       stopped = null;
-      program.playNext();
-      program.startTurn();
+      scheduler.playNext();
+      scheduler.startTurn();
       changed();
     },
     saveProfile,
