@@ -300,6 +300,28 @@ test('a file that is to be gone is gone for everybody, also while somebody holds
   assert.deepEqual(openStore(folder).read('look'), { fir: 'slim' });
 });
 
+test('what is in a folder is what is decided, also while somebody holds some of it', () => {
+  const folder = fresh(), store = openStore(folder), names = ['old.js', 'same.js', 'gone.js'];
+  assert.deepEqual(store.filesIn('effects'), {});
+  store.writeAll(names.map(name => store.asText(`effects/${name}`, 'before')));
+  const textsIn = one => Object.entries(one.filesIn('effects')).filter(([name]) => name.endsWith('.js'))
+    .map(([name, place]) => [name, fs.readFileSync(place, 'utf8')]);
+  const wanted = [['new.js', 'now'], ['old.js', 'now'], ['same.js', 'before']];
+  const letGo = hold(name => /^effects\/\w+\.js$/.test(name));
+  try {
+    const changes = [['gone.js', null], ['new.js', 'now'], ['old.js', 'now']];
+    store.writeAll(changes.map(([name, text]) => store.asText(`effects/${name}`, text)));
+    assert.equal(fs.readFileSync(path.join(folder, 'effects', 'old.js'), 'utf8'), 'before', 'it is really held');
+    assert.deepEqual([textsIn(store), textsIn(openStore(folder))], [wanted, wanted]);
+    store.writeAll([store.asText('effects/old.js', 'later')]);
+    assert.equal(fs.readFileSync(path.join(folder, 'effects', 'old.js.bak'), 'utf8'), 'now');
+  } finally {
+    letGo();
+  }
+  assert.deepEqual(textsIn(store), wanted.map(([name, text]) => [name, name === 'old.js' ? 'later' : text]));
+  assert.deepEqual(leftovers(folder), []);
+});
+
 test('what was decided once is never done again, also if its list could not be deleted for a while', () => {
   const folder = fresh();
   const effect = path.join(folder, 'effects', 'snow.js');

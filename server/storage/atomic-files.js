@@ -157,6 +157,23 @@ export function isThere(file) {
   const about = fs.statSync(file, { throwIfNoEntry: false });
   return !!about && (about.size !== GRAVESTONE.length || fs.readFileSync(file, 'utf8') !== GRAVESTONE);
 }
+/** The same for whoever reads it afterwards: if nobody can tell now, that is said there. */
+function mayBeThere(file) {
+  try {
+    return isThere(file);
+  } catch (e) {
+    return true;
+  }
+}
+/** The names in a folder, none if there is no such folder. Any other trouble says nothing about the files. */
+function namesIn(folder) {
+  try {
+    return fs.readdirSync(folder);
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+    return [];
+  }
+}
 /** Deletes a file if there is nothing in it but the gravestone. */
 function clearAway(file, how) {
   let text;
@@ -248,6 +265,18 @@ export function openTogether(folder) {
     }
   }
 
+  /** Where to read a file now: beside its place, as long as it waits there. */
+  function whereIs(file) {
+    // Asked for all the time, so nobody waits here.
+    try {
+      readList(once);
+    } catch (e) { /* the next time */ }
+    if (moveTo(file)) finish(once);
+    const move = moveTo(file);
+    // Of one that is to be gone there is the gravestone, beside its place or in it (store.js).
+    return move && fs.existsSync(fileOf(move.from)) ? fileOf(move.from) : file;
+  }
+
   try {
     readList();
     finish();
@@ -286,16 +315,14 @@ export function openTogether(folder) {
       finish();
       sayWhatWaits();
     },
-    /** Where to read a file now: beside its place, as long as it waits there. */
-    whereIs(file) {
-      // Asked for all the time, so nobody waits here.
-      try {
-        readList(once);
-      } catch (e) { /* the next time */ }
-      if (moveTo(file)) finish(once);
-      const move = moveTo(file);
-      // Of one that is to be gone there is the gravestone, beside its place or in it (store.js).
-      return move && fs.existsSync(fileOf(move.from)) ? fileOf(move.from) : file;
+    whereIs,
+    /** What is in a folder: { name: where to read it now }. What waits for its place is there already, and what is to be
+     * gone is not. In the order of the names: every system tells them in another one. */
+    filesIn(inside) {
+      const coming = waiting.map(({ to }) => fileOf(to)).filter(file => path.dirname(file) === inside);
+      const names = new Set([...namesIn(inside), ...coming.map(file => path.basename(file))]);
+      const places = [...names].sort().map(name => [name, whereIs(path.join(inside, name))]);
+      return Object.fromEntries(places.filter(([, place]) => mayBeThere(place)));
     },
     /** Before a file is written by itself: what was decided about it must not take its place later. */
     settle(file) {

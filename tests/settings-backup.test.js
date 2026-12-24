@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { openPlayer } from '../player/index.js';
 import { openReloadableHome } from '../server/trees/reloadable-home.js';
 import { changesFor, settingsNow } from '../server/backup/settings-backup.js';
@@ -448,6 +449,57 @@ test('undoing takes only what somebody was shown: if other settings were restore
   assert.equal(now(), 20);
 });
 
+test('own effects that still wait for their place are in the file as they are decided', async t => {
+  t.mock.method(Atomics, 'wait', () => 'timed-out');       // nobody lets go of it meanwhile
+  const { store, file } = openHomeIn(await folderWith(example()), t);
+  const wanted = { ...example(), effects: { 'snow.js': 'export default 2;' } };
+  const { renameSync } = fs;
+  // Another program reads all of them: Windows lets nothing take their place then.
+  const held = t.mock.method(fs, 'renameSync', (from, to) => {
+    if (/effects.*\.js$/.test(to)) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    renameSync(from, to);
+  });
+  await file.restore(wanted);
+  assert.ok(fs.existsSync(store.pathOf('effects/snow.js.next')), 'it is really held');
+  assert.deepEqual((await file.save()).effects, wanted.effects);
+  held.mock.restore();
+  assert.deepEqual((await file.save()).effects, wanted.effects);
+});
+
+const namesIn = store => fs.readdirSync(store.pathOf('effects')).filter(name => name.endsWith('.js')).sort();
+test('a file whose name differs only in capitals gives way, whatever the folder thinks of capitals', async t => {
+  const { store, file } = openHomeIn(await folderWith(example()), t);
+  const wanted = { ...example(), effects: { 'snow.js': 'x', '_Shared.js': 'y' } };
+  await file.restore(wanted);
+  assert.deepEqual(namesIn(store), ['_Shared.js', 'snow.js']);
+  assert.deepEqual((await file.save()).effects, wanted.effects);
+  await file.undo(await file.before());
+  assert.deepEqual(namesIn(store), ['_shared.js', 'snow.js']);
+});
+
+test('where names with other capitals are other files, as on Linux, the one before goes', async t => {
+  const folder = await folderWith(example()), store = openStore(folder), wanted = await check(example());
+  wanted.effects = { 'snow.js': wanted.effects['snow.js'], '_Shared.js': 'y' };
+  const changed = () => changesFor(wanted, store, LIT).flatMap(({ files }) => files)
+    .filter(({ file }) => file.endsWith('.js')).map(({ file, isGone = false }) => [path.basename(file), isGone]);
+  const there = isThere => t.mock.method(fs, 'existsSync', file => (
+    path.basename(path.dirname(file)) === 'effects' ? isThere(path.basename(file)) : !!fs.statSync(file, { throwIfNoEntry: false })
+  ));
+  const linux = there(name => ['snow.js', '_shared.js'].includes(name));
+  assert.deepEqual(changed(), [['_shared.js', true], ['_Shared.js', false]]);
+  linux.mock.restore();
+  there(name => ['snow.js', '_shared.js'].includes(name.toLowerCase()));
+  assert.deepEqual(changed(), [['_Shared.js', false]], 'on Windows it is the same file');
+});
+
+test('the order in which a system tells the names of files changes nothing', async t => {
+  const store = openStore(await folderWith(example())), { readdirSync } = fs;
+  const told = () => Object.keys(settingsNow(store, '1.0.0').effects);
+  assert.deepEqual(told(), ['_shared.js', 'snow.js']);
+  t.mock.method(fs, 'readdirSync', (...given) => readdirSync(...given).reverse());
+  assert.deepEqual(told(), ['_shared.js', 'snow.js']);
+});
+
 test('ended at any of its file operations, a restore is done as a whole or not at all, and the way back with it', async t => {
   t.mock.method(fs, 'fsyncSync', () => {});
   const other = example();
@@ -468,7 +520,7 @@ test('ended at any of its file operations, a restore is done as a whole or not a
     });
     openStore(folder);                   // the next start does what is left
     const found = inFolder(folder);
-    const isDone = JSON.stringify(found) === JSON.stringify(lasting(wanted));
+    const isDone = isDeepStrictEqual(found, lasting(wanted));
     if (!isDone) assert.deepEqual(found, inFolder(from), `ended at ${number}`);
     const back = openStore(folder).read('before_restore');
     assert.deepEqual(back && lasting(back), isDone ? inFolder(from) : null);

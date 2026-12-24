@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const LOCALES = path.join(import.meta.dirname, '..', '..', 'shared', 'locales');
-export const LANGUAGES = fs.readdirSync(LOCALES);
+export const LANGUAGES = fs.readdirSync(LOCALES).sort();
 const FILES = ['effects', 'groups', 'ui', 'entities'];
 /** Stands where nobody has translated something yet (frontend/ui/i18n.js). */
 const TO_TRANSLATE = 'TO TRANSLATE';

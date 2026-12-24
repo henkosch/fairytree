@@ -202,7 +202,8 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
         files: [{ file, ...(text === null ? { isGone: true } : { text }) }],
         prepare() {
           makeFolder(path.dirname(file));
-          if (isThere(file)) replaceText(file + '.bak', fs.readFileSync(file, 'utf8'));
+          const present = together.whereIs(file);
+          if (isThere(present)) replaceText(file + '.bak', fs.readFileSync(present, 'utf8'));
         },
         isWritten() {},
       };
@@ -227,6 +228,8 @@ export function openStore(folder, together = openTogether(folder), { mayWrite = 
       makeFolder(inside);
       return inside;
     },
+    /** What is in a folder inside, { name: where to read it now }, by the names. None if there is no such folder. */
+    filesIn: name => together.filesIn(path.join(folder, name)),
     /** The files of a folder inside, as a store of their own. */
     inside: name => openStore(path.join(folder, name), together, { mayWrite }),
     /** Whether anything may still be written here. */
