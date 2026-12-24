@@ -87,7 +87,7 @@ export default {
   scan_later: 'Maybe later',
   leds_missing: 'How many LEDs does this string have? It did not say.',
   wrong: 'The program cannot use this string as it is. Remove it and add it again.',
-  wrong_address: 'That is no IP address. It looks like 192.0.2.7.',
+  wrong_address: 'That is no IP address in a home network. Most of them begin with 192.168.',
   wrong_leds: 'This kind of string cannot have that many LEDs. Look at the number again.',
   wrong_setting: 'This cannot be right: {name}. Correct it under “More settings”.',
   overlaps: 'Another string on the list already uses the same part of the controller. Each needs universes of its own, and only one string can be wired to a Raspberry Pi.',

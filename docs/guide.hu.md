@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület használatát mutatja be. Hogy mit tud a program, és mit nem, az röviden a [Mit tud a program?](features.hu.md) oldalon olvasható. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó fények](#zenére-mozgó-fények) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -31,7 +31,7 @@ Az oldal részeihez ezek a gombok vezetnek. Telefonon alul, széles képernyőn 
 | **Effektek** | A kártyák, a fényerő, a szűrők, a kedvencek és a csoportok |
 | **Saját** | Minden, amit készítettél, és az új effektek készítése: az Effektműhely és az Effektíró |
 | **Időzítés** | Mikor mi menjen. Az online demóban nincs időzítés |
-| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), más fényprogramok, a zene, az oldal jelszava, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
+| **Beállítások** | A valódi fák listája, a fényfüzérek beállítása, a fa felmérése, a mintafák, a villogó effektek, a [Home Assistant](home-assistant.hu.md), más fényprogramok, a zene, az oldal jelszava, a beállítások mentése és visszatöltése, a képkockák száma másodpercenként, a nyelv és a kijelentkezés |
 
 ![A felület telefonon: felül a fa, alatta a kártyák, mellette a Színek és tempó panel](pictures/phone.hu.jpg)
 
@@ -208,7 +208,7 @@ A **Beállítások → Villogó effektek** pontban a **Soha ne menjen villogó e
 
 ## Zenére mozgó fények
 
-Válaszd a kártyák fölött a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény és nyolc kis sáv élőben mutatja, mit hall az oldal; a fények csak azt követik, ami a sávokon lévő kis jelek fölé ér.
+Nyomd meg a **Zenére mozgó fények** gombot: ez az ötödik a kártyák között, a **Bulis** szűrőnél pedig a kártyák fölötti sor. Vagy nyisd meg a **Beállítások → Zene** pontot. Ott kiválaszthatod, ki figyelje a zenét: **Ez az eszköz** vagy egy **[Külön mikrofonos eszköz](music.hu.md)**. Itt az elsőről van szó. Tedd a telefont vagy a számítógépet olyan helyre, ahol jól hallja a zenét, nyomd meg a **Zene figyelése** gombot, és engedélyezd a mikrofont, amikor a böngésző kéri. A gombon lévő fény és nyolc kis sáv élőben mutatja, mit hall az oldal; a fények csak azt követik, ami a sávokon lévő kis jelek fölé ér.
 
 - **Effekt:** tíz közül választhatsz, zene közben is. Az utolsó négy olyan bulis effekt, amely a kártyák között is ott van, itt azonban a zene mozgatja: *Hangszínoszlopok*, *Basszusrobbanás*, *Diszkógömb* és *Fénysíkok*. Ezek nincsenek a kártyák között, és csoportba vagy időzítésbe sem tehetők.
 - **Mikrofon:** ha a telefonnak vagy a számítógépnek több mikrofonja van, itt választhatsz közülük. A lista akkor jelenik meg, amikor a böngésző már engedélyezte a mikrofont, és a választásodat ez a böngésző jegyzi meg.
@@ -251,6 +251,20 @@ Két vagy több fánál az oldal tetején választható ki, melyiket szeretnéd 
 
 **A Home Assistantban** minden fa külön eszköz, ha a **Beállítások → Home Assistant** alatt csatlakoztattad: lámpa az összes effekttel, irányítópultokhoz és automatizmusokhoz. Ez mindegy, hol fut a program. Részletesen: [Home Assistant](home-assistant.hu.md).
 
+## Minden beállítás mentése és visszatöltése
+
+A **Beállítások → Mentés és visszatöltés** pontban minden beállításod egyetlen fájlba menthető. Akkor hasznos, ha másik gépre költözöl, vagy ha valami elromlana. Ha a program a Home Assistant alkalmazásaként fut, a Home Assistant biztonsági mentéseiben mindez már benne van.
+
+A **Mentés fájlba** gombbal a böngésző kapja meg a fájlt, és általában a letöltések közé teszi. Benne vannak a fáid a füzérekkel, a felmért helyzetekkel és a megjelenésükkel, a kedvencek és a csoportok, az időzítés, a saját effektjeid, a fényerő és a többi beállítás. Nincs benne az oldal jelszava, a Home Assistant-kapcsolat, a felmérés és a kártyák videói és a saját illesztőprogramok. Az sincs benne, amit az Effektműhelyben vagy az Effektíróban még nem mentettél el, mert azt csak a böngésző őrzi.
+
+A fájlban benne vannak a fények címei az otthoni hálózatodon. Magadnak készül, ne add oda másnak. Ha egy effektet szeretnél megosztani, küldj róla [linket](#megosztás-és-videó).
+
+A **Visszatöltés fájlból** először megmutatja, mi van a fájlban. Ha igent mondasz, minden mostani beállítás helyére az kerül, ami a fájlban van. Az oldal jelszava a mostani marad. Ami le van kapcsolva, az lekapcsolva marad, a többi fény közben megy tovább. A kóddal írt effekteket a program előbb kipróbálja, ezért ezek néhány másodperccel később jelennek meg.
+
+A **Visszatöltés visszavonása** visszahozza az előtte érvényes beállításokat. A program mindig csak a legutóbbi visszatöltés előtti állapotot őrzi meg. Ha azt nem lehetne visszatölteni, például mert hiányzik egy saját illesztőprogram, az oldal erre még az igen előtt figyelmeztet.
+
+Ha a fájl a program újabb verziójával készült, előbb frissítsd a programot. Ha a fájlban valami nem használható, semmi sem változik, és az oldal kiírja, melyik részével van baj.
+
 ## Hibaelhárítás
 
 | Jelenség | Mit tehetsz? |
@@ -278,6 +292,7 @@ Nézd végig fentről lefelé. A legtöbb hiba magától megoldódik. A napló H
 | | `another string` | A címén egy másik füzér válaszol, ezért oda nem küld semmit a program, és keresi az igazit. Ha ez így marad, keresd meg újra a füzért a beállításnál. |
 | | `port taken` | Ugyanezen a gépen egy másik program is használja a füzéreket, talán ennek a programnak egy második példánya. Állítsd le. Home Assistantban ez többnyire a [Govee lights local](install.hu.md#govee-füzérek-amelyeket-a-home-assistant-már-vezérel) integráció. |
 | | a hiba leírása, például `the address must be an IP address` | A füzér adatai nem használhatók. Javítsd ki őket a beállításnál. |
+| | `not played: another string has a part of its controller` | Két füzér a vezérlő ugyanazon univerzumaira van beállítva, vagy ugyanaz a füzér kétszer szerepel. Csak az első megy. Javítsd ki az egyiket a beállításnál, vagy vedd le. |
 | Válaszol a füzér, mégis sötét marad? | újra meg újra: `player stopped (...), starting again in 10 s` | Nem indul el a programnak az a része, amely erre a füzérre rajzol. Az okát az előtte álló sorok írják le. Indítsd újra a programot, és ha ez sem segít, jelentsd a hibát. |
 | | `taken over` | WLED: a gazdája mást játszik le rajta (*Override*). Kapcsold ki a WLED-ben. |
 | | `switched off`, `turned down` | WLED: a saját alkalmazásában kikapcsolták műsor közben, vagy ott nagyon alacsony a fényereje. Ez a program műsor közben egyiket sem állítja át. |

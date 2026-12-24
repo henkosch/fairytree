@@ -153,19 +153,21 @@ export function pictureOf(bytes, leds) {
     return Array.from({ length: count }, (_, i) => bytes.subarray(from + 3 * i, from + 3 * i + 3));
   });
 }
-/** The same for a run (player/run.js), on a tree whose LEDs are at these `places`. */
-export function runFlashes(run, places, params, { seconds = 30, rest = 4 } = {}) {
-  return picturesFlash(run, flashWatcher(places), params, { from: 0, to: seconds * FPS, rest });
+/** The same for a run (player/run.js), on a tree whose LEDs are at these `places`. `goOn()` is called after each bit of
+ * work: it ends with the error that throws. */
+export function runFlashes(run, places, params, { seconds = 30, rest = 4, goOn } = {}) {
+  return picturesFlash(run, flashWatcher(places), params, { from: 0, to: seconds * FPS, rest, goOn });
 }
 /** Whether something flashes in the pictures of a run from number `from` up to `to`. `watch` has seen those before,
  * and goes on. */
-export async function picturesFlash(run, watch, params, { from, to, rest }) {
+export async function picturesFlash(run, watch, params, { from, to, rest, goOn = () => {} }) {
   const size = 3 * run.leds.reduce((sum, count) => sum + count, 0);
   let since = performance.now();
   let number = from;
   let together = 1;
   while (number < to) {
     const { frames, ms } = await run.frames(number, Math.min(together, to - number), params);
+    goOn();
     for (let at = 0; at < frames.length; at += size) {
       if (watch(pictureOf(frames.subarray(at, at + size), run.leds), number).score >= 1) return true;
       number++;

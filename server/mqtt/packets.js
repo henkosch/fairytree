@@ -54,9 +54,9 @@ export function connectPacket({ id, name, password, will, keepAlive_s }) {
   const texts = [id, will.topic, will.text, ...(name ? [name] : []), ...(hasPassword ? [password] : [])];
   return packet(CONNECT, 0, text(PROTOCOL), Buffer.from([LEVEL, flags]), twoBytes(keepAlive_s), ...texts.map(text));
 }
-/** `retain`: the broker keeps it for everybody who asks later. An empty one that is retained deletes what was kept. */
+/** `message` is a text, or bytes. `retain`: the broker keeps it for everybody who asks later. An empty one that is retained deletes what was kept. */
 export const publishPacket = (topic, message, { retain = false } = {}) => (
-  packet(PUBLISH, retain ? RETAIN : 0, text(topic), Buffer.from(message, 'utf8'))
+  packet(PUBLISH, retain ? RETAIN : 0, text(topic), Buffer.from(message))
 );
 /** Asks for everything whose topic fits one of the filters. The answer comes with the same number. */
 export function subscribePacket(number, filters) {

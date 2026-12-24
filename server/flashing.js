@@ -22,7 +22,7 @@
 import { createHash } from 'node:crypto';
 import { log } from '../common/log.js';
 import { openBackground } from '../web/shared/own-checks.js';
-import { tryWrite } from './store.js';
+import { openUntilKept } from './until-kept.js';
 
 const SECONDS = 30;
 /** When nobody is waiting for the answer. */
@@ -54,9 +54,7 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree, ag
 
   /** In a new home on our own tree there is nothing to forget, and nothing to be written. */
   const hasBeenUsed = () => ['flashing', 'profiles', 'recipes'].some(store.has);
-  function keep() {
-    tryWrite(store, 'flashing', marks);
-  }
+  const notes = openUntilKept(() => store.write('flashing', marks)), keep = notes.tryIt;
 
   async function checkOne({ id }) {
     const mine = round;
@@ -102,6 +100,7 @@ export function openMarks({ store, version, shows, check, onMarks, onNewTree, ag
     close() {
       isClosed = true;
       background.close();
+      notes.close();
     },
   };
 }

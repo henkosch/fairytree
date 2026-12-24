@@ -1,13 +1,14 @@
 /* The row above the cards: lights on and off, how bright, and what the
- * timetable is doing.
+ * timetable is doing, or until when something is only there for a moment.
  */
 import { el, button, slider } from '../ui/dom.js';
 import { refill } from '../ui/refill.js';
 import { titleOf, groupName } from '../ui/names.js';
 
 const HELD_MS = 1500; // so long after somebody has moved a slider, what the server says is older
+const JUMP_MS = 1500;
 
-/** `act.lights(changes)` and `act.follow()` say what a tap does; `act.settled()` is called when nobody holds a
+/** `act.lights(changes)`, `act.follow()` and `act.endMoment()` say what a tap does; `act.settled()` is called when nobody holds a
  * slider any more, for what was not drawn meanwhile. */
 export function createLights(box, { act, t }) {
   let state = null;
@@ -15,6 +16,7 @@ export function createLights(box, { act, t }) {
   let settling = 0;
   let power = null; // the switch, as it was drawn last
   let drawn = '';
+  let ends = 0; // when what is there for a moment is over, by the clock of this device
   const percent = v => t('lights.percent', { n: v });
 
   /** "07:00", or "Saturday 18:00" if that is more than a day away. */
@@ -48,11 +50,22 @@ export function createLights(box, { act, t }) {
     const comesBack = state.show.id === null && slots.find(slot => slot.id === next.id)?.play;
     return comesBack ? t('lights.off_by_hand', { when: starting(next) }) : t('lights.by_hand', { when: when(next) });
   }
-  function plan({ timetable, groups }) {
-    if (timetable?.no_time) return [el('div', { className: 'plan' }, el('p', {}, t('lights.no_time')))];
+  /** "until 18:42". The server says whole seconds: for less than one or two the end does not move. */
+  function noteEnd({ moment }) {
+    const at = moment ? Date.now() + 1000 * moment.left_s : 0;
+    if (Math.abs(at - ends) > JUMP_MS) ends = at;
+  }
+  function endsAt() {
+    const at = new Date(ends);
+    return [at.getHours(), at.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+  }
+  const line = (text, back) => [el('div', { className: 'plan' }, el('p', {}, text), back)];
+  function plan({ timetable, groups, moment }) {
+    if (moment) return line(t('lights.moment', { time: endsAt() }), button(t('lights.end_moment'), act.endMoment));
+    if (timetable?.no_time) return line(t('lights.no_time'), null);
     if (!timetable?.now) return [];
     const back = timetable.by_hand ? button(t('lights.back'), act.follow) : null;
-    return [el('div', { className: 'plan' }, el('p', {}, sentence(timetable, groups)), back)];
+    return line(sentence(timetable, groups), back);
   }
   const isLit = () => state.show.id !== null || !!state.live;
   const press = () => act.lights({ on: !isLit() });
@@ -92,7 +105,9 @@ export function createLights(box, { act, t }) {
       box.hidden = false;
       // Never take the slider out of somebody's hand.
       if (this.held()) return;
+      noteEnd(now);
       const key = JSON.stringify([
+        now.moment ? endsAt() : null,
         now.show.id === null && !now.live,
         {
           ...now.timetable,

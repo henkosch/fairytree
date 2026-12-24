@@ -39,6 +39,7 @@ export function inBrowser() {
     group: book.rotation().group,
     next_s: program.secondsLeft(),
     by_timetable: false,
+    moment: null,
     stopped: keeping.get('flashing') ? null : stopped,
     timetable: null,
     players: false,
@@ -116,7 +117,7 @@ export function inBrowser() {
   }
 
   return {
-    can: { tree: false, setup: false, scan: false, timetable: false, clips: false, broker: false, password: false },
+    can: { tree: false, setup: false, scan: false, timetable: false, clips: false, broker: false, backup: false, password: false },
     watch(callback) {
       tell = guarded(callback);
       program.startTurn();
@@ -166,10 +167,12 @@ export function inBrowser() {
     saveGroup,
     remove,
     saveMusic: needsServer,
+    endMoment: needsServer,
     timetable: needsServer,
     layout: async () => null,
     scan: null,
     live: null,
+    backup: null,
     broker: null,
     saveClip: needsServer,
     setPassword: needsServer,

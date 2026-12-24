@@ -594,6 +594,18 @@ summary::-webkit-details-marker {
   display: none;
 }
 
+/* Saving all settings to a file, and what is in one. */
+.backup p {
+  margin: 10px 0;
+}
+.backup-contents {
+  margin: 10px 0;
+  padding-left: 20px;
+}
+.backup h3:focus {
+  outline: none;
+}
+
 /* Other light programs: what has to be entered there. */
 .programs-facts {
   list-style: none;

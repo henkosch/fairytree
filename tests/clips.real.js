@@ -1,12 +1,13 @@
 /* The cards' videos: loaded once, kept for the owner's own shows, and honest without ffmpeg. */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { DATA, start, stop } from './help/run-server.js';
-import { keepClip } from '../server/clips.js';
+import { clipsOf, dropClip, keepClip, sweepClips } from '../server/clips.js';
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
 const noFfmpeg = spawnSync(ffmpeg, ['-version']).status !== 0;
@@ -65,6 +66,66 @@ test('a new clip takes the place of the old one when it is whole, also while tha
   assert.deepEqual([shown(), fs.readdirSync(clips)], [['new video', 'new still'], ['p.jpg', 'p.mp4']]);
 });
 
+/** A folder with a clip `p` that cannot be deleted. On Windows it is a program that runs just now: that can get
+ * another name, but not be deleted, as a file that is being read on some versions of Node and Windows. Elsewhere it
+ * is only said so. `letGo()` ends it. */
+async function heldClip(t) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-held-'));
+  const clips = path.join(folder, 'clips');
+  const [video, still] = ['video', 'still'].map(name => path.join(folder, name));
+  const isWindows = process.platform === 'win32';
+  for (const file of [video, still]) fs.writeFileSync(file, 'old');
+  if (isWindows) fs.copyFileSync(path.join(process.env.SystemRoot, 'System32', 'sort.exe'), video);
+  keepClip({ video, still }, 'p', clips);
+  for (const file of [video, still]) fs.writeFileSync(file, 'new');
+  let letGo;
+  if (isWindows) {
+    // It waits for something to be sorted.
+    const running = spawn(path.join(clips, 'p.mp4'), { stdio: ['pipe', 'ignore', 'ignore'] });
+    await once(running, 'spawn');
+    const ended = once(running, 'exit');
+    letGo = () => running.kill() && ended;
+  } else {
+    const { rmSync, renameSync } = fs, held = fs.statSync(path.join(clips, 'p.mp4')).ino;
+    const refuse = file => {
+      if (held && fs.existsSync(file) && fs.statSync(file).ino === held) throw Object.assign(new Error('held'), { code: 'EPERM' });
+    };
+    const mocks = [
+      t.mock.method(fs, 'rmSync', (file, how) => refuse(file) ?? rmSync(file, how)),
+      t.mock.method(fs, 'renameSync', (from, to) => refuse(to) ?? renameSync(from, to)),
+    ];
+    letGo = () => mocks.forEach(({ mock }) => mock.restore());
+  }
+  t.after(async () => {
+    await letGo();
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10 });
+  });
+  return { clips, clip: { video, still }, letGo, names: () => fs.readdirSync(clips).map(name => name.replace(/[\da-f-]{36}/, '*')) };
+}
+
+test('a clip that cannot be deleted just now gives up its place all the same, and is swept away later', async t => {
+  const { clips, clip, letGo, names } = await heldClip(t);
+  keepClip(clip, 'p', clips);
+  assert.equal(fs.readFileSync(path.join(clips, 'p.mp4'), 'utf8'), 'new');
+  assert.deepEqual(names(), ['p.jpg', 'p.mp4', 'p.mp4.*.old']);
+  keepClip(clip, 'p', clips);
+  assert.deepEqual(names(), ['p.jpg', 'p.mp4', 'p.mp4.*.old'], 'it is still being read');
+  await letGo();
+  sweepClips(clips);
+  assert.deepEqual(names(), ['p.jpg', 'p.mp4']);
+});
+
+test('a profile that changes loses its clip, also while that is being read', async t => {
+  const { clips, clip, letGo, names } = await heldClip(t);
+  dropClip('p', clips);
+  assert.deepEqual(names(), ['p.mp4.*.old']);
+  assert.deepEqual(clipsOf(['p'], clips), {});
+  await letGo();
+  keepClip(clip, 'p', clips);
+  assert.deepEqual(names(), ['p.jpg', 'p.mp4'], 'the next clip sweeps');
+  sweepClips(path.join(clips, 'none'));
+});
+
 test('a profile without a video has none, and without ffmpeg it gets none', { timeout: 60000 }, async () => {
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(
@@ -72,7 +133,12 @@ test('a profile without a video has none, and without ffmpeg it gets none', { ti
     '[{ "id": "p-mine", "name": "Mine", "effect": "candles", "params": {} }]',
   );
   process.env.FFMPEG = path.join(DATA, 'no-such-program');
+  // Somebody was reading it when the program ended.
+  const left = path.join(DATA, 'clips', 'p-gone.mp4.1.old');
+  fs.mkdirSync(path.dirname(left));
+  fs.writeFileSync(left, 'old');
   const tree = await start('--no-players');
+  assert.equal(fs.existsSync(left), false);
   if (noFfmpeg) delete process.env.FFMPEG;
   else process.env.FFMPEG = ffmpeg;
   assert.deepEqual((await tree.state()).clips, {});

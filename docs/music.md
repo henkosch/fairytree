@@ -19,7 +19,7 @@ The device and the computer that runs the tree have to be in the same home netwo
 
 ## Switch it on
 
-On the page choose **Party** and then **Lights that follow music**, or **Settings → Music**. There choose **A separate microphone device** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
+On the page press **Lights that follow music** among the cards, or go to **Settings → Music**. There choose **A separate microphone device** and switch on **Follow the music**. The page says whether a device can be heard, and whether it hears music.
 
 **Does it work?** Eight bars show live what the device hears, from the deep notes to the high ones. They move also before you switch on **Follow the music**, so you can try the device first:
 

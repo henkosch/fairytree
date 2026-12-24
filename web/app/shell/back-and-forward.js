@@ -45,9 +45,9 @@ export function openBackAndForward(parts) {
   });
   return {
     /** The news of the current show: what is on the screen is a step that one can go back to. */
-    hear(what) {
+    hear(what, { why } = {}) {
       const isTold = ['plays', 'tuned', 'saved'].includes(what) && !borrowing.guest;
-      if (isTold || what === 'borrowed') playing.note();
+      if (isTold || what === 'borrowed') playing.note({ isFollowing: why === 'followed' });
       if (what === 'returned' || what === 'ended') playing.returned();
       if (what === 'restricted' && borrowing.guest?.passing) playing.again(0);
     },

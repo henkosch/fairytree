@@ -33,6 +33,7 @@ export default {
   device_page: 'A fa most azt a zenét követi, amelyet egy telefon vagy számítógép hall.',
   device_code: 'Valaki most kódot próbál a fán. Utána a fa újra a zenét követi.',
   device_program: 'Most egy másik fényprogram vezérli a fát. Utána a fa újra a zenét követi.',
+  device_moment: 'A fán rövid ideig más látható. Utána újra a zenét követi.',
   device_missing: 'Most nem érkezik semmi ettől az eszköztől: {device}. Ezért a fa a szokásos effektjét mutatja. Magától nem vált másik eszközre: ha szeretnéd, válassz lent egy másikat.',
   device_which: 'Melyik eszközt kövesse?',
   device_any: 'Amelyik éppen elérhető',

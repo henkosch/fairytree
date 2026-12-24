@@ -15,12 +15,15 @@ export function openLastSaid(first) {
   let last = first;
   let heardAt = seconds();
   let show = heard(first, 0); // what is on the tree: { id, params, start }
+  let moment = first.moment ?? null; // what is there only for a moment, as the server said it
+  let momentAt = heardAt; // and when
   let turn = 0; // tells before a choice from after
   let asked = 0; // questions are numbered; an answer older than another one is not used
   let newest = 0;
 
   /** Seconds until the group's next one: what the server said, less what has passed since. */
-  const left = () => (typeof last.next_s === 'number' ? Math.max(0, last.next_s - (seconds() - heardAt)) : null);
+  const less = (said, at) => Math.max(0, said - (seconds() - at));
+  const left = () => (typeof last.next_s === 'number' ? less(last.next_s, heardAt) : null);
   return {
     get last() {
       return last;
@@ -32,7 +35,11 @@ export function openLastSaid(first) {
     },
     /** `answer` as from ask(). `isChoosing`: a choice is still on its way, so it does not say what plays. */
     hear({ body, late_s: late }, { number, turn: then, isChoosing }) {
-      if (then === turn && !isChoosing) show = heard(body, late);
+      if (then === turn && !isChoosing) {
+        show = heard(body, late);
+        moment = body.moment ?? null;
+        momentAt = seconds();
+      }
       if (number <= newest) return;
       newest = number;
       last = body;
@@ -41,6 +48,8 @@ export function openLastSaid(first) {
     /** Something is chosen here. */
     choose(id, params) {
       turn++;
+      // Whoever chooses an effect ends what covers it; less light for a while goes on.
+      if (moment?.covers) moment = null;
       show = { id, params, start: id === show.id ? show.start : seconds() };
     },
     /** The choice has arrived, or was refused: what is asked from now on knows of it. */
@@ -52,6 +61,7 @@ export function openLastSaid(first) {
       ...last,
       show: { id: show.id, params: show.params, seconds: seconds() - show.start },
       next_s: left(),
+      moment: moment && { ...moment, left_s: less(moment.left_s, momentAt) },
     }),
   };
 }

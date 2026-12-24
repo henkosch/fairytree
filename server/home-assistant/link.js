@@ -4,7 +4,8 @@
  *   supervisor.js Home Assistant says it itself, if we are an app of it
  *   ../mqtt/      stays connected with it
  *   device.js     a tree as Home Assistant wants it described, so that it appears by itself
- *   state.js      what is on, in its words
+ *   state.js      what is on, in its words; now-playing.js: what plays, and who decided that
+ *   picture.js    a picture of it
  *   orders.js     what is asked, the same way as from the page
  *   waiting.js    one after the other
  *   names.js      what shows and groups are called there
@@ -18,15 +19,17 @@ import tls from 'node:tls';
 import { find, shows } from '../../player/effects.js';
 import { log } from '../../common/log.js';
 import { MUSIC_EFFECTS } from '../../web/music/index.js';
-import { Refused } from '../http.js';
+import { Refused, outsideHome } from '../http.js';
 import { USUAL_PACE, openClient } from '../mqtt/client.js';
 import { NotSaved } from '../store.js';
 import { deviceOf } from './device.js';
 import { openNames } from './names.js';
+import { wordsIn } from './now-playing.js';
 import { openOrders } from './orders.js';
+import { openPictures } from './picture.js';
 import { openBrokerSettings } from './settings.js';
 import { stateOf } from './state.js';
-import { brokerOfHomeAssistant, isApp } from './supervisor.js';
+import { brokerOfHomeAssistant, isApp, pageInHomeAssistant } from './supervisor.js';
 import { GONE, HERE, STARTED, topicsOf } from './topics.js';
 import { openWaiting } from './waiting.js';
 
@@ -45,25 +48,27 @@ const OWN_AUTHORITY = 'mqtt-ca.pem';
  * pace                   see client.js; so tests need not wait
  */
 export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
-  const settings = openBrokerSettings(store, { isApp: isApp() });
+  let settings = openBrokerSettings(store, { isApp: isApp() });
   let client = null, topics = null;
+  let page = null;                       // where ours is in Home Assistant, as soon as it has said it
   let names = null, namesNow = null;     // names.js, and what it made of the shows and groups when we last looked
-  const told = new Map();                // topic -> what the broker keeps there, as far as we said it
+  const pictures = openPictures({ home, ownClips: store.pathOf('clips') });
+  const told = new Map();                // topic -> what the broker keeps there, as far as we said it; of a picture its key
   const builtAt = new Map();             // id of a tree -> when its device is there, in ms
   const watched = new WeakSet();         // the trees that tell us of their changes
   let looking = null, soon = null, again = null;             // timers; `again`: Home Assistant has just started
   let refused = null;                    // the last order that could not be done, for the log
 
   // ----------------------------------------------------------------- what is said
-  /** Said only if it is something else than what is kept there. An empty text takes it away. False if it could
-   * not be said now; then it is tried again at the next look. */
-  function tell(topic, text) {
+  /** Said only if it is something else than what is kept there. An empty text takes it away. For a picture `text` is
+   * its key, and `bytes()` what is sent. False if it could not be said now; then it is tried again at the next look. */
+  function tell(topic, text, bytes = () => text) {
     if (told.get(topic) === text) return true;
-    const isSaid = client.publish(topic, text, { retain: true });
+    const isSaid = client.publish(topic, bytes(), { retain: true });
     if (isSaid) told.set(topic, text);
     return isSaid;
   }
-  /** Everything that can be chosen: { shows: [{ id, name }], groups, music, none }. */
+  /** Everything that can be chosen, and the words for what is on: { shows: [{ id, name }], groups, music, none, words }. */
   function namesOf(all) {
     const { book } = home.own, isOwn = show => !!(show.name || show.titles);
     // Ours keep their names, whatever somebody calls their own, and of those the older ones.
@@ -73,26 +78,31 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
       shows: names.ofShows([...all.filter(show => !isOwn(show)), ...own]),
       groups: names.ofGroups(book.groups(), none), none,
       music: names.ofMusic(MUSIC_EFFECTS),
+      words: wordsIn(names.text),
     };
   }
   function tellOfTree(tree, effects) {
     const its = topics.ofTree(tree.id), { groups, none, music } = namesNow;
     const device = JSON.stringify(deviceOf({
-      topics: its, status: topics.status, version, text: names.text,
+      topics: its, status: topics.status, version, page, text: names.text,
       name: names.ofTree(home.listed(), tree.id),
       effects, groups: [none, ...groups.map(group => group.name)], music: music.map(effect => effect.name),
     }));
     if (told.get(its.config) !== device) {
       tell(its.config, device);
       told.delete(its.state);
+      told.delete(its.picture);
       builtAt.set(tree.id, Date.now() + BUILT_MS);
     }
-    if (Date.now() >= builtAt.get(tree.id)) tell(its.state, JSON.stringify(stateOf(tree.state(), namesNow)));
+    if (Date.now() < builtAt.get(tree.id)) return;
+    const state = stateOf(tree.state(), namesNow), picture = pictures.of(state);
+    tell(its.state, JSON.stringify(state));
+    tell(its.picture, picture.key, () => pictures.read(picture));
   }
   /** Takes a tree back: its device disappears from Home Assistant. */
   function takeBack(id) {
-    const { config, state } = topics.ofTree(id);
-    return tell(config, '') && tell(state, '');
+    const { config, state, picture } = topics.ofTree(id);
+    return [config, state, picture].every(topic => tell(topic, ''));
   }
   function look() {
     if (!client?.state().isConnected) return;
@@ -194,7 +204,10 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
       will: { topic: topics.status, text: GONE },
       filters: [...topics.orders, STARTED.topic],
     };
-    const findBroker = automatic ? brokerOfHomeAssistant : async () => to;
+    async function findBroker() {
+      page ??= await pageInHomeAssistant();
+      return automatic ? brokerOfHomeAssistant() : to;
+    }
     client = openClient(findBroker, about, {
       pace, onReady: tellAll, onMessage: hear,
       say: why => log('mqtt:', why === 'connected' ? why : `not connected (${why.replaceAll('_', ' ')})`),
@@ -248,17 +261,28 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
     }
   }
 
+  /** The settings may have another language now, for they were restored from a file. The connection is the same. */
+  function readAgain() {
+    const { told: known } = settings.now();
+    settings.leave();
+    settings = openBrokerSettings(store, { isApp: isApp() });
+    settings.noteTold(known);            // perhaps that could not be saved until now
+    changing = changing.then(useNames).then(lookSoon).catch(e => log('mqtt: the names cannot be read:', e.message));
+    return changing;
+  }
+
   return {
+    readAgain,
     /** For the page (api.js). */
     requests: {
       'GET mqtt': forPage,
-      async 'POST mqtt'({ body }) {
+      'POST mqtt': outsideHome(async ({ body }) => {
         if (!plays) throw new Refused(409, 'the lights are not played from here');
         const change = changing.then(() => takeOver(body));
         changing = change.catch(() => {});
         await change;
         return forPage();
-      },
+      }),
     },
     /** Connects, if it is switched on. */
     async start() {
@@ -270,6 +294,9 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
         log('mqtt: cannot begin:', e.message);
       }
     },
-    close: () => disconnect(),
+    async close() {
+      await disconnect();
+      settings.close();
+    },
   };
 }

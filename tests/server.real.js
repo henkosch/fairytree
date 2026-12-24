@@ -107,9 +107,11 @@ test('what somebody sets and cannot be saved is an error, and is as before', { t
     ['remove', { id: profile }], ['password', { password: null }],
   ];
   const told = async id => {
-    const { shown_s, timetable, ...rest } = await state(id);
+    const { shown_s, timetable, unsaved, ...rest } = await state(id);
     return { ...rest, timetable: { ...timetable, next: null } };
   };
+  // The brightness of a moment ago may still wait for its turn, so that takes up to a second.
+  const saysUnsaved = (id, what) => eventually(`not saved: ${what}`, async () => (await state(id)).unsaved.join() === what);
   for (const [id, changes] of [[tree, ofTheTree], [undefined, [...ofTheTree, ...ofTheHome]]]) {
     const before = await told(id);
     for (const folder of folders) fs.mkdirSync(folder);
@@ -127,10 +129,12 @@ test('what somebody sets and cannot be saved is an error, and is as before', { t
       }
       assert.deepEqual(await told(id), before, `${what} ${JSON.stringify(change)}`);
     }
+    await saysUnsaved(id, 'brightness');
     // What is on just now is another thing: the lights do what they are told.
     assert.equal((await post('show', { id: 'aurora' }, id)).show.id, 'aurora');
     for (const folder of folders) fs.rmdirSync(folder);
     for (const [what, change] of changes) assert.equal((await post(what, change, id)).status, 200, what);
+    await saysUnsaved(id, '');
   }
   await stop(server);
   fs.rmSync(DATA, { recursive: true });

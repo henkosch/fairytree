@@ -8,6 +8,8 @@
  * is shown as soon as it is here, or as soon as it is even (steady.js). The others come
  * ahead of their time, which makes them steady, but a beat would be late.
  *
+ * For a moment something else may lie over them (moment.js). The page goes on sending and hears nothing of it.
+ *
  * One page at a time for each tree: it gets a token, and nobody else can send
  * pictures in between. Whoever chooses a show or switches the lights ends it.
  */
@@ -36,6 +38,8 @@ const SOON_S = 0.1;              // from the end until they begin to fade
 /** When nothing may flash, and the picture has just got dark once or twice, the fade waits: it would be
  * one flash more. */
 const CALM_S = 0.8;
+/** After a fade, until every player has made one more picture: dark lights get two a second. */
+const GONE_S = 0.6;
 
 /**
  * show, lights     of this tree (show.js, brightness.js)
@@ -43,9 +47,10 @@ const CALM_S = 0.8;
  * supervisor()     plays on the lights (keeper.js), null while nothing is played
  * isMeasuring(id)  whether a show is a pattern for measuring
  * gently()         sees to it that nobody is dazzled at night, before the tree gets bright
+ * isCovered()      whether something lies over them for a moment
  * clock            so tests can bring their own
  */
-export function openLive({ show, lights, layout, supervisor, isMeasuring, gently, clock = now }) {
+export function openLive({ show, lights, layout, supervisor, isMeasuring, gently, isCovered = () => false, clock = now }) {
   /** The one who sends pictures now, or null:
    *   token, begun     who it is, and since when
    *   leds, size       of each string, and the bytes of one picture
@@ -61,6 +66,8 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
   let over = {};                 // the one before: { token, why }
   let fading = { faded: 0 };     // the one before on the tree: { quick, start, end, faded: when nothing is left of it }
   let timer = null;
+  let isHidden = false;          // nothing of them goes to the players
+  let returning = null;          // a timer: they come back when they have faded away
 
   const dueAt = (start, time) => Math.floor((time - start) * FPS);
   /** Whether something is on the tree, or on its way there, that flashes. */
@@ -107,7 +114,26 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     before = id;
     if (isNew && id === null) end('lights', fade_s);
     if (isNew && isMeasuring(id)) end('measuring', fade_s);
+    if (isCovered()) hide();
+    else if (isHidden) comeBack();
   });
+  function hide() {
+    clearTimeout(returning);
+    if (isHidden) return;
+    isHidden = true;
+    if (sender?.start !== undefined) fade(sender, clock() + restOf(sender), FADE_S);
+  }
+  function comeBack() {
+    clearTimeout(returning);
+    // The players forget those before only when nothing is left of them.
+    const wait_s = fading.faded + GONE_S - clock();
+    if (wait_s > 0) {
+      returning = setTimeout(comeBack, 1000 * wait_s);
+      return;
+    }
+    isHidden = false;
+    if (sender?.start !== undefined && !sender.quick) supervisor()?.setLive({ start: sender.start });
+  }
 
   function refuseOthers(token) {
     if (token === sender?.token) return;
@@ -119,7 +145,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     const base = show.start(), inStep = base + Math.ceil((time + LEAD_S - base) * FPS) / FPS;
     sender.start = sender.quick ? time : inStep;
     if (show.get().id === null) gently();
-    if (!sender.quick) supervisor().setLive({ start: sender.start });
+    if (!sender.quick && !isHidden) supervisor().setLive({ start: sender.start });
     log(sender.quick ? 'pictures from a browser, to music' : 'pictures from a browser');
   }
   /** Notes which of these pictures flash. Each is a list of bytes for every string. */
@@ -133,6 +159,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
 
   /** A quick picture, now. If it must not be seen that is the end: the page hears of it with its next one. */
   function showNow(colours) {
+    if (isHidden) return;
     if (!sender.quick.way.show(stringsIn(colours, 0, sender.leds))) end('flashing');
   }
   /** One picture that is to be seen as soon as it is here. */
@@ -165,7 +192,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     sender.next = from + count;
     sender.heard = time;
     const bytesOf = i => Buffer.concat(fresh.map(picture => picture[i])).toString('base64');
-    supervisor().addPictures(from + old, leds.map((length, i) => ({ leds: length, rgb: bytesOf(i) })));
+    if (!isHidden) supervisor().addPictures(from + old, leds.map((length, i) => ({ leds: length, rgb: bytesOf(i) })));
     return { due };
   }
 
@@ -222,6 +249,7 @@ export function openLive({ show, lights, layout, supervisor, isMeasuring, gently
     },
     close() {
       clearInterval(timer);
+      clearTimeout(returning);
       sender?.quick?.steady.close();
     },
   };

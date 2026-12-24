@@ -10,13 +10,15 @@ import { SHORTEST } from '../web/shared/password.js';
 import { copyOf, tidyTreeChoice } from '../web/shared/tree-choice.js';
 import { saveClip } from './clips.js';
 import { FIRST_TREE } from './home.js';
-import { Refused, takesBytes, wholeBody } from './http.js';
-import { playOn, switchAll } from './play-on.js';
+import { Refused, outsideHome, takesBytes, wholeBody } from './http.js';
+import { LONGEST_S, isMomentLength } from './moment.js';
+import { playForAMoment, playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
 import { isMusicEffect, isSensitivity } from './music-mode.js';
 import { isPort } from './received.js';
 import { isDevice } from './sound-port.js';
 import { cookieFor, setPassword } from './password.js';
+import { settingsRequests } from './settings-restore.js';
 import { meanwhile } from './timetable.js';
 
 const MOST_NUMBERS = 2000;
@@ -51,7 +53,7 @@ const TOPICS = ['pictures', 'sound'];
  * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
  * is about, `targets` that one or all of them, `encrypted` whether the browser came over https.
  *
- * home, store   home.js, store.js
+ * home, store   lasting-home.js, store.js
  * version, page of the program, and of its page (page-version.js)
  * plays         whether the lights are played from here
  * link          the connection to Home Assistant (home-assistant/link.js)
@@ -61,8 +63,6 @@ const TOPICS = ['pictures', 'sound'];
  * in docs/api/openapi.json; a test says so, too.
  */
 export function openApi({ home, store, version, page, plays, link, filmFolder }) {
-  const { own } = home;
-
   /** For the page: all trees, also those that could not be opened. */
   function aboutTree({ id, name = '' }) {
     const tree = home.treeOf(id);
@@ -84,11 +84,11 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       ...tree.state(),
       flashing: home.mayFlash(),
       fps: home.fps(),
-      ...own.state(tree.playing()?.effect),
+      ...home.own.state(tree.playing()?.effect),
       players: plays,
       password: !!store.read('settings').password,
       home_assistant: process.env.TREE_HOME_ASSISTANT || null,
-      clips: own.clips(),
+      clips: home.own.clips(),
       ...(listed.length > 1 && { tree: tree.id, trees: listed.map(aboutTree) }),
     };
   }
@@ -102,6 +102,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
 
   const requests = {
     ...link.requests,
+    ...settingsRequests({ home, store, version, plays, link }),
     'GET state': ({ tree }) => state(tree),
     'GET layout': ({ tree }) => tree.layout(),
     'GET log': logText,
@@ -112,6 +113,20 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       need(show || id === null, 400, 'unknown effect');
       need(isObject(params) && (!isMeasuring(id) || isPlain(params)), 400, 'params');
       await playOn(home, targets, show, params, { goOn: goOn === true });
+      return state(tree);
+    },
+    /** An effect, a brightness or both for so many seconds, and then back; 0: back now. */
+    async 'POST moment'({ body: { id, params = {}, brightness, seconds }, tree, targets }) {
+      need(seconds === 0 || isMomentLength(seconds), 400, `seconds is 1 to ${LONGEST_S}, or 0`);
+      if (seconds === 0) {
+        for (const target of targets) target.endMoments();
+        return state(tree);
+      }
+      const show = id === undefined ? undefined : find(id);
+      need(id === undefined || (show && !isMeasuring(id)), 400, 'unknown effect');
+      need(isObject(params), 400, 'params');
+      need(brightness === undefined || isBrightness(brightness), 400, 'brightness is 5 to 100');
+      await playForAMoment(home, targets, { show, changes: params, brightness, seconds });
       return state(tree);
     },
     async 'POST lights'({ body: { on, brightness, flashing, fps }, tree, targets }) {
@@ -126,7 +141,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       return state(tree);
     },
     'POST rotate'({ body: { on, group }, tree }) {
-      need(own.book.group(group), 400, 'unknown group');
+      need(home.own.book.group(group), 400, 'unknown group');
       tree.rotate(!!on, group);
       log('rotation', on ? 'on' : 'off');
       return state(tree);
@@ -186,31 +201,31 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
 
     // ----------------------------------------------------- what somebody made
     'POST favourite'({ body: { id, on, group }, tree }) {
-      need(own.star(id, !!on, group), 400, 'unknown effect or group');
+      need(home.own.star(id, !!on, group), 400, 'unknown effect or group');
       return state(tree);
     },
     'POST group'({ body, tree }) {
-      const id = own.book.saveGroup(body);
+      const id = home.own.book.saveGroup(body);
       need(id, 400, 'a group needs a name and known shows');
       return saved(tree, id);
     },
     'POST profile'({ body, tree }) {
-      const id = own.saveProfile(body);
+      const id = home.own.saveProfile(body);
       need(id, 400, 'a profile needs a name and a known effect');
       return saved(tree, id);
     },
     'POST recipe'({ body, tree }) {
-      const id = own.saveRecipe(body);
+      const id = home.own.saveRecipe(body);
       need(id, 400, 'not a good recipe');
       return saved(tree, id);
     },
     'POST remove'({ body: { id }, tree }) {
-      need(own.remove(id), 400, 'nothing to remove');
+      need(home.own.remove(id), 400, 'nothing to remove');
       return state(tree);
     },
     'POST clip': takesBytes(({ req, res, url }) => {
       const id = url.searchParams.get('id') || '';
-      if (own.has(id) && isFileName(id)) return own.saveClip({ req, res }, id);
+      if (home.own.has(id) && isFileName(id)) return home.own.saveClip({ req, res }, id);
       need(find(id), 400, 'unknown effect');
       // The clips that come with the program are filmed by its developers (tools/record-clips.js).
       need(filmFolder, 403, 'start the server with --film for that');
@@ -247,7 +262,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
     },
 
     // ------------------------------------------------------------ the password
-    async 'POST password'({ body: { password }, res, tree, encrypted }) {
+    'POST password': outsideHome(async ({ body: { password }, res, tree, encrypted }) => {
       const isLong = typeof password === 'string' && password.length >= SHORTEST;
       need(password === null || isLong, 400, `at least ${SHORTEST} characters, or null for none`);
       await setPassword(store, password);
@@ -256,7 +271,7 @@ export function openApi({ home, store, version, page, plays, link, filmFolder })
       // Whoever set it stays signed in; everybody else has to sign in again.
       res.setHeader('Set-Cookie', cookieFor(store.read('settings').password, encrypted));
       return state(tree);
-    },
+    }),
     'POST sign-out'({ res, encrypted }) {
       res.setHeader('Set-Cookie', cookieFor(null, encrypted));
       return { ok: true };

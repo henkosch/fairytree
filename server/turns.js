@@ -15,6 +15,7 @@ const LEAST = 0.8, SPREAD = 0.4;
 export function openTurns({ show, book, isPlayable, clock }) {
   const recent = [];
   let endsAt = 0;                        // of the show that is on
+  let pausedAt = null;                   // while something else covers it, its turn stands still
   function note() {
     const { id } = show.get();
     if (!id || id === recent.at(-1)) return;
@@ -33,8 +34,16 @@ export function openTurns({ show, book, isPlayable, clock }) {
     /** What is on the tree gets a full turn of about so many seconds from now. */
     begin(turn_s) {
       endsAt = clock() + turn_s * (LEAST + SPREAD * Math.random());
+      if (pausedAt !== null) pausedAt = clock();
     },
-    isOver: () => clock() >= endsAt,
-    left_s: () => endsAt - clock(),
+    pause(isPaused) {
+      if (isPaused) pausedAt ??= clock();
+      else if (pausedAt !== null) {
+        endsAt += clock() - pausedAt;
+        pausedAt = null;
+      }
+    },
+    isOver: () => pausedAt === null && clock() >= endsAt,
+    left_s: () => endsAt - (pausedAt ?? clock()),
   };
 }

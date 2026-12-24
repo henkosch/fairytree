@@ -11,6 +11,7 @@
  * @property {object} [code]  the text of that effect, if somebody wrote it (own-files.js)
  * @property {object} params  its settings
  * @property {number} start  since when it plays, on our clock
+ * @property {{ id: string|null }} [covers]  it is there for a moment only, over this one (server/moment.js)
  * @property {number} [fade_s]  how long the show before takes to fade into it
  * @property {number} [blend_s]  how long other settings of the same show take to blend in; without it they are
  *   there at once
@@ -160,7 +161,9 @@ export function openMixer({ string, clock, isCovered = () => false, open = openR
   }
   function replace(old, oldSecond) {
     const { fade_s = FADE_S, blend_s } = on.show;
-    if (isCovered()) replaceUnseen(old);
+    // From dark to dark there is nothing to fade: the lights would be switched on for that.
+    const isDarkAsBefore = !leaving && old.show.id === null && on.show.id === null;
+    if (isCovered() || isDarkAsBefore) replaceUnseen(old);
     else if (old.run.closed || !takesItsPlace(old.show, on.show)) fadeOut(old, oldSecond, fade_s);
     else if (blend_s) {
       fadeOut(old, oldSecond, blend_s);

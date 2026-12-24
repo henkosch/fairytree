@@ -20,6 +20,7 @@ The supervisor (`server/keeper.js`) runs inside the server. It holds the strings
 - A slot lasts until the next one starts. What is chosen by hand stays until then. Nothing gets dark by accident: an empty group or a show that is gone leaves on what was on.
 - A slot with lights off leaves the brightness alone.
 - The brightness of a slot is kept before the slot is noted as begun, and after a restart in the middle of a slot it holds, unless somebody set another one since it began. So no power cut leaves the tree bright at night.
+- What a slot puts on, also lights off, holds again after a restart in the middle of it, unless somebody has chosen something else since it began. `holdAgain` in `server/program.js` is the one place that decides it. That the slot has begun is in `timetable.json`, what is on in `show.json`, and either may not have been saved. Both say when they were written. If `show.json` is older than the beginning of the slot, it is from before, and the slot decides. If it is newer, what it says is on, whether or not it was also noted that somebody chose it. If the slot was not noted, it begins once more. If it was noted that somebody chose something, but not what, what `show.json` says stays.
 - If nothing may flash, nothing is seen that is not known to be harmless, whoever put it on: a choice, the timetable, lights that are switched on again, the end of a scan, a restart, another map, another version of an own effect. `server/show.js` is the one place that holds it back, on its way to the players and to the page: until it is checked its effect plays with its own settings, or the first show, or it is dark if of those nobody knows either. Then its settings come back, or something else takes its place. A choice by hand is checked before it is put on. The rule is in `web/shared/held-back.js`, the same for the online demo.
 - A check looks at the first 15 seconds of what is tuned, and at 30 of what is kept. For what flashes later there is the lookout (`server/lookout.js`): for as long as nothing may flash it draws the show that is on for the whole tree, 8 s ahead of the lights. What would flash is taken off before it is seen, on every tree, and is known from then on: a profile, a mix, an own effect and one of ours keep that, settings that were only tuned until the next restart. It looks at every show, not at a pattern that measures the tree, nor at how one show fades into another. That costs as much as one more player: 1 to 3% of a processor core of a PC, more on a slow computer.
 - If nothing may flash, no change is quicker than 1.5 s, neither to another show nor to other settings of the same one. While somebody drags a slider the newest settings blend in one after the other, so the lights follow in steps.
@@ -34,6 +35,7 @@ The supervisor (`server/keeper.js`) runs inside the server. It holds the strings
 - When the program ends, and when a string is taken off its tree, it is left with the colour and brightness of its last pictures; if the lights are off or just going off, it is switched off, or left with black where it cannot be. Without a driver that can do that it goes back to its own mode.
 
 - Strings and layout can change while everything plays: `configure(strings)` and `setLayout(layout)` of the supervisor. A player changes over to other lights in place; lights that are not wanted any more are given back, as at the end of the program. Lights that move to another place in the order are held still at once. Whoever had them lets go of them first: nobody asks them or is logged in to them any more, and the player there says that it sends nothing, or has ended. Only then the string that gets them begins with them. It waits for that one string and for no other. Two changes come one after the other.
+- When settings are restored from a file, everything the server knows of a tree is opened anew, and its supervisor goes on with it (`letGo`, `goOnWith` in `server/home.js`). So no lights are given back that hang on the same tree before and after, and lights that are off are not switched on for it, not even with black pictures. A string that has another place in the order now is begun with once more, which one may see for a tenth of a second ([settings-file.md](settings-file.md#restoring)).
 
 ## Pictures of other light programs
 
@@ -46,6 +48,38 @@ xLights, LedFx and others can play on a tree: `server/ddp.js` hears their packet
 - **At once:** unlike the pictures of a page these have no clock, because they may go with music. The server passes on 60 in a second at most, and each player takes the newest as soon as its lights can take one. From the packet to the lights that was 10 to 20 ms for half of the pictures and less than 40 for 95% of them, at 30 and at 60 a second, on a busy PC with pretended lights. `tests/received.real.js` measures it. The way there and back is a fade of 1.5 s.
 - **Who wins:** whoever chooses a show, a group or the timetable (`makeWay`); the sender has to stop for 3 s then, or somebody lets it `resume`. While the lights are off, a pattern measures the tree or a page tries code, it is not seen either, but comes back by itself. A brightness, or a show whose time has come, changes nothing.
 - **If nothing may flash** every picture is looked at with the rule of `web/shared/flashing.js` before it is passed on. The one that would make it flash is not shown any more: the sender has to stop, as after a choice.
+
+## For a moment
+
+An effect, a brightness or both for 1 to 3600 seconds, and then everything is as it was: a party when the door bell rings, less light during a film. `POST /api/moment` ([http.md](http.md)) asks for it, or `flash` in an order by MQTT ([mqtt.md](mqtt.md)). The code: `server/moment.js`.
+
+**A moment lies over what is on, and changes nothing of it.** The show with its settings, the brightness, the group, who decided, and all that is kept in files go on below. So nobody notes what was before, and nothing is put back: it is what is there when the moment is taken away. From that follows what "before" means in every case:
+
+| Before, or meanwhile | What comes after the moment |
+|---|---|
+| The lights are off, by hand or by the timetable | They are off again. "On" brings what was on last, not the party |
+| Somebody chose an effect | It goes on where it would be without the moment, chosen by hand as before |
+| An effect was tuned and not saved | The same with its settings |
+| A group takes turns | The same effect of it, and the rest of its turn: under another effect turns stand still, under another brightness they go on |
+| The timetable decides | What it says then, and it still decides. If a slot has begun meanwhile, that one with its brightness, also lights off |
+| A page sends pictures: code on trial, or music | They are not seen meanwhile; the page goes on sending and hears nothing of it. If it still does, they are back a moment later |
+| The tree follows a microphone device, or another light program plays | The same: covered, and back by itself after some seconds. The switch for music stays on |
+| A pattern measures the tree, as in the phone scan | There is no moment: 409 `measuring`. If the pattern begins meanwhile, the moment is over |
+| A second moment | It lies over the first one. When it is over, the first one goes on if it has time left, and otherwise what was there before both. So a second ring makes the party longer, and a bell during a film leaves the film dark |
+| Somebody chooses an effect, a group, the next one, "back to the timetable", pictures or music, or switches the lights off | That is on, at once and for good. Moments with an effect are over, also those of which only time was left. One with a brightness alone goes on: a film stays dark, whatever is chosen. Only "off" and "back to the timetable" end that, too |
+| Somebody sets the brightness | It holds now and afterwards. The effect of the moment goes on |
+| Somebody switches lights on that were off before the moment | They stay on afterwards, with what was on last. A brightness from Home Assistant is not that, though it always says `ON` with it: it holds, and the lights go off again |
+| A choice from before the moment that is still being checked for flashing | It is what comes after the moment |
+| A restart, a power cut, or settings that are restored | No moment: nothing of it is in any file |
+| An own effect that plays below is gone or changed | What would be on without the moment: something else, or the new version |
+| The effect of the moment is gone, or turns out to flash where nothing may | The moment is over |
+
+- What flashes is refused as always while nothing may flash, before anything is seen of it.
+- A moment without an effect is one of what is on just now. If the lights are off, that is what was on last.
+- A moment without a brightness leaves it as it is; but at night, while the timetable has the lights off, it is as dim as for everybody who switches them on.
+- It comes and goes within a second, or within 1.5 where nothing may flash.
+- On several trees each has its own moment. They begin in step.
+- Strings that are switched off with the tree are switched on for it and off again afterwards. A moment says nothing about the [colour that the lights have of their own](driver.md): they are given none meanwhile, and none is made of its pictures. If the program ends during a moment, the lights are left as what it covers says: off, or about as bright as that was. For that the players are told what it `covers`.
 
 ## How an effect is run
 

@@ -19,4 +19,6 @@ export default {
   sunday: 'vasárnap {time}-kor',
   no_time: 'Ez a gép még nem tudja, mennyi az idő. Amint megtudja, folytatódik az időzítés.',
   back: 'Vissza az időzítéshez',
+  moment: 'Rövid időre, {time}-ig',
+  end_moment: 'Vissza most',
 };

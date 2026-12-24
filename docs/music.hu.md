@@ -19,7 +19,7 @@ Az eszköznek és a fát vezérlő gépnek ugyanazon az otthoni hálózaton kell
 
 ## Bekapcsolás
 
-Az oldalon válaszd a **Bulis** szűrőt, majd a **Zenére mozgó fények** sort, vagy nyisd meg a **Beállítások → Zene** pontot. Ott válaszd a **Külön mikrofonos eszköz** lehetőséget, és kapcsold be a **Kövesse a zenét** kapcsolót. Az oldal megmondja, elérhető-e eszköz, és hall-e zenét.
+Az oldalon nyomd meg a kártyák között a **Zenére mozgó fények** gombot, vagy nyisd meg a **Beállítások → Zene** pontot. Ott válaszd a **Külön mikrofonos eszköz** lehetőséget, és kapcsold be a **Kövesse a zenét** kapcsolót. Az oldal megmondja, elérhető-e eszköz, és hall-e zenét.
 
 **Működik?** Nyolc sáv élőben mutatja, mit hall az eszköz, a mély hangoktól a magasakig. Már a **Kövesse a zenét** bekapcsolása előtt is mozognak, így előbb kipróbálhatod az eszközt:
 

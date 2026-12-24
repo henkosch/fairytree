@@ -30,11 +30,13 @@ Magic Fairy Tree plays light effects on the strings of a real Christmas tree, an
 
 **Home Assistant**
 
-- The program runs there as an app, with its page in the side bar. Each tree can also be a light with all its effects, for dashboards and automations.
+- The program runs there as an app, with its page in the side bar. Each tree can also be a light with all its effects, for dashboards and automations: you see what plays, with a picture, and change between your groups of favourites.
+- An effect for a moment, when the door bell rings for example, and then the tree goes back to exactly what it showed before.
 
 **Safety and running it**
 
 - Effects that flash fast are marked, and one switch keeps all flashing off the tree. It is a help, not a medical guarantee.
+- All your settings can be saved to one file and restored, also on another computer.
 - No account, no cloud, and nothing is sent to the internet. The page can have a password.
 - Off is off: Govee, WLED and Twinkly strings are then switched off in their own app, too, also after a power cut. And a Govee string left alone at night is about as bright as the tree was, not at its brightest. For that it gets a plain colour of its own; choose your scene in the Govee app again if you want it back. [More](docs/guide.md#when-the-lights-are-off-and-when-the-program-does-not-run)
 - It finds the lights again after a power cut, and can start with the computer on Windows, Linux and Mac. The page speaks English, German and Hungarian.

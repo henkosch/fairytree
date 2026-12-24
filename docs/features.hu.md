@@ -124,8 +124,9 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 
 - Az egész program futhat a Home Assistant OS alkalmazásaként: az oldal ott van az oldalsávban, és a Home Assistant belépése védi. 64 bites processzor kell hozzá.
 - Minden fa megjelenhet ott lámpaként, be- és kikapcsolással, fényerővel és az összes effektjével. MQTT-bróker és Home Assistant 2024.11 vagy újabb kell hozzá; alapból ki van kapcsolva, és mindegy, hol fut a program.
-- A Home Assistantból a váltakozó csoport, a következő effekt, az időzítés és a zenekövetés is kezelhető, és az is látszik, válaszol-e minden füzér.
-- Mindez automatizmusokban is használható; az [útmutatóban](home-assistant.hu.md#példa-automatizmusok) van példa alkonyra, éjfélre, ajtócsengőre és zenelejátszóra (*csak tesztekben próbáltuk*).
+- A Home Assistantban az is látszik, mi megy éppen, ki döntött így, és egy kép az effektről; kezelhetők a kedvenccsoportok, a következő effekt, az időzítés és a zenekövetés, és kiderül, válaszol-e minden füzér. Az irányítópultra van egy [bemásolható kártya](home-assistant.hu.md#kártya-az-irányítópultra).
+- Egy automatizmus rövid időre is kérhet egy effektet vagy egy fényerőt, egy másodperctől egy óráig. Utána minden olyan, mint előtte: a nem mentett színek, a csoport, az időzítés vagy a lekapcsolt fa is. Egy tervrajzzal ehhez gépelni sem kell.
+- Mindez automatizmusokban is használható; az [útmutatóban](home-assistant.hu.md#példa-automatizmusok) van példa alkonyra, éjfélre, ajtócsengőre, filmhez, zenelejátszóra és egy eltűnt füzérre (*csak tesztekben próbáltuk*).
 - Ha alkalmazásként fut, a Home Assistant biztonsági mentéseiben a beállításaid is benne vannak.
 - A brókerhez vezető kapcsolat titkosítható (*csak szimulálva*).
 - Más, MQTT-t ismerő programok, például a Node-RED, ugyanígy vezérelhetik a fát. [A témák listája](contracts/mqtt.md) (angolul)
@@ -165,7 +166,8 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - Amit itt kapcsolsz ki, az a füzér saját alkalmazásában is kikapcsol (Govee; a WLED és a Twinkly *csak szimulálva*), áramszünet után is. Ha valaki ott kapcsolja be, néhány másodperc múlva újra kialszik.
 - Ha a program leáll, a Govee füzér egyetlen színnel, az utolsó kép átlagos fényerejével világít tovább, vagy kikapcsolva marad, ha a fa ki volt kapcsolva; a WLED és a Twinkly a saját működéséhez tér vissza, vagy kikapcsolva marad, a többi elsötétül.
 - Áramszünet után, vagy ha lefagy a gép, a Govee füzér nagyjából olyan fényesen világít, mint előtte a fa, nem teljes erővel: ehhez a program már lejátszás közben ad neki egy ilyen színt.
-- Minden személyes adat egyetlen mappában van, így másik gépre költözéshez elég azt átmásolni.
+- Minden beállítás egyetlen fájlba menthető, és onnan visszatölthető, akár egy másik gépen is, a visszatöltés pedig visszavonható. Az oldal jelszava és a Home Assistant-kapcsolat nincs benne.
+- Minden személyes adat egyetlen mappában van, így annak a másolata teljes biztonsági mentés.
 - A `node tools/show.js` parancssorból vált effektet, amíg az oldalnak nincs jelszava.
 - Saját szkriptek is használhatják ugyanazokat a HTTP-kéréseket, mint az oldal. A teljes leírásuk az [openapi.json](api/openapi.json) (angolul), amelyet más programok is be tudnak olvasni; az `npm run api-docs` böngészőben mutatja meg, és ott minden kérés ki is próbálható.
 - Fordított proxy mögé is tehető, saját névvel és titkosítással. [Így kell](security.hu.md#fordított-proxy-mögött)
@@ -200,6 +202,6 @@ Valódi füzéren csak a Goveet próbáltuk ki, két H80C4 füzérrel. A többi 
 - Az időzítés a hét napjait és az órát ismeri, a dátumot és a napnyugtát nem; a Home Assistant automatizmusai igen.
 - Egyetlen közös jelszava van, felhasználók és külön jogok nincsenek.
 - Saját titkosítása nincs, és nem szabad közvetlenül megnyitni az internet felé; kívülről a Home Assistanton vagy VPN-en át érhető el.
-- Az oldalon keresztül nem tölthető fel programként írt effekt: a fájlt csak te teheted fel a gépre.
+- Az oldalon keresztül egy-egy programként írt effekt nem tölthető fel: a fájlt neked kell a gépre tenned. Ilyen effekt csak akkor jön át, ha az összes beállítást töltöd vissza egy fájlból.
 - Weboldal, nem alkalmazás: az alkalmazásboltokban nincs fent.
 - Nem tudja felmérni azt a füzért, amely függőlegesen lóg fel-le.

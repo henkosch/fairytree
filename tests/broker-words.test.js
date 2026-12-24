@@ -2,15 +2,19 @@
  * home-assistant.real.js. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { deviceOf } from '../server/home-assistant/device.js';
 import { LANGUAGES, distinct, openNames } from '../server/home-assistant/names.js';
+import { nowPlaying, wordsIn } from '../server/home-assistant/now-playing.js';
 import { lightOrder } from '../server/home-assistant/orders.js';
+import { openPictures } from '../server/home-assistant/picture.js';
 import { openBrokerSettings } from '../server/home-assistant/settings.js';
 import { stateOf } from '../server/home-assistant/state.js';
 import { topicsOf } from '../server/home-assistant/topics.js';
 import { openWaiting } from '../server/home-assistant/waiting.js';
-import { shows } from '../web/shared/catalogue.js';
+import { find, shows } from '../web/shared/catalogue.js';
 import { eventually, settled } from './help/wait.js';
 
 const named = (...names) => names.map((name, i) => ({ id: `${i}`, name }));
@@ -48,7 +52,7 @@ test('trees are called as on the page, and a single one is the tree', async () =
 
 test('the texts for Home Assistant are all used', async () => {
   const folder = path.join(import.meta.dirname, '..', 'server', 'home-assistant');
-  const code = fs.readdirSync(folder).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('\n');
+  const code = fs.readdirSync(folder).filter(file => file.endsWith('.js')).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('\n');
   const { default: texts } = await import('../web/locales/en/entities.js');
   assert.deepEqual([...new Set([...code.matchAll(/'entities\.(\w+)'/g)].map(([, key]) => key))].sort(), Object.keys(texts).sort());
 });
@@ -62,13 +66,29 @@ test('what is asked of the light, in the words of Home Assistant and in plain on
   assert.deepEqual(lightOrder(' off '), { on: false });
   assert.deepEqual(lightOrder('{"brightness":300}'), { brightness: 100 });
   assert.deepEqual(lightOrder('{"brightness":"much","effect":null}'), {});
+  assert.deepEqual(lightOrder('{"state":"ON","flash":20}'), { on: true, seconds: 20 });
+  // Rather nothing than a party that never ends.
+  assert.deepEqual(lightOrder('{"flash":0}'), { seconds: 0 }, 'back now');
+  for (const flash of [-1, 1.5, 3601, '"long"', 'null'])
+    assert.throws(() => lightOrder(`{"effect":"Candles","flash":${flash}}`), { status: 400 }, `${flash}`);
   for (const text of ['', 'maybe', '5', 'null', '{']) assert.throws(() => lightOrder(text), { status: 400 }, text);
 });
 
+/** Two names for each kind, and the words as their keys. */
+const names = {
+  shows: named('Snow'),
+  groups: named('Party'),
+  music: named('Marbles'),
+  none: 'No group',
+  words: wordsIn(key => key.replace('entities.', '')),
+};
+const NOTHING_COVERS = { live: false, music: false, received: { shown: false }, music_device: { on: false, effect: '0', shown: false } };
+
 test('the state in the words of Home Assistant', () => {
-  const names = { shows: named('Snow'), groups: named('Party'), music: named('Marbles'), none: 'No group' };
   const strings = (...oks) => oks.map(ok => ({ ok }));
   const tree = {
+    ...NOTHING_COVERS,
+    by: 'group',
     show: { id: '0' },
     brightness: 40,
     rotate: true,
@@ -77,13 +97,27 @@ test('the state in the words of Home Assistant', () => {
     strings: strings(true, true),
     music_device: { on: true, effect: '0' },
   };
-  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', group: 'Party', timetable: 'ON', lights: 'ON', music: 'ON', music_effect: 'Marbles' };
+  const all = { state: 'ON', brightness: 40, effect: 'Snow', show: '0', playing: 'Snow', by: 'group', by_text: 'by_group', group: 'Party', timetable: 'ON', lights: 'ON', music: 'ON', music_effect: 'Marbles' };
   assert.deepEqual(stateOf(tree, names), all);
-  const dark = { ...tree, show: { id: null }, rotate: false, timetable: { on: true, slots: [] }, strings: strings(true, false) };
-  const nothing = { state: 'OFF', effect: null, show: null, group: 'No group', timetable: null, lights: 'OFF' };
+  const dark = { ...tree, by: 'hand', show: { id: null }, rotate: false, timetable: { on: true, slots: [] }, strings: strings(true, false) };
+  const nothing = { state: 'OFF', effect: null, show: null, playing: 'off', by: 'hand', by_text: 'by_hand', group: 'No group', timetable: null, lights: 'OFF' };
   assert.deepEqual(stateOf(dark, names), { ...all, ...nothing });
   assert.equal(stateOf({ ...tree, strings: strings(true, null) }, names).lights, null, 'one was not asked yet');
   assert.equal(stateOf({ ...tree, show: { id: 'a pattern' } }, names).effect, null);
+});
+
+test('what plays, and who decided that', () => {
+  const tree = { ...NOTHING_COVERS, show: { id: '0' }, by: 'timetable' };
+  const said = changes => Object.values(nowPlaying({ ...tree, ...changes }, names)).join();
+  assert.equal(said({}), 'Snow,timetable,by_timetable');
+  assert.equal(said({ show: { id: null } }), 'off,timetable,by_timetable', 'the timetable has them off');
+  assert.equal(said({ live: true }), 'by_program,program,by_program', 'somebody tries an effect of their own');
+  assert.equal(said({ live: true, music: true }), 'by_music,music,by_music', 'the page does not say which');
+  assert.equal(said({ received: { shown: true } }), 'by_program,program,by_program');
+  assert.equal(said({ music_device: { effect: '0', shown: true } }), 'Marbles,music,by_music');
+  assert.equal(said({ moment: { left_s: 5, covers: true } }), 'Snow,moment,by_moment');
+  assert.equal(said({ moment: { left_s: 5, covers: false } }), 'Snow,timetable,by_timetable', 'it is only dimmer');
+  assert.deepEqual(nowPlaying({ ...tree, show: { id: 'a pattern' } }, names), { playing: null, by: null, by_text: null });
 });
 
 test('orders are known by their topic', () => {
@@ -149,4 +183,77 @@ test('settings written by hand: what cannot be is as good as not there, and the 
   assert.throws(() => settings.change({ name: '' }), { message: 'name' });
   settings.change({ password: null, address: 'other.lan' });
   assert.ok(!('password' in files.mqtt));
+});
+
+/** An entity ID as Home Assistant makes it of a name: `slugify` in homeassistant/util/__init__.py. */
+const slug = name => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+
+test('the guide calls every part as it is called in Home Assistant', async () => {
+  for (const [language, file] of [['en', 'home-assistant.md'], ['hu', 'home-assistant.hu.md']]) {
+    const { text, ...others } = await openNames(language);
+    const guide = fs.readFileSync(path.join(import.meta.dirname, '..', 'docs', file), 'utf8');
+    const topics = topicsOf('0a1b2c3d').ofTree('1');
+    const { components } = deviceOf({ topics, status: '', name: '', effects: [], groups: [], music: [], text, version: '1' });
+    const its = slug(others.ofTree([{ id: '1' }], '1'));
+    const ids = Object.values(components).map(({ platform, name }) => `${platform}.${its}${name ? `_${slug(name)}` : ''}`);
+    const used = guide.match(new RegExp(`\\b(${Object.values(components).map(one => one.platform).join('|')})\\.${its}\\w*`, 'g'));
+    assert.ok(used.length > 10);
+    for (const id of used) assert.ok(ids.includes(id), `${file}: there is no ${id}`);
+    for (const { name } of Object.values(components)) assert.ok(!name || guide.includes(`| ${name} |`), `${file}: ${name}`);
+  }
+});
+
+/** The description of a tree with these names, in a language. */
+async function described(language, { groups = [], name = 'The tree', ...more } = {}) {
+  const { text } = await openNames(language);
+  const topics = topicsOf('0a1b2c3d').ofTree('2');
+  return deviceOf({ topics, status: 'status', name, effects: [], groups, music: [], text, version: '1', ...more });
+}
+
+test('a part is known by the same id for ever: whoever has it in an automation keeps it', async () => {
+  // Those of the first version that was in anybody's home. Never change one, whatever the part is called.
+  const KINDS = { light: 'light', group: 'select', next: 'button', timetable: 'switch', follow: 'button', music: 'switch', music_effect: 'select', lights: 'binary_sensor' };
+  for (const language of LANGUAGES) {
+    const { device, components } = await described(language);
+    assert.deepEqual(device.identifiers, ['magic-fairy-tree-0a1b2c3d-2']);
+    for (const [id, platform] of Object.entries(KINDS)) {
+      assert.equal(components[id].unique_id, `magic-fairy-tree-0a1b2c3d-2-${id}`);
+      assert.equal(components[id].platform, platform);
+    }
+    const called = Object.values(components).map(part => part.name);
+    assert.equal(new Set(called).size, called.length, `${language}: two parts are called the same`);
+  }
+});
+
+test('the word for no group stays, for automations choose it by that', async () => {
+  const words = await Promise.all(['en', 'hu', 'de'].map(async language => (await openNames(language)).text('entities.no_group')));
+  assert.deepEqual(words, ['No group', 'Nincs váltakozás', 'Keine Gruppe']);
+});
+
+test('the blueprint asks for exactly what it uses, and says it as the light understands it', async () => {
+  const file = path.join(import.meta.dirname, '..', 'homeassistant', 'blueprints', 'automation', 'moment.yaml');
+  const text = fs.readFileSync(file, 'utf8');
+  const [, inputs] = /\n {2}input:\n([^]*?)\n\n/.exec(text);
+  const asked = [...inputs.matchAll(/^ {4}(\w+):$/gm)].map(([, name]) => name);
+  const used = [...text.matchAll(/!input (\w+)/g)].map(([, name]) => name);
+  assert.deepEqual(asked, used);
+  // A name would be right in one language only.
+  const [, effect] = /\n {4}effect:\n[^]*?default: (\S+)\n/.exec(text);
+  assert.ok(find(effect), `${effect} is no id`);
+});
+
+test('the picture of an own effect is found also when the home was opened anew', () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-stills-'));
+  fs.writeFileSync(path.join(folder, 'p-new.jpg'), 'a picture');
+  const ownWith = (...ids) => ({ has: id => ids.includes(id), clips: () => Object.fromEntries(ids.map(id => [id, 5])) });
+  const home = { own: ownWith('p-old') };
+  const pictures = openPictures({ home, ownClips: folder });
+  const plain = pictures.of({ show: 'p-new', by: 'hand' });
+  // Settings were restored from a file: it is the same home with other parts.
+  home.own = ownWith('p-new');
+  const own = pictures.of({ show: 'p-new', by: 'hand' });
+  assert.notEqual(own.key, plain.key);
+  assert.equal(String(pictures.read(own)), 'a picture');
+  fs.rmSync(folder, { recursive: true, force: true });
+  assert.deepEqual(pictures.read(own), pictures.read(plain), 'gone in the meantime: never nothing');
 });

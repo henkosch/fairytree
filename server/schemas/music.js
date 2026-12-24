@@ -36,9 +36,10 @@ export const shared = [
       shown: { type: 'boolean', description: 'The effect for music covers the show.' },
       why: {
         type: ['string', 'null'],
-        enum: [null, 'lights', 'measuring', 'code', 'page', 'program'],
+        enum: [null, 'lights', 'measuring', 'code', 'page', 'program', 'moment'],
         description: 'Why it does not, although a device is there: the lights are off, a measuring pattern is ' +
-          'on, or somebody else sends pictures: code on trial, a page to music, another light program.',
+          'on, somebody else sends pictures (code on trial, a page to music, another light program), or another ' +
+          'show is there for a moment.',
       },
       ended: {
         type: ['string', 'null'],
@@ -101,9 +102,10 @@ export const shared = [
       shown: { type: 'boolean', description: 'Its pictures cover the show.' },
       why: {
         type: ['string', 'null'],
-        enum: [null, 'chosen', 'flashing', 'lights', 'code', 'measuring'],
+        enum: [null, 'chosen', 'flashing', 'lights', 'code', 'measuring', 'moment'],
         description: 'Why they do not, although it sends: somebody chose a show, they flash and nothing may, the ' +
-          'lights are off, a page tries code on the tree, or a measuring pattern is on.',
+          'lights are off, a page tries code on the tree, a measuring pattern is on, or another show is there for a ' +
+          'moment.',
       },
     },
   },

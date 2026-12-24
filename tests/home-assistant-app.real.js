@@ -17,10 +17,17 @@ let ha;
 let tree;
 let hasBroker = false;
 /** The part of Home Assistant that its apps ask. */
+const KNOWS = {
+  '/services/mqtt': () =>
+    hasBroker && { host: broker.address, port: String(broker.port), ssl: false, username: 'addons', password: SECRET },
+  '/addons/self/info': () => ({ slug: '0a1b2c3d_magic_fairy_tree' }),
+  '/info': () => ({ homeassistant: version }),
+};
+let version = '2026.1.3';
 const supervisor = http.createServer((request, answer) => {
-  const isAllowed = request.headers.authorization === `Bearer ${TOKEN}` && request.url === '/services/mqtt';
-  if (!isAllowed || !hasBroker) return answer.writeHead(isAllowed ? 400 : 401).end('{"result":"error"}');
-  const data = { host: broker.address, port: String(broker.port), ssl: false, username: 'addons', password: SECRET };
+  const isAllowed = request.headers.authorization === `Bearer ${TOKEN}` && Object.hasOwn(KNOWS, request.url);
+  const data = isAllowed && KNOWS[request.url]();
+  if (!data) return answer.writeHead(isAllowed ? 400 : 401).end('{"result":"error"}');
   return answer.end(JSON.stringify({ result: 'ok', data }));
 });
 
@@ -52,6 +59,15 @@ test('as long as Home Assistant has no broker the page says so, and then it goes
   hasBroker = true;
   await eventually('the tree is there', () => ha.device()?.name === 'Karácsonyfa', SOON);
   assert.deepEqual([broker.connects[0].name, broker.connects[0].password], ['addons', SECRET]);
+  assert.equal(ha.device().page, undefined, 'an older one has no address for the page of an app');
+  assert.deepEqual([ha.problems, broker.faults], [[], []]);
+});
+
+test('from the device a button leads to the page of the tree', async () => {
+  version = '2026.12.0';
+  broker.throwOut();
+  await eventually('it is said', () => ha.device()?.page, SOON);
+  assert.equal(ha.device().page, 'homeassistant://app/0a1b2c3d_magic_fairy_tree');
   assert.deepEqual([ha.problems, broker.faults], [[], []]);
 });
 

@@ -9,7 +9,8 @@
  * that sends, until nothing has come from it for some seconds. It has to give way to
  *   lights that are off    whoever switched them off: off means off
  *   a chosen show          until the program stops for a moment, or somebody lets it play again
- *   code on trial, and patterns that measure the tree, for as long as they are on
+ *   code on trial, patterns that measure the tree, and what lies over the show for a moment (moment.js), for as long
+ *                          as they are on
  *   the rule that nothing may flash    as with a chosen show
  */
 import { now } from '../common/clock.js';
@@ -41,10 +42,11 @@ export const portFor = treeId => USUAL_PORT + Number(treeId) - 1;
  * mayFlash()       whether anything may flash
  * isMeasuring(id)  whether a show is a pattern for measuring
  * isTrying()       whether a page tries code on the tree
+ * isCovered()      whether something lies over the show for a moment
  * listen, clock    so tests can bring their own
  */
 export function openReceived({ kept, usualPort, show, layout, supervisor, mayFlash, isMeasuring, isTrying, ...own }) {
-  const { listen = listenAt, clock = now } = own;
+  const { listen = listenAt, clock = now, isCovered = () => false } = own;
   let { on: isOn = false, port = usualPort } = kept.read();
   let socket = null, trouble = null;
   /** The program that sends, or null:
@@ -66,6 +68,7 @@ export function openReceived({ kept, usualPort, show, layout, supervisor, mayFla
     const { id } = show.get();
     if (id === null) return 'lights';
     if (isMeasuring(id)) return 'measuring';
+    if (isCovered()) return 'moment';
     return isTrying() ? 'code' : sender.refused;
   }
 
@@ -155,7 +158,7 @@ export function openReceived({ kept, usualPort, show, layout, supervisor, mayFla
   }
   // The timetable switches the lights off, or the scan puts up its pattern.
   show.onChange(() => {
-    if (sender && reason()) giveWay(show.get().fade_s);
+    if (sender && reason()) giveWay(isCovered() ? FADE_S : show.get().fade_s);
   });
 
   /** Opens the port, or closes it, as it is set. */

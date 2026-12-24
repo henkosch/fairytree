@@ -33,6 +33,7 @@ export default {
   device_page: 'Der Baum folgt gerade der Musik, die ein Telefon oder Computer hört.',
   device_code: 'Gerade probiert jemand am Baum Code aus. Danach folgt er wieder der Musik.',
   device_program: 'Gerade steuert ein anderes Lichtprogramm den Baum. Danach folgt er wieder der Musik.',
+  device_moment: 'Am Baum ist für kurze Zeit etwas anderes zu sehen. Danach folgt er wieder der Musik.',
   device_missing: '{device} ist gerade nicht zu hören. Deshalb zeigt der Baum seinen gewohnten Effekt. Von selbst nimmt er kein anderes Gerät: Wähle unten ein anderes, wenn du möchtest.',
   device_which: 'Welches Gerät?',
   device_any: 'Das, was gerade zu hören ist',

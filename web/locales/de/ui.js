@@ -102,6 +102,7 @@ export default {
   strings_taken: 'Ein anderes Programm auf demselben Computer benutzt gerade: {names}. Beende dieses Programm.',
   strings_other: 'Unter der Adresse von {names} antwortet eine andere Lichterkette. Die richtige wird gesucht. Wenn das so bleibt, such sie beim Einrichten noch einmal.',
   strings_wrong: 'Die Einstellungen sind nicht verwendbar: {names}. Korrigiere sie beim Einrichten.',
+  strings_overlap: 'Wird nicht abgespielt, weil eine andere Lichterkette denselben Teil des Controllers benutzt: {names}. Gib einer von beiden beim Einrichten andere Einstellungen, oder entferne sie.',
   strings_not_here: 'Dieser Computer kann diese LEDs nicht ansteuern: {names}. Was fehlt, steht beim Einrichten unter „Echte Lichterkette von Hand hinzufügen“.',
   strings_override: 'Jemand zeigt über die App der Lichterkette gerade etwas anderes: {names}. In WLED heißt das „Override“; beende es dort, dann ist das Bild wieder da.',
   strings_off: 'In ihrer eigenen App ausgeschaltet: {names}. Dort lässt sich das Licht wieder einschalten.',
@@ -123,6 +124,8 @@ export default {
   trees: 'Welcher Baum',
   tree_n: 'Baum {n}',
   tree_failed: 'Das ließ sich nicht öffnen: {names}. Den Grund nennt das Protokoll des Programms.',
+  unsaved_brightness: 'Die Helligkeit lässt sich gerade nicht speichern, nach einem Neustart kann sie also anders sein. Vielleicht ist der Speicher voll, oder ein anderes Programm hält die Datei fest. Das Programm versucht es weiter.',
+  unsaved_show: 'Was auf dem Baum läuft, lässt sich gerade nicht speichern, nach einem Neustart kann also etwas anderes laufen. Vielleicht ist der Speicher voll, oder ein anderes Programm hält die Datei fest. Das Programm versucht es weiter.',
   all_trees: 'Alle Bäume',
   pictured: 'Im Bild: {name}',
 };

@@ -8,7 +8,8 @@ import { now } from '../common/clock.js';
 import { hide, log, logTo, recentLog } from '../common/log.js';
 import { openShow } from '../server/show.js';
 import { find } from '../web/shared/catalogue.js';
-import { openStore } from '../server/store.js';
+import { NotSaved, openStore } from '../server/store.js';
+import { endAt } from './help/end-at.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-store-'));
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
@@ -217,6 +218,76 @@ test('while somebody holds a file, everybody reads what is decided, also after a
   assert.deepEqual([read(), leftovers(folder)], [moved, []], 'the next one to ask puts it in its place');
 });
 
+test('a file that is to be gone is gone for everybody, also while somebody holds it, and comes back only anew', () => {
+  const folder = fresh();
+  const store = openStore(folder);
+  store.write('look', { fir: 'spruce' });
+  store.write('settings', { fps: 20 });
+  const isThere = one => [one.has('look'), one.read('look'), one.read('settings').fps];
+  const letGo = hold(name => name.endsWith('/look.json'));
+  try {
+    store.writeAll([store.asGone('look'), store.asChange('settings', { fps: 10 })]);
+    assert.deepEqual(isThere(store), [false, null, 10]);
+    assert.deepEqual(isThere(openStore(folder)), [false, null, 10], 'after a restart, too');
+    assert.throws(() => store.write('look', { fir: 'slim' }), /another program holds it/);
+  } finally {
+    letGo();
+  }
+  assert.deepEqual([isThere(store), leftovers(folder)], [[false, null, 10], []]);
+  store.write('look', { fir: 'slim' });
+  assert.deepEqual(openStore(folder).read('look'), { fir: 'slim' });
+});
+
+test('what was decided once is never done again, also if its list could not be deleted for a while', () => {
+  const folder = fresh();
+  const effect = path.join(folder, 'effects', 'snow.js');
+  const store = openStore(folder);
+  store.write('look', { fir: 'spruce' });
+  store.writeAll([store.asText('effects/snow.js', 'old')]);
+  const { rmSync } = fs;
+  fs.rmSync = (file, how) => {
+    if (file.endsWith('together.json')) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    rmSync(file, how);
+  };
+  try {
+    store.writeAll([store.asGone('look'), store.asText('effects/snow.js', null), store.asChange('settings', { fps: 10 })]);
+    assert.deepEqual([store.has('look'), fs.existsSync(effect)], [false, false]);
+    assert.equal(fs.readFileSync(effect + '.bak', 'utf8'), 'old');
+    // The same as before, letter by letter, so nobody can tell it from what was to go.
+    store.write('look', { fir: 'spruce' });
+    store.write('settings', { fps: 25 });
+    fs.writeFileSync(effect, 'old');
+    assert.ok(leftovers(folder).includes('together.json'), 'the list is still there');
+    const isAsWritten = one => {
+      const files = [one.read('look'), one.read('settings'), fs.readFileSync(effect, 'utf8')];
+      assert.deepEqual(files, [{ fir: 'spruce' }, { fps: 25 }, 'old']);
+    };
+    isAsWritten(store);
+    isAsWritten(openStore(folder));
+    openStore(folder).write('mqtt', {});
+    isAsWritten(openStore(folder));
+  } finally {
+    fs.rmSync = rmSync;
+  }
+  assert.deepEqual(openStore(folder).read('look'), { fir: 'spruce' });
+  assert.deepEqual([fs.readFileSync(effect, 'utf8'), leftovers(folder)], ['old', []]);
+});
+
+test('a store that is only for now does not write any more after that, nor what is inside of it', () => {
+  const store = openStore(fresh());
+  let isNow = true;
+  const mine = store.forNow(() => isNow);
+  mine.write('look', { fir: 'spruce' });
+  mine.inside('trees/2').write('look', { fir: 'slim' });
+  isNow = false;
+  assert.throws(() => mine.write('look', {}), NotSaved);
+  assert.throws(() => mine.writeAll([mine.asChange('look', {})]), NotSaved);
+  assert.throws(() => mine.inside('trees/2').write('look', {}), NotSaved);
+  assert.deepEqual([mine.read('look'), store.inside('trees/2').read('look')], [{ fir: 'spruce' }, { fir: 'slim' }]);
+  store.write('look', { fir: 'none' });
+  assert.deepEqual(mine.read('look'), { fir: 'none' });
+});
+
 test('what is written by itself is not undone by what was decided before', () => {
   const folder = fresh();
   const { store, second, read, moved, move } = moving(folder);
@@ -318,36 +389,11 @@ test('a list that somebody holds does no harm, now or at the next start', () => 
   assert.deepEqual([afterRestart(folder), leftovers(folder)], [later, []]);
 });
 
-/** Runs `act`, but the program ends at the file operation with this number. Returns whether it came that far. */
-function endAt(number, act) {
-  const names = ['renameSync', 'rmSync', 'openSync', 'writeFileSync', 'fsyncSync', 'closeSync', 'mkdirSync'];
-  const real = Object.fromEntries(names.map(name => [name, fs[name]]));
-  let done = 0;
-  let last = '';
-  for (const name of names) {
-    fs[name] = (...args) => {
-      // What is only tried again and again is one operation.
-      const call = [name, ...args.slice(0, 2)].join();
-      if (call !== last) done++;
-      last = call;
-      if (done >= number) throw Object.assign(new Error('ended'), { code: 'ENOENT' });
-      return real[name](...args);
-    };
-  }
-  try {
-    act();
-  } catch (e) {
-    /* it ended */
-  } finally {
-    Object.assign(fs, real);
-  }
-  return done >= number;
-}
+/** Hundreds of files: waiting for the disk each time would take half a minute. */
+const neverWaitForDisk = t => t.mock.method(fs, 'fsyncSync', () => {});
 /** Ends `save(home)` at each of its file operations in turn. `prepare(home)` comes before it, and returns what
  * is to be done before the restart. Then either nothing has changed, or everything is as in `home[wanted]`. */
-function alwaysAllOrNone(t, wanted, save, prepare = () => {}) {
-  // Hundreds of files: waiting for the disk each time would take half a minute.
-  t.mock.method(fs, 'fsyncSync', () => {});
+function alwaysAllOrNone(wanted, save, prepare = () => {}) {
   const seen = [];
   for (let number = 1; ; number++) {
     const folder = fresh();
@@ -369,12 +415,13 @@ function alwaysAllOrNone(t, wanted, save, prepare = () => {}) {
 }
 
 test('ended at any of its file operations, a save of two trees holds as a whole or not at all', t => {
-  alwaysAllOrNone(t, 'moved', home => home.move());
+  neverWaitForDisk(t);
+  alwaysAllOrNone('moved', home => home.move());
 });
 
 test('the same with something waiting from the save before, or with its list left over', t => {
+  neverWaitForDisk(t);
   alwaysAllOrNone(
-    t,
     'later',
     home => home.again(),
     home => {
@@ -384,7 +431,6 @@ test('the same with something waiting from the save before, or with its list lef
     },
   );
   alwaysAllOrNone(
-    t,
     'later',
     home => home.again(),
     home => {
@@ -400,8 +446,8 @@ test('the same with something waiting from the save before, or with its list lef
 });
 
 /** A disk that keeps names in a folder only when it is told to, as some file systems do. `unsafe` are the changes
- * that a power cut could undo: { name, how }. */
-function lazyDisk(t, folder) {
+ * that a power cut could undo: { name, how }. `canSync`: false on one that cannot even be told. */
+function lazyDisk(t, folder, { canSync = true } = {}) {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform');
   Object.defineProperty(process, 'platform', { ...platform, value: 'linux' });
   t.after(() => Object.defineProperty(process, 'platform', platform));
@@ -415,6 +461,7 @@ function lazyDisk(t, folder) {
   const folders = new Map(); // opened folders, which Windows does not have: a made-up number -> the folder
   t.mock.method(fs, 'openSync', (file, how, ...rest) => {
     if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+      if (!canSync) throw Object.assign(new Error('no'), { code: 'EINVAL' });
       folders.set(-1 - folders.size, nameOf(file));
       return -folders.size;
     }
@@ -462,12 +509,7 @@ test('each step of a save is safe on the disk before the next one relies on it',
 test('a disk that cannot keep folders safe does no harm', t => {
   const folder = fresh();
   const { move, read, moved } = moving(folder);
-  lazyDisk(t, folder);
-  const { openSync } = fs;
-  t.mock.method(fs, 'openSync', (file, ...rest) => {
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) throw Object.assign(new Error('no'), { code: 'EINVAL' });
-    return openSync(file, ...rest);
-  });
+  lazyDisk(t, folder, { canSync: false });
   move();
   assert.deepEqual([read(), leftovers(folder)], [moved, []]);
 });

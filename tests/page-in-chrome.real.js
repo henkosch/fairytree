@@ -9,6 +9,7 @@ import test from 'node:test';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
+import * as panels from '../web/app/panels/index.js';
 import { LANGUAGES } from '../web/app/ui/i18n.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
@@ -359,6 +360,59 @@ test('loaded again, the page shows the place its menu names, whatever else is st
     },
     { home: url },
   );
+});
+
+/** Before the page begins: it is loaded again at this place, and writes down every key of a text that is seen, for
+ * however short a time. `files` are those of web/locales. */
+const reloadedAt = (where, files) => `{
+  history.replaceState(${JSON.stringify({ sheet: null, ...where })}, '');
+  window.rawKeys = [];
+  const RAW = /(?:^|[\\s:(])((?:${files.join('|')})\\.[a-z][\\w.]*)/g;
+  const read = text => {
+    for (const [, key] of (text ?? '').matchAll(RAW)) if (!/[.](js|local)$/.test(key)) rawKeys.push(key);
+  };
+  const readAll = node => {
+    if (node.nodeType === 3) return node.parentNode?.closest('script, style') || read(node.data);
+    if (node.nodeType !== 1) return;
+    for (const { name, value } of node.attributes) if (/^(aria-label|title|placeholder|alt)$/.test(name)) read(value);
+    node.childNodes.forEach(readAll);
+  };
+  new MutationObserver(changes => {
+    for (const { target, addedNodes } of changes) for (const node of [target, ...addedNodes]) readAll(node);
+  }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+}`;
+
+test('loaded again at any place or tool, no text is missing there, in no language', { ...HOW, timeout: 600000 }, async () => {
+  const files = fs.readdirSync(path.join(WEB, 'locales', 'en')).map(name => name.slice(0, -3));
+  const everything = new Proxy({}, { get: () => true });
+  const spots = [
+    ...panels.places(everything).map(({ id }) => ({ place: id, open: null })),
+    ...panels.tools(everything).map(({ id, of }) => ({ place: of, open: id })),
+  ];
+  const tree = await start();
+  await withChrome(
+    async open => {
+      for (const language of Object.keys(LANGUAGES)) {
+        const { default: texts } = await import(`../web/locales/${language}/ui.js`);
+        for (const spot of spots) {
+          const before = `${answerInstead({}, { ...HAS_LIGHTS, password: true })};${reloadedAt(spot, files)}`;
+          const page = await open('./', { language, before });
+          await page.wait(PAGE_IS_READY);
+          const name = `${language}: ${spot.open ?? spot.place}`;
+          const seen = `({ title: document.querySelector('#toolTitle').textContent, keys: [...new Set(rawKeys)],
+            isCards: !document.querySelector('#chooser').hidden, bar: document.querySelector('#places').textContent })`;
+          const { title, keys, isCards, bar } = await page.run(seen);
+          assert.deepEqual(keys, [], name);
+          assert.equal(isCards, spot.place === 'effects' && !spot.open, name);
+          assert.ok(isCards || title, name);
+          assert.ok(bar.includes(texts.place_settings), name);
+          await page.close();
+        }
+      }
+    },
+    { home: tree.url },
+  );
+  await stop(tree.server);
 });
 
 const HEIGHT_OF_PICTURE = `Math.max(0, document.querySelector('#tree').getBoundingClientRect().bottom)`;
@@ -713,6 +767,43 @@ test('a new group, made with the + above the cards, is the one the cards show af
 const FILTERS_IN_ONE_ROW = `new Set(
   [...document.querySelectorAll('#moods button, #find')].map(button => Math.round(button.getBoundingClientRect().top)),
 ).size === 1`;
+
+test('the lights that follow music stand among all cards, and under Party above them', HOW, async t => {
+  const { url } = await serveFiles(t);
+  await withChrome(
+    async open => {
+      const page = await open('?demo', PHONE);
+      await page.wait(PAGE_IS_READY);
+      const [before, isSeen] = [`document.querySelectorAll('#cards > .card:not([hidden])')`, id => `document.querySelector('#${id}').checkVisibility()`];
+      const places = () => page.run(`({ tile: ${isSeen('musicTile')}, line: ${isSeen('followMusic')} })`);
+      assert.deepEqual(await places(), { tile: true, line: false });
+      // Two rows of cards come first, where they always were, and nothing stands above them.
+      const order = `[...document.querySelector('#cards').children].filter(one => !one.hidden).findIndex(one => one.id === 'musicTile')`;
+      assert.equal(await page.run(order), 4);
+      const above = `${before}[0].getBoundingClientRect().top - document.querySelector('#favourites').getBoundingClientRect().bottom`;
+      assert.ok((await page.run(above)) < 20);
+      await page.run(click('#moods [data-mood=party]'));
+      assert.deepEqual(await places(), { tile: false, line: true });
+      await page.run(click('#moods [data-mood=calm]'));
+      assert.deepEqual(await places(), { tile: false, line: false });
+      await page.run(click('#moods [data-mood=""]'));
+      await page.run(click('#musicTile'));
+      await page.wait(`document.querySelector('#tool').checkVisibility() && document.querySelector('#toolBox').childElementCount > 0`);
+      await assertNoErrors(page);
+
+      // On a large screen the colours open below the row of a card, and the tile stays in that row.
+      const wide = await open('?demo', { width: 1280 });
+      await wide.wait(PAGE_IS_READY);
+      await wide.run(`${before}[4].querySelector('.pencil').click()`);
+      const colours = `document.querySelector('#cards > :not(.card, .tile)')`;
+      await wide.wait(`!!${colours}`);
+      const tops = `[${before}[4], document.querySelector('#musicTile'), ${colours}].map(one => Math.round(one.getBoundingClientRect().top))`;
+      const [card, tile, below] = await wide.run(tops);
+      assert.ok(card === tile && below > card, `${card}, ${tile}, ${below}`);
+    },
+    { home: url },
+  );
+});
 
 test('the magnifier stays in the row of the filters, in every language and where the side is narrow', HOW, async t => {
   const { url } = await serveFiles(t);

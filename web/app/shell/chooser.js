@@ -149,7 +149,7 @@ export function openChooser({ trail, cards, realTree, current, keep, redraw }) {
     const isOpening = !onlyFavourites();
     choose({ mood: '', onlyFavourites: isOpening, ...(isOpening && rotate && { group: inTurn }) });
   };
-  byId('followMusic').onclick = () => trail.go('effects', { open: 'music' });
+  byId('followMusic').onclick = byId('musicTile').onclick = () => trail.go('effects', { open: 'music' });
   byId('groups').onclick = onButton(button => {
     if (button.value) choose({ group: button.value });
     else trail.go('effects', { open: 'groups', wish: { new: true } });

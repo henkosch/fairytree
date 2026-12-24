@@ -124,8 +124,9 @@ The complete list, for the question "can it do this?". How each thing is done is
 
 - The whole program can run as an app of Home Assistant OS, with the page in its side bar and its sign-in. Needs a 64-bit processor.
 - Every tree can appear there as a light with on and off, brightness and all its effects. Needs an MQTT broker and Home Assistant 2024.11 or newer; it is off until you switch it on, and works wherever the program runs.
-- Home Assistant also gets the group that takes turns, the next effect, the timetable, following music, and whether all strings answer.
-- Automations can use all of that; the [guide](home-assistant.md#example-automations) has examples for dusk, midnight, a door bell and a music player (*tried in tests only*).
+- Home Assistant also shows what plays, who decided that, and a picture of the effect; and it has the favourite groups, the next effect, the timetable, following music, and whether all strings answer. There is a [card for the dashboard](home-assistant.md#a-card-for-the-dashboard) to paste.
+- An automation can ask for an effect or a brightness for a moment, from a second to an hour. Then everything is as it was, also colours that were not saved, a group, the timetable, or lights that are off. A blueprint does it without typing.
+- Automations can use all of that; the [guide](home-assistant.md#example-automations) has examples for dusk, midnight, a door bell, a film, a music player and a string that is gone (*tried in tests only*).
 - As an app, the backups of Home Assistant include your settings.
 - The connection to the broker can be encrypted (*simulated only*).
 - Other programs that speak MQTT, such as Node-RED, can control the tree the same way. [The topics](contracts/mqtt.md)
@@ -165,7 +166,8 @@ The complete list, for the question "can it do this?". How each thing is done is
 - Lights that are switched off here are switched off in their own app, too (Govee; WLED and Twinkly *simulated only*), also after a power cut. Whoever switches one on there sees it go off again after some seconds.
 - When the program ends, Govee strings stay in one colour, as bright as the last picture on average, or off if the tree was off; WLED and Twinkly go back to what they do by themselves, or stay off, and the others go dark.
 - After a power cut, or if the computer freezes, a Govee string glows about as bright as the tree was, not at its brightest: it gets such a colour while it plays.
-- Everything personal is in one folder, so moving to another computer means copying it.
+- All settings can be saved to one file and restored, also on another computer, and a restore can be undone; the page's password and the Home Assistant connection are not in it.
+- Everything personal is in one folder, so a copy of it is a complete backup.
 - `node tools/show.js` changes the effect from the command line, as long as the page has no password.
 - Scripts can use the same HTTP requests as the page. All of them are described in [openapi.json](api/openapi.json), which programs can read, too; `npm run api-docs` shows it in a browser, where each can be tried out.
 - It can stand behind a reverse proxy with a name of its own and encryption. [How](security.md#behind-a-reverse-proxy)
@@ -200,6 +202,6 @@ Only Govee has been tried on real lights, with two H80C4 strings. All others: *s
 - The timetable knows days of the week and times, but no dates and no sunset; automations of Home Assistant do.
 - It has one password for everybody, with no users and no different rights.
 - It has no encryption of its own and must not be opened to the internet directly; from outside, use Home Assistant or a VPN.
-- It cannot take in an effect written as a program through the page: only you can put the file on the computer.
+- It cannot take in a single effect written as a program through the page: you put the file on the computer yourself. Such effects only come along when all settings are restored from a file.
 - It is a web page, and there is no app in the app stores.
 - It cannot measure strings that hang up and down.

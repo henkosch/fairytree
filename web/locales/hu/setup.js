@@ -87,7 +87,7 @@ export default {
   scan_later: 'Később',
   leds_missing: 'Hány égő van ezen a füzéren? A füzér ezt nem közölte.',
   wrong: 'Ez a füzér így nem használható. Töröld, és add hozzá újra.',
-  wrong_address: 'Ez nem érvényes IP-cím. Példa: 192.0.2.7.',
+  wrong_address: 'Ez nem egy otthoni hálózat IP-címe. Az ilyen címek többnyire így kezdődnek: 192.168.',
   wrong_leds: 'Ennél a típusnál ez az égőszám nem lehetséges. Ellenőrizd a számot.',
   wrong_setting: 'Ez az érték nem lehet jó: {name}. Javítsd ki a „További beállítások” alatt.',
   overlaps: 'A vezérlőnek ezt a részét már használja a lista egyik füzére. Mindegyiknek saját univerzumok kellenek, egy Raspberry Pi-re pedig csak egy füzér köthető.',

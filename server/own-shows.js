@@ -7,9 +7,10 @@ import { asShow, openBook } from '../web/shared/book.js';
 import { same } from '../web/shared/settings.js';
 import { openOwnChecks } from '../web/shared/own-checks.js';
 import { log } from '../common/log.js';
-import { clipsOf, dropClip, saveClip } from './clips.js';
+import { clipsOf, dropClip, saveClip, sweepClips } from './clips.js';
 import { openLine } from './line.js';
 import { openOwnEffects } from './own-effects.js';
+import { openUntilKept } from './until-kept.js';
 
 /**
  * store      the home's data folder
@@ -35,8 +36,11 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   // The book asks the catalogue, so that has to know them first.
   setOwn({ ...kept, effects: ownEffects.shows(), marks: allMarks(), isUnchecked });
   const versionOf = id => ownEffects.code(id)?.version ?? '';
-  const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save });
+  const book = openBook({ groups: store.read('favourites'), ...kept }, { find, shows, save, note });
   const checks = openOwnChecks({ book, checkEverywhere, isMeasuring, versionOf, log });
+
+  const notesOf = what => openUntilKept(() => store.write(what, book[what]()));
+  const notes = { profiles: notesOf('profiles'), recipes: notesOf('recipes') };
 
   function tellCatalogue() {
     const lists = { profiles: book.profiles(), recipes: book.recipes(), effects: ownEffects.shows() };
@@ -45,12 +49,20 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
   function save(what) {
     if (what === 'groups') return store.write('favourites', book.kept());
     tellCatalogue();
-    return store.write(what, book[what]());
+    store.write(what, book[what]());
+    return notes[what].isKept();
+  }
+  /** What was found out about them. If that cannot be kept it holds all the same, and is saved later. */
+  function note(what) {
+    tellCatalogue();
+    notes[what].tryIt();
   }
   /** Changes the book. If that cannot be kept the book is as before, and the catalogue has to be, too. */
   function changeBook(change) {
     try {
-      return change();
+      const result = change();
+      for (const tree of trees()) tree.momentsChanged();
+      return result;
     } catch (e) {
       tellCatalogue();
       throw e;
@@ -67,7 +79,8 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     return inTurn(id, () => checkOnEach(id, params, how), { tuning });
   }
 
-  const clips = () => store.folder('clips');
+  const clips = store.pathOf('clips');
+  sweepClips(clips);
   const ids = () => [...book.profiles(), ...book.recipes(), ...ownEffects.shows()].map(own => own.id);
   /** What each tree plays just now, before something about it changes. */
   const playingNow = () => trees().map(tree => ({ tree, playing: tree.playing(), ...tree.shown() }));
@@ -110,9 +123,9 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
       marks: allMarks(),
     }),
     /** Which of them have a video: { id: when it was made }. */
-    clips: () => (ids().length ? clipsOf(ids(), clips()) : {}),
+    clips: () => (ids().length ? clipsOf(ids(), clips) : {}),
     has: id => ids().includes(id),
-    saveClip: (request, id) => saveClip(request, id, clips()),
+    saveClip: (request, id) => saveClip(request, id, clips, store.mayWrite),
 
     /** Puts a show into a group or takes it out. False if there is no such group or show. */
     star(id, on, group) {
@@ -127,7 +140,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
       if (!id) return null;
       log('profile', id, 'saved');
       // With other settings its film is not true any more.
-      if (old && !same(old, paramsOf(id))) dropClip(id, clips());
+      if (old && !same(old, paramsOf(id))) dropClip(id, clips);
       for (const { tree, playing, id: shown, params } of before) {
         if (id === shown) {
           // The profile that plays was changed. What was tuned on top of it since then stays.
@@ -158,7 +171,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
       const before = playingNow().filter(one => one.id === id);
       if (!changeBook(() => book.remove(id))) return false;
       log('removed', id);
-      dropClip(id, clips());
+      dropClip(id, clips);
       // The picture stays: from now on it is the effect with these settings.
       for (const { tree, playing: { effect, settings } } of before) tree.goOnAs(effect, asShow(settings, find(effect)));
       return true;
@@ -166,6 +179,7 @@ export function openOwnShows({ store, version, trees, layouts, marks }) {
     close() {
       ownEffects.close();
       checks.close();
+      for (const one of Object.values(notes)) one.close();
     },
   };
 }

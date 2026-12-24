@@ -133,7 +133,14 @@ test('choosing what is on', HOW, async () => {
   await ask('setLights', { fields: { fps: 12 }, status: 400 });
   await ask('setLights', { fields: { flashing: false } });
   await ask('playShow', { fields: { id: shows().find(one => one.flashes).id, params: {} }, status: 403 });
+  await ask('playForAMoment', { status: 403 });
   await ask('setLights', { fields: { flashing: true } });
+  assert.deepEqual((await ask('playForAMoment')).moment, { left_s: 20, covers: true });
+  assert.equal((await ask('getState')).show.id, 'disco');
+  for (const fields of [{ id: 'nothing' }, { params: [1] }, { brightness: 3 }, { seconds: 3601 }]) {
+    await ask('playForAMoment', { fields, status: 400 });
+  }
+  assert.equal((await ask('playForAMoment', { fields: { seconds: 0 } })).moment, null);
   assert.deepEqual((await ask('starShow')).favourites, ['candles']);
   await ask('starShow', { fields: { group: 'nobody' }, status: 400 });
   await ask('starShow', { fields: { id: 'aurora' } });
@@ -254,6 +261,26 @@ test('the scan', HOW, async () => {
   await ask('useMarks', { fields: { strings: [[1]] }, status: 400 });
   await ask('tellDirection');
   assert.deepEqual((await ask('removeVideos')).videos, []);
+});
+
+test('all settings as one file', HOW, async () => {
+  await ask('undoSettings', { status: 409 });
+  assert.equal(await ask('getSettingsBefore'), null);
+  const file = await ask('saveSettings');
+  assert.equal(file.trees[0].strings.length, 2);
+  const { trees } = file;
+  assert.equal((await ask('checkSettings', { fields: { trees } })).no_way_back, null);
+  await ask('checkSettings', { body: '{}', status: 400 });
+  await ask('checkSettings', { fields: { trees, format: 99 }, status: 400 });
+  await ask('restoreSettings', { fields: { trees: [{ id: '1', brightness: 1 }] }, status: 400 });
+  assert.equal((await ask('restoreSettings', { fields: { trees } })).profiles, 1);
+  assert.equal((await ask('getSettingsBefore')).strings, 2);
+  await ask('undoSettings');
+  // No string of its own, and still the places of the ones before.
+  const { revision } = await ask('getSetup');
+  await ask('saveSetup', { fields: { revision, strings: [], wound: undefined } });
+  assert.ok((await ask('getLayout')).strings[0].of);
+  assert.ok((await ask('saveSettings')).trees[0].layout.strings[0].of);
 });
 
 test('the password, and whoever has none', HOW, async () => {

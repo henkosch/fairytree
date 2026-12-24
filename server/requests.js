@@ -7,7 +7,7 @@ import { FIRST_TREE } from './home.js';
 import {
   HEADERS, SANDBOX, SANDBOX_POLICY, isAboutHealth, isEncrypted, isFromHomeAssistant, isPublic, mayAskMore, refusal,
 } from './guard.js';
-import { failed, isNamedSo, respond, send, sendFile } from './http.js';
+import { Refused, failed, isNamedSo, respond, send, sendFile, takesBytes } from './http.js';
 import { isSignedIn } from './password.js';
 import { damagedPage, openSignIn, signInPage } from './sign-in.js';
 
@@ -69,7 +69,7 @@ export function openRequests({ store, home, handlerOf, web }) {
       res.writeHead(303, { Location: './' });
       return res.end();
     }
-    return address.startsWith(API) ? answerPage(req, res, url, encrypted) : sendPart(req, res, address);
+    return address.startsWith(API) ? respond(req, res, () => find(req, url, encrypted)) : sendPart(req, res, address);
   }
 
   /** Nobody knows whether there is a password, so nobody comes in. */
@@ -79,18 +79,31 @@ export function openRequests({ store, home, handlerOf, web }) {
     const isPart = isPublic(address) && isPlainPath(address) && /\.(css|svg)$/.test(address);
     return isPart ? sendFile(req, res, path.join(web, address)) : damagedPage(req, res);
   }
-  async function answerPage(req, res, url, encrypted) {
+  /** Who answers a request of the page, by what there is now: { handler, about }. */
+  async function find(req, url, encrypted) {
     const request = `${req.method} ${url.pathname.slice(API.length)}`;
     // Without a word about it the first tree is meant; with `all`, the others too.
     const tree = home.treeOf(url.searchParams.get('tree') ?? FIRST_TREE);
     if (!tree) {
       req.resume();
-      return send(res, 404, { error: 'unknown tree' });
+      throw new Refused(404, 'unknown tree');
     }
     const handler = await handlerOf(request, tree);
-    if (!handler) return send(res, 404, { error: 'unknown' });
+    if (!handler) throw new Refused(404, 'unknown');
     const targets = url.searchParams.has('all') ? home.trees() : [tree];
-    return respond(req, res, handler, { url, tree, targets, encrypted });
+    const isApart = req.method === 'GET' || handler.outsideHome;
+    return { handler: isApart ? handler : inOneHome(handler), about: { url, tree, targets, encrypted } };
+  }
+  /** Settings may be restored while a request is under way. Then whatever it changed is gone, and nobody may be told
+   * that it was done. */
+  function inOneHome(handler) {
+    const checked = async request => {
+      const { own } = home;              // another home has others
+      const said = await handler(request);
+      if (home.own !== own) throw new Refused(409, 'changed meanwhile');
+      return said;
+    };
+    return handler.takesBytes ? takesBytes(checked) : checked;
   }
   /** A file of the page, a clip of somebody's own show, or a file of an own effect as it was tried. */
   function sendPart(req, res, address) {
@@ -100,7 +113,7 @@ export function openRequests({ store, home, handlerOf, web }) {
     const sendFrom = async (folder, file) => (
       await isNamedSo(folder, file) ? sendFile(req, res, path.join(folder, file)) : notFound()
     );
-    if (address.startsWith(OWN_CLIPS)) return sendFrom(store.folder('clips'), address.slice(OWN_CLIPS.length));
+    if (address.startsWith(OWN_CLIPS)) return sendFrom(store.pathOf('clips'), address.slice(OWN_CLIPS.length));
     const [, version, name] = /^\/own-effects\/(\w+)\/([\w-]+\.js)$/.exec(address) ?? [];
     if (!name) return sendFrom(web, address === '/' ? 'index.html' : address);
     const text = home.own.effects.text(version, name);

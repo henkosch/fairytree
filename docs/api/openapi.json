@@ -4,7 +4,7 @@
     "title": "Magic Fairy Tree: the web API",
     "version": "1.0.0",
     "summary": "What the page asks of the server, and any other program may ask as well.",
-    "description": "The server of Magic Fairy Tree plays light effects on the strings of a real Christmas tree. Its page is a remote control that uses only the requests described here. Scripts can use the same.\n\n**To begin with:** `GET /api/state` tells everything about the tree, `POST /api/show` puts a show on, `POST /api/lights` switches the lights. Nearly every `POST` answers with the new state.\n\n**The rules**\n\n- A body is JSON with `Content-Type: application/json`, at most 100 kB, unless it says otherwise. No body is the same as `{}`. What a request does not know in it is left out without a word.\n- A home can have several trees. `?tree=ID` says which one is meant; without it the first.\n- If a password is set, everything but `/api/health` needs the cookie that `POST /sign-in` gives.\n- Requests come from the page of the server itself or from a program. Those of other websites are refused, and there is no CORS.\n- Names that end in `_s` are seconds. Brightness is in percent.\n\n**What is refused** is answered with a status of 400 or more and `{ \"error\": \"...\" }`. Any request can get:\n\n| Status | When |\n|---|---|\n| 400 | The body is no JSON object, or the address or the host name is none |\n| 403 | Asked from another website, under a name that is not known here, or past Home Assistant |\n| 404 | `unknown`: there is no such request. `unknown tree`: no such tree |\n| 405 | Neither `GET` nor `POST` |\n| 411 | A body without its length |\n| 413 | The body is too large |\n| 415 | The body is not sent as JSON |\n| 500 | `failed`: a mistake in the program; the log has more |\n| 503 | The settings cannot be read, and so nobody knows whether there is a password |\n\n**Not a public promise yet:** page and server come together, and the requests change with them. The reasons, and in which order things happen, are in [the contracts](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts), above all in [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md).",
+    "description": "The server of Magic Fairy Tree plays light effects on the strings of a real Christmas tree. Its page is a remote control that uses only the requests described here. Scripts can use the same.\n\n**To begin with:** `GET /api/state` tells everything about the tree, `POST /api/show` puts a show on, `POST /api/lights` switches the lights. Nearly every `POST` answers with the new state.\n\n**The rules**\n\n- A body is JSON with `Content-Type: application/json`, at most 100 kB, unless it says otherwise. No body is the same as `{}`. What a request does not know in it is left out without a word.\n- A home can have several trees. `?tree=ID` says which one is meant; without it the first.\n- If a password is set, everything but `/api/health` needs the cookie that `POST /sign-in` gives.\n- Requests come from the page of the server itself or from a program. Those of other websites are refused, and there is no CORS.\n- Names that end in `_s` are seconds. Brightness is in percent.\n\n**What is refused** is answered with a status of 400 or more and `{ \"error\": \"...\" }`. Any request can get:\n\n| Status | When |\n|---|---|\n| 400 | The body is no JSON object, or the address or the host name is none |\n| 403 | Asked from another website, under a name that is not known here, or past Home Assistant |\n| 404 | `unknown`: there is no such request. `unknown tree`: no such tree |\n| 405 | Neither `GET` nor `POST` |\n| 409 | `changed meanwhile`: all settings were restored from a file while the request was under way, and what it changed is gone |\n| 411 | A body without its length |\n| 413 | The body is too large |\n| 415 | The body is not sent as JSON |\n| 500 | `failed`: a mistake in the program; the log has more |\n| 503 | The settings cannot be read, and so nobody knows whether there is a password |\n\n**Not a public promise yet:** page and server come together, and the requests change with them. The reasons, and in which order things happen, are in [the contracts](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts), above all in [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md).",
     "license": { "name": "MIT", "identifier": "MIT" }
   },
   "externalDocs": {
@@ -44,6 +44,10 @@
     {
       "name": "Home Assistant",
       "description": "The connection by way of an MQTT broker. What is said there: [mqtt.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/mqtt.md)."
+    },
+    {
+      "name": "Saving and restoring",
+      "description": "Everything that is set, as one file: [settings-file.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/settings-file.md)."
     },
     { "name": "Security", "description": "The password of the page." },
     { "name": "Service", "description": "For whoever looks after the program." }
@@ -269,6 +273,124 @@
         }
       }
     },
+    "/api/moment": {
+      "post": {
+        "operationId": "playForAMoment",
+        "tags": ["Playing"],
+        "summary": "Plays a show, or sets another brightness, for some seconds, and then goes back",
+        "description": "Afterwards everything is as it was: the show with its settings, the brightness, a group that takes turns, the timetable, or lights that are off. Whoever chooses something meanwhile gets it for good. A second moment lies over the first.\n\nWithout an `id` it is what is on; if the lights are off, what was on last.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "description": "All trees do it, in step; the answer is still about the one in `tree`. It counts if it is there at all, whatever its value: `all=false`, too.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["seconds"],
+                "properties": {
+                  "id": { "type": "string", "description": "The id of an effect, a profile or a recipe." },
+                  "params": {
+                    "$ref": "#/components/schemas/Params",
+                    "description": "Only what differs from the show's own settings."
+                  },
+                  "brightness": { "type": "integer", "description": "In percent.", "minimum": 5, "maximum": 100 },
+                  "seconds": {
+                    "type": "integer",
+                    "description": "For so long. 0: back now, and the rest does not count.",
+                    "minimum": 0,
+                    "maximum": 3600
+                  }
+                }
+              },
+              "examples": {
+                "example1": { "value": { "id": "disco", "brightness": 100, "seconds": 20 } },
+                "example2": { "value": { "brightness": 10, "seconds": 3600 } },
+                "example3": { "value": { "seconds": 0 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state of the tree.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
+          },
+          "400": {
+            "description": "`unknown effect`: there is no such show. `params`: these are no settings. `broken settings`: the effect cannot be checked with these settings. `brightness is 5 to 100`: it is no whole number in this range. `seconds is 1 to 3600, or 0`: it is no whole number in this range.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "unknown effect": { "value": { "error": "unknown effect" } },
+                  "params": { "value": { "error": "params" } },
+                  "broken settings": { "value": { "error": "broken settings" } },
+                  "brightness is 5 to 100": { "value": { "error": "brightness is 5 to 100" } },
+                  "seconds is 1 to 3600, or 0": { "value": { "error": "seconds is 1 to 3600, or 0" } }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "403": {
+            "description": "It flashes, and nothing may. (`flashing`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "flashing" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "409": {
+            "description": "The tree is being measured just now. (`measuring`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "measuring" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lights": {
       "post": {
         "operationId": "setLights",
@@ -348,7 +470,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -431,7 +553,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -563,7 +685,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -649,7 +771,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -738,7 +860,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -839,7 +961,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -919,7 +1041,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -1152,7 +1274,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SlotConflict" } } }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -1302,7 +1424,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SetupConflict" } } }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -1436,7 +1558,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SetupConflict" } } }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -1493,7 +1615,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/FoundLights" } } }
           },
           "400": {
-            "description": "There is nothing with this address or name. (`address`)",
+            "description": "There is nothing with this address or name, or it is not in a home network. (`address`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -1712,7 +1834,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -1775,7 +1897,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -1860,7 +1982,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2034,7 +2156,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2398,7 +2520,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2456,7 +2578,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2514,7 +2636,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2593,7 +2715,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2685,7 +2807,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2791,7 +2913,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -2881,7 +3003,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -3363,7 +3485,231 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "not saved" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings-backup": {
+      "get": {
+        "operationId": "saveSettings",
+        "tags": ["Saving and restoring"],
+        "summary": "Gives everything that is set as one file",
+        "description": "It is checked before, so nobody finds out that it is of no use when they need it.",
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SettingsFile" } } }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "409": {
+            "description": "Such a file could not be restored.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefusedSettings" } } }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings-backup/check": {
+      "post": {
+        "operationId": "checkSettings",
+        "tags": ["Saving and restoring"],
+        "summary": "Tells what is in such a file, and whether it can be used",
+        "description": "Nothing is changed. The body may have 10 MB.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SettingsFile" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "What is in it.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AboutSettings" } } }
+          },
+          "400": {
+            "description": "The file cannot be used, and why.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefusedSettings" } } }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings-backup/restore": {
+      "post": {
+        "operationId": "restoreSettings",
+        "tags": ["Saving and restoring"],
+        "summary": "Goes back to the settings in such a file",
+        "description": "They take the place of everything that is set, in one step. Lights that are off stay off. The body may have 10 MB.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SettingsFile" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "All settings are those of the file, and all strings play.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AboutSettings" } } }
+          },
+          "400": {
+            "description": "The file cannot be used, and why.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefusedSettings" } } }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "409": {
+            "description": "`the lights are not played from here`: the server was started with `--no-players`. `busy`: others are just being restored. `measuring`: a measuring pattern is on.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "measuring" }
+              }
+            }
+          },
+          "507": {
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "not saved" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings-backup/before": {
+      "get": {
+        "operationId": "getSettingsBefore",
+        "tags": ["Saving and restoring"],
+        "summary": "Tells what was set before the last time settings were restored",
+        "responses": {
+          "200": {
+            "description": "What was in it. `null`: there is nothing, or it could not be restored.",
+            "content": {
+              "application/json": {
+                "schema": { "anyOf": [{ "$ref": "#/components/schemas/AboutSettings" }, { "type": "null" }] },
+                "example": null
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings-backup/undo": {
+      "post": {
+        "operationId": "undoSettings",
+        "tags": ["Saving and restoring"],
+        "summary": "Goes back to what was set before",
+        "description": "What is set now takes its place, so this can be undone, too.",
+        "responses": {
+          "200": {
+            "description": "All settings are those of the file, and all strings play.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AboutSettings" } } }
+          },
+          "400": {
+            "description": "The file cannot be used, and why.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefusedSettings" } } }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "409": {
+            "description": "`nothing to undo`: nothing was restored yet. `the lights are not played from here`: the server was started with `--no-players`. `busy`: others are just being restored. `measuring`: a measuring pattern is on.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "nothing to undo" }
+              }
+            }
+          },
+          "507": {
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -3452,7 +3798,7 @@
             }
           },
           "507": {
-            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start. (`not saved`)",
+            "description": "It could not be kept, because the disk is full or another program holds the file. Then everything is as before, but for a darker brightness and \"never flash\", which hold until the next start; `unsaved` in the state says so of the brightness. (`not saved`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -3711,12 +4057,15 @@
           "received",
           "music_device",
           "brightness",
+          "moment",
+          "unsaved",
           "flashing",
           "fps",
           "rotate",
           "group",
           "next_s",
           "by_timetable",
+          "by",
           "stopped",
           "timetable",
           "strings",
@@ -3765,6 +4114,15 @@
           "received": { "$ref": "#/components/schemas/ReceivedPictures" },
           "music_device": { "$ref": "#/components/schemas/MusicMode" },
           "brightness": { "type": "integer", "description": "In percent.", "minimum": 5, "maximum": 100 },
+          "moment": {
+            "anyOf": [{ "$ref": "#/components/schemas/Moment" }, { "type": "null" }],
+            "description": "`show` or `brightness` is only there for a moment, and then goes back to what was (`POST` `/api/moment`). `null`: they are not."
+          },
+          "unsaved": {
+            "type": "array",
+            "description": "What holds just now but could not be saved, because the disk is full or another program holds the file. After a restart it may be another one. It is tried again until it is saved. `show`: what is on, and its settings.",
+            "items": { "type": "string", "enum": ["brightness", "show"] }
+          },
           "flashing": { "type": "boolean", "description": "Whether anything may flash, in the whole home." },
           "fps": {
             "type": "integer",
@@ -3784,6 +4142,11 @@
           "by_timetable": {
             "type": "boolean",
             "description": "The timetable lets them take turns, and not somebody by hand."
+          },
+          "by": {
+            "type": "string",
+            "enum": ["timetable", "group", "hand"],
+            "description": "Who decided what is on, also that the lights are off: the timetable, somebody who has a group take turns, or somebody by hand. What covers it for a moment does not count."
           },
           "stopped": {
             "type": ["string", "null"],
@@ -3896,10 +4259,13 @@
               "ended": null
             },
             "brightness": 40,
+            "moment": null,
+            "unsaved": [],
             "rotate": false,
             "group": "favourites",
             "next_s": null,
             "by_timetable": false,
+            "by": "hand",
             "stopped": null,
             "timetable": {
               "on": true,
@@ -3983,6 +4349,19 @@
           }
         ]
       },
+      "Moment": {
+        "type": "object",
+        "description": "What is on only for a moment.",
+        "required": ["left_s", "covers"],
+        "properties": {
+          "left_s": { "type": "integer", "description": "In so many seconds it is over.", "minimum": 0 },
+          "covers": {
+            "type": "boolean",
+            "description": "It covers what is on with another show. Otherwise only the brightness is another one."
+          }
+        },
+        "examples": [{ "left_s": 12, "covers": true }]
+      },
       "ShownShow": {
         "type": "object",
         "description": "What is on, as it is seen. If nothing may flash, a show that nobody has checked yet is seen with the settings of its effect, or something else is in its place.",
@@ -4025,7 +4404,7 @@
           "ok": { "type": ["boolean", "null"], "description": "The lights answer. `null`: not asked yet." },
           "detail": {
             "type": "string",
-            "description": "Why the lights are not well, empty if they are. `no answer`; `port taken` (another program on this computer is using these lights); `another string` (something else answers at its address); `settings` (the driver cannot use the entry); or a driver's own words. With `ok: true` it says why lights that answer are dark or faint: `taken over`, `switched off`, `turned down` (all three in their own app), `not shown` (they were told several times to show our pictures, and do not) or `no player` (the process that plays on them stops again and again; the log says why)."
+            "description": "Why the lights are not well, empty if they are. `no answer`; `port taken` (another program on this computer is using these lights); `another string` (something else answers at its address); `settings` (the driver cannot use the entry); `overlaps` (another string before it, on this tree or one before it, writes to the same part of the controller, so nobody plays on this one: only if the files were changed by hand, for the setup refuses that); or a driver's own words. With `ok: true` it says why lights that answer are dark or faint: `taken over`, `switched off`, `turned down` (all three in their own app), `not shown` (they were told several times to show our pictures, and do not) or `no player` (the process that plays on them stops again and again; the log says why)."
           },
           "playing": {
             "type": "boolean",
@@ -4082,6 +4461,11 @@
                   "type": "boolean",
                   "description": "Nobody measured this string: it was added to a measured tree later.",
                   "const": true
+                },
+                "of": {
+                  "type": "object",
+                  "description": "Whose LEDs these were, while no string is set up: what tells that string from others.",
+                  "additionalProperties": { "anyOf": [{ "type": "number" }, { "type": "string" }] }
                 }
               }
             }
@@ -4555,7 +4939,7 @@
           "driver": { "type": "string", "description": "The id of a driver." },
           "address": {
             "type": "string",
-            "description": "Its IP address or name. A string that is lost is looked for by its `id`, and this follows.",
+            "description": "Its IP address or name in the home network. A string that is lost is looked for by its `id`, and this follows.",
             "pattern": "^[\\w.:-]{1,100}$"
           },
           "id": { "type": "string", "description": "What the lights call themselves.", "maxLength": 200 },
@@ -4578,7 +4962,11 @@
         "properties": {
           "driver": { "type": "string", "description": "The id of a driver." },
           "name": { "type": "string", "description": "What its owner calls it. At most 60 letters are kept." },
-          "address": { "type": "string", "description": "Its IP address or name.", "pattern": "^[\\w.:-]{1,100}$" },
+          "address": {
+            "type": "string",
+            "description": "Its IP address or name in the home network.",
+            "pattern": "^[\\w.:-]{1,100}$"
+          },
           "id": { "type": "string", "description": "What the lights call themselves.", "maxLength": 200 },
           "leds": { "type": "integer", "description": "How many LEDs it has.", "minimum": 1, "maximum": 2000 },
           "raw": { "type": "boolean", "description": "No correction of the colours." },
@@ -5124,8 +5512,8 @@
           "shown": { "type": "boolean", "description": "The effect for music covers the show." },
           "why": {
             "type": ["string", "null"],
-            "enum": [null, "lights", "measuring", "code", "page", "program"],
-            "description": "Why it does not, although a device is there: the lights are off, a measuring pattern is on, or somebody else sends pictures: code on trial, a page to music, another light program."
+            "enum": [null, "lights", "measuring", "code", "page", "program", "moment"],
+            "description": "Why it does not, although a device is there: the lights are off, a measuring pattern is on, somebody else sends pictures (code on trial, a page to music, another light program), or another show is there for a moment."
           },
           "ended": {
             "type": ["string", "null"],
@@ -5185,8 +5573,8 @@
           "shown": { "type": "boolean", "description": "Its pictures cover the show." },
           "why": {
             "type": ["string", "null"],
-            "enum": [null, "chosen", "flashing", "lights", "code", "measuring"],
-            "description": "Why they do not, although it sends: somebody chose a show, they flash and nothing may, the lights are off, a page tries code on the tree, or a measuring pattern is on."
+            "enum": [null, "chosen", "flashing", "lights", "code", "measuring", "moment"],
+            "description": "Why they do not, although it sends: somebody chose a show, they flash and nothing may, the lights are off, a page tries code on the tree, a measuring pattern is on, or another show is there for a moment."
           }
         }
       },
@@ -5327,6 +5715,289 @@
             "why": null,
             "topics": "magic-fairy-tree/8a125cd9"
           }
+        ]
+      },
+      "SettingsFile": {
+        "type": "object",
+        "description": "Everything somebody has set up. Not in it are the password, the connection to Home Assistant, videos, and what is on just now.",
+        "required": ["program", "format", "saved", "trees"],
+        "properties": {
+          "program": {
+            "type": "string",
+            "const": "magic-fairy-tree",
+            "description": "So that no other file is taken for one."
+          },
+          "format": {
+            "type": "integer",
+            "description": "Now 1. A higher number: only a newer version of the program understands it.",
+            "minimum": 1
+          },
+          "version": { "type": "string", "description": "Of the program that wrote it." },
+          "saved": { "type": "string", "description": "When (ISO 8601).", "format": "date-time" },
+          "home": {
+            "type": "object",
+            "description": "What holds for all trees.",
+            "properties": {
+              "flashing": { "type": "boolean", "description": "Whether anything may flash." },
+              "fps": {
+                "type": "integer",
+                "enum": [10, 15, 20, 25, 30],
+                "description": "The most pictures a second for the lights."
+              },
+              "home_assistant_language": {
+                "type": "string",
+                "enum": ["de", "en", "hu"],
+                "description": "In which the shows are called there."
+              }
+            }
+          },
+          "trees": {
+            "type": "array",
+            "description": "All trees.",
+            "items": {
+              "type": "object",
+              "description": "One tree. What was never set is left out, and has its usual value after restoring.",
+              "required": ["id"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "The first tree, `1`, is always there.",
+                  "pattern": "^[1-9][0-9]{0,3}$"
+                },
+                "name": { "type": "string", "description": "If somebody gave it one.", "maxLength": 100 },
+                "brightness": { "type": "integer", "description": "In percent.", "minimum": 5, "maximum": 100 },
+                "receive": {
+                  "type": "object",
+                  "description": "Whether other light programs may play on it.",
+                  "properties": {
+                    "on": { "type": "boolean", "description": "They may." },
+                    "port": {
+                      "type": "integer",
+                      "description": "Where they are heard.",
+                      "minimum": 1024,
+                      "maximum": 65535
+                    }
+                  }
+                },
+                "music": {
+                  "type": "object",
+                  "description": "Whether it follows a separate microphone device.",
+                  "properties": {
+                    "on": { "type": "boolean", "description": "It does." },
+                    "effect": {
+                      "type": "string",
+                      "enum": [
+                        "ripples",
+                        "embers",
+                        "whirl",
+                        "marbles",
+                        "lanterns",
+                        "planes",
+                        "equalizer",
+                        "bass_drop",
+                        "disco",
+                        "swinging_planes"
+                      ],
+                      "description": "The effect that follows the music."
+                    },
+                    "sensitivity": {
+                      "type": "number",
+                      "description": "0 is the usual one.",
+                      "minimum": -1,
+                      "maximum": 1
+                    },
+                    "device": {
+                      "type": ["string", "null"],
+                      "description": "The device it follows. `null`: whichever there is."
+                    }
+                  }
+                },
+                "turns": {
+                  "type": "object",
+                  "description": "The group that takes turns.",
+                  "properties": {
+                    "on": { "type": "boolean", "description": "It does." },
+                    "group": { "type": "string", "description": "Its id." }
+                  }
+                },
+                "timetable": {
+                  "type": "object",
+                  "description": "What is on at which time of the week.",
+                  "required": ["on", "slots"],
+                  "properties": {
+                    "on": { "type": "boolean", "description": "It counts." },
+                    "slots": {
+                      "type": "array",
+                      "description": "All of them.",
+                      "items": { "$ref": "#/components/schemas/TimetableSlot" },
+                      "maxItems": 100
+                    }
+                  }
+                },
+                "look": { "$ref": "#/components/schemas/Look" },
+                "strings": {
+                  "type": "array",
+                  "description": "What hangs on it.",
+                  "items": { "$ref": "#/components/schemas/SetupEntry" },
+                  "maxItems": 50
+                },
+                "layout": { "$ref": "#/components/schemas/Layout" },
+                "layout_before": {
+                  "anyOf": [{ "$ref": "#/components/schemas/Layout" }, { "type": "null" }],
+                  "description": "The layout one can go back to. `null` is the ready-made tree."
+                }
+              }
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "groups": {
+            "type": "array",
+            "description": "All groups.",
+            "items": { "$ref": "#/components/schemas/Group" },
+            "maxItems": 200
+          },
+          "profiles": {
+            "type": "array",
+            "description": "Without `flashes`: that is found out anew.",
+            "items": { "$ref": "#/components/schemas/Profile" },
+            "maxItems": 200
+          },
+          "recipes": {
+            "type": "array",
+            "description": "Without `flashes`, too.",
+            "items": { "$ref": "#/components/schemas/Recipe" },
+            "maxItems": 200
+          },
+          "effects": {
+            "type": "object",
+            "description": "The files of `data/effects`: the text of each, by its name.",
+            "additionalProperties": { "type": "string" }
+          }
+        },
+        "examples": [
+          {
+            "program": "magic-fairy-tree",
+            "format": 1,
+            "version": "1.0.0",
+            "saved": "2026-12-23T17:00:00.000Z",
+            "home": { "flashing": true, "fps": 30 },
+            "trees": [
+              {
+                "id": "1",
+                "brightness": 60,
+                "strings": [
+                  {
+                    "name": "Lower string",
+                    "driver": "govee",
+                    "address": "192.0.2.10",
+                    "id": "11:22:33:44:55:66",
+                    "leds": 200
+                  }
+                ]
+              }
+            ],
+            "profiles": [{ "id": "p-929n8flj", "name": "Few candles", "effect": "candles", "params": { "count": 9 } }],
+            "recipes": [],
+            "effects": {}
+          }
+        ]
+      },
+      "AboutSettings": {
+        "type": "object",
+        "description": "What is in a file with settings: when it was saved, and how many of each.",
+        "required": [
+          "saved",
+          "version",
+          "trees",
+          "strings",
+          "leds",
+          "slots",
+          "groups",
+          "profiles",
+          "recipes",
+          "effects"
+        ],
+        "properties": {
+          "saved": { "type": "string", "description": "When (ISO 8601).", "format": "date-time" },
+          "version": { "type": "string", "description": "Of the program that wrote it. May be empty." },
+          "trees": { "type": "integer", "description": "Trees.", "minimum": 1 },
+          "strings": { "type": "integer", "description": "Strings on all of them.", "minimum": 0 },
+          "leds": { "type": "integer", "description": "LEDs on all of these.", "minimum": 0 },
+          "slots": { "type": "integer", "description": "Slots in all timetables.", "minimum": 0 },
+          "groups": { "type": "integer", "description": "Groups with a name that somebody gave them.", "minimum": 0 },
+          "profiles": { "type": "integer", "description": "Profiles.", "minimum": 0 },
+          "recipes": { "type": "integer", "description": "Effects made of layers.", "minimum": 0 },
+          "effects": { "type": "integer", "description": "Effects that somebody wrote.", "minimum": 0 },
+          "no_way_back": {
+            "anyOf": [{ "$ref": "#/components/schemas/WrongPart" }, { "type": "null" }],
+            "description": "Only when a file is looked into: why the present settings could not be restored afterwards. `null`: they could."
+          }
+        },
+        "examples": [
+          {
+            "saved": "2026-12-23T17:00:00.000Z",
+            "version": "1.0.0",
+            "trees": 1,
+            "strings": 2,
+            "leds": 400,
+            "slots": 3,
+            "groups": 1,
+            "profiles": 2,
+            "recipes": 1,
+            "effects": 0,
+            "no_way_back": null
+          }
+        ]
+      },
+      "WrongPart": {
+        "type": "object",
+        "description": "The part of the settings that cannot be used.",
+        "required": ["part", "reason"],
+        "properties": {
+          "part": {
+            "type": "string",
+            "enum": [
+              "file",
+              "home",
+              "trees",
+              "brightness",
+              "receive",
+              "music",
+              "groups",
+              "timetable",
+              "look",
+              "strings",
+              "layout",
+              "profiles",
+              "recipes",
+              "effects"
+            ],
+            "description": "Which one. The page has a text for each."
+          },
+          "reason": { "type": "string", "description": "What is wrong with it, in English." },
+          "tree": { "type": "string", "description": "The id of the tree it is about.", "pattern": "^[1-9][0-9]{0,3}$" },
+          "name": { "type": "string", "description": "The name of that tree, if it has one." }
+        }
+      },
+      "RefusedSettings": {
+        "type": "object",
+        "description": "Why settings cannot be saved or restored.",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": ["not ours", "newer", "part", "cannot be saved"],
+            "description": "`not ours`: it is another file. `newer`: a newer version of the program wrote it. `part`: one part of it cannot be that. `cannot be saved`: the present settings have such a part, so they could not be restored."
+          },
+          "version": { "type": "string", "description": "With `newer`: the one that wrote it." },
+          "part": { "type": "string", "description": "As in `WrongPart`, and so are the rest." },
+          "reason": { "type": "string", "description": "What is wrong with it, in English." },
+          "tree": { "type": "string", "description": "The id of the tree it is about.", "pattern": "^[1-9][0-9]{0,3}$" },
+          "name": { "type": "string", "description": "The name of that tree, if it has one." }
+        },
+        "examples": [
+          { "error": "part", "part": "brightness", "reason": "it is 5 to 100", "tree": "2", "name": "Balcony" }
         ]
       },
       "Health": {

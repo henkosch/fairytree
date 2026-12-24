@@ -245,15 +245,18 @@ function noteSwitched(on) {
 async function giveBack() {
   if (!light) return;
   // Also in the middle of the fade into the dark: whoever has switched them off wants them off.
-  const isDarkSoon = mixer.onNow()?.id === null && !isCovered();
+  // What is there for a moment is over then, and what it covers counts.
+  const show = mixer.onNow(), isDarkSoon = (show?.covers ?? show)?.id === null && !isCovered();
   if ((isOn === false || isDarkSoon) && await switchOff()) return;
   const colour = isDarkSoon ? DARK : ownColour.atTheEnd();
   if (light.setOwnColour && colour) await light.setOwnColour(colour);
   await light.stop();
 }
-/** Whether the pictures say how bright the show is. Those that measure the tree or the LEDs, those of a browser and
- * those that go with music do not, and nothing may come between them. */
-const isUsual = () => !(raw || isCovered() || isMeasuring(mixer.onNow().id));
+/** Whether the show is only there for a moment, over another one. */
+const isMoment = () => !!mixer.onNow()?.covers;
+/** Whether the pictures say how bright the show is. Those that measure the tree or the LEDs, those of a browser, those
+ * that go with music and those of a moment do not, and nothing may come between them. */
+const isUsual = () => !(raw || isCovered() || isMoment() || isMeasuring(mixer.onNow().id));
 /** Sees to it that the lights' own colour is like the pictures (own-colour.js). */
 async function keepOwnColour() {
   if (!light.setOwnColour) return;
@@ -295,7 +298,8 @@ function paint(frame, leftOut) {
   const before = paintedAt;
   paintedAt = now();
   light.paint(frame);
-  ownColour.add(frame, paintedAt, paintedAt - before);
+  // A party at the door bell says nothing about the colour that the lights should have of their own.
+  if (!isMoment()) ownColour.add(frame, paintedAt, paintedAt - before);
   painted++;
   even.frame(paintedAt, leftOut);
 }

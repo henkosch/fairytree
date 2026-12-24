@@ -70,7 +70,7 @@ test('switched on, the tree appears by itself', async () => {
   nobodyComplains();
   const device = ha.device();
   assert.equal(device.name, 'Christmas tree');
-  assert.deepEqual(Object.keys(device.parts), ['light', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
+  assert.deepEqual(Object.keys(device.parts), ['light', 'playing', 'picture', 'group', 'next', 'timetable', 'follow', 'music', 'music_effect', 'lights']);
   assert.ok(partOf('light').config.effect_list.length > 60);
   assert.ok(partOf('light').config.effect_list.includes(CANDLES));
   assert.deepEqual(partOf('group').config.options, [
@@ -128,6 +128,26 @@ test('a brightness from there does not end what somebody just chose', async () =
   assert.deepEqual([now.id, now.since, now.params], ['candles', show.since, show.params]);
 });
 
+test('it says what plays, and who decided that', async () => {
+  const now = () => [partOf('playing').state, partOf('playing').attributes.chosen_by, partOf('playing').attributes.by];
+  await soon('the effect', () => now().join() === `${CANDLES},Chosen by hand,hand`);
+  assert.equal(partOf('playing').attributes.show, 'candles');
+  const { written } = partOf('playing');
+  await tree.post('lights', { brightness: 65 });
+  await soon('it is darker', () => light().brightness === 65);
+  assert.equal(partOf('playing').written, written, 'a brightness is nothing new for it');
+  ha.ask(ha.device(), 'group', 'Quiet hours');
+  await soon('the group', () => now()[2] === 'group');
+  assert.equal(now()[0], light().effect);
+  await tree.post('lights', { on: false });
+  await soon('nothing', () => now().join() === 'Off,Chosen by hand,hand');
+  await tree.post('lights', { on: true });
+  ha.ask(ha.device(), 'group', 'No group');
+  ha.ask(ha.device(), 'light', { effect: CANDLES });
+  await soon('as before', () => now().join() === `${CANDLES},Chosen by hand,hand`);
+  nobodyComplains();
+});
+
 test('what cannot be done is answered with how things are, and told once in the log', async () => {
   const { states } = ha;
   for (let i = 0; i < 3; i++) ha.ask(ha.device(), 'light', { state: 'ON', effect: 'No such thing' });
@@ -158,7 +178,139 @@ test('groups take turns, and "next" is the next one', async () => {
   nobodyComplains();
 });
 
-test('the door bell of the guide: a party, and then back to what was on, in whatever order that comes', async () => {
+test('a group switches the lights on, and the word for none does not', async () => {
+  await tree.post('lights', { on: false });
+  await soon('dark', () => !light().on);
+  const { states } = ha;
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('an answer', () => ha.states > states);
+  assert.ok(!light().on);
+  ha.ask(ha.device(), 'group', 'Good night');
+  await soon('light', () => light().on && partOf('group').state === 'Good night');
+  const { show, groups } = await tree.state();
+  assert.ok(groups.find(one => one.id === 'g-night').shows.includes(show.id));
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('it ends', () => partOf('group').state === 'No group');
+  assert.ok(light().on);
+  nobodyComplains();
+});
+
+test('there is a picture of what is on, and only another one when that changes', async () => {
+  const stillOf = id => fs.readFileSync(path.join(import.meta.dirname, '..', 'web', 'clips', `${id}.jpg`));
+  const isPictureOf = bytes => partOf('picture').picture?.equals(bytes);
+  await tree.post('show', { id: 'aurora' });
+  await soon('the effect', () => isPictureOf(stillOf('aurora')));
+  const { pictures } = partOf('picture');
+  await tree.post('lights', { brightness: 50 });
+  await tree.post('show', { id: 'aurora', params: { seed: 5 } });
+  await soon('darker', () => light().brightness === 50);
+  ha.ask(ha.device(), 'light', { state: 'ON' });
+  await pause(1500);
+  assert.equal(partOf('picture').pictures, pictures);
+  await tree.post('lights', { on: false });
+  await soon('a dark tree', () => partOf('picture').pictures === pictures + 1);
+  const dark = partOf('picture').picture;
+  // Own ones have a picture as soon as they were filmed.
+  const { saved } = await tree.post('profile', { name: 'Mine', effect: 'candles', params: { flicker: 2 } });
+  await tree.post('show', { id: saved });
+  await soon('plain lights', () => light().on && !isPictureOf(dark));
+  const clips = path.join(DATA, 'clips');
+  fs.mkdirSync(clips, { recursive: true });
+  for (const [from, to] of [['candles.jpg', '.jpg'], ['candles.mp4', '.mp4']])
+    fs.copyFileSync(path.join(import.meta.dirname, '..', 'web', 'clips', from), path.join(clips, saved + to));
+  await soon('its own', () => isPictureOf(stillOf('candles')));
+  await tree.post('remove', { id: saved });
+  await tree.post('show', { id: 'candles' });
+  await soon('as before', () => light().effect === CANDLES);
+  nobodyComplains();
+});
+
+test('for a moment, in one message, and then everything is as it was', async () => {
+  const allOfIt = async () => {
+    const { show, brightness, rotate, group, by } = await tree.state();
+    return [show.id, show.params, brightness, rotate, group, by];
+  };
+  await tree.post('show', { id: 'candles', params: { flicker: 2 } });
+  await tree.post('lights', { brightness: 35 });
+  const { flash_time_short: short } = partOf('light').config;
+  for (const isOn of [true, false]) {
+    await tree.post('lights', { on: isOn });
+    await soon('that shows', () => light().on === isOn && light().brightness === 35);
+    const was = await allOfIt();
+    // As light.turn_on with effect, brightness and "flash: short".
+    ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Ice Disco', brightness: 100, flash: 2 });
+    await soon('the party', () => light().on && light().effect === 'Ice Disco' && light().brightness === 100);
+    assert.deepEqual([partOf('playing').state, partOf('playing').attributes.by], ['Ice Disco', 'moment']);
+    const { written } = partOf('playing');
+    await soon('back', () => light().on === isOn && light().brightness === 35);
+    assert.deepEqual(await allOfIt(), was);
+    assert.equal(partOf('playing').written, written + 1, 'no countdown on the way');
+  }
+  assert.equal(short, 5);
+  ha.ask(ha.device(), 'light', { state: 'ON', flash: 1 });
+  await soon('without an effect what was on last', () => light().on && light().effect === CANDLES);
+  await soon('and dark again', () => !light().on);
+  await tree.post('lights', { on: true });
+  await soon('light', () => light().on);
+  nobodyComplains();
+});
+
+test('the slider during a party over lights that are off does not switch them on for good', async () => {
+  await tree.post('show', { id: 'candles' });
+  await tree.post('lights', { on: false });
+  await soon('dark', () => !light().on);
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Ice Disco', flash: 3 });
+  await soon('the party', () => light().on);
+  ha.ask(ha.device(), 'light', { state: 'ON', brightness: 70 });
+  await soon('it is as bright as that', () => light().brightness === 70 && light().effect === 'Ice Disco');
+  await soon('dark again', () => !light().on);
+  await pause(300);
+  assert.equal((await tree.state()).show.id, null);
+  // ON alone says what it means.
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'Ice Disco', flash: 1 });
+  await soon('another one', () => light().on);
+  ha.ask(ha.device(), 'light', { state: 'ON' });
+  await soon('what was on last', () => light().effect === CANDLES);
+  assert.ok(light().on);
+  nobodyComplains();
+});
+
+test('the film of the guide: only dimmer, and back when that is said', async () => {
+  const { brightness } = light();
+  ha.ask(ha.device(), 'light', { brightness: 10, flash: 3600 });
+  await soon('dim', () => light().brightness === 10);
+  assert.deepEqual([light().effect, partOf('playing').attributes.by], [CANDLES, 'hand']);
+  ha.ask(ha.device(), 'light', { flash: 0 });
+  await soon('as before', () => light().brightness === brightness);
+  assert.ok(light().on);
+  nobodyComplains();
+});
+
+test('a scene in which the light is off leaves it off, whichever of its orders comes first', async () => {
+  const orders = [
+    () => ha.ask(ha.device(), 'light', { state: 'OFF' }),
+    () => ha.ask(ha.device(), 'group', 'Good night'),
+  ];
+  for (const isLightFirst of [true, false]) {
+    ha.ask(ha.device(), 'light', { state: 'ON', effect: CANDLES });
+    ha.ask(ha.device(), 'group', 'No group');
+    await soon('light', () => light().on && partOf('group').state === 'No group');
+    broker.inOnePiece(() => {
+      for (const ask of isLightFirst ? orders : orders.toReversed()) ask();
+    });
+    await soon('the group', () => partOf('group').state === 'Good night');
+    await pause(500);
+    assert.ok(!light().on, isLightFirst ? 'the light first' : 'the group first');
+  }
+  await pause(2000);
+  ha.ask(ha.device(), 'group', 'Quiet hours');
+  await soon('later a group switches it on again', () => light().on);
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('it ends', () => partOf('group').state === 'No group');
+  nobodyComplains();
+});
+
+test('back by a scene, as somebody may have it already, in whatever order that comes', async () => {
   const [bell, party] = ['Ice Disco', 'Good night'];
   await tree.post('lights', { brightness: 30 });
   ha.ask(ha.device(), 'group', party);
@@ -189,9 +341,11 @@ test('what is changed on the page shows there', async () => {
   await soon('the brightness', () => light().brightness === 55);
   await tree.post('rotate', { on: true, group: 'g-calm' });
   await soon('the group', () => partOf('group').state === 'Quiet hours');
+  const { pictures } = partOf('picture');
   await tree.post('group', { id: 'g-calm', name: 'Morning' });
   await soon('its new name', () => partOf('group').state === 'Morning');
   assert.ok(!partOf('group').config.options.includes('Quiet hours'));
+  await soon('the picture comes again after a new description', () => partOf('picture').pictures > pictures);
   await tree.post('rotate', { on: false, group: 'g-calm' });
   await tree.post('group', { id: 'g-calm', name: 'none' });
   await soon('a name that would mean nothing there', () => partOf('group').config.options.includes('none 2'));
@@ -220,6 +374,13 @@ test('while nothing may flash, nothing that flashes is offered or played', async
   ha.ask(ha.device(), 'light', { state: 'ON', effect: flashing });
   await soon('that is told', () => tree.said().includes('mqtt: tree 1, set: flashing'));
   assert.equal((await tree.state()).show.id, 'candles');
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: flashing, flash: 20 });
+  await pause(300);
+  const { show, moment } = await tree.state();
+  assert.deepEqual([show.id, moment], ['candles', null], 'nor for a moment');
+  ha.ask(ha.device(), 'light', { state: 'ON', effect: 'aurora', flash: 1 });
+  await soon('what does not flash is fine', () => partOf('playing').attributes.by === 'moment');
+  await soon('back', () => light().effect === CANDLES);
   await tree.post('lights', { flashing: true });
   await soon('it is back', () => partOf('light').config.effect_list.includes(flashing));
   nobodyComplains();
@@ -238,6 +399,7 @@ test('for the timetable it is "chosen by hand", and there is a way back', async 
   ha.ask(ha.device(), 'follow');
   await soon('back', async () => !(await tree.state()).timetable.by_hand);
   await soon('that shows', () => light().effect === CANDLES);
+  assert.equal(partOf('playing').attributes.chosen_by, 'By the timetable');
   ha.ask(ha.device(), 'timetable', 'OFF');
   await soon('switched off', () => partOf('timetable').state === 'OFF');
   assert.equal((await tree.state()).timetable.on, false);
@@ -267,6 +429,14 @@ test('two trees are two devices, and one that is renamed or removed is so there,
   ha.ask(ha.device('Hall'), 'light', { state: 'ON', effect: 'aurora' });
   await soon('it plays', () => light('Hall').effect === 'Northern Lights');
   assert.equal(light('Tree 1').effect, CANDLES, 'and the other one goes on');
+  ha.ask(ha.device('Hall'), 'light', { state: 'ON', effect: 'Ice Disco', flash: 2 });
+  await soon('a moment there', () => partOf('playing', 'Hall').attributes.by === 'moment');
+  assert.equal(partOf('playing', 'Tree 1').attributes.by, 'hand', 'and only there');
+  await soon('each has its picture', () => {
+    const [one, other] = ['Hall', 'Tree 1'].map(name => partOf('picture', name).picture);
+    return one && other && !one.equals(other);
+  });
+  await soon('back', () => light('Hall').effect === 'Northern Lights');
   await tree.post('tree', { id: saved, name: 'Attic' });
   await soon('renamed', () => ha.device('Attic') && ha.devices.size === 2);
   await tree.post('tree/remove', { id: saved });
@@ -320,6 +490,29 @@ test('when the computer fails the tree is greyed out, and afterwards it is the s
   nobodyComplains();
 });
 
+test('what an older version had described is taken over: the same parts under better names, and none is left', async () => {
+  await stop(tree.server);
+  const { topic, parts } = ha.device();
+  // As the version of 23 December 2026 said it.
+  const older = JSON.parse(broker.retained.get(topic));
+  delete older.components.playing;
+  delete older.components.picture;
+  older.components.group.name = 'Group taking turns';
+  older.components.lights.name = 'Lights reachable';
+  Object.assign(older.components.light, { flash: false, flash_time_short: undefined, flash_time_long: undefined });
+  broker.retained.clear();
+  broker.publish(topic, JSON.stringify(older), { retain: true });
+  ha = new StrictHomeAssistant(broker);
+  await soon('the older one is there', () => partOf('group')?.config.name === 'Group taking turns');
+  tree = await start();
+  await soon('the new one', () => partOf('group').config.name === 'Favourite group');
+  assert.deepEqual(Object.keys(ha.device().parts), Object.keys(parts));
+  await soon('it is complete', () => partOf('playing').state && partOf('picture').picture);
+  assert.equal(ha.devices.size, 1);
+  await connected();
+  nobodyComplains();
+});
+
 test('the password goes to no other address than the one it was given for', async () => {
   const other = await new StrictBroker().start();
   try {
@@ -353,6 +546,8 @@ test('another language is another set of names', async () => {
   await soon('it speaks Hungarian', () => ha.device()?.name === 'Karácsonyfa');
   await soon('and the effect', () => light()?.effect === 'Sarki fény');
   assert.ok(partOf('light').config.effect_list.every(name => !name.includes('\u00ad')));
+  assert.equal(partOf('playing').state, light().effect);
+  assert.equal(partOf('playing').attributes.chosen_by, 'Kézzel választva');
   nobodyComplains();
 });
 

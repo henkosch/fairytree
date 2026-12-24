@@ -4,7 +4,7 @@ What the modules of `web/app` agree on among themselves.
 
 ## Connection: with a server or without
 
-The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`, `password`), and the page hides the rest.
+The page never calls `fetch` for its data. `web/app/data/connection.js` returns an object with the same methods in two forms: one asks the server, the other (`in-browser.js`) keeps things in the browser's storage (the online demo, and working on effects). `connection.can` says what this form is able to do (`tree`, `setup`, `scan`, `timetable`, `clips`, `broker`, `backup`, `password`), and the page hides the rest.
 
 | Method | What it does |
 |---|---|
@@ -13,6 +13,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `lights({ on, brightness, flashing, fps })` | any of them |
 | `favourite(id, on, group)`, `rotate(on, group)` | without a group: the favourites |
 | `next()` | the next one of the group that takes turns |
+| `endMoment()` | back now from what is only there for a moment (`moment` in the state) |
 | `saveProfile(profile)`, `saveRecipe(recipe)`, `saveGroup(group)`, `remove(id)` | without an `id` a new one; the state then tells its id as `saved` |
 | `saveMusic({ on, effect, sensitivity, device })` | whether the tree follows a microphone device, and how; see `POST /api/music` |
 | `timetable({ on, slots, slot, remove, was, follow })` | any of them; `was`: how the entry was when it was opened. An error with the status 409 and `answer.now` if somebody else has changed it since |
@@ -25,6 +26,7 @@ The page never calls `fetch` for its data. `web/app/data/connection.js` returns 
 | `watchPictures(see)` | what covers the show on the lights and no page can draw ([http.md](http.md#what-comes-by-itself)): `see({ bytes })` for each picture and `see({ rest_s, fade_s })` at the end. Returns a function that ends it. Only with a server |
 | `watchSound(see)` | what the microphone devices in the home say, some 20 times a second ([http.md](http.md#what-comes-by-itself)): `see([{ id, name, ours, address, bands }])`, or `see(null)` while there is no connection for it. Returns a function that ends it. Only with a server |
 | `broker` | the connection to Home Assistant, there if `can.broker` is: `get()`, `change(settings)`; see `/api/mqtt` |
+| `backup` | all settings as one file, there if `can.backup` is: `get()`, `check(file)`, `restore(file)`, `before()`, `undo()`; see `/api/settings-backup`. `file` is a Blob of the type `application/json` |
 | `setup` | there if `can.setup` is: `get()`, `search(address)`, `blink(string)`, `save({ revision, strings, wound })`; see `/api/setup`. `saveTree({ id, name, sample })`, without an `id` a new one, `saveLook(look)`, `saveReceived({ on, port, resume })`, and `removeTree(id)`. `maps()` and `takeMaps({ revision, anew })`: `/api/setup/maps` |
 
 `can.tree` follows the state: with simulated strings only, there is no real tree, and what plays on the screen is all there is. When the server answers 401, a password was set, and the page loads again, so its sign-in page appears.
@@ -50,7 +52,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/microphone-sign.js` | the button on the picture with the tiny meter: there while the lights follow a microphone, of a device or of this page, and it leads to the choice of the microphone |
 | `shell/borrowing.js` | who has the screen instead of the current show |
 | `shell/trail.js`, `shell/side.js`, `shell/sheet.js`, `shell/places.js` | where one is; what is open beside the tree, and in the sheet; the bar with the places |
-| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`) |
+| `shell/title.js`, `shell/chooser.js`, `shell/tree-chooser.js`, `shell/trouble.js` | what is written on the picture and above the cards. They draw what the others know; of their own they have only what was said last, whether a hint stands there, and what is searched for (how: `shell/search.js`). The way to the lights that follow music is a tile among the cards while all are shown, and a line above them under Party |
 | `shell/bar.js` | what the bar below the picture has on a phone: while the row with the lights is out of sight (`lights-in-bar` on the body) it has the switch and the brightness, and `passed` says that the name of what plays is out of sight, too |
 | `shell/cards.js`, `shell/lights.js`, `shell/playing.js`, `shell/turns.js` | the cards, the row with the switch and the brightness, the buttons back and forward, the line of the group that takes turns: they know nothing of the page. `shell/back-and-forward.js` has what the two buttons need of it |
 | `shell/editing.js`, `shell/filming.js`, `shell/links.js`, `shell/sharing.js`, `shell/full-screen.js`, `shell/picture-away.js`, `shell/picture-menu.js` | one button or two each, the last one the menu behind "…" on a phone; `shell/buttons.js` has those that only call something |

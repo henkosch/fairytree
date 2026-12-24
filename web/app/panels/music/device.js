@@ -20,6 +20,7 @@ const WHY = {
   page: 'music.device_page',
   code: 'music.device_code',
   program: 'music.device_program',
+  moment: 'music.device_moment',
 };
 
 /** Whether the one that was chosen says nothing just now. */

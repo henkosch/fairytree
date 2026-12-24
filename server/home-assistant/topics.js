@@ -23,6 +23,7 @@ export function topicsOf(home) {
     },
     ofTree: tree => ({
       state: `${base}/${tree}/state`,
+      picture: `${base}/${tree}/picture`,
       set: what => `${base}/${tree}/${what}`,
       /** Its device in Home Assistant, and where that is described. */
       device: `${OURS}-${home}-${tree}`,

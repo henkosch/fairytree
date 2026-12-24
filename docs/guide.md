@@ -4,7 +4,7 @@
 
 This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Lights that follow music](#lights-that-follow-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -31,7 +31,7 @@ These buttons lead to the parts of the page. On a phone they are at the bottom, 
 | **Effects** | The cards, brightness, filters, favourites and groups |
 | **My effects** | Everything you have made, and the ways to a new effect: the effect lab and the effect editor |
 | **Timetable** | What plays when. The online demo has no timetable |
-| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), other light programs, music, a password for the page, pictures per second, language, signing out |
+| **Settings** | The list of your real trees, setting up the lights, measuring the tree, the sample trees, flashing effects, [Home Assistant](home-assistant.md), other light programs, music, a password for the page, saving and restoring all settings, pictures per second, language, signing out |
 
 ![The page on a phone: the tree at the top, the cards below; beside it the panel Colours and tempo](pictures/phone.jpg)
 
@@ -208,7 +208,7 @@ Under **Settings → Flashing effects** you can choose **Never play flashing eff
 
 ## Lights that follow music
 
-Choose **Party** above the cards and press **Lights that follow music**, or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button and eight small bars show live what the page hears; the lights follow only what reaches above the small marks on the bars.
+Press **Lights that follow music**: it is the fifth of the cards, and under **Party** the line above them. Or go to **Settings → Music**. There you choose who listens: **This device**, or **[A separate microphone device](music.md)**. This is about the first. Put the phone or computer where it hears the music, press **Start listening**, and allow the microphone when the browser asks. The light on the button and eight small bars show live what the page hears; the lights follow only what reaches above the small marks on the bars.
 
 - **Effect:** there are ten of them. The last four are the music's own versions of party effects you find among the cards, too: *Equalizer*, *Bass Drop*, *Disco Ball* and *Planes of Light*. You can change them while the music plays. They are not among the cards, and not for groups or the timetable.
 - **Microphone:** if the phone or computer has several, choose one here. The list appears once the browser has allowed the page to listen, and your choice is kept in this browser.
@@ -251,6 +251,20 @@ With two or more trees, choose at the top of the page which one to control. **Al
 
 **In Home Assistant** every tree is a device of its own, once you have connected it under **Settings → Home Assistant**: a light with all its effects, for dashboards and automations. This works wherever the program runs. In detail: [Home Assistant](home-assistant.md).
 
+## Saving and restoring all settings
+
+**Settings → Save and restore** puts everything you have set up into one file: for moving to another computer, or in case something goes wrong. If the tree runs as an app of Home Assistant, the backups of Home Assistant have all of it already.
+
+**Save to a file** hands the file to your browser, which usually puts it among the downloads. In it are your trees with their strings, measured positions and look, favourites and groups, the timetable, your own effects, brightness and the other settings. Not in it are the password of the page, the connection to Home Assistant, the videos of scans and cards, and drivers of your own. What the effect lab and the effect editor keep in the browser only, because you have not saved it yet, is not in it either.
+
+The file contains the addresses of the lights in your home network. It is meant for yourself, not for passing on. To share an effect, use a [link](#sharing-and-video).
+
+**Restore from a file** first shows what is in the file. If you say yes, it replaces everything that is set now. The password of the page stays the one you have. Lights that are off stay off; the others play on while the settings change. If the file contains effects written as code, they are tried first and appear some seconds later.
+
+**Undo the restore** brings back what was set before. Only the settings from before the last restore are kept. If they could not be restored, for example because a driver of your own is missing, the page tells you before you say yes.
+
+If the file comes from a newer version of the program, update the program first. If something in a file cannot be used, nothing is changed, and the page says which part it is.
+
 ## When something is wrong
 
 | What you see | What to do |
@@ -278,6 +292,7 @@ Go through this from the top. Most of it puts itself right. The log is in Home A
 | | `another string` | Other lights answer at its address, so nothing is sent there. Ours are looked for. If it stays like this, search for the string again in the setup. |
 | | `port taken` | Another program on the same computer is using the lights, perhaps a second copy of this one. End it. In Home Assistant it is usually the integration [Govee lights local](install.md#govee-lights-that-home-assistant-has-already). |
 | | what is wrong, such as `the address must be an IP address` | The entry of the string cannot be used. Correct it in the setup. |
+| | `not played: another string has a part of its controller` | Two strings are set to the same universes of a controller, or to the same lights. Only the first one plays. Correct one of them in the setup, or take it off. |
 | Does the string answer, and stays dark all the same? | `player stopped (...), starting again in 10 s`, again and again | The part of the program that draws for this string does not start. The lines before it say why. Restart the program, and if that does not help, report it. |
 | | `taken over` | WLED: its owner shows something else on it (*Override*). End it in WLED. |
 | | `switched off`, `turned down` | WLED: it was switched off in its own app during the show, or its brightness is very low there. This program does neither during a show. |

@@ -86,6 +86,24 @@ test('whoever asks gets the pictures as long as they cover the show, and then th
   assert.deepEqual(openMessages()(one).map(({ kind }) => kind), [KINDS.alive, KINDS.end]);
 });
 
+test('a moment covers what follows the music: its pictures end, and are back afterwards', HOW, async t => {
+  const ending = new AbortController();
+  t.after(() => ending.abort());
+  const heard = listen(ending.signal);
+  await follow();
+  await eventually('it is shown', () => heard.at(-1)?.kind === KINDS.picture);
+  const { show, moment } = await home.post('moment', { id: 'embers', seconds: 3 });
+  assert.deepEqual([show.id, moment.covers], ['embers', true]);
+  await eventually('the end', () => heard.at(-1).kind === KINDS.end, 1500);
+  assert.equal((await home.state()).music_device.why, 'moment');
+  const { length } = heard;
+  await pause(1500);
+  assert.ok(heard.slice(length).every(({ kind }) => kind !== KINDS.picture), 'not one in between');
+  await eventually('back', () => heard.at(-1).kind === KINDS.picture, 10000);
+  assert.deepEqual([(await home.state()).show.id, (await home.state()).music_device.on], ['velvet', true]);
+  await home.post('show', { id: 'velvet' });
+});
+
 /** Notes in the page for so long what its 3D tree shows, 24 values of each picture, and when. */
 const PLACES = Array.from({ length: 24 }, (_, i) => 1 + 25 * i);
 const noted = ms => `(async () => {

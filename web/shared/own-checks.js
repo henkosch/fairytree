@@ -30,6 +30,7 @@ export function openBackground({ next, check, done = () => {}, log = () => {}, a
       try {
         await check(one);
       } catch (e) {
+        if (isClosed) return;
         failed.add(one.key);
         log('not checked for flashing:', one.id, e.message);
       }

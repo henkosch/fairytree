@@ -1,5 +1,6 @@
 /* Choosing what is on, and how bright. See index.js. */
 import { RATES } from '../../web/shared/frame-rate.js';
+import { LONGEST_S } from '../moment.js';
 import { ALL, NEW_STATE, NOT_SAVED, NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
 export const requests = {
@@ -43,6 +44,46 @@ export const requests = {
       401: NOT_SIGNED_IN,
       403: refused({ flashing: 'It flashes, and nothing may.' }),
       404: UNKNOWN_TREE,
+      default: REFUSED,
+    },
+  },
+  'POST /api/moment': {
+    operationId: 'playForAMoment',
+    tags: ['Playing'],
+    summary: 'Plays a show, or sets another brightness, for some seconds, and then goes back',
+    description: 'Afterwards everything is as it was: the show with its settings, the brightness, a group that takes ' +
+      'turns, the timetable, or lights that are off. Whoever chooses something meanwhile gets it for good. A second ' +
+      'moment lies over the first.\n\nWithout an `id` it is what is on; if the lights are off, what was on last.',
+    querystring: { type: 'object', properties: { ...TREE, ...ALL } },
+    body: {
+      type: 'object',
+      required: ['seconds'],
+      properties: {
+        id: { type: 'string', description: 'The id of an effect, a profile or a recipe.' },
+        params: { description: "Only what differs from the show's own settings.", $ref: 'Params#' },
+        brightness: { type: 'integer', description: 'In percent.', minimum: 5, maximum: 100 },
+        seconds: {
+          type: 'integer',
+          description: 'For so long. 0: back now, and the rest does not count.',
+          minimum: 0,
+          maximum: LONGEST_S,
+        },
+      },
+      examples: [{ id: 'disco', brightness: 100, seconds: 20 }, { brightness: 10, seconds: 3600 }, { seconds: 0 }],
+    },
+    response: {
+      200: NEW_STATE,
+      400: refused({
+        'unknown effect': 'there is no such show.',
+        params: 'these are no settings.',
+        'broken settings': 'the effect cannot be checked with these settings.',
+        'brightness is 5 to 100': 'it is no whole number in this range.',
+        'seconds is 1 to 3600, or 0': 'it is no whole number in this range.',
+      }),
+      401: NOT_SIGNED_IN,
+      403: refused({ flashing: 'It flashes, and nothing may.' }),
+      404: UNKNOWN_TREE,
+      409: refused({ measuring: 'The tree is being measured just now.' }),
       default: REFUSED,
     },
   },

@@ -369,6 +369,21 @@ test('whoever chooses an effect switches it off; dark lights, a scan and others 
   assert.equal(now.mode.state().ended, null);
 });
 
+test('what is there for a moment covers it, and the switch stays on', t => {
+  const now = tree(t);
+  now.hears(song(), 6);
+  now.else = 'moment';
+  now.show('rings');
+  assert.deepEqual([now.mode.state().shown, now.mode.state().why], [false, 'moment']);
+  assert.equal(now.ends().at(-1).fade_s, 1.5);
+  const since = now.pictures().length;
+  now.hears(song(), 20);
+  assert.equal(now.pictures().length, since);
+  now.else = null;
+  now.hears(song(), 4);
+  assert.deepEqual([now.mode.state().shown, now.mode.state().on], [true, true]);
+});
+
 test('from one device to another the pictures blend, and the show does not come back in between', t => {
   const now = tree(t, { kept: { on: true, effect: 'equalizer', device: 'nonsense' } });
   assert.equal(now.mode.state().device, null);

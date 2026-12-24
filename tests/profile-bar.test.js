@@ -92,3 +92,20 @@ test('who switches the lights off by hand learns when they come back', () => {
   assert.doesNotMatch(says(null, 'c'), /on again/);
   assert.match(says('snow', 'b'), /Chosen by hand, until 22:00/);
 });
+
+test('what is there for a moment is said with its end, and there is a way back now', () => {
+  const box = element('div');
+  const asked = [];
+  const row = createLights(box, { t, act: { endMoment: () => asked.push('back') } });
+  const timetable = { on: true, slots: [], no_time: true };
+  const show = moment => {
+    row.show({ show: { id: 'disco' }, brightness: 100, groups: [], timetable, moment });
+    return box.textContent;
+  };
+  const at = new Date(Date.now() + 600e3);
+  const time = [at.getHours(), at.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+  assert.ok(show({ left_s: 600, covers: true }).includes(`For a moment, until ${time}`));
+  [...box.querySelectorAll('button')].find(one => one.textContent === 'Back now').onclick();
+  assert.deepEqual(asked, ['back']);
+  assert.match(show(null), /does not know the time yet/, 'then the timetable has the line again');
+});

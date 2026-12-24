@@ -28,7 +28,7 @@ If you want it on phones and tablets without Home Assistant, too, switch on **Th
 
 Settings, effects and drivers of your own are in the app's folder under `app_configs` (`addon_configs` before Home Assistant renamed its add-ons), which *Samba share* and the file editors of Home Assistant show. Effects go into `effects`, drivers into `drivers`. The backups of Home Assistant include all of it.
 
-To move a tree here from another computer: stop the program there and this app here, copy everything from the old `data` folder into the app's folder, and start the app.
+To move a tree here from another computer: on the page of the tree there, press **Settings**, **Save and restore**, **Save to a file**, end the program there, and restore the file on the same page here. The password of the page, the connection to Home Assistant, videos and drivers of your own do not come along. If you want everything, stop the program there and this app here, copy everything from the old `data` folder into the app's folder, and start the app.
 
 ## If something does not work
 

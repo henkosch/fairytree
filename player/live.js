@@ -63,10 +63,11 @@ export function openLive() {
     since = null;
   }
   return {
-    /** It begins, or it ends: { start, end, fade_s }. A second end only changes how fast it goes on
+    /** It begins, also once more after an end, or it ends: { start, end, fade_s }. A second end only changes how fast it goes on
      * from where it is. */
     set(next, t) {
-      if (next.start !== start) {
+      const isBack = held !== null && next.end === undefined;
+      if (next.start !== start || isBack) {
         start = next.start;
         forget();
         stood = null;

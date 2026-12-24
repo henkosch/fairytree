@@ -37,8 +37,8 @@ export function ownRecipe(kept) {
 }
 
 const MOST = 200;
-/** The own recipes. `save()` is called after every change. */
-export function openRecipes(list, save) {
+/** The own recipes. `save()` is called after every change, and `note()` when something was found out about them. */
+export function openRecipes(list, { save, note }) {
   return {
     list: () => list,
     take(lists) {
@@ -62,12 +62,12 @@ export function openRecipes(list, save) {
     measured(kept, flashes) {
       if (!list.includes(kept)) return;
       list = list.map(r => (r === kept ? { ...r, flashes } : r));
-      save();
+      note();
     },
     forgetMeasured() {
       if (!list.some(r => r.flashes !== undefined)) return;
       list = list.map(({ flashes, ...r }) => r);
-      save();
+      note();
     },
     remove(id) {
       if (!list.some(r => r.id === id)) return false;

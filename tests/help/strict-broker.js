@@ -15,6 +15,15 @@ const NOT_AUTHORIZED = 5;
 const REFUSED_FILTER = 0x80;
 const strictText = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
+/** What is no text, as a picture, stays bytes. */
+function textOrBytes(bytes) {
+  try {
+    return strictText.decode(bytes);
+  } catch {
+    return Buffer.from(bytes);
+  }
+}
+
 class Fault extends Error {}
 /** A rule of the specification, by its number there. */
 function must(isFine, rule, what) {
@@ -289,7 +298,7 @@ export class StrictBroker {
     const topic = fields.text();
     must(topic.length > 0, '4.7.3-1', 'an empty topic');
     must(!/[+#]/.test(topic), '3.3.2-2', `wildcards in ${topic}`);
-    const text = fields.rest().toString();
+    const text = textOrBytes(fields.rest());
     this.heard.push({ topic, text, retain });
     this.publish(topic, text, { retain });
   }

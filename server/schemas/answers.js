@@ -59,7 +59,8 @@ export const NOT_SIGNED_IN = refused({ 'sign in first': 'A password is set, and 
 export const UNKNOWN_TREE = refused({ 'unknown tree': 'There is no tree with the id in `tree`.' });
 export const NOT_SAVED = refused({
   'not saved': 'It could not be kept, because the disk is full or another program holds the file. Then everything is as ' +
-    'before, but for a darker brightness and "never flash", which hold until the next start.',
+    'before, but for a darker brightness and "never flash", which hold until the next start; `unsaved` in the state says ' +
+    'so of the brightness.',
 });
 /** Any other status. */
 export const REFUSED = {

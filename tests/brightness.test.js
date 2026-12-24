@@ -6,6 +6,7 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { openBrightness, openFlashingRule, openFrameRate } from '../server/brightness.js';
 import { openProgram } from '../server/program.js';
+import { endOldPattern } from '../server/scan-pattern.js';
 import { openShow } from '../server/show.js';
 import { NotSaved, openStore } from '../server/store.js';
 import { openBook } from '../web/shared/book.js';
@@ -44,9 +45,10 @@ function treeOn(folder, time) {
   const book = openBook({ groups: store.read('favourites'), profiles: [] }, { find, shows, save: () => {} });
   const show = openShow(store, find, { wall: () => clock.wall });
   const lights = openBrightness(store, { file: 'settings', mayFlash: () => true });
+  endOldPattern(store, show, find, () => clock.wall);
   const program = openProgram({ store, show, book, lights, find, isMeasuring, wall: () => clock.wall });
   opened.push(program, show, lights);
-  return { store, clock, lights, program };
+  return { store, clock, show, lights, program };
 }
 /** The power goes just now: the folder as it is on the disk. */
 function cut(folder) {
@@ -54,6 +56,11 @@ function cut(folder) {
   fs.cpSync(folder, left, { recursive: true });
   return left;
 }
+
+/** Nothing can be written over a folder, just as on a full disk. */
+const blocked = (folder, name) => path.join(folder, `${name}.json${name === 'settings' ? '.bak' : ''}.tmp`);
+const block = (folder, name) => fs.mkdirSync(blocked(folder, name), { recursive: true });
+const unblock = (folder, name) => fs.rmdirSync(blocked(folder, name));
 
 test('a power cut just after a slot began: its brightness holds, and nobody has set it by hand', () => {
   const folder = fresh();
@@ -89,6 +96,103 @@ test('a power cut between the two files, or a disk that was full: the slot count
   assert.equal(woken.program.state().timetable.by_hand, true);
 });
 
+/** The evening has gone by, and the slot of 22:00 began while these files could not be written. */
+function nightBegan(slot, ...held) {
+  const folder = fresh();
+  openStore(folder).write('favourites', { groups: [{ id: 'favourites', shows: ['snow'] }, { id: 'calm', shows: ['candles', 'aurora'] }] });
+  const tree = treeOn(folder, '18:00');
+  tree.program.setTimetable({ slots: [EVENING, slot] });
+  assert.equal(tree.show.get().id, 'snow');
+  for (const name of held) block(folder, name);
+  tree.clock.wall = at('22:00');
+  tree.program.tick();
+  /** The power goes, and the lights are on again a little later. */
+  const restart = time => {
+    const left = cut(folder);
+    for (const name of held) fs.rmSync(blocked(left, name), { recursive: true, force: true });
+    return treeOn(left, time);
+  };
+  return { ...tree, folder, restart };
+}
+const NIGHTS = [
+  ['lights off', OFF, [null]],
+  ['a show', { ...NIGHT, play: { show: 'candles' } }, ['candles']],
+  ['a group', { ...NIGHT, play: { group: 'calm' } }, ['candles', 'aurora']],
+  ['a group that takes turns', { ...NIGHT, play: { group: 'calm' }, every_min: 20 }, ['candles', 'aurora']],
+];
+
+test('the slot of the night holds after a restart, whichever of the two files could not be saved', () => {
+  for (const [what, slot, expected] of NIGHTS) {
+    for (const held of [[], ['show'], ['timetable'], ['show', 'timetable']]) {
+      const { show, program } = nightBegan(slot, ...held).restart('23:30');
+      assert.ok(expected.includes(show.get().id), `${what}, not saved: ${held}: ${show.get().id}`);
+      assert.equal(program.state().timetable.by_hand, false, `${what}, not saved: ${held}`);
+    }
+  }
+});
+
+test('the files of an older version do not say when they were written: the slot holds all the same', () => {
+  const night = nightBegan(OFF, 'show');
+  const { begun, ...timetable } = night.store.read('timetable');
+  night.store.write('timetable', { ...timetable, begun: { at: begun.at, slot: begun.slot } });
+  const { saved, ...shown } = night.store.read('show');
+  assert.ok(saved < begun.since);
+  fs.writeFileSync(path.join(night.folder, 'show.json'), JSON.stringify(shown));
+  assert.equal(night.restart('23:30').show.get().id, null);
+});
+
+test('what somebody chose in the middle of a slot is still on after a restart', () => {
+  for (const [what, slot] of NIGHTS) {
+    // Also if only the show got to the disk, and not that somebody chose it.
+    for (const held of [[], ['timetable']]) {
+      const night = nightBegan(slot);
+      for (const name of held) block(night.folder, name);
+      night.clock.wall = at('22:30');
+      night.program.pick('storm', {});
+      assert.equal(night.restart('23:30').show.get().id, 'storm', `${what}, not saved: ${held}`);
+    }
+  }
+});
+
+test('lights that somebody switched stay so after a restart, and it is known that it was by hand', () => {
+  for (const [what, slot] of NIGHTS) {
+    for (const held of [[], ['timetable']]) {
+      const night = nightBegan(slot), message = `${what}, not saved: ${held}`;
+      for (const name of held) block(night.folder, name);
+      night.clock.wall = at('22:30');
+      if (slot.play) night.program.switchOff();
+      else night.program.switchOn();
+      const woken = night.restart('23:30');
+      assert.equal(woken.show.get().id === null, !!slot.play, message);
+      assert.equal(woken.program.state().timetable.by_hand, true, message);
+      // On again: the group goes on, as if nothing had happened.
+      woken.program.switchOn();
+      assert.equal(woken.program.state().rotate, what === 'a group that takes turns', message);
+    }
+  }
+});
+
+test('what plays gets another name or other settings in the middle of a slot, and keeps them after a restart', () => {
+  const folder = fresh(), tree = treeOn(folder, '18:00');
+  tree.program.pick('snow', {});
+  tree.clock.wall = at('18:10');
+  // The slot finds its show on already, so nothing is written then.
+  tree.program.setTimetable({ slots: [EVENING] });
+  tree.clock.wall = at('18:20');
+  tree.show.rename('aurora');
+  assert.equal(treeOn(cut(folder), '18:30').show.get().id, 'aurora');
+});
+
+test('a scan that ends with the restart does not make the evening go on through the night', () => {
+  const night = nightBegan(OFF, 'show');
+  // The pattern was put on in the evening, when the snow was on.
+  const store = openStore(night.folder);
+  unblock(night.folder, 'show');
+  store.write('show', { id: 'scan', params: {}, since: new Date(at('20:30')).toISOString(), saved: at('20:30') });
+  store.write('scans/pattern', { before: { id: 'snow', params: {} } });
+  assert.equal(night.restart('23:30').show.get().id, null);
+});
+
 test('switched on at night while the timetable has them off: dim, also if the power goes right then', () => {
   const folder = fresh();
   treeOn(folder, '18:00').program.setTimetable({ slots: [EVENING, OFF] });
@@ -97,11 +201,6 @@ test('switched on at night while the timetable has them off: dim, also if the po
   assert.equal(tree.lights.brightness(), 30);
   assert.equal(treeOn(cut(folder), '23:05').lights.brightness(), 30);
 });
-
-/** Nothing can be written over a folder, just as on a full disk. */
-const blocked = (folder, name) => path.join(folder, `${name}.json${name === 'settings' ? '.bak' : ''}.tmp`);
-const block = (folder, name) => fs.mkdirSync(blocked(folder, name), { recursive: true });
-const unblock = (folder, name) => fs.rmdirSync(blocked(folder, name));
 
 test('what cannot be kept is an error, and nothing has changed but what is darker or calmer', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -136,6 +235,65 @@ test('what cannot be kept is an error, and nothing has changed but what is darke
   t.mock.timers.tick(1000);
   tree.program.setBrightness(45);
   assert.equal(treeOn(cut(folder), '18:10').lights.brightness(), 45);
+});
+
+test('a brightness that could not be saved is said, and tried again until it is', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const said = t.mock.method(console, 'log', () => {});
+  const linesAbout = text => said.mock.calls.filter(call => call.arguments.join(' ').includes(text)).length;
+  const folder = fresh();
+  const lights = openBrightness(openStore(folder), { file: 'settings', mayFlash: () => true });
+  const kept = () => openStore(folder).read('settings').brightness;
+  lights.setBrightness(75);
+  block(folder, 'settings');
+  // Both were answered with 200, the second one before anybody could know.
+  lights.setBrightness(20);
+  assert.equal(lights.isUnsaved(), false);
+  t.mock.timers.tick(1000);
+  assert.deepEqual([lights.brightness(), kept(), lights.isUnsaved()], [20, 75, true]);
+  for (let i = 0; i < 20; i++) t.mock.timers.tick(60e3);
+  assert.equal(linesAbout('settings.json'), 1, 'the log is not filled');
+  unblock(folder, 'settings');
+  t.mock.timers.tick(60e3);
+  assert.deepEqual([lights.brightness(), kept(), lights.isUnsaved()], [20, 20, false]);
+  // What is not kept does not stay if it is brighter. That is said, too, until something can be saved again.
+  t.mock.timers.tick(1000);
+  lights.setBrightness(30);
+  block(folder, 'settings');
+  lights.setBrightness(90);
+  t.mock.timers.tick(1000);
+  assert.deepEqual([lights.brightness(), lights.isUnsaved()], [30, true]);
+  assert.throws(() => lights.setBrightness(10), NotSaved);
+  lights.setBrightness(30);
+  assert.equal(lights.isUnsaved(), false, 'back at the one that is on the disk');
+  assert.throws(() => lights.setBrightness(10), NotSaved);
+  assert.equal(lights.isUnsaved(), true, 'darker holds, and is not saved');
+  unblock(folder, 'settings');
+  lights.setBrightness(40);
+  assert.deepEqual([kept(), lights.isUnsaved()], [40, false], 'gone as soon as a save works');
+});
+
+test('what the tree shows and what the timetable notes are saved as soon as that is possible again', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const night = nightBegan(OFF, 'show', 'timetable');
+  assert.equal(night.show.isUnsaved(), true);
+  assert.equal(night.store.read('show').id, 'snow');
+  for (const name of ['show', 'timetable']) unblock(night.folder, name);
+  t.mock.timers.tick(60e3);
+  assert.equal(night.show.isUnsaved(), false);
+  assert.equal(night.store.read('show').id, null);
+  assert.equal(night.store.read('timetable').begun.slot.id, 'off');
+  // The settings somebody is just changing are saved a second later, when nobody waits for the answer any more.
+  night.program.pick('snow', {});
+  block(night.folder, 'show');
+  night.program.pick('snow', { speed: 2 });
+  assert.equal(night.show.isUnsaved(), false);
+  t.mock.timers.tick(1000);
+  assert.equal(night.show.isUnsaved(), true);
+  // The end is the last try.
+  unblock(night.folder, 'show');
+  night.show.close();
+  assert.deepEqual(openStore(night.folder).read('show').params, { speed: 2 });
 });
 
 test('a slot begins also on a full disk', () => {

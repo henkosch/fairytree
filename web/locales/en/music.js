@@ -33,6 +33,7 @@ export default {
   device_page: 'The tree follows the music that a phone or computer hears just now.',
   device_code: 'Somebody is trying code on the tree just now. After that it follows the music again.',
   device_program: 'Another light program plays on the tree just now. After that it follows the music again.',
+  device_moment: 'Something else is on the tree for a moment. After that it follows the music again.',
   device_missing: '{device} cannot be heard just now, so the tree goes on with its usual effect. It takes no other device by itself: choose another one below.',
   device_which: 'Which device?',
   device_any: 'Whichever can be heard',

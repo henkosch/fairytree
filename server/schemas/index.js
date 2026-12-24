@@ -18,10 +18,13 @@ import * as scan from './scan.js';
 import * as music from './music.js';
 import * as live from './live.js';
 import * as homeAssistant from './home-assistant.js';
+import * as settingsFile from './settings-file.js';
 import * as security from './security.js';
 import * as service from './service.js';
 
-const PARTS = [answers, state, playing, ownShows, timetable, setup, trees, scan, music, live, homeAssistant, security, service];
+const PARTS = [
+  answers, state, playing, ownShows, timetable, setup, trees, scan, music, live, homeAssistant, settingsFile, security, service,
+];
 /** Those with an `$id`. */
 export const shared = PARTS.flatMap(part => part.shared ?? []);
 /** Every request, { 'GET /api/state': its schema }, in the order in which they are shown. */
@@ -52,6 +55,8 @@ is no CORS.
 | 403 | Asked from another website, under a name that is not known here, or past Home Assistant |
 | 404 | \`unknown\`: there is no such request. \`unknown tree\`: no such tree |
 | 405 | Neither \`GET\` nor \`POST\` |
+| 409 | \`changed meanwhile\`: all settings were restored from a file while the request was under way, and what it \
+changed is gone |
 | 411 | A body without its length |
 | 413 | The body is too large |
 | 415 | The body is not sent as JSON |
@@ -74,6 +79,7 @@ const TAGS = {
   'Live pictures': 'Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: ' +
     `[code.md](${DOCS}/contracts/code.md).`,
   'Home Assistant': `The connection by way of an MQTT broker. What is said there: [mqtt.md](${DOCS}/contracts/mqtt.md).`,
+  'Saving and restoring': `Everything that is set, as one file: [settings-file.md](${DOCS}/contracts/settings-file.md).`,
   Security: 'The password of the page.',
   Service: 'For whoever looks after the program.',
 };

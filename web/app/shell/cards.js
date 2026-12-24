@@ -3,6 +3,8 @@
  */
 import { createCard } from './card.js';
 
+/** So many cards come before the tile: on a phone the first two rows, so all that is seen at first stays in its place. */
+const BEFORE_TILE = 4;
 const PLAYS_FROM = 0.35; // so much of a video has to be in sight before it runs
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -13,8 +15,9 @@ function isAlike(a, b) {
 }
 
 /** `act.play(id)`, `act.star(id, on)` and `act.edit(id)` say what a tap does; `clipOf(id)` is
- * { video, still }, their addresses, or null: then the card's picture is drawn. */
-export function createCards(box, { act, clipOf }) {
+ * { video, still }, their addresses, or null: then the card's picture is drawn. `tile` is in the box, too: it leads to
+ * the lights that follow music, and stands among the cards as long as all of them are shown. */
+export function createCards(box, { act, clipOf, tile }) {
   const cards = new Map(); // id -> its card; made once, then only shown, hidden and marked
   let state = { shows: [], mood: '', only: null, flashing: true, favourites: [], here: null, tree: null };
 
@@ -76,6 +79,10 @@ export function createCards(box, { act, clipOf }) {
     cards.set(show.id, card);
     card.write();
   }
+  function putTile(shows) {
+    const next = cards.get(shows[BEFORE_TILE]?.id)?.element;
+    if (next && after(tile) !== next) next.before(tile);
+  }
   /** Own shows come, go and change; the other cards stay as they are. */
   function sync(shows) {
     const wanted = new Map(shows.map(show => [show.id, show]));
@@ -84,13 +91,15 @@ export function createCards(box, { act, clipOf }) {
     for (const show of shows) {
       if (!cards.has(show.id)) add(show);
       const { element, shot } = cards.get(show.id);
-      const place = after(before);
+      const next = after(before);
+      const place = next === tile ? after(tile) : next;
       if (element !== place) {
         box.insertBefore(element, place);
         lookAgain(shot); // a video that is moved stands still
       }
       before = element;
     }
+    putTile(shows);
   }
   function isWanted({ id, effect, flashes }) {
     if (state.mood && effect.mood !== state.mood) return false;
@@ -112,6 +121,7 @@ export function createCards(box, { act, clipOf }) {
         isOnTree: id === state.tree,
       });
     }
+    tile.hidden = !!(state.mood || state.only);
     putUnder();
     return count;
   }

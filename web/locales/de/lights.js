@@ -19,4 +19,6 @@ export default {
   sunday: 'am Sonntag um {time} Uhr',
   no_time: 'Dieser Computer weiß noch nicht, wie spät es ist. Sobald er es weiß, geht der Zeitplan weiter.',
   back: 'Zurück zum Zeitplan',
+  moment: 'Für kurze Zeit, bis {time} Uhr',
+  end_moment: 'Jetzt zurück',
 };

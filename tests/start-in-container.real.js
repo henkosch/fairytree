@@ -43,3 +43,14 @@ test('root hands over the folder of the settings, not what a link in it leads to
     ['user', 1000],
   ]);
 });
+
+test('a disk that takes no writes any more does not keep the program from starting', t => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-container-'));
+  t.after(() => fs.rmSync(data, { recursive: true, force: true }));
+  const isReadOnly = `fs.lchownSync = () => { throw Object.assign(new Error('read-only'), { code: 'EROFS' }); };`;
+  const first = 'data:text/javascript,' + encodeURIComponent(`${PRETENDED_ROOT}\n${isReadOnly}`);
+  const env = { ...process.env, TREE_DATA: data, SUPERVISOR_TOKEN: '' };
+  const said = execFileSync(process.execPath, ['--import', first, PROGRAM], { env, encoding: 'utf8' });
+  assert.match(said, /cannot hand over the settings: read-only/);
+  assert.match(said, /"user",1000/, 'it is no root any more all the same');
+});

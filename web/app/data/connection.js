@@ -12,6 +12,7 @@
  *   lights({ on, brightness, flashing, fps })
  *   favourite(id, on, group), rotate(on, group)
  *   next()             the next one of the group that takes turns
+ *   endMoment()        back now from what is only there for a moment; there if can.tree is
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
  *   saveMusic({ on, effect, sensitivity, device })   whether the tree follows a microphone device; there if can.tree is
@@ -27,6 +28,8 @@
  *                      address, bands }]), whoever speaks (web/music/values.js), or see(null) while there is no
  *                      connection for it. Returns what ends it; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
+ *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
+ *                      api/settings-backup; or null
  *   setPassword(password)     for the page, null for none; there if can.password is
  *   signOut()
  *
@@ -50,6 +53,8 @@ import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
 const AGAIN_MS = 1000; // until the next try without one
+const JUST_AFTER_MS = 200;
+const ALL_ANEW_MS = 60000; // for other settings everywhere: all lights are asked, and some take their time
 
 /** Finds out which form applies. Files on GitHub Pages have no server behind
  * them, so there is nothing to ask. `at` is as for lookAt. */
@@ -119,6 +124,7 @@ function onServer(first, { tree, all = false, signal }) {
     tree: isReal(first),
     setup: isPlayedHere,
     broker: isPlayedHere,
+    backup: isPlayedHere,
     scan: true,
     timetable: true,
     clips: true,
@@ -190,7 +196,7 @@ function onServer(first, { tree, all = false, signal }) {
   async function change(path, body) {
     const { turn } = said;
     try {
-      const answer = await ask((path === 'lights' ? toAll : of)(path), body);
+      const answer = await ask((['lights', 'moment'].includes(path) ? toAll : of)(path), body);
       hear(answer, said.nextNumber(), turn);
       return answer.body;
     } catch (e) {
@@ -229,7 +235,9 @@ function onServer(first, { tree, all = false, signal }) {
     }
     isPolling = false;
     clearTimeout(timer);
-    if (!document.hidden) timer = setTimeout(poll, misses ? AGAIN_MS : POLL_MS);
+    // What is there for a moment is asked for again as soon as it is over.
+    const pause_ms = Math.min(POLL_MS, 1000 * (said.state().moment?.left_s ?? Infinity) + JUST_AFTER_MS);
+    if (!document.hidden) timer = setTimeout(poll, misses ? AGAIN_MS : pause_ms);
   }
 
   return {
@@ -263,6 +271,7 @@ function onServer(first, { tree, all = false, signal }) {
     },
     favourite: (id, on, group) => change('favourite', { id, on, group }),
     rotate: (on, group) => change('rotate', { on, group }),
+    endMoment: () => change('moment', { seconds: 0 }),
     // A choice still on its way comes first, or it would undo this one.
     async next() {
       await chosen?.catch(() => {});
@@ -283,6 +292,19 @@ function onServer(first, { tree, all = false, signal }) {
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await ask(of('mqtt'), settings)).body,
+    },
+    backup: {
+      get: async () => (await ask(of('settings-backup'), undefined, 15000)).body,
+      check: async file => (await ask(of('settings-backup/check'), file, ALL_ANEW_MS)).body,
+      async restore(file) {
+        await ask(of('settings-backup/restore'), file, ALL_ANEW_MS);
+        poll();
+      },
+      before: async () => (await ask(of('settings-backup/before'))).body,
+      async undo() {
+        await ask(of('settings-backup/undo'), {}, ALL_ANEW_MS);
+        poll();
+      },
     },
     // Sending a video and making it small takes a while.
     async saveClip(id, video) {

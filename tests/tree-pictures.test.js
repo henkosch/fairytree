@@ -131,6 +131,17 @@ test('an answer ends within a minute, for nobody knows whether the page is still
   }
 });
 
+test('when all answers are ended, as for a restore of settings, nothing that waited comes after the end', t => {
+  const { streams, show, pass, page } = server(t);
+  const slow = page({ isQuick: false });
+  show(1);
+  streams.closeAll();
+  slow.take();                         // only now the network has taken the first piece
+  pass(5000);
+  assert.deepEqual(slow.heard.map(({ kind }) => kind), [KINDS.alive]);
+  assert.equal(streams.count(), 0);
+});
+
 test('one by one is possible, and there is a limit to the pages', t => {
   const { pictures, streams, show, page } = server(t);
   const kindsNow = () => openMessages()(streams.watch({ topics: [pictures], isOne: true })).map(({ kind }) => kind);

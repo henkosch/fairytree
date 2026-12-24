@@ -6,9 +6,69 @@ Ez az oldal arról szól, hogyan lesz a fából lámpa a Home Assistantban. Hogy
 
 A fa magától megjelenhet a Home Assistantban, lámpaként, az összes effektjével. Onnan is kapcsolhatod, és automatizmusokban is használhatod. A kettő MQTT-n keresztül beszél egymással, ami szinte minden Home Assistantban megvan, vagy pár perc alatt telepíthető.
 
-**Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
+**Mennyire próbáltuk ki:** egy valódi Home Assistanttal (2026.12) és a Mosquitto brókerével: a lámpát, az effektjeit, a csoportokat és a gombokat. A képet, a *Most látható* részt, a rövid időre kért effekteket, a kártyát, a tervrajzot, a lenti példa automatizmusokat, a titkosított kapcsolatot és a régebbi változatokat csak tesztekben, utánzott brókerrel. Ha nálad valami máshogy működik, [írd meg](https://github.com/henkosch/magic-fairy-tree/issues/new/choose).
 
 Home Assistant 2024.11 vagy újabb kell hozzá.
+
+## Kártya az irányítópultra
+
+Ha a fa már ott van a Home Assistantban ([Beállítás](#beállítás)), saját helyet kaphat egy irányítópulton: egy kép arról, ami éppen megy, a fényerő, a kedvenc effektjeid, a csoportok, és visszaút az időzítéshez.
+
+**A rövid út:** nyisd meg a **Beállítások → Eszközök és szolgáltatások → MQTT** oldalt, majd a fádat. Az **Add to… → Add to a dashboard** (hozzáadás egy irányítópulthoz) egyszerre kiteszi az összes részét (Home Assistant 2026.11 vagy újabb).
+
+**A szebb út,** egy szakaszokból álló irányítópulton:
+
+1. Nyomd meg a ceruzát a jobb felső sarokban, majd hozz létre egy új, kézzel összerakott szakaszt (**Create section → Manual section**).
+2. Nyomd meg az új szakasz ceruzáját, az ablak menüjében válaszd a **Szerkesztés YAML-ként** pontot, és ezt tedd az ott lévő szöveg helyére:
+
+```yaml
+type: grid
+cards:
+  - type: picture-entity
+    entity: image.karacsonyfa_kep
+    show_name: false
+    show_state: false
+    fit_mode: cover
+    tap_action: {action: more-info}
+    grid_options: {columns: 4, rows: 4}
+  - type: tile
+    entity: light.karacsonyfa
+    state_content: [state, effect]
+    features:
+      - type: light-brightness
+      - type: light-effect
+        effects: [Gyertyák, Hóesés, Jégdiszkó]
+    grid_options: {columns: 8, rows: 3}
+  - type: tile
+    entity: sensor.karacsonyfa_most_lathato
+    state_content: [state, chosen_by]
+    grid_options: {columns: 8, rows: 1}
+  - type: tile
+    entity: select.karacsonyfa_kedvenccsoport
+    features: [{type: select-options}]
+    grid_options: {columns: 12}
+  - type: tile
+    entity: button.karacsonyfa_kovetkezo_effekt
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.karacsonyfa_kovetkezo_effekt}
+    grid_options: {columns: 6}
+  - type: tile
+    entity: button.karacsonyfa_vissza_az_idoziteshez
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target: {entity_id: button.karacsonyfa_vissza_az_idoziteshez}
+    visibility:
+      - {condition: state, entity: button.karacsonyfa_vissza_az_idoziteshez, state_not: unavailable}
+    grid_options: {columns: 6}
+```
+
+3. Írd bele a saját neveidet. Az eszköz oldalán találod őket: koppints egy részre, majd a fogaskerékre, ott az **Entitásazonosító**. A fa nevétől és a nyelvtől függ, és később nem változik, így származhat a rész egy régebbi nevéből is.
+4. Az `effects` sorba azokat írd, amelyeket kéznél szeretnél tartani, pontosan úgy, ahogy a lámpa listájában állnak. E nélkül a sor nélkül az összes választható.
+
+Az effektválasztóhoz a csempén (`light-effect`) Home Assistant 2026.9 kell. Régebbinél hagyd ki a két sorát; ha a csempére koppintasz, ott az összes effekt. Az utolsó gomb csak akkor látszik, ha a fának van időzítése.
 
 ## Beállítás
 
@@ -41,19 +101,25 @@ Minden fa egy eszköz, ezekkel a részekkel:
 | Rész | Mit csinál |
 |---|---|
 | A lámpa, amelynek a neve a fáé | Be- és kikapcsolás, fényerő, és az effektek: a programéi és a sajátjaid |
-| Váltakozó csoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás* |
+| Most látható | Amit a fa éppen mutat: az effekt, a zenéhez való effekt, vagy *Kikapcsolva*. Az attribútumaiból az is kiderül, ki döntött így: egy kártyának szövegként (`chosen_by`: *Időzítés szerint*, *Csoportból*, *Kézzel választva*, *Zenére*, *Másik program*, *Rövid időre*), az automatizmusoknak minden nyelven azonos szóval (`by`: `timetable`, `group`, `hand`, `music`, `program`, `moment`) |
+| Kép | Kép az éppen futó effektről, ugyanaz, mint a kártyáján; ha a fa le van kapcsolva, egy sötét fa. Aminek nincs videója, például egy saját effektnek, amelyet még nem vettél fel, ahhoz egy egyszerű fényekkel világító fa látszik |
+| Kedvenccsoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás*. Ha a fa le van kapcsolva, a csoport be is kapcsolja |
 | Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
 | Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
 | Vissza az időzítéshez | Miután valaki kézzel választott valamit |
 | Zenekövetés | A fa egy [külön mikrofonos eszközt](music.hu.md) követ, és minden hangra mozdul. Ha valaki effektet választ, kikapcsol |
 | Effekt zenéhez | Melyik effekt legyen az |
-| Elérhető füzérek | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
+| Füzérek kapcsolata | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
 
 - **Ugyanaz, mintha az oldalon választanál.** Az időzítés szempontjából kézi választásnak számít: a következő időpontig marad. Amit az oldalon módosítasz, az látszik a Home Assistantban, és fordítva.
+- **Egy jelenet,** amelyben a lámpa ki van kapcsolva és egy csoport is szerepel, sötéten hagyja a fát, bármelyik érkezik előbb. Ha viszont a lámpa már eleve ki van kapcsolva, a Home Assistant csak a csoportot küldi el, és az bekapcsolja a fát. Ezért a csoportot hagyd ki az olyan jelenetből, amelyben a fa sötét.
+- **Rövid időre, aztán vissza:** egy effektet vagy egy fényerőt néhány másodpercre is lehet kérni. Lásd lent a [csengőt](#példa-automatizmusok).
 - **A villogó effektek** nincsenek a listában, amíg a villogó effektek le vannak tiltva, és automatizmus sem tudja elindítani őket.
 - **Két azonos nevű effekt** közül a második számot kap: *Hóesés 2*. A program saját effektjeinek a neve nem változik.
 - **A fényerő** itt sem lehet 5%-nál kisebb.
 - **Az átnevezett és törölt** fák, csoportok és effektek néhány másodperc múlva a Home Assistantban is megváltoznak, illetve eltűnnek. A régi nevet használó automatizmusokat neked kell átírnod, a Home Assistant ezt nem teszi meg.
+- **A részeket** a Home Assistantban is átnevezheted. Ha a program új változatában valamelyik jobb nevet kap, az entitásazonosítója nálad a régi marad, és az automatizmusaid tovább működnek.
+- **A fa oldalára** az eszköz oldalán lévő **Visit** (megnyitás) gomb visz, ha a program a Home Assistant alkalmazásaként fut (2026.2 vagy újabb). Ezt csak utánzott Home Assistanttal próbáltuk ki.
 
 ## Példa automatizmusok
 
@@ -74,7 +140,7 @@ actions:
       brightness_pct: 40
   - action: select.select_option
     target:
-      entity_id: select.karacsonyfa_valtakozo_csoport
+      entity_id: select.karacsonyfa_kedvenccsoport
     data:
       option: Jó éjszakát
 ```
@@ -112,43 +178,91 @@ actions:
       entity_id: switch.karacsonyfa_zenekovetes
 ```
 
-**Ha csengetnek, 15 másodpercig buli, aztán vissza oda, ami előtte volt:**
+**Ha csengetnek, 20 másodpercig buli, aztán vissza oda, ami előtte volt:**
 
 ```yaml
 alias: A fa és a csengő
-mode: single
 triggers:
   - trigger: state
     entity_id: binary_sensor.csengo
     to: "on"
 actions:
-  - action: scene.create
-    data:
-      scene_id: fa_a_csengetes_elott
-      snapshot_entities:
-        - light.karacsonyfa
-        - select.karacsonyfa_valtakozo_csoport
   - action: light.turn_on
     target:
       entity_id: light.karacsonyfa
     data:
       effect: Jégdiszkó
       brightness_pct: 100
-  - delay: 15
-  - action: scene.turn_on
-    target:
-      entity_id: scene.fa_a_csengetes_elott
+      flash: long
 ```
 
-A Home Assistant csak az effekt nevét ismeri. Ha valaki az oldalon átszínezte, de nem mentette el, akkor az eredeti színeivel tér vissza: az ilyen változatot előbb mentsd el valamilyen néven.
+A `flash: long` 20 másodpercig tart, a `flash: short` 5-ig. Utána minden olyan, mint előtte volt: az effekt a színeivel együtt, akkor is, ha nem mentetted el őket, a fényerő, a váltakozó csoport, az időzítés, vagy a lekapcsolt fa. Ha valaki újra csenget, tovább tart; ha közben valaki másik effektet választ, az marad. Ha az időzítés szerint közben más következett, azzal folytatja. Az oldal kiírja, meddig tart, és egy gombbal előbb is véget vethetsz neki.
 
-Ha a fád műsorát az időzítés adja, ezt tedd az utolsó művelet helyére. Így az időzítés szerint folytatja, akkor is, ha közben eljött a következő időpont:
+**Gépelés nélkül:** ugyanez tervrajzként (blueprint) is megvan. A **Beállítások → Automatizmusok és jelenetek → Tervrajzok** oldalon válaszd a tervrajz importálását, és add meg ezt a címet: `https://github.com/henkosch/magic-fairy-tree/blob/main/homeassistant/blueprints/automation/moment.yaml`. Ezután csak ki kell választanod, mi indítsa el, melyik fán, melyik effekt, milyen fényesen és mennyi időre.
+
+Ha más hosszúságot szeretnél, legfeljebb egy órát, küldd el magad az üzenetet, a `flash` után a másodpercekkel. A téma elejét a fa oldala mutatja meg, a **Beállítások → Home Assistant → Más programok** résznél:
 
 ```yaml
-  - action: button.press
-    target:
-      entity_id: button.karacsonyfa_vissza_az_idoziteshez
+actions:
+  - action: mqtt.publish
+    data:
+      topic: magic-fairy-tree/0a1b2c3d/1/set
+      payload: '{"effect": "Jégdiszkó", "brightness": 100, "flash": 60}'
 ```
+
+**Film közben kevés fény, utána mint előtte:**
+
+```yaml
+alias: A fa film közben
+triggers:
+  - trigger: state
+    entity_id: media_player.nappali
+    to: playing
+actions:
+  - repeat:
+      while:
+        - condition: state
+          entity_id: media_player.nappali
+          state: playing
+        - condition: state
+          entity_id: light.karacsonyfa
+          state: "on"
+      sequence:
+        - action: mqtt.publish
+          data:
+            topic: magic-fairy-tree/0a1b2c3d/1/set
+            payload: '{"brightness": 10, "flash": 3600}'
+        - wait_for_trigger:
+            - trigger: state
+              entity_id: media_player.nappali
+              from: playing
+              for: "00:02:00"
+          timeout: "00:55:00"
+  - action: mqtt.publish
+    data:
+      topic: magic-fairy-tree/0a1b2c3d/1/set
+      payload: '{"flash": 0}'
+```
+
+Ez egy egyórás kérés: csak fényerő van benne, effekt nincs, és az automatizmus megismétli, amíg tart a film. A `"flash": 0` vet véget neki. Csak a fényerő változik; az effektek, a csoport és az időzítés megy tovább. Ha film közben új időpont kezdődik az időzítésben, a fa azt mutatja, ugyanolyan halványan, a film után pedig olyan fényesen, ahogy az az időpont kéri. Ha akkor sötétnek kell lennie, lekapcsol, és úgy is marad. A két percnél rövidebb szünet nem számít. Ha a Home Assistant film közben újraindul, a fa egy órán belül magától visszaáll.
+
+**Értesítés, ha egy füzér tíz perce nem válaszol:**
+
+```yaml
+alias: Nem válaszol a fa egyik füzére
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.karacsonyfa_fuzerek_kapcsolata
+    to: "off"
+    for: "00:10:00"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Karácsonyfa
+      message: Az egyik füzér nem válaszol. Kap áramot?
+```
+
+Ez a Home Assistant értesítései között jelenik meg. Ha a telefonodra kéred, a saját műveletét írd a helyére: `notify.mobile_app_`, utána a telefon neve.
 
 A legjobb, ha csak az egyik dönti el, mikor világít a fa: vagy a program időzítése, vagy az automatizmusok.
 

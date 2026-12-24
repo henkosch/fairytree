@@ -10,7 +10,8 @@ export const shared = [
       'home. Whoever changes something gets the new state as the answer. The page asks for it every three seconds.',
     required: [
       'version', 'page', 'set_up', 'measured', 'look', 'drawn', 'show', 'shown_s', 'live', 'music', 'received',
-      'music_device', 'brightness', 'flashing', 'fps', 'rotate', 'group', 'next_s', 'by_timetable', 'stopped',
+      'music_device', 'brightness', 'moment', 'unsaved', 'flashing', 'fps', 'rotate', 'group', 'next_s', 'by_timetable', 'by',
+      'stopped',
       'timetable', 'strings', 'favourites', 'groups', 'profiles', 'recipes', 'effects', 'broken', 'marks', 'clips',
       'players', 'password', 'home_assistant',
     ],
@@ -48,6 +49,18 @@ export const shared = [
       received: { $ref: 'ReceivedPictures#' },
       music_device: { $ref: 'MusicMode#' },
       brightness: { type: 'integer', description: 'In percent.', minimum: 5, maximum: 100 },
+      moment: {
+        anyOf: [{ $ref: 'Moment#' }, { type: 'null' }],
+        description: '`show` or `brightness` is only there for a moment, and then goes back to what was ' +
+          '(`POST` `/api/moment`). `null`: they are not.',
+      },
+      unsaved: {
+        type: 'array',
+        description: 'What holds just now but could not be saved, because the disk is full or another program holds ' +
+          'the file. After a restart it may be another one. It is tried again until it is saved. `show`: what is on, ' +
+          'and its settings.',
+        items: { type: 'string', enum: ['brightness', 'show'] },
+      },
       flashing: { type: 'boolean', description: 'Whether anything may flash, in the whole home.' },
       fps: {
         type: 'integer',
@@ -67,6 +80,12 @@ export const shared = [
         minimum: 0,
       },
       by_timetable: { type: 'boolean', description: 'The timetable lets them take turns, and not somebody by hand.' },
+      by: {
+        type: 'string',
+        enum: ['timetable', 'group', 'hand'],
+        description: 'Who decided what is on, also that the lights are off: the timetable, somebody who has a group ' +
+          'take turns, or somebody by hand. What covers it for a moment does not count.',
+      },
       stopped: {
         type: ['string', 'null'],
         description: 'The id of a show that was taken off because it flashes. For two minutes, until somebody ' +
@@ -166,10 +185,13 @@ export const shared = [
           ended: null,
         },
         brightness: 40,
+        moment: null,
+        unsaved: [],
         rotate: false,
         group: 'favourites',
         next_s: null,
         by_timetable: false,
+        by: 'hand',
         stopped: null,
         timetable: {
           on: true,
@@ -246,6 +268,20 @@ export const shared = [
     ],
   },
   {
+    $id: 'Moment',
+    type: 'object',
+    description: 'What is on only for a moment.',
+    required: ['left_s', 'covers'],
+    properties: {
+      left_s: { type: 'integer', description: 'In so many seconds it is over.', minimum: 0 },
+      covers: {
+        type: 'boolean',
+        description: 'It covers what is on with another show. Otherwise only the brightness is another one.',
+      },
+    },
+    examples: [{ left_s: 12, covers: true }],
+  },
+  {
     $id: 'ShownShow',
     type: 'object',
     description: 'What is on, as it is seen. If nothing may flash, a show that nobody has checked yet is seen ' +
@@ -294,7 +330,9 @@ export const shared = [
         type: 'string',
         description: 'Why the lights are not well, empty if they are. `no answer`; `port taken` (another program ' +
           'on this computer is using these lights); `another string` (something else answers at its address); ' +
-          "`settings` (the driver cannot use the entry); or a driver's own words. With `ok: true` it says why " +
+          '`settings` (the driver cannot use the entry); `overlaps` (another string before it, on this tree or one ' +
+          'before it, writes to the same part of the controller, so nobody plays on this one: only if the files were ' +
+          "changed by hand, for the setup refuses that); or a driver's own words. With `ok: true` it says why " +
           'lights that answer are dark or faint: `taken over`, `switched off`, `turned down` (all three in their ' +
           'own app), `not shown` (they were told several times to show our pictures, and do not) or `no player` ' +
           '(the process that plays on them stops again and again; the log says why).',
@@ -348,6 +386,11 @@ export const shared = [
               type: 'boolean',
               description: 'Nobody measured this string: it was added to a measured tree later.',
               const: true,
+            },
+            of: {
+              type: 'object',
+              description: 'Whose LEDs these were, while no string is set up: what tells that string from others.',
+              additionalProperties: { anyOf: [{ type: 'number' }, { type: 'string' }] },
             },
           },
         },

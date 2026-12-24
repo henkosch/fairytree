@@ -5,15 +5,9 @@
  * much is not heard for a while.
  */
 import dgram from 'node:dgram';
-import net from 'node:net';
 import os from 'node:os';
 import { log } from '../common/log.js';
-
-/** Addresses that only exist at home. A packet from the internet, should one get here, has another one. */
-const HOME = new net.BlockList();
-const HOME_NETWORKS = [['127.0.0.0', 8], ['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['169.254.0.0', 16]];
-for (const [address, bits] of HOME_NETWORKS) HOME.addSubnet(address, bits);
-export const isFromHome = address => HOME.check(address);
+import { isFromHome } from './home-addresses.js';
 
 const REST_MS = 5000;                    // so long nobody listens after far too much, or after something went wrong
 const JOIN_MS = 60000;                   // so often it is seen whether there is another network now

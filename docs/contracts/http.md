@@ -7,7 +7,8 @@ This page has what does not fit into a schema: why it is so, and what happens in
 ## How a request is answered
 
 - `server/requests.js` looks first whether whoever asks may ask (`server/guard.js`, `server/sign-in.js`). Then `server/api.js` and its likes in `server/scan.js`, `server/setup.js` and `server/home-assistant/link.js` have a handler for each. It returns the answer or throws `Refused(status, error, more)` (`server/http.js`), and never sends anything itself.
-- **507 `not saved`:** whoever sets something hears if it cannot be kept, for it would be gone after a restart. Then everything is as before. Only a darker brightness and "never flash" hold until the next start all the same, because they are the safe side ([data.md](data.md#what-cannot-be-saved)).
+- **507 `not saved`:** whoever sets something hears if it cannot be kept, for it would be gone after a restart. Then everything is as before. Only a darker brightness and "never flash" hold until the next start all the same, because they are the safe side, and the state says that the brightness is not saved ([data.md](data.md#what-cannot-be-saved)).
+- **409 `changed meanwhile`** can be the answer to every request that changes something: all settings were restored from a file while it was under way, so what it changed is gone ([settings-file.md](settings-file.md#restoring)).
 - **The answer is the state** wherever something changes, so the page need not ask again. It is always about one tree, also if all of them were meant ([player.md](player.md#several-trees)).
 - **Health** says nothing but whether the program is well, and needs no password: it is for Docker. As an app of Home Assistant that is not opened to the home network this is all that anybody on the same computer gets; everything else is 403 there, and comes only by way of Home Assistant.
 - **The log** has no addresses and no device ids. They are taken out when a line is written (`common/log.js`), so the console, a log file and the log in Home Assistant hold none either.
@@ -27,6 +28,7 @@ Whoever changes something bigger says what they saw when they began, and a chang
 - If nothing may flash, the show is checked before it is put on, which may take some seconds. Whoever chooses something else meanwhile wins.
 - `go_on` is for one step back in what was on: the group that takes turns goes on after it. Without it a choice by hand holds until the next slot of the timetable.
 - A profile or recipe that is saved while the tree shows just that goes on as what was saved, without a new beginning. One that is removed goes on as its effect with the same settings, and a recipe as `r-new`.
+- **For a moment** (`POST /api/moment`) something lies over what is on, and changes nothing of it. What that means in every case is in [player.md](player.md#for-a-moment).
 - Clips of the effects that come with the program go to `web/clips`, and only if the server was started with `--film` (`npm run clips`).
 
 ## The state
@@ -34,7 +36,8 @@ Whoever changes something bigger says what they saw when they began, and a chang
 The page asks for it every three seconds. What each field means is in the [description](../api/openapi.json) (`State`); some of it has a story:
 
 - `shown_s` says for how long the show has been on, because the clocks of two devices rarely agree; `since` is for people.
-- `show` is what is seen. If nothing may flash, what is not checked yet has the settings of its effect, or something else is in its place ([player.md](player.md)).
+- `show` and `brightness` are what is seen, also for a moment; then `moment` says for how much longer, and `by` who decided what lies below. If nothing may flash, what is not checked yet has the settings of its effect, or something else is in its place ([player.md](player.md)).
+- `unsaved` is what holds just now but could not be saved, and is tried again: `brightness`, or `show`, which is what is on and its settings. Nobody waits for an answer about these, so the page says it in its line for trouble.
 - `drawn` is another word whenever the layout is another one. Only then the page asks for the layout, which is large.
 - `page` is another word when the files of the page have changed: an open page loads itself anew then.
 - `next_s` is counted down by the page between two answers.

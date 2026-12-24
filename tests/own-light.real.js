@@ -89,6 +89,64 @@ test('switched off here, it is switched off itself; and it is back quickly, with
   assert.ok(!tree.state()[0].detail);
 });
 
+/** Something bright that is only there for a moment, over what has this id. */
+const PARTY = id => ({ ...ON('pearl'), covers: { id } });
+
+test('a moment over a dark tree: switched on for it and off again, and it says nothing about its own colour', async t => {
+  const { tree, lamp } = await oneString(t, { show: from('candles') });
+  await eventually('it plays', () => flowing(lamp));
+  tree.setShow(OFF());
+  await eventually('off', () => isOff(lamp) && lamp.kelvin === 0, 3000);
+  await pause(900);
+  const { length } = lamp.seen, written = colours(lamp).length;
+  for (const lasts_ms of [1000, 8000]) {
+    forget([lamp]);
+    tree.setShow(PARTY(null));
+    await eventually('the party', () => lamp.shows === 'ours' && lamp.light > 200, 5000);
+    await pause(lasts_ms);
+    tree.setShow(OFF());
+    await eventually('off again', () => isOff(lamp) && lamp.on === 0, 4000);
+  }
+  await pause(1500);
+  assert.equal(colours(lamp).length, written, 'the faint one stays');
+  assert.ok(brightestSince(lamp, length) <= FAINT);
+  assert.ok(isOff(lamp) && tree.state()[0].playing);
+  assert.deepEqual(lamp.faults, []);
+});
+
+test('during a moment it gets no colour of its own, however bright that is, and afterwards it does', async t => {
+  const { tree, lamp } = await oneString(t, { ...NIGHT, show: { ...from('candles'), covers: { id: 'velvet' } } });
+  await eventually('it plays', () => flowing(lamp));
+  await pause(9000);
+  assert.equal(colours(lamp).length, 0);
+  tree.setShow(from('candles'));
+  await eventually('then', () => colours(lamp).length > 0, 20000);
+});
+
+test('the program ends in the middle of a moment: the string is left as what lies below says', async t => {
+  const dark = await oneString(t, { show: from('candles') });
+  await eventually('it plays', () => flowing(dark.lamp));
+  dark.tree.setShow(OFF());
+  await eventually('off', () => isOff(dark.lamp), 3000);
+  dark.tree.setShow(PARTY(null));
+  await eventually('the party', () => dark.lamp.shows === 'ours' && dark.lamp.light > 200, 5000);
+  await pause(500);
+  await dark.tree.close();
+  assert.ok(isOff(dark.lamp), 'off as before');
+  await dark.lamp.power(false);
+
+  const { tree, lamp } = await oneString(t, { show: from('candles') });
+  await eventually('it plays', () => flowing(lamp));
+  await pause(3000);
+  const { light } = lamp;
+  tree.setShow(PARTY('candles'));
+  await eventually('the party', () => lamp.light > 200, 5000);
+  await pause(4000);
+  await tree.close();
+  assert.equal(lamp.shows, 'own');
+  assert.ok(lamp.light < 2 * light + 10, `${lamp.light}, and it was ${light} before`);
+});
+
 test('while ours are off: a power cut, somebody who switches it on, and a player that is killed', async t => {
   const { tree, lamp } = await oneString(t, { show: from('velvet') });
   await eventually('it plays', () => flowing(lamp));

@@ -53,6 +53,7 @@ function openViewer({ topics, fps, clock, send, over }) {
   const began = clock();
   let isBusy = false;                    // what came before is still on its way out
   let timer = null;
+  let isClosed = false;                  // nothing may come after the end
 
   function write(messages) {
     isBusy = true;
@@ -70,7 +71,7 @@ function openViewer({ topics, fps, clock, send, over }) {
   function pass() {
     clearTimeout(timer);
     const all = waiting.filter(({ message }) => message);
-    if (!all.length || isBusy) return;
+    if (!all.length || isBusy || isClosed) return;
     const time = clock(), due = all.filter(({ nextAt }) => nextAt - EARLY_S <= time);
     if (due.length) write(due.map(one => take(one, time)));
     else timer = setTimeout(pass, 1000 * (Math.min(...all.map(({ nextAt }) => nextAt)) - EARLY_S - time));
@@ -88,6 +89,7 @@ function openViewer({ topics, fps, clock, send, over }) {
   }));
   return {
     close() {
+      isClosed = true;
       clearTimeout(timer);
       clearInterval(looking);
       for (const end of ends) end();

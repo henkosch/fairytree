@@ -9,12 +9,15 @@
  * that is not is held back here, on its way to the players and to the page, whoever
  * put it on: lights that are switched on again, the timetable, the end of a scan, a
  * restart. What is seen meanwhile, and what comes of it, is web/shared/held-back.js.
+ *
+ * For a moment something else may lie over it (moment.js). It is seen like a show, but it is not what is on, and it
+ * is never kept.
  */
 import { now } from '../common/clock.js';
 import { FIRST } from '../web/shared/catalogue.js';
 import { seenOf } from '../web/shared/held-back.js';
 import { renamed } from '../web/effects/former-names.js';
-import { tryWrite } from './store.js';
+import { openUntilKept } from './until-kept.js';
 
 export { FIRST };
 const SAVE_AFTER_MS = 1000, FADE_S = 1;
@@ -40,36 +43,46 @@ export function openShow(store, find, others = {}) {
   const first = isKnown(kept) ? kept : { id: FIRST, since: new Date(wall()).toISOString() };
   let { id, params } = inPresentNames({ id: first.id, params: first.params ?? {} });
   let { since } = first;
+  const keptAt = kept?.saved ?? (Date.parse(kept?.since) || 0);
   let last = inPresentNames(first.last ?? null);     // what was on before the lights went off: { id, params }
   let fade_s = FADE_S;
+  let cover = null;                      // what lies over it for a moment: { id, params, start, since }
+  let coverFade_s = null;                // how long that takes to come, or to go. Null: the show has changed since then
   // The computer's clock is used only here, once. From then on all players count
   // from this moment on the clock that never jumps.
   let start = now() - Math.max(0, (wall() - Date.parse(since)) / 1000 || 0);
   const listeners = [];
 
-  let unsaved = null;
+  const toKeep = () => ({ id, params, since, last, saved: wall() });
+  const untilKept = openUntilKept(() => store.write('show', toKeep()));
+  let isTuned = null;                    // the timer that saves the settings somebody is just changing
   function save() {
-    clearTimeout(unsaved);
-    unsaved = null;
-    tryWrite(store, 'show', { id, params, since, last });
+    clearTimeout(isTuned);
+    isTuned = null;
+    untilKept.tryIt();
   }
   function tell() {
     for (const hear of listeners) hear();
   }
   /** What the id stands for now, null for lights off. */
   const found = () => (id === null ? null : find(id));
-  /** What is really seen, { id, params }: the show, or as long as it is held back something in its place. */
-  const seen = () => seenOf({ id, params }, { find, mayPlay });
+  /** The show, { id, params }, or as long as it is held back something in its place. */
+  const allowed = () => seenOf({ id, params }, { find, mayPlay });
+  /** What is really seen. */
+  const seen = () => cover ?? allowed();
 
   /** Whether every change has to be soft. A pattern that measures the tree has to do at once what it is told. */
   const isGentle = () => !mayFlash() && !found()?.measuring;
   /** How long it takes to come on. No fade at all is only asked for at the start of the program. */
-  const softly = () => (isGentle() && fade_s ? Math.max(fade_s, BLEND_S) : fade_s);
+  function softly() {
+    const wanted_s = coverFade_s ?? fade_s;
+    return isGentle() && wanted_s ? Math.max(wanted_s, BLEND_S) : wanted_s;
+  }
 
   function tune(changes) {
     params = changes;
     // Tuning sends many of these a second: too many for a memory card.
-    unsaved ??= setTimeout(save, SAVE_AFTER_MS);
+    isTuned ??= setTimeout(save, SAVE_AFTER_MS);
   }
   function putOn(next, changes, over_s, from) {
     // After a scan in the dark "on" should not bring its pattern.
@@ -79,6 +92,7 @@ export function openShow(store, find, others = {}) {
     params = changes;
     since = new Date(wall() - ago_ms).toISOString();
     fade_s = over_s;
+    if (!cover) coverFade_s = null;
     start = from ?? now();
     save();
   }
@@ -87,16 +101,30 @@ export function openShow(store, find, others = {}) {
     /** What somebody or something put on. */
     get: () => ({ id, params, since, fade_s }),
     /** The same as it is seen, for the page. */
-    asSeen: () => ({ ...seen(), since, fade_s: softly() }),
-    isHeldBack: () => seen().params !== params,
-    /** For how long it has been on, by the clock that never jumps. */
-    seconds: () => Math.max(0, now() - start),
-    /** For the players: an effect with all changes to its settings, and the show's start on their clock. */
+    asSeen() {
+      const { id: itsId, params: tuned } = seen();
+      return { id: itsId, params: tuned, since: cover?.since ?? since, fade_s: softly() };
+    },
+    /** When show.json was written that the program began with, in ms; 0 if there was none. */
+    keptAt: () => keptAt,
+    /** Whether what is on could not be saved. */
+    isUnsaved: untilKept.isMissing,
+    /** What show.json is to hold now. */
+    toKeep,
+    isHeldBack: () => allowed().params !== params,
+    /** For how long what is seen has been on, by the clock that never jumps. */
+    seconds: () => Math.max(0, now() - (cover?.start ?? start)),
+    /** For the players: an effect with all changes to its settings, and the show's start on their clock. What lies over
+     * the show for a moment says what it `covers`: that counts if the players have to let the lights go. */
     forPlayers() {
       const { id: itsId, params: tuned } = seen(), show = itsId === null ? null : find(itsId);
       const effect = show && show.effect.id, code = show ? codeOf(effect) : undefined;
       const blend_s = isGentle() ? BLEND_S : 0;
-      return { id: itsId, effect, params: { ...show?.params, ...tuned }, start, fade_s: softly(), blend_s, code };
+      const itsStart = cover?.start ?? start;
+      return {
+        id: itsId, effect, params: { ...show?.params, ...tuned }, start: itsStart, fade_s: softly(), blend_s, code,
+        ...(cover && { covers: { id } }),
+      };
     },
     /** When it started, on the clock that never jumps. */
     start: () => start,
@@ -106,6 +134,13 @@ export function openShow(store, find, others = {}) {
       const isElsewhere = from !== undefined && Math.abs(from - start) > TOGETHER_S;
       if (next === id && !isElsewhere) tune(changes);
       else putOn(next, changes, over_s, from);
+      tell();
+    },
+    /** Lays something over it, { id, params, start }, or takes that away again with null. */
+    cover(next) {
+      if (next?.id === cover?.id && next?.params === cover?.params && next?.start === cover?.start) return;
+      cover = next && { ...next, since: new Date(wall() - 1000 * (now() - next.start)).toISOString() };
+      coverFade_s = FADE_S;
       tell();
     },
     /** The effect that plays is another one now, or something else may be seen: the players need to know. */
@@ -128,8 +163,13 @@ export function openShow(store, find, others = {}) {
     onChange(hear) {
       listeners.push(hear);
     },
+    /** Keeps at once what waits to be kept. */
+    saveNow() {
+      if (isTuned || untilKept.isMissing()) save();
+    },
     close() {
-      if (unsaved) save();
+      if (isTuned) save();
+      untilKept.close();
     },
   };
 }

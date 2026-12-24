@@ -1,6 +1,6 @@
 /* What a Home Assistant would make of our messages, and complain about: just enough of its MQTT integration, written
  * after its source code of 2024.12 and 2026.12 (homeassistant/components/mqtt/: discovery.py, schemas.py,
- * light/schema_json.py, select.py) and its documentation. It listens at a pretended broker (strict-broker.js).
+ * light/schema_json.py, select.py, sensor.py, image.py, entity.py) and its documentation. It listens at a pretended broker (strict-broker.js).
  * It is NOT Home Assistant.
  */
 const DISCOVERY = /^homeassistant\/device\/[a-zA-Z0-9_-]+\/config$/;
@@ -10,23 +10,30 @@ const COMMON = ['platform', 'unique_id', 'name', 'icon', 'availability', 'availa
 const PLATFORMS = {
   light: {
     needs: ['command_topic', 'state_topic', 'schema', 'brightness', 'effect', 'effect_list', 'supported_color_modes'],
-    may: ['brightness_scale', 'transition', 'flash'],
+    may: ['brightness_scale', 'transition', 'flash', 'flash_time_short', 'flash_time_long'],
   },
   select: { needs: ['command_topic', 'state_topic', 'options'], may: ['value_template'] },
   button: { needs: ['command_topic'], may: [] },
   switch: { needs: ['command_topic', 'state_topic'], may: ['value_template'] },
+  sensor: { needs: ['state_topic'], may: ['value_template', 'json_attributes_topic', 'json_attributes_template'] },
+  image: { needs: ['image_topic'], may: ['content_type'] },
   binary_sensor: { needs: ['state_topic'], may: ['value_template', 'device_class'] },
 };
 /** So long it takes to build a device, or to change one. What it hears meanwhile it reads with the old names. */
 const BUILDS_MS = 200;
 
-/** The two templates we use. Whatever else somebody writes there has to be understood here first. */
+const ATTRIBUTES = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by, 'show': value_json.show} | tojson }}";
+/** So long the state of a sensor may be (homeassistant/const.py, MAX_LENGTH_STATE_STATE). */
+const LONGEST_STATE = 255;
+
+/** The templates we use. Whatever else somebody writes there has to be understood here first. */
 function render(template, value) {
   const [, name] = /^\{\{ value_json\.(\w+) \}\}$/.exec(template) ?? [];
   if (name) return value[name] === null ? 'None' : String(value[name]);
   if (template === "{{ 'offline' if value_json.timetable is none else 'online' }}") {
     return value.timetable === null ? 'offline' : 'online';
   }
+  if (template === ATTRIBUTES) return JSON.stringify({ chosen_by: value.by_text, by: value.by, show: value.show });
   throw new Error(`no template that is known: ${template}`);
 }
 
@@ -56,13 +63,14 @@ export class StrictHomeAssistant {
     }
     const said = JSON.parse(text);
     this.check(said);
+    this.compare(this.devices.get(topic)?.parts ?? {}, said.components);
     const build = () => {
       const old = this.devices.get(topic);
       const parts = Object.entries(said.components).map(([id, config]) => [
         id,
-        { config: { availability: said.availability, ...config }, state: old?.parts[id]?.state },
+        { ...old?.parts[id], config: { availability: said.availability, ...config } },
       ]);
-      this.devices.set(topic, { name: said.device.name, topic, parts: Object.fromEntries(parts) });
+      this.devices.set(topic, { name: said.device.name, page: said.device.configuration_url, topic, parts: Object.fromEntries(parts) });
       // It asks only for topics it did not know before, and then gets what is kept there.
       if (!old) for (const [kept, last] of [...this.broker.retained]) this.hear(kept, last);
     };
@@ -71,6 +79,8 @@ export class StrictHomeAssistant {
   check({ device, origin, availability, components, ...rest }) {
     this.complain(!Object.keys(rest).length, `unknown at the root: ${Object.keys(rest)}`);
     this.complain(device.identifiers.length > 0 && device.name, 'a device without an identifier or a name');
+    const { configuration_url: page } = device;
+    this.complain(page === undefined || /^(https?|homeassistant):\/\/\S+$/.test(page), `no address: ${page}`);
     this.complain(origin.name && /^https:/.test(origin.support_url), 'where it comes from');
     this.complain(
       availability.every(one => one.topic),
@@ -79,6 +89,14 @@ export class StrictHomeAssistant {
     const ids = Object.values(components).map(one => one.unique_id);
     this.complain(new Set(ids).size === ids.length && ids.every(Boolean), 'ids that are missing or not unique');
     for (const [id, config] of Object.entries(components)) this.checkPart(id, config);
+  }
+  /** What it had made of an older description. A part is known by its `unique_id`: with another one it would be a new
+   * part, and the old one would stay, with everything that uses it. */
+  compare(before, now) {
+    for (const [id, { config }] of Object.entries(before)) {
+      this.complain(now[id]?.unique_id === config.unique_id, `${id} is left behind`);
+      this.complain(now[id]?.platform === config.platform, `${id} cannot become another kind`);
+    }
   }
   checkPart(id, config) {
     const { needs, may } = PLATFORMS[config.platform];
@@ -99,6 +117,7 @@ export class StrictHomeAssistant {
     for (const { parts } of this.devices.values()) {
       for (const [id, part] of Object.entries(parts)) {
         if (part.config.state_topic === topic && text) this.take(id, part, JSON.parse(text));
+        if (part.config.image_topic === topic) this.takePicture(part, text);
       }
     }
   }
@@ -113,12 +132,33 @@ export class StrictHomeAssistant {
       return;
     }
     const said = render(template, value);
+    if (platform === 'sensor') {
+      this.takeSensor(part, said, value);
+      return;
+    }
     if (said === 'None') part.state = null;
     else {
       const known = options ?? ['ON', 'OFF'];
       this.complain(known.includes(said), `${id}: Invalid option ${said}`);
       part.state = said;
     }
+  }
+
+  /** It hands on whatever comes to the browser, also nothing: then there is a broken picture. */
+  takePicture(part, bytes) {
+    const isJpeg = Buffer.isBuffer(bytes) && bytes.readUInt16BE(0) === 0xffd8 && bytes.readUInt16BE(bytes.length - 2) === 0xffd9;
+    this.complain(part.config.content_type === 'image/jpeg' && isJpeg, 'what came is not the picture it was said to be');
+    part.picture = bytes;
+    part.pictures = (part.pictures ?? 0) + 1;
+  }
+  takeSensor(part, said, value) {
+    this.complain(said.length > 0 && said.length <= LONGEST_STATE, `a sensor cannot say ${said}`);
+    const attributes = JSON.parse(render(part.config.json_attributes_template, value));
+    const before = JSON.stringify([part.state, part.attributes]);
+    part.state = said === 'None' ? null : said;
+    part.attributes = attributes;
+    // Every change is written into its database.
+    if (JSON.stringify([part.state, part.attributes]) !== before) part.written = (part.written ?? 0) + 1;
   }
 
   /** Whether a part of a device can be used now: all that is asked for has to say `online`. */

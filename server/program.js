@@ -12,10 +12,11 @@ import { log } from '../common/log.js';
 import { DIM, isNight, nightBrightness } from './night.js';
 import { openPlayable } from './playable.js';
 import { FIRST } from './show.js';
-import { tryToKeep, tryWrite } from './store.js';
+import { tryToKeep } from './store.js';
 import { cleanSlots, isSameSlot, slotAt } from './timetable.js';
 import { openTrustedClock } from './trusted-clock.js';
 import { openTurns } from './turns.js';
+import { openUntilKept } from './until-kept.js';
 
 const TURN_S = 150;                  // how long a show of a group is on, if the timetable does not say it
 /** From one show to the next: for night lights and by the timetable, or in the evening. */
@@ -37,6 +38,13 @@ const THEIR_GROUP = 'turns';         // somebody chose a group: its shows take t
 /** What is noted when the timetable decides nothing. */
 const NO_SLOT = { begun: null, hand: SLOT, missing: false };
 
+/** For a timetable.json that somebody else writes: in the slot of this `moment` what is on stays, as if somebody had
+ * chosen it by hand. From the next one on the timetable decides. */
+export function untouchedSlot({ on, slots }, moment) {
+  const current = on ? slotAt(slots, moment) : null;
+  return current && { begun: { at: current.at, slot: current.slot, since: moment }, hand: SOMEBODY, before: SLOT };
+}
+
 /**
  * store               timetable.json is kept there
  * show, book, lights  what the tree shows (show.js), the groups (web/shared/book.js), its brightness (brightness.js)
@@ -46,7 +54,7 @@ const NO_SLOT = { begun: null, hand: SLOT, missing: false };
 export function openProgram({ store, show, book, lights, find, isMeasuring, wall = Date.now, clock = now }) {
   const kept = store.read('timetable');
   let isOn = kept.on !== false, slots = cleanSlots(kept.slots) || [];
-  let begun = kept.begun || null;    // the slot that was put on last: { at, slot }
+  let begun = kept.begun || null;    // the slot that was put on last: { at, slot }, and `since`, when that was
   let hand = kept.hand || SLOT;      // who has decided since then: SLOT, SOMEBODY or THEIR_GROUP
   let before = kept.before || SLOT;  // the same from before the lights were switched off by hand
   let isBright = !!kept.bright;      // whether somebody set the brightness since then
@@ -61,9 +69,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     { on: isOn, slots, begun, hand, before, seen: time.note(), missing: isMissing, bright: isBright }
   );
   /** What the program notes for itself. */
-  const save = () => tryWrite(store, 'timetable', noted());
+  const notes = openUntilKept(() => store.write('timetable', noted())), save = notes.tryIt;
   /** What somebody sets: an error if it cannot be kept, and then it does not hold either. */
-  const keep = changes => store.write('timetable', { ...noted(), ...changes });
+  function keep(changes) {
+    store.write('timetable', { ...noted(), ...changes });
+    notes.isKept();
+  }
   /** Somebody else decides from now on, until the next slot. Without one there is nothing to be noted. */
   function decides(who) {
     if (!begun || hand === who) return;
@@ -116,27 +127,50 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   }
   /** Puts a slot on: from now on it decides. */
   function begin({ slot, at }, fade_s = SOFT_S) {
-    const { play, brightness, start } = slot, choice = play ? playableOf(play) : [];
+    const { play, brightness, start } = slot;
     // Before the slot is noted: whoever finds the note after a power cut also finds its brightness.
     if (play) lights.setAtOnce(brightness, fade_s);
-    begun = { at, slot };
+    begun = { at, slot, since: wall() };
     hand = SLOT;
     isBright = false;
-    isMissing = !!play && !choice.length && isUnchecked(play);
+    isMissing = !!play && !playableOf(play).length && isUnchecked(play);
     save();
     log('timetable', start, play ? `${play.group || play.show} ${brightness}%` : 'lights off');
-    if (play) {
-      if (!choice.length) stay(fade_s);
-      else if (!choice.includes(show.get().id)) putOn(play, fade_s);
-    } else if (show.get().id !== null) {
-      // That says nothing about the brightness: whoever switches them on at night wants what was before.
-      show.set(null, {}, fade_s);
-    }
+    putOn(play, fade_s);
     beginTurn();
   }
+  /** What a slot plays, null for lights off. If that is on already it stays as it is. */
   function putOn(play, fade_s) {
-    if (play.show) show.set(play.show, {}, fade_s);
+    const { id } = show.get(), choice = play ? playableOf(play) : [];
+    if (!play) {
+      // That says nothing about the brightness: whoever switches them on at night wants what was before.
+      if (id !== null) show.set(null, {}, fade_s);
+    } else if (!choice.length) stay(fade_s);
+    else if (choice.includes(id)) return;
+    else if (play.show) show.set(play.show, {}, fade_s);
     else turn(play.group, fade_s);
+  }
+  /** The one place that decides at the start of the program what holds in the middle of a slot. The slot is in
+   * timetable.json and what is on in show.json, and either may not have got to the disk: it was full, another program
+   * held the file, or the power went in between. */
+  function holdAgain() {
+    if (!begun) return;
+    const { play, brightness } = begun.slot;
+    if (play && !isBright) lights.setAtOnce(brightness, 0);
+    // What somebody chose since then is on, as far as it was kept.
+    if (hand !== SLOT || isMeasuring(show.get().id)) return;
+    // An older show.json does not know of this slot. (Files from before these times were noted have only the other two.)
+    if (show.keptAt() < (begun.since ?? begun.at)) {
+      putOn(play, 0);
+      return;
+    }
+    // A newer one is right, whatever is on. If lights shine that the slot has off, or the other way round, somebody
+    // switched them, and only that it was somebody is missing.
+    const isDark = show.get().id === null, isDarkSlot = !play;
+    if (isDark !== isDarkSlot) {
+      before = SLOT;
+      decides(SOMEBODY);
+    }
   }
   /** Whether what the slot asks for has been checked in the meantime. */
   function lookForMissing() {
@@ -185,19 +219,22 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     return undefined;
   }
   if (!slots.length || !isOn) forgetSlot();
-  // In the middle of a slot its brightness holds, unless somebody set another one: whatever was kept, or could not be.
-  if (begun?.slot.play && !isBright) lights.setAtOnce(begun.slot.brightness, 0);
+  holdAgain();
   beginTurn();                       // after a restart the tree keeps its turn
   tick(0);                           // what is due now is on from the first moment: no evening show at night
   const timer = setInterval(() => tick(), LOOK_MS);
 
   // ------------------------------------------------------------------- by hand
   /** At night, when the timetable has the lights off, the brightness may still be
-   * that of the evening. Whoever switches them on gets the dim one of the night. */
-  function gently() {
+   * that of the evening. Whoever switches them on gets this one; undefined: there is no need. */
+  function dimNow() {
     const isOffBySlot = !!begun && !begun.slot.play && !isBright;
-    if (!isOffBySlot || lights.brightness() <= DIM) return;
-    if (time.isTrusted() && isNight(slots, begun.at, time.now())) lights.setAtOnce(nightBrightness(slots), 0);
+    if (!isOffBySlot || lights.brightness() <= DIM) return undefined;
+    return time.isTrusted() && isNight(slots, begun.at, time.now()) ? nightBrightness(slots) : undefined;
+  }
+  function gently() {
+    const dim = dimNow();
+    if (dim !== undefined) lights.setAtOnce(dim, 0);
   }
   /** In step with other trees means that none goes on to its next show by itself. */
   function stopTurnsByHand() {
@@ -212,6 +249,12 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     decides(SOMEBODY);
   }
 
+  /** Who decided what is on: 'timetable', 'group' if it is one of a group that somebody has take turns, or 'hand'. */
+  function decidedBy() {
+    if (begun && hand === SLOT) return 'timetable';
+    const taking = takingTurns();
+    return taking && turns.pool(taking.group).includes(show.get().id) ? 'group' : 'hand';
+  }
   /** For the page. */
   function state() {
     const taking = takingTurns(), slot = slotNow();
@@ -222,6 +265,7 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       group: taking?.group ?? book.rotation().group,
       next_s: secondsLeft(taking, slot),
       by_timetable: !!taking && !!begun && hand === SLOT,
+      by: decidedBy(),
       stopped: isTold ? stopped.id : null,
       timetable: {
         on: isOn, slots,
@@ -244,7 +288,9 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
   const isOtherwise = () => hand !== SLOT || (!!begun.slot.play && lights.brightness() !== begun.slot.brightness);
 
   return {
-    tick, state, another, replace, gently, switchOff,
+    tick, state, another, replace, gently, dimNow, switchOff,
+    /** While something covers the show for a moment, its turn stands still (moment.js). */
+    pauseTurns: turns.pause,
 
     /** Somebody chose a show, or tuned the one that is on. It gets its full turn. Null is lights off.
      * `from`: in step with other trees, which began with it then. `goOn`: only one step back in what
@@ -302,17 +348,21 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       beginTurn();
     },
     /** A group takes turns from now on, or not any more. `isKept()` is called when that is sure, before anything
-     * is seen of it. */
-    setRotation(on, group, isKept = () => {}) {
+     * is seen of it. Lights that are off wait for somebody to switch them on, unless `lightsOn` says that this does. */
+    setRotation(on, group, isKept = () => {}, { lightsOn = false } = {}) {
       book.setRotation(on, group);
       isKept();
       stopped = null;
       decides(on ? THEIR_GROUP : SOMEBODY);
       if (!on) return;
-      const { id } = show.get();
+      const { id } = show.get(), isDark = id === null;
+      if (isDark && !lightsOn) return;
+      if (isDark) gently();
       // Starting on something that is not in the group: another one right away.
       if (turns.pool(group).includes(id)) beginTurn();
-      else if (id !== null) turn(group, FADE_S);
+      else turn(group, FADE_S);
+      // Of an empty group there is nothing to be seen, but light was asked for.
+      stay(FADE_S);
     },
     /** The next one of the group that takes turns, now and not when its time comes. False if none does. */
     next() {
@@ -347,6 +397,9 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
     },
     /** Whether there is one, switched on or not. */
     hasTimetable: () => slots.length > 0,
-    close: () => clearInterval(timer),
+    close() {
+      clearInterval(timer);
+      notes.close();
+    },
   };
 }

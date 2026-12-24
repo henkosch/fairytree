@@ -84,7 +84,7 @@ export const shared = [
       driver: { type: 'string', description: 'The id of a driver.' },
       address: {
         type: 'string',
-        description: 'Its IP address or name. A string that is lost is looked for by its `id`, and this follows.',
+        description: 'Its IP address or name in the home network. A string that is lost is looked for by its `id`, and this follows.',
         pattern: ADDRESS,
       },
       id: { type: 'string', description: 'What the lights call themselves.', maxLength: 200 },
@@ -109,7 +109,7 @@ export const shared = [
     properties: {
       driver: { type: 'string', description: 'The id of a driver.' },
       name: { type: 'string', description: 'What its owner calls it. At most 60 letters are kept.' },
-      address: { type: 'string', description: 'Its IP address or name.', pattern: ADDRESS },
+      address: { type: 'string', description: 'Its IP address or name in the home network.', pattern: ADDRESS },
       id: { type: 'string', description: 'What the lights call themselves.', maxLength: 200 },
       leds: { type: 'integer', description: 'How many LEDs it has.', minimum: 1, maximum: 2000 },
       raw: { type: 'boolean', description: 'No correction of the colours.' },
@@ -403,7 +403,7 @@ export const requests = {
     },
     response: {
       200: { description: 'What was found.', $ref: 'FoundLights#' },
-      400: refused({ address: 'There is nothing with this address or name.' }),
+      400: refused({ address: 'There is nothing with this address or name, or it is not in a home network.' }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,
       409: refused(NOT_PLAYED),
