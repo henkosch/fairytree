@@ -74,7 +74,6 @@ export const tuneColours = inPage(colours => {
     inputs[i].value = colour;
     inputs[i].dispatchEvent(new Event('input'));
   });
-  document.querySelector('#side').scrollTop -= 60;
 });
 
 /** What plays, at its best moment: on the tree, and on the cards as well. */

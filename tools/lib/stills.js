@@ -73,7 +73,7 @@ export const STILLS = [
     name: 'guide-tuning',
     address: '?demo#show=galaxy',
     size: WIDE,
-    act: [click('.card[data-id=galaxy] .pencil'), tuneColours(['#ff8c28', '#ff2850'])],
+    act: [click('.card[data-id=galaxy] .pencil'), tuneColours(['#ff8c28', '#ff2850']), scrollTo('#sheet', 210)],
     live: true,
   },
   {
@@ -179,7 +179,13 @@ export const STILLS = [
     address: './',
     size: PHONE,
     before: answerInstead({ 'scan/state': SCAN, 'scan/map': { layout: livingRoom, seen: SEEN } }, HAS_LIGHTS),
-    act: [...openTool('settings', 'scan.title'), TREE_IS_READY, scrollTo('.scan-videos li:last-child', 10)],
+    act: [
+      ...openTool('settings', 'scan.title'),
+      TREE_IS_READY,
+      scrollTo('.scan-videos li:last-child'),
+      click('#pull'), // the tree has scrolled away
+      scrollTo('.scan-videos li:last-child', 10),
+    ],
     live: true,
   },
   {
