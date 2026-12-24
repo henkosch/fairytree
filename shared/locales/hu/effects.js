@@ -335,6 +335,56 @@ export default {
     text: 'Üstökös húz be felülről, kettős villanással becsapódik, és tűzgyűrű terjed szét a fán parázsló nyomot hagyva.',
     story: 'Egy hullócsillag zuhan alá, és kettős villanással becsapódik az erdőbe. A tűzgyűrű szétterjed, és parázsló nyomot hagy a fák között.',
   },
+  ripples: {
+    title: 'Kövek a vízben',
+    text: 'Zenére: minden ütésre fénygyűrű nyílik valahol a fán, szétterül, és elhalványul.',
+    story: 'Minden ütés egy követ dob a fába, és ahol leesik, fénygyűrűk futnak szét.',
+  },
+  sparks: {
+    title: 'Megpiszkált tűz',
+    text: 'Zenére: minden ütésre szikrák szállnak egy pontból, előbb fehéren izzanak, aztán mélyvörösre hűlnek.',
+    story: 'Valaki a tűz mellett ül, és ütemre piszkálja a parazsat. Szikrák szállnak, előbb fehéren izzanak, aztán sorra mélyvörösre hűlnek.',
+  },
+  whirl: {
+    title: 'Hárman a szélben',
+    text: 'Zenére: három fény kergeti egymást a fa körül, hangos zenére gyorsan, halkra lassan.',
+    story: 'Három fény kergeti egymást a fa körül. A zene a szél: ha hangos, repülnek, ha halk, csak lebegnek.',
+  },
+  marbles: {
+    title: 'Golyópálya',
+    text: 'Zenére: a mély ütések a fa aljáról indítanak fényeket felfelé, a magasak a csúcsról lefelé.',
+    story: 'A dob a fa aljáról lövi fel a golyókat, a magas hangokra a csúcsról gurulnak le.',
+  },
+  lanterns: {
+    title: 'Lámpások kórusa',
+    text: 'Zenére: minden ütésre egy másik lámpás gyullad ki, és lassan alszik ki.',
+    story: 'Lámpások kórusa lóg a fán. Minden ütésre egy másik kerül sorra, és lassan alszik ki.',
+  },
+  sheets: {
+    title: 'Fénylapok',
+    text: 'Zenére: az erős ütésekre vékony fénylapok söpörnek át a fán, mindegyik más szögben.',
+    story: 'Az erős ütések fénylapokkal szelik át a fát, mindig más szögben.',
+  },
+  equalizer_music: {
+    title: 'Hangoszlopok',
+    text: 'Zenére: hat oszlop, a legmélyebb hang piros, a legmagasabb lila. Mindegyik olyan magas, amilyen hangos az a hang, a csúcsáról pedig fehér sapka hullik alá.',
+    story: 'Minden hangmagasságnak saját színű oszlopa van. Felszökik, amikor megszólal a hangja, a csúcsáról pedig fehér sapka hullik alá.',
+  },
+  bass_drop_music: {
+    title: 'Visszatér a basszus',
+    text: 'Zenére: amíg nincs basszus, gyűrűk futnak felfelé, egyre gyorsabban. Amikor visszatér, aranyfehér fény zúdul le a fán, és minden mély dobütés hullámot indít.',
+    story: 'Elhallgat a basszus, és mindenki vár. Gyűrűk futnak felfelé, egyre gyorsabban, és amikor visszatér, aranyfehér fény zúdul végig a fán.',
+  },
+  disco_music: {
+    title: 'Tükörgömb',
+    text: 'Zenére: a fényfoltok a zenével forognak, erős ütésre máshová ugranak, és időnként új színt kapnak.',
+    story: 'A tükörgömböt a zene forgatja. Erős ütésre a fényfoltok máshová ugranak, és időnként új szín fut fel rajtuk.',
+  },
+  swinging_planes: {
+    title: 'Forduló fénysíkok',
+    text: 'Zenére: három színes fénysík söpör át a fán. Az ütések új irányba fordítják őket, és ha hangos lesz a zene, együtt száguldanak felfelé.',
+    story: 'Három fénysík söpör át a fán. Az ütések új irányba fordítják őket, és ha hangos lesz a zene, együtt száguldanak felfelé.',
+  },
   levels: {
     title: 'Fényerő-küszöb',
     text: 'Mérőminta: lentről felfelé egyre világosabb blokkok pirosban, zöldben, kékben, majd fehérben.',

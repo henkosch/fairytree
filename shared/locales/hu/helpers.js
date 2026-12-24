@@ -5,6 +5,8 @@ export default {
 
   args: {
     settings: 'a beállítások: mindig változtatás nélkül írd be',
+    sound: 'amit a mikrofon hall: változtatás nélkül add tovább',
+    ago: 'hány másodperccel ezelőttre; elhagyható',
     colourOf: 'függvény, amely minden fényre lefut, és a színét adja vissza',
     colour: 'egy szín: [vörös, zöld, kék], mindegyik 0 és 255 között',
     picture: 'a kép, amelyre festesz: minden fényhez egy szín',
@@ -121,6 +123,7 @@ export default {
     blink: { text: 'Egy felvillanás.', gives: '0 és 1 között' },
     beatAt: { text: 'Számolja a zene ütemeit. A defaults részben kell hozzá egy bpm.', gives: 'egy szám; az egész része az ütem' },
     pulse: { text: 'Minden ütemre egy ütés.', gives: '0 és 1 között' },
+    carriedBy: { text: 'Ahhoz, amit a zene visz magával: meddig jutott eddig, úgy, hogy nem rándul meg minden dobütésre.', gives: 'egy objektum: a .flow olyan másodpercek száma, amelyek csak annyit számítanak, amilyen hangos a zene, és a .swell' },
     mix: { text: 'Két szín közötti szín.', gives: 'egy szín', args: { first: 'az első szín', second: 'a második szín' } },
     shade: { text: 'Ugyanaz a szín világosabban vagy sötétebben.', gives: 'egy szín' },
     ramp: { text: 'Szín egy több lépésből álló skáláról.', gives: 'egy szín' },
@@ -154,6 +157,7 @@ export default {
     'mood': "A kártya helye: 'calm' (nyugis), 'party' (bulis) vagy 'night' (éjszakai). Elhagyható.",
     'time': 'Hány másodperce megy az effekt.',
     'settings': 'Az effekt beállításai: minden, ami a defaults részben áll. A függvényeknek is szükségük van rá; mindig változtatás nélkül írd be.',
+    'sound': 'Amit a mikrofon hall, vagy egy kitalált ritmus, ha egy sem figyel. Ha az effektben ott áll, hogy sound: true, ez a harmadik, amit a colors kap. A pont után az áll, hogy mi kell belőle: sound.bass, sound.beat.',
     'string': 'Hányadik füzér készül éppen: 1, 2 ... A függvények maguktól figyelembe veszik.',
     'height': 'Milyen magasan van a fény: a fa alján 0, a csúcsán 1.',
     'angle': 'A törzstől milyen irányban van a fény: 0 és 6.28 között egy teljes kör.',
@@ -175,6 +179,19 @@ export default {
     'map': 'Végigmegy egy listán, minden elemre lefuttatja a függvényt, és az eredményekből új listát készít.',
     'push': 'Egy elemet ad a lista végéhez.',
     'slice': 'A lista egy része: a list.slice(2) az első kettőt kihagyja.',
+  },
+  /** Ami a `sound.` után állhat */
+  sound: {
+    bass: 'Milyen hangosak a mély hangok: 0 a csend, 1 a leghangosabb.',
+    middle: 'Milyen hangosak a középső hangok, 0 és 1 között.',
+    treble: 'Milyen hangosak a magas hangok, 0 és 1 között.',
+    level: 'Milyen hangos az egész, 0 és 1 között.',
+    beat: 'Erős ütésnél 1, gyengébbnél kevesebb, és a következőig elhalkul.',
+    swell: 'Milyen hangos a zene, 0 és 1 között. Lassan változik, nem ütésenként: háttérhez jó.',
+    beats: 'Az elmúlt nyolc másodperc ütései, elöl a legrégebbi. Mindegyiknek van .number (sorszám), .age (hány másodperce volt), .strength (ereje 0 és 1 között) és .high: 0 a mély dob, 1 a csörgő.',
+    pitches: 'Hat hangerő, a legmélyebb hangoktól a legmagasabbakig.',
+    flow: 'Olyan másodpercek száma, amelyek csak annyit számítanak, amilyen hangos a zene. Ami ezzel mozog, hangos zenére fut, csendben megáll.',
+    ago: 'Ugyanez egy pillanattal korábban: sound.ago(0.5).bass. Legfeljebb öt másodperccel.',
   },
   math: {
     sin: 'Szinusz: egyenletesen leng -1 és 1 között. Egy lengés 6.28 hosszú.',

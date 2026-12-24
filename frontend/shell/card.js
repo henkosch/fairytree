@@ -10,7 +10,8 @@ const HTML = `
     <span class="shot"><img loading="lazy" decoding="async" alt="" width="360" height="480"
       ><video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video
       ><span class="badge"></span></span>
-    <b></b><small class="kind"></small><small class="flash"></small>
+    <b></b><small class="kind"></small><small class="sounds" hidden
+      ><svg aria-hidden="true"><use href="#i-note"/></svg><span></span></small><small class="flash"></small>
   </button>
   <button class="star" type="button"><svg aria-hidden="true"><use href="#i-star"/></svg></button>
   <button class="star pencil" type="button"><svg aria-hidden="true"><use href="#i-pen"/></svg></button>
@@ -99,6 +100,8 @@ export function createCard(show, { act, again }) {
       // The same words as on the buttons above the cards.
       part('.kind').textContent = effect.mood ? t(`ui.mood_${effect.mood}`) : '';
       part('.kind').dataset.mood = effect.mood ?? '';
+      part('.sounds').hidden = !effect.sound;
+      part('.sounds span').textContent = t('ui.to_sound');
       part('.flash').textContent = show.flashes ? t('ui.flashes') : '';
       star.setAttribute('aria-label', t('ui.favourite', { title }));
       pencil.title = t('ui.edit_it', { name: title });

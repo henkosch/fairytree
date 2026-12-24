@@ -21,6 +21,7 @@ export default {
   numbered: '{Name} {n}',
   unit: { none: '{n}', s: '{n}\u00a0s', leds: '{n} Lämpchen', deg: '{n}°', per_s: '{n} pro Sekunde', leds_per_s: '{n} Lämpchen pro Sekunde' },
   colours: {
+    flame: 'Flammen', ash: 'Asche', bed: 'Glutbett', light: 'Licht', sheet: 'Lichtfläche', foot: 'Fuß der Säulen', pitch: 'Tonhöhe', white: 'Weiß',
     rays: 'Strahlen', flash: 'Blitz', dark: 'Schatten', fanned: 'Angefachte Glut', ring: 'Ring',
     amber: 'Bernstein', first: 'Erstes Licht', second: 'Zweites Licht', snow: 'Schnee', window: 'Erleuchtetes Fenster', rails: 'Gleis', windows: 'Fenster', smoke: 'Rauch', after: 'Nachleuchten', arm: 'Arme', arm_one: 'Arm', background: 'Hintergrund', ball: 'Kugel', bark: 'Rinde', base: 'Grundlicht', bass: 'Tiefe Töne', beam: 'Lichtstrahl',
     belly: 'Bauch', berry: 'Beeren', blush: 'Zartrosa', bolt: 'Blitz', bright: 'Hellste Flamme', build: 'Steigerung', bulb: 'Lämpchen',

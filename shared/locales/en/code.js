@@ -95,6 +95,7 @@ export default {
     glitter_dust: { title: 'Glitter Dust', text: 'Sparks by chance, the same on every string. What a seed is.' },
     pebble: { title: 'Pebble', text: 'Waves spread from a point of the tree.' },
     warm_breath: { title: 'Warm Breath', text: 'Every light has its own pace.' },
+    a_lamp_a_beat: { title: 'A Lamp a Beat', text: 'It moves to music. How an effect gets what the microphone hears.' },
     two_sparrows: { title: 'Two Sparrows', text: 'Two lights chase each other and leave glitter behind.' },
     winter_evening: { title: 'Winter Evening', text: 'Three layers of light, night, fog and frost, with lamps between them.' },
     midnight_bells: { title: 'Midnight Bells', text: 'Events at irregular moments, and what they leave behind.' },

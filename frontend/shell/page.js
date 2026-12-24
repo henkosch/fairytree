@@ -99,6 +99,12 @@ function screenGroup({ borrowing, current, codeOnTree, does }) {
   };
 }
 
+/** What effects that move to sound follow (sound.js), for the microphone of this page. */
+function soundGroup({ sound }) {
+  const { listenWith, hear, isForTree, send } = sound;
+  return { listenWith, hear, isForTree, send };
+}
+
 /** `parts` are those of surroundings.js, and `does` what they do together: showTree(changes), together(on),
  * lookAt(id, all), speak(language), redraw() and hint(). `watchShow(tell)` is page.show.watch, and for `codeOnTree(ask)` see
  * screenGroup. */
@@ -110,6 +116,7 @@ export function openPage(parts) {
     picture: pictureGroup(parts),
     going: goingGroup(parts),
     screen: screenGroup(parts),
+    sound: soundGroup(parts),
     state: () => realTree.state,
     listen: realTree.listen,
     share: sharing.offer,

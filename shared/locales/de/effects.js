@@ -335,6 +335,56 @@ export default {
     text: 'Ein Komet stürzt von oben herein, schlägt mit doppeltem Blitz ein, und ein Feuerring breitet sich über den Baum aus und hinterlässt eine glimmende Spur.',
     story: 'Eine Sternschnuppe stürzt herab und schlägt mit doppeltem Blitz in den Wald ein. Der Feuerring wird größer und lässt eine glimmende Spur zwischen den Bäumen zurück.',
   },
+  ripples: {
+    title: 'Steine im Wasser',
+    text: 'Zur Musik: Bei jedem Schlag öffnet sich irgendwo am Baum ein Lichtring, breitet sich aus und verblasst.',
+    story: 'Jeder Schlag wirft einen Stein in den Baum, und wo er hineinfällt, laufen Lichtringe auseinander.',
+  },
+  sparks: {
+    title: 'Im Feuer stochern',
+    text: 'Zur Musik: Bei jedem Schlag fliegen Funken von einer Stelle, erst weißgolden, und verglühen in tiefem Rot.',
+    story: 'Jemand sitzt am Feuer und stochert im Takt in der Glut. Funken fliegen, erst weißgolden, und jeder verglüht in seiner eigenen Zeit.',
+  },
+  whirl: {
+    title: 'Drei im Wind',
+    text: 'Zur Musik: Drei Lichter jagen einander um den Baum, schnell bei lauter Musik und langsam bei leiser.',
+    story: 'Drei Lichter jagen einander um den Baum. Die Musik ist ihr Wind: Ist sie laut, fliegen sie, ist sie leise, schweben sie.',
+  },
+  marbles: {
+    title: 'Murmelbahn',
+    text: 'Zur Musik: Tiefe Schläge schicken Lichter von unten um den Baum hinauf, hohe schicken sie von der Spitze hinunter.',
+    story: 'Trommeln schießen Murmeln von unten hinauf, helle Töne lassen sie von der Spitze herunterrollen.',
+  },
+  lanterns: {
+    title: 'Laternenchor',
+    text: 'Zur Musik: Mit jedem Schlag geht eine andere Laterne an und verlischt langsam.',
+    story: 'Im Baum hängt ein Chor von Laternen. Mit jedem Schlag ist eine andere an der Reihe, und mit dem Verlöschen lässt sie sich Zeit.',
+  },
+  sheets: {
+    title: 'Lichtschnitte',
+    text: 'Zur Musik: Bei kräftigen Schlägen fahren dünne Lichtflächen durch den Baum, jede in einem anderen Winkel.',
+    story: 'Kräftige Schläge schneiden durch den Baum, nie zweimal im selben Winkel.',
+  },
+  equalizer_music: {
+    title: 'Klangsäulen',
+    text: 'Zur Musik: sechs Säulen, von Rot für die tiefsten Töne bis Violett für die höchsten. Jede ist so hoch, wie ihre Töne laut sind, und von ihrer Spitze fällt eine weiße Kappe herab.',
+    story: 'Jede Tonhöhe hat eine Säule in ihrer eigenen Farbe. Sie springt hoch, wenn ihr Ton erklingt, und von ihrer Spitze fällt eine weiße Kappe herab.',
+  },
+  bass_drop_music: {
+    title: 'Der Bass kehrt zurück',
+    text: 'Zur Musik: Solange der Bass fehlt, steigen Ringe immer schneller auf. Kommt er zurück, stürzt weißgoldenes Licht den Baum hinab, und jede tiefe Trommel schickt eine Welle.',
+    story: 'Der Bass ist weg, und alle warten. Ringe steigen immer schneller auf, und wenn er zurückkommt, stürzt weißgoldenes Licht den Baum hinab.',
+  },
+  disco_music: {
+    title: 'Spiegelkugel',
+    text: 'Zur Musik: Lichtflecken drehen sich mit der Musik, springen bei kräftigen Schlägen an andere Stellen und bekommen ab und zu eine neue Farbe.',
+    story: 'Die Musik dreht die Spiegelkugel. Bei kräftigen Schlägen springen ihre Lichtflecken an andere Stellen, und ab und zu steigt eine neue Farbe auf.',
+  },
+  swinging_planes: {
+    title: 'Schwingende Lichtflächen',
+    text: 'Zur Musik: Drei farbige Lichtflächen fegen durch den Baum. Die Schläge geben ihnen eine neue Richtung, und wird es laut, rasen sie zusammen nach oben.',
+    story: 'Drei Lichtflächen fegen durch den Baum. Die Schläge geben ihnen eine neue Richtung, und wird es laut, rasen sie zusammen nach oben.',
+  },
   levels: {
     title: 'Helligkeitsschwelle',
     text: 'Testmuster: Blöcke, die von unten nach oben heller werden, in Rot, Grün, Blau und dann Weiß.',

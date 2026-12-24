@@ -73,6 +73,7 @@ export function openHome(dataFolder, { version, plays, player }) {
       store: itsStore,
       strings,
       lightsFile: isFirst ? 'settings' : 'tree',
+      turnsFile: isFirst ? 'favourites' : 'tree',
       book: isFirst ? own.book : withOwnTurns(own.book, itsStore),
       label: isFirst ? '' : `tree ${id}, `,
     };
@@ -234,10 +235,10 @@ export function openHome(dataFolder, { version, plays, player }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
-    /** What a page gets by itself: `what` lists 'pictures', what covers the show on this tree, and 'sound', what the
-     * microphone devices say; { fps, isOne } as in message-stream.js. */
+    /** What a page gets by itself: `what` lists 'pictures', what covers the show on this tree, 'heard', what its effect
+     * moves to, and 'sound', what the microphone devices say; { fps, isOne } as in message-stream.js. */
     watch: ({ tree, what, ...how }) => (
-      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, sound })[name]), ...how })
+      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, heard: tree.heard, sound })[name]), ...how })
     ),
     /** Whoever watches has to ask again, and is asked for the password. */
     endWatching: streams.closeAll,

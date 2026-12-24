@@ -14,12 +14,12 @@ import { Refused, outsideHome, takesBytes, wholeBody } from './http.js';
 import { LONGEST_S, isMomentLength } from './moment.js';
 import { playForAMoment, playOn, switchAll } from './play-on.js';
 import { isBrightness } from './brightness.js';
-import { isMusicEffect, isSensitivity } from './music-mode.js';
 import { isPort } from './received.js';
 import { isDevice } from './sound-port.js';
 import { cookieFor, setPassword } from './password.js';
 import { settingsRequests } from './settings-restore.js';
 import { meanwhile } from './timetable.js';
+import { arePieces, isSensitivity } from './tree-sound.js';
 
 const MOST_NUMBERS = 2000;
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -47,7 +47,7 @@ function eachOf(targets, act) {
 }
 
 /** What can come to a page by itself (message-stream.js). */
-const TOPICS = ['pictures', 'sound'];
+const TOPICS = ['pictures', 'heard', 'sound'];
 
 /**
  * Every handler gets { body, req, res, url, tree, targets, encrypted }: `tree` is the one the request
@@ -167,32 +167,40 @@ export function openApi({ home, player, store, version, page, plays, link, filmF
       tree.setReceived({ on, port, resume: resume === true });
       return state(tree);
     },
-    /** Whether the tree follows music that a microphone device in the home hears. */
-    'POST music'({ body: { on, effect, sensitivity, device }, tree }) {
-      need(on === undefined || typeof on === 'boolean', 400, 'on');
-      need(effect === undefined || isMusicEffect(effect), 400, 'unknown effect');
+    /** Which microphone device the effects that move to sound follow. */
+    'POST microphone'({ body: { sensitivity, device }, tree }) {
       need(sensitivity === undefined || isSensitivity(sensitivity), 400, 'sensitivity is -1 to 1');
       need(device === undefined || device === null || isDevice(device), 400, 'device');
-      tree.setMusic({ on, effect, sensitivity, device });
+      tree.setMicrophone({ ...(sensitivity !== undefined && { sensitivity }), ...(device !== undefined && { device }) });
       return state(tree);
     },
+    /** What the microphone of a page hears, for the same effects: how loud it is, never sound. */
+    'POST sound'({ body: { listener, made_s: made, pieces, over }, tree, targets }) {
+      need(typeof listener === 'string' && /^[\w-]{1,40}$/.test(listener), 400, 'listener');
+      if (over === true) {
+        for (const target of targets) target.endPage(listener);
+        return { by: null };
+      }
+      need(Number.isFinite(made) && arePieces(pieces), 400, 'pieces');
+      for (const target of targets) if (target !== tree) target.hearPage({ listener, made_s: made, pieces });
+      return { by: tree.hearPage({ listener, made_s: made, pieces }) };
+    },
     // Pictures of what somebody is writing, never the code.
-    'POST live/begin': ({ tree, body }) => tree.live.begin(body),
+    'POST live/begin': ({ tree }) => tree.live.begin(),
     'POST live/pictures': takesBytes(async ({ req, tree, url }) => {
       // No website can send this kind without asking first, and it would be refused.
       if (req.headers['content-type'] !== 'application/octet-stream') {
         req.resume();
         throw new Refused(415, 'send the bytes of the pictures');
       }
-      const from = Number(url.searchParams.get('from') ?? NaN), made = Number(url.searchParams.get('made') ?? NaN);
-      const made_s = Number.isFinite(made) ? made / 1000 : undefined;
-      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req), { made_s });
+      const from = Number(url.searchParams.get('from') ?? NaN);
+      return tree.live.pictures(req.headers['live-token'], from, await wholeBody(req));
     }),
-    /** What covers the show on the lights, and what the microphone devices say: as it comes, or with `one` only the
+    /** What covers the show on the lights, what its effect moves to, and what the microphone devices say: as it comes, or with `one` only the
      * newest. */
     'GET stream'({ tree, url }) {
       const asked = url.searchParams.get('what')?.split(',') ?? [], fps = Number(url.searchParams.get('fps') ?? USUAL_RATE);
-      need(asked.length && asked.every(name => TOPICS.includes(name)), 400, `what is ${TOPICS.join(' or ')}, or both`);
+      need(asked.length && asked.every(name => TOPICS.includes(name)), 400, `what is one or more of ${TOPICS.join(', ')}`);
       need(fps >= 1 && fps <= USUAL_RATE, 400, `fps is 1 to ${USUAL_RATE}`);
       // Only the computer that plays the lights listens to the devices.
       need(plays || !asked.includes('sound'), 409, 'no players');

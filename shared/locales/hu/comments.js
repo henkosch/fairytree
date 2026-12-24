@@ -1,6 +1,9 @@
 /* The comments in the code of the tutorial and of the examples, by the English
  * sentence that stands there (frontend/panels/code/meaning.js). English needs no such file. */
 export default {
+  'Every beat of the music lights a lamp somewhere in the tree. `sound: true` is all it takes: what the microphone hears comes as the third argument, or a made-up rhythm while none listens.': 'A zene minden ütésére kigyullad egy lámpa valahol a fán. Elég hozzá a `sound: true`: harmadik értékként megérkezik, amit a mikrofon hall, vagy egy kitalált ritmus, ha egy sem figyel.',
+  'the louder the song, the lighter the night': 'minél hangosabb a zene, annál világosabb az éjszaka',
+  'each beat has a place of its own': 'minden ütésnek saját helye van',
   'the whole tree dark blue': 'az egész fa sötétkék',
   'angle, height': 'irány, magasság',
   'a light there': 'ide egy fény',

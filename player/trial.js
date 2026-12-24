@@ -28,7 +28,7 @@ async function tryOn(code, layout, patience_s) {
   const run = openRun({ code }, { layout, background: true, patience_s });
   const longest = setTimeout(run.close, LONGEST_MS, 'long');
   try {
-    const { mood, defaults, titles, stories } = await run.ready;
+    const { mood, sound, defaults, titles, stories } = await run.ready;
     let brightest = 0;
     let spent_ms = 0;
     let made = 0;
@@ -45,7 +45,7 @@ async function tryOn(code, layout, patience_s) {
     const each_ms = spent_ms / made / run.leds.length;
     if (each_ms > SLOWEST_MS) throw refusal('slow', { needed: Math.round(each_ms), most: SLOWEST_MS });
     const flashes = await runFlashes(run, placesOf(layout), {}, { seconds: FLASHING_S });
-    return { mood, defaults, titles, stories, flashes };
+    return { mood, sound, defaults, titles, stories, flashes };
   } finally {
     clearTimeout(longest);
     run.close();

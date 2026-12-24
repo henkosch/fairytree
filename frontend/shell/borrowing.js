@@ -11,7 +11,6 @@
  *   switched() the switch "On the real tree" was used, and the guest follows it itself; left
  *              out: there is no such switch while it is here
  *   left()     something else has the screen now
- *   watchSound(see)   what the microphone hears that it follows (panels/music/session.js); left out: it follows none
  *   step()     what one can go back to: { work, name, text }, or null (playing.js)
  *   again()    goes on on the screen
  *   passing    a program that plays by itself, without a tool that is open: then

@@ -21,6 +21,7 @@ export default {
   numbered: '{n}. {name}',
   unit: { none: '{n}', s: '{n} mp', leds: '{n} égő', deg: '{n}°', per_s: '{n} / mp', leds_per_s: '{n} égő/mp' },
   colours: {
+    flame: 'Láng', ash: 'Hamu', bed: 'Parázságy', light: 'Fény', sheet: 'Fénylap', foot: 'Az oszlopok alja', pitch: 'Hang', white: 'Fehér',
     rays: 'Sugarak', flash: 'Villanás', dark: 'Árnyékok', fanned: 'Felszított parázs', ring: 'Gyűrű',
     amber: 'Borostyán', first: 'Első fény', second: 'Második fény', snow: 'Hó', window: 'Kivilágított ablak', rails: 'Sínek', windows: 'Ablakok', smoke: 'Füst', after: 'Utófény', arm: 'Karok', arm_one: 'Kar', background: 'Háttér', ball: 'Gömb', bark: 'Fakéreg', base: 'Alapfény', bass: 'Mély hangok', beam: 'Forgó sík',
     belly: 'Pocak', berry: 'Bogyók', blush: 'Pír', bolt: 'Villám', bright: 'Legvilágosabb láng', build: 'Felpörgés', bulb: 'Égő',

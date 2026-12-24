@@ -22,7 +22,7 @@ function layoutNow() {
 const ledsNow = () => strings().map(string => string.length);
 
 /** `read()` resolves to the text of the effect, and of the files beside it: { code, beside: [{ name, text }] }. */
-export function fencedEffect({ id, mood, defaults, read }) {
+export function fencedEffect({ id, mood, sound, defaults, read }) {
   let box = null; // a promise of the open box
   let idle = null; // the timer that closes it
   let brokenAt = -Infinity;
@@ -50,14 +50,14 @@ export function fencedEffect({ id, mood, defaults, read }) {
     }
     return one;
   }
-  /** As in box.js: `count` pictures from number `from` on. */
-  async function frames(from, count, params) {
+  /** As in box.js: `count` pictures from number `from` on, `how` they are drawn. */
+  async function frames(from, count, params, how) {
     if (performance.now() - brokenAt < BROKEN_MS) throw new Error('it broke a moment ago');
     clearTimeout(idle);
     idle = setTimeout(close, IDLE_MS);
     const opened = (box ??= open());
     try {
-      return await (await opened).frames(from, count, params);
+      return await (await opened).frames(from, count, params, how);
     } catch (e) {
       const isOver = await opened.then(
         one => one.closed,
@@ -92,6 +92,7 @@ export function fencedEffect({ id, mood, defaults, read }) {
   return {
     id,
     mood,
+    sound,
     defaults,
     /** For whoever can wait for pictures: a run, as in player/run.js. */
     run,

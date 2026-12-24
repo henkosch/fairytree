@@ -1,8 +1,7 @@
-/* What covers the show on a real tree, for the pages that are open: pictures that go with
- * music, whoever has drawn them, and those of another light program. No page could draw them
- * itself, so it gets each as it was handed to the player (tree.js), by way of
- * message-stream.js. Without a page nothing is made and nothing is kept but the newest
- * picture.
+/* What the pages that are open cannot know by themselves of what the lights show, by way of
+ * message-stream.js: the pictures of another light program that cover the show, each as it was
+ * handed to the player (tree.js); and what a microphone hears, for the effects that move to
+ * sound (tree-sound.js). Without a page nothing is made of it.
  */
 import { now } from '../shared/node/clock.js';
 import { KINDS, messageOf } from '../shared/messages.js';
@@ -28,6 +27,34 @@ export function openPictureTopic({ clock = now } = {}) {
     hear({ parts, end }) {
       last = parts ? { parts, made_s: clock() } : null;
       if (topic.count()) topic.offer(parts ? pictureOf(last) : endOf(end));
+    },
+  };
+}
+
+const APART_S = 0.05;                    // the sound goes to the pages so often, and at once at a beat
+/** Each message has this much of the sound, more than is new: whoever is slow does not get all of them. */
+const TOLD_S = 0.2;
+
+/** The pieces of the sound (effects/engine/hearing/sound.js). None at all: nobody listens any more. */
+export function openHeardTopic({ clock = now } = {}) {
+  let lately = [];
+  let toldAt = -Infinity, beat = null;   // when the last message was made, and the number of the last beat in it
+
+  const messageNow = () => messageOf({
+    kind: KINDS.heard, made_s: clock(), bytes: new TextEncoder().encode(JSON.stringify(lately)),
+  });
+  const topic = openTopic({ newest: () => (lately.at(-1)?.at > clock() - TOLD_S ? messageNow() : null) });
+  return {
+    ...topic,
+    /** The next pieces, as the player gets them; null: nobody listens any more. */
+    hear(pieces) {
+      const time = clock(), latest = pieces?.at(-1);
+      lately = pieces ? [...lately, ...pieces].filter(({ at }) => at > latest.at - TOLD_S) : [];
+      const isDue = !pieces || time - toldAt >= APART_S || (latest.beat?.number ?? null) !== beat;
+      if (!isDue || !topic.count()) return;
+      toldAt = time;
+      beat = latest?.beat?.number ?? null;
+      topic.offer(messageNow());
     },
   };
 }

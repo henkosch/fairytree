@@ -4,6 +4,7 @@
  * it lives together with code nobody has to trust, so nobody outside trusts
  * its answers either: they go through answers.js. */
 import { drawer, strings, useTree } from './draw.js';
+import { openHeard } from './hearing/heard.js';
 import { checkFrame } from '../../shared/frame-check.js';
 import { knownReason } from '../../shared/reasons.js';
 
@@ -20,6 +21,7 @@ export function openInside(layout) {
   let drawings = []; // what draws string 1, 2, ... with the settings of the last question
   let tuned = null; // those settings, as text
   let second; // the moment being drawn
+  const heard = openHeard(); // what a microphone hears, for an effect that moves to sound
 
   function drawingOf(string, params) {
     const settings = stringify(params);
@@ -34,14 +36,19 @@ export function openInside(layout) {
     /** Takes what the file exports, and says as a text what that is (readEffect in answers.js). */
     take(module) {
       const made = module.default;
-      const { title, story, mood, defaults, colors, forString } = Object(made);
+      const { title, story, mood, sound, defaults, colors, forString } = Object(made);
       const isObject = !!made && typeof made === 'object' && !Array.isArray(made);
       effect = { ...made, defaults: defaults ?? {} };
-      return stringify({ isObject, title, story, mood, defaults, colors: typeof colors, forString: typeof forString });
+      const types = { colors: typeof colors, forString: typeof forString };
+      return stringify({ isObject, title, story, mood, sound, defaults, ...types });
     },
     /** The bytes of `count` pictures, number `from` being the first, `fps` of them for each second:
-     * r, g, b of every LED, string after string, or only those of one `string` (1, 2, ...). */
-    frames({ from, count, params, fps, string }) {
+     * r, g, b of every LED, string after string, or only those of one `string` (1, 2, ...). `to` is a sound that they
+     * move to: { pieces, moment }, what a microphone has heard since the last question (hearing/heard.js), and the moment
+     * of that which is drawn. Without it they move to the made-up rhythm. */
+    frames({ from, count, params, fps, string, to }) {
+      if (to) heard.add(to.pieces);
+      const sound = to && heard.at(to.moment);
       const wanted = string ? [string] : strings().map((_, k) => k + 1);
       const size = 3 * wanted.reduce((sum, n) => sum + ledsOf(n), 0);
       const bytes = new Uint8Array(size * count);
@@ -49,7 +56,7 @@ export function openInside(layout) {
       for (let number = from; number < from + count; number++) {
         second = number / fps;
         for (const n of wanted) {
-          const frame = drawingOf(n, params)(second);
+          const frame = drawingOf(n, params)(second, sound);
           checkFrame(frame, ledsOf(n), second);
           for (const colour of frame) {
             bytes[at] = colour[0];

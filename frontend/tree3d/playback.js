@@ -1,10 +1,14 @@
 /* What plays on the 3D tree, picture by picture, and how one effect blends into
  * the next. It knows nothing of 3D.
  *
- * A show here is { effect, params, draw: [one drawer per string], start }, on the
- * clock of performance.now(), in seconds.
+ * A show here is { effect, params, picturesAt, start }, on the clock of
+ * performance.now(), in seconds. picturesAt(second, moment) gives the pictures of all
+ * strings, null while there are none yet; `moment` is the same on that clock.
  */
 import { drawer } from '../../effects/engine/draw.js';
+import { openAsked } from '../../effects/engine/hearing/asked.js';
+import { openHeard } from '../../effects/engine/hearing/heard.js';
+import { openToSound } from '../../effects/engine/hearing/to-sound.js';
 import { openCovering } from '../../shared/covering.js';
 
 const FPS = 30; // the strings get this many frames a second, so the picture steps the same way
@@ -32,13 +36,42 @@ export function openPlayback() {
   let shownFrame = null; // their number
   let coverings = []; // for each string what lies over the show (shared/covering.js)
   let isFresh = false; // there is a new one that was not seen yet
+  const heard = openHeard(); // what a microphone hears, for effects that move to sound
+  let mayFlash = true;
 
   const clock = () => (pausedAt ?? performance.now()) / 1000;
-  const drawers = (effect, params) => sizes.map((_, s) => drawer(effect, params, s + 1));
+  /** What draws all strings. */
+  function drawing(effect, params) {
+    const draws = sizes.map((_, s) => drawer(effect, params, s + 1));
+    const drawn = (second, sound) => {
+      const pictures = draws.map(draw => draw(second, sound));
+      // A program in a box may have none yet.
+      return pictures.includes(null) ? null : pictures;
+    };
+    return effect.sound ? toSound(effect, params, drawn) : second => drawn(second);
+  }
+  function toSound(effect, params, drawn) {
+    const asked = effect.run && openAsked(effect.run, heard);
+    /** One that somebody wrote is drawn in a box. Its mistakes are shown where it is written. */
+    function live(second, sound, moment) {
+      if (!asked) return drawn(second, sound);
+      try {
+        return asked(second, moment, params);
+      } catch (e) {
+        return null;
+      }
+    }
+    return openToSound({
+      heard,
+      mayFlash: () => mayFlash,
+      which: sizes.map((_, s) => s),
+      draw: (second, sound, which, moment) => (sound ? live(second, sound, moment) : drawn(second)),
+    });
+  }
   function picturesOf(show) {
     if (show.picture) return show.picture;
-    const time = Math.floor(Math.max(0, clock() - show.start) * FPS) / FPS;
-    return show.draw.map(draw => draw(time));
+    const second = Math.floor(Math.max(0, clock() - show.start) * FPS) / FPS;
+    return show.picturesAt(second, show.start + second);
   }
   /** Everything goes on from where it stood. */
   function goOn() {
@@ -52,7 +85,7 @@ export function openPlayback() {
   /** The next pictures of the show; null if it has none yet. */
   function ofShow() {
     const pictures = picturesOf(playing);
-    if (!pictures.includes(null)) return leaving ? blendOut(pictures) : pictures;
+    if (pictures) return leaving ? blendOut(pictures) : pictures;
     // A program in a box that has no picture yet: what was before goes on.
     if (!leaving) return null;
     leaving.from = clock();
@@ -61,7 +94,7 @@ export function openPlayback() {
   function blendOut(pictures) {
     const share = leaving.lasts > 0 ? Math.min(1, (clock() - leaving.from) / leaving.lasts) : 1;
     const keep = leftAfter(share);
-    if (keep > 0) return blended(pictures, picturesOf(leaving), keep);
+    if (keep > 0) return blended(pictures, picturesOf(leaving) ?? pictures, keep);
     leaving = null;
     return pictures;
   }
@@ -84,7 +117,7 @@ export function openPlayback() {
      * where it is now, unless `at` moves it. `blend` is another time to blend, in seconds. */
     play(effect, params, { at, blend }) {
       const isSame = playing?.effect === effect;
-      const next = { effect, params, draw: drawers(effect, params) };
+      const next = { effect, params, picturesAt: drawing(effect, params) };
       next.start = at === undefined && isSame ? playing.start : clock() - (at || 0);
       // Tapped again while still blending: go on from the picture as it is. While
       // a slider is dragged the running short blend goes on instead of starting over.
@@ -100,7 +133,16 @@ export function openPlayback() {
       sizes = next;
       shown = shownFrame = leaving = null;
       coverings = sizes.map(openCovering);
-      if (playing) playing.draw = drawers(playing.effect, playing.params);
+      if (playing) playing.picturesAt = drawing(playing.effect, playing.params);
+    },
+    /** What a microphone hears, the next pieces of it (effects/engine/hearing/sound.js); null: nobody listens any more. */
+    hear(pieces) {
+      if (pieces) heard.add(pieces);
+      else heard.end(clock());
+    },
+    /** Whether anything may flash. If not, what moves to a microphone is made soft. */
+    allowFlashing(allowed) {
+      mayFlash = allowed;
     },
     /** Lays a picture over what plays, r, g, b of every LED, string after string, until uncover(). The first comes in
      * softly. Returns whether it fits: another tree may just have been put up. */

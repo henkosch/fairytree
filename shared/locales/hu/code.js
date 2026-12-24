@@ -93,6 +93,7 @@ export default {
     glitter_dust: { title: 'Csillámpor', text: 'Véletlen szikrák, minden füzéren ugyanazok. Mire való a seed.' },
     pebble: { title: 'Kavics a vízben', text: 'Hullámok terjednek a fa egy pontjából.' },
     warm_breath: { title: 'Meleg lélegzet', text: 'Minden fénynek saját tempója van.' },
+    a_lamp_a_beat: { title: 'Ütésenként egy lámpa', text: 'Zenére mozog. Hogyan kapja meg egy effekt azt, amit a mikrofon hall.' },
     two_sparrows: { title: 'Két veréb', text: 'Két fény kergeti egymást, és csillogó nyomot hagy.' },
     winter_evening: { title: 'Téli este', text: 'Három fényréteg: éjszaka, köd és dér, közöttük lámpák.' },
     midnight_bells: { title: 'Éjféli harang', text: 'Események rendszertelen időközökben, és ami utánuk marad.' },

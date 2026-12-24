@@ -9,6 +9,8 @@ export default {
   /** The arguments, by name. A function can say it in its own words below. */
   args: {
     settings: 'the settings: pass them on as they are',
+    sound: 'what is heard: pass it on as it is',
+    ago: 'for how many seconds ago; can be left out',
     colourOf: 'a function that is called for each light and gives its colour',
     colour: 'a colour: [red, green, blue], each 0 to 255',
     picture: 'the picture that is being painted: a colour for each light',
@@ -125,6 +127,7 @@ export default {
     blink: { text: 'One flash.', gives: '0 to 1' },
     beatAt: { text: 'Counts the beats of the music. It needs bpm in defaults.', gives: 'a number; its whole part is the beat' },
     pulse: { text: 'A stroke with every beat.', gives: '0 to 1' },
+    carriedBy: { text: 'For what the music carries along: how far it has come by now, without a jerk at each drum.', gives: 'an object: .flow, seconds that count only as much as it is loud, and .swell' },
     mix: { text: 'A colour between two others.', gives: 'a colour', args: { first: 'the first colour', second: 'the second colour' } },
     shade: { text: 'The same colour, brighter or darker.', gives: 'a colour' },
     ramp: { text: 'A colour from a scale with several steps.', gives: 'a colour' },
@@ -159,6 +162,7 @@ export default {
     'mood': "Where the card stands: 'calm', 'party' or 'night'. Can be left out.",
     'time': 'How many seconds the effect has been running.',
     'settings': 'The settings of the effect: everything in defaults. The helpers need them, too: pass them on as they are.',
+    'sound': 'What the microphone hears, or a made-up rhythm while none listens. With sound: true in the effect it is the third thing that colors gets. After the dot stands what of it: sound.bass, sound.beat.',
     'string': 'Which string is being drawn: 1, 2 ... The helpers take care of it.',
     'height': 'How high the light hangs: 0 at the foot of the tree, 1 at the top.',
     'angle': 'In which direction from the trunk the light hangs: 0 to 6.28 is one turn.',
@@ -180,6 +184,19 @@ export default {
     'map': 'Goes through a list, calls the function for each element, and makes a new list of the results.',
     'push': 'Adds an element to the end of a list.',
     'slice': 'A part of a list: list.slice(2) leaves out the first two.',
+  },
+  /** What stands after `sound.` */
+  sound: {
+    bass: 'How loud the deep notes are: 0 is silence, 1 as loud as it gets.',
+    middle: 'How loud the middle notes are, 0 to 1.',
+    treble: 'How loud the high notes are, 0 to 1.',
+    level: 'How loud all of it is, 0 to 1.',
+    beat: '1 at a strong beat, less at a weak one, and dying away until the next.',
+    swell: 'How loud the song is, 0 to 1. It changes slowly, not with the beat: good for a background.',
+    beats: 'The beats of the last eight seconds, the oldest first. Each has .number, .age in seconds, .strength from 0 to 1, and .high: 0 is a deep drum, 1 a rattle.',
+    pitches: 'Six loudnesses, from the deepest pitch to the highest.',
+    flow: 'Seconds that count only as much as it is loud. What moves by it runs with loud music and stands still in silence.',
+    ago: 'The same as it was a moment ago: sound.ago(0.5).bass. Up to five seconds.',
   },
   math: {
     sin: 'The sine: swings evenly between -1 and 1. One swing takes 6.28.',

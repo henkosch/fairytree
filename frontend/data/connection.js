@@ -15,13 +15,18 @@
  *   endMoment()        back now from what is only there for a moment; there if can.tree is
  *   saveProfile(profile), saveRecipe(recipe), saveGroup(group)     without an id a new one; resolves to its id
  *   remove(id)         a profile, a recipe or a group
- *   saveMusic({ on, effect, sensitivity, device })   whether the tree follows a microphone device; there if can.tree is
+ *   saveMicrophone({ device, sensitivity })   which microphone device the tree follows; there if can.tree is
+ *   sendSound(body)    what the microphone of this page hears, for the tree: see POST api/sound. Resolves to { by }, who
+ *                      the tree follows; there with a server
  *   timetable({ on, slots, slot, remove, was, follow })
  *   layout()           the tree's own layout, null if it has none
  *   saveClip(id, video)
  *   setup              what the setup panel asks, and saveTree, removeTree; there if can.setup is
  *   scan               what the phone scan asks, or null
  *   live               what trying code on the real tree asks (live-requests.js), or null
+ *   watchHeard(see)    what the effect on the tree moves to: see({ pieces, made_s }), the last pieces of the sound
+ *                      (effects/engine/hearing/sound.js), and when that was, on the clock of the server. Returns what ends
+ *                      it; there with a server
  *   watchPictures(see)   what covers the show on the lights and no page can draw: see({ bytes }) for each picture, r, g, b
  *                      of every LED, and see({ rest_s, fade_s }) at the end. Returns what ends it; there with a server
  *   watchSound(see)    what the microphone devices in the home say, some 20 times a second: see([{ id, name, ours,
@@ -48,7 +53,7 @@ import { inBrowser } from './in-browser.js';
 import { openLastSaid } from './last-said.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
-import { LOST, openPageStream } from './page-stream.js';
+import { LOST, OPEN, openPageStream } from './page-stream.js';
 import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
@@ -105,6 +110,7 @@ function newestOnly(send) {
   };
 }
 
+const heardIn = ({ bytes, made_s }) => ({ pieces: JSON.parse(new TextDecoder().decode(bytes)), made_s });
 const devicesIn = ({ bytes }) => (bytes ? JSON.parse(new TextDecoder().decode(bytes)) : []);
 
 function onServer(first, { tree, all = false, signal }) {
@@ -281,13 +287,16 @@ function onServer(first, { tree, all = false, signal }) {
     saveRecipe: recipe => save('recipe', recipe),
     saveGroup: group => save('group', group),
     remove: id => change('remove', { id }),
-    saveMusic: changes => change('music', changes),
+    saveMicrophone: changes => change('microphone', changes),
+    // After so long nobody wants it any more.
+    sendSound: async body => (await ask(of('sound'), body, 1000)).body,
     timetable: now => change('timetable', now),
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
     // Without a connection the last picture stays: the next one says how things are.
     watchPictures: see => watchStream('pictures', message => message !== LOST && see(message)),
+    watchHeard: see => watchStream('heard', message => message !== LOST && message !== OPEN && see(heardIn(message))),
     watchSound: see => watchStream('sound', message => see(message === LOST ? null : devicesIn(message))),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,

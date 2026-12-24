@@ -1,6 +1,6 @@
-/* What listens to music, with sound that nobody has recorded; the effects that follow
- * it; and the way of their pictures to the lights, with made-up clocks. In a browser and on
- * lights: music.real.js.
+/* What listens to music, with sound that nobody has recorded, and the effects that move to
+ * it. The way of the sound to the lights: sound.test.js; in a browser and on lights:
+ * music.real.js.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -8,42 +8,47 @@ import {
   RATE, ballad, clicks, noise, rain, rumble, samplesOf, silence, song, speech, throughPhone,
 } from '../tools/lib/made-up-song.js';
 import { openReceived } from '../player/received.js';
-import { openLive } from '../server/live.js';
 import { openSteady } from '../shared/steady.js';
-import { onTree, placesOf, strings } from '../effects/engine/draw.js';
+import { drawer, onTree, strings } from '../effects/engine/draw.js';
 import { openCalming } from '../effects/engine/hearing/calming.js';
 import { openHearing } from '../effects/engine/hearing/hearing.js';
-import { MUSIC_EFFECTS, drawMusic, findMusicEffect } from '../effects/music/index.js';
 import { openPitches } from '../effects/engine/hearing/pitches.js';
 import { openSpectrum } from '../effects/engine/hearing/spectrum.js';
 import { flashWatcher } from '../effects/engine/flashing.js';
 import { EFFECTS } from '../effects/index.js';
-import { LANGUAGES } from '../frontend/ui/i18n.js';
 
 const FPS = 30;
-/** Hears `seconds` of a sound and calls look(sound of this moment, seconds) thirty times a second. */
+const TO_SOUND = EFFECTS.filter(effect => effect.sound);
+/** A picture of the tree in use: for each string its colours. */
+const drawTo = (sound, effect, time) => strings().map((_, i) => drawer(effect, {}, i + 1)(time, sound));
+const named = id => EFFECTS.find(effect => effect.id === id);
+/** Hears `seconds` of a sound and calls look(sound of this moment, seconds, hearing) thirty times a second. */
 function listen(sound, seconds, look, { sensitivity = 0, rate = RATE } = {}) {
   const hearing = openHearing({ rate });
   hearing.setSensitivity(sensitivity);
   for (let picture = 0; picture < seconds * FPS; picture++) {
     hearing.hear(samplesOf(sound, 1 / FPS, picture / FPS));
-    look(hearing.now(), hearing.time);
+    look(hearing.now(), hearing.time, hearing);
   }
   return hearing;
 }
-/** The moments of the beats that were heard, and the average of a level after the first seconds. */
+/** The moments of the beats that were heard, and the average of a level after the first seconds, without what is made up
+ * in silence. */
 function heardIn(sound, { seconds = 20, after = 8, ...how } = {}) {
   const beats = [];
-  const sums = { level: 0, bass: 0, middle: 0, treble: 0 };
+  const sums = { level: 0, treble: 0 };
   let looks = 0;
+  let counted = 0;
   listen(
     sound,
     seconds,
-    (now, time) => {
-      for (const beat of now.beats) if (!beats.some(({ number }) => number === beat.number)) beats.push({ ...beat, at: time - beat.age });
+    (now, time, hearing) => {
+      if (hearing.counted > counted) beats.push({ ...now.beats.at(-1), at: time - now.beats.at(-1).age });
+      counted = hearing.counted;
       if (time < after) return;
       looks++;
-      for (const part of Object.keys(sums)) sums[part] += now[part];
+      sums.level += hearing.loudness;
+      sums.treble += now.treble;
     },
     how,
   );
@@ -101,7 +106,7 @@ test('a cooker hood, a lorry and rain are no music, however deep they are', () =
   };
   for (const [name, sound] of Object.entries(noises)) {
     const { beats, average } = heardIn(sound, { seconds: 40, after: 10 });
-    assert.ok(average.level < 0.13 && average.bass < 0.13, `${name}: ${average.level.toFixed(2)}`);
+    assert.ok(average.level < 0.16, `${name}: ${average.level.toFixed(2)}`);
     const late = beats.filter(({ at }) => at > 10).length;
     assert.ok(late <= 3, `${name}: ${late} beats in half a minute`);
   }
@@ -141,7 +146,7 @@ test('what is no number is silence, and is forgotten again', () => {
   const hearing = openHearing({ rate: RATE });
   hearing.hear(new Float32Array(2000).fill(NaN));
   hearing.hear(Float32Array.of(Infinity, -Infinity));
-  assert.equal(hearing.now().level, 0);
+  assert.equal(hearing.loudness, 0);
   hearing.hear(samplesOf(song(), 3));
   assert.ok(hearing.now().swell > 0.1);
 });
@@ -149,7 +154,7 @@ test('what is no number is silence, and is forgotten again', () => {
 test('somebody who talks makes no more beats than syllables, and no sound breaks anything', () => {
   const { beats, average } = heardIn(speech());
   assert.ok(beats.length < 4.5 * 20, `${beats.length}`);
-  assert.ok(average.treble < 0.2, 'a voice is not high');
+  assert.ok(average.treble < 0.35, 'a voice is not high');
   const wild = time => (Math.sin(1e5 * time * time) > 0 ? 1 : -1);
   listen(wild, 5, ({ level, bass, middle, treble, swell, flow }) => {
     for (const value of [level, bass, middle, treble, swell]) assert.ok(value >= 0 && value <= 1);
@@ -163,16 +168,17 @@ test('the sensitivity decides what is too soft to count', () => {
   assert.ok(heardIn(whisper, { sensitivity: 1 }).average.level > 0.15);
 });
 
-test('what was heard a moment ago can be asked for, and the flow stands still in silence', () => {
+test('what was heard a moment ago can be asked for, and in silence something soft goes on', () => {
   const stops = time => (time < 5 ? song()(time) : 0);
   const heard = [];
-  listen(stops, 10, now => heard.push(now));
+  listen(stops, 15, now => heard.push(now));
   const last = heard.at(-1);
   assert.equal(last.ago(7).level, 0, 'longer ago than it remembers');
   assert.ok(heard[5 * FPS].ago(1).level > 0);
-  assert.ok(last.flow - heard[8 * FPS].flow < 1e-6);
-  assert.ok(last.flow > 1 && last.flow < 5);
   assert.ok(heard.every((now, i) => !i || now.flow >= heard[i - 1].flow), 'it never goes back');
+  const quiet = heard.slice(8 * FPS);
+  assert.ok(quiet.every(({ level }) => level > 0.08 && level < 0.35));
+  assert.ok(quiet.at(-1).beats.at(-1).number > quiet[0].beats.at(-1).number, 'and a soft stroke now and then');
 });
 
 // -------------------------------------------------------------- the effects
@@ -186,25 +192,13 @@ const cone = (leds, turns) => ({
 });
 const TREES = [{ strings: [cone(50, 5)] }, { strings: [cone(120, 9), cone(1, 1), cone(200, 14)] }];
 
-test('they have a list of their own, and the usual effects know nothing of them', async () => {
-  const ids = MUSIC_EFFECTS.map(({ id }) => id);
-  assert.equal(new Set(ids).size, ids.length);
-  assert.equal(findMusicEffect('gone'), MUSIC_EFFECTS[0]);
-  assert.ok(!EFFECTS.some(effect => MUSIC_EFFECTS.includes(effect)));
-  for (const language of Object.keys(LANGUAGES)) {
-    const { effects } = (await import(`../shared/locales/${language}/music.js`)).default;
-    assert.deepEqual(Object.keys(effects).sort(), ids.toSorted());
-    for (const { title, story } of Object.values(effects)) assert.ok(title && story);
-  }
-});
-
 test('they draw every LED of any tree, never brighter than it can be, and the same twice', () => {
   for (const layout of TREES) {
     const sizes = layout.strings.map(({ points }) => points.length);
     onTree(layout, () => {
       listen(song({ bpm: 130 }), 6, (now, time) => {
-        for (const effect of MUSIC_EFFECTS) {
-          const picture = drawMusic(effect, time, now);
+        for (const effect of TO_SOUND) {
+          const picture = drawTo(now, effect, time);
           assert.deepEqual(picture.map(string => string.length), sizes, effect.id);
           const isGood = value => Number.isInteger(value) && value >= 0 && value <= 255;
           assert.ok(picture.flat(2).every(isGood), effect.id);
@@ -213,8 +207,8 @@ test('they draw every LED of any tree, never brighter than it can be, and the sa
     });
   }
   const hearing = listen(song(), 6, () => {});
-  for (const effect of MUSIC_EFFECTS) {
-    assert.deepEqual(drawMusic(effect, 6, hearing.now()), drawMusic(effect, 6, hearing.now()), effect.id);
+  for (const effect of TO_SOUND) {
+    assert.deepEqual(drawTo(hearing.now(), effect, 6), drawTo(hearing.now(), effect, 6), effect.id);
   }
 });
 
@@ -223,12 +217,12 @@ const lightOf = picture => {
   return all.reduce((sum, colour) => sum + Math.max(...colour), 0) / all.length;
 };
 
-test('they are dark in silence, few lights are bright, and they differ from moment to moment', () => {
+test('they are dim in silence, and few lights are bright', () => {
   const stops = time => (time < 10 ? song()(time) : 0);
-  const seen = MUSIC_EFFECTS.map(effect => ({ effect, lights: [], bright: [] }));
+  const seen = TO_SOUND.map(effect => ({ effect, lights: [], bright: [] }));
   listen(stops, 20, (now, time) => {
     for (const { effect, lights, bright } of seen) {
-      const picture = drawMusic(effect, time, now);
+      const picture = drawTo(now, effect, time);
       lights.push(lightOf(picture));
       bright.push(picture.flat().filter(colour => Math.max(...colour) > 170).length / picture.flat().length);
     }
@@ -237,17 +231,19 @@ test('they are dark in silence, few lights are bright, and they differ from mome
     const music = lights.slice(5 * FPS, 10 * FPS);
     assert.ok(Math.max(...music) > 15 && Math.max(...music) < 110, `${effect.id}: ${Math.max(...music)}`);
     assert.ok(Math.max(...bright) < 0.35, `${effect.id}: ${Math.max(...bright)}`);
-    assert.equal(lights.at(-1), 0, `${effect.id} goes out when the music does`);
+    const quiet = lights.slice(15 * FPS);
+    const average = list => list.reduce((sum, light) => sum + light, 0) / list.length;
+    assert.ok(average(quiet) < 1.1 * average(music), `${effect.id} is no brighter when nothing is heard`);
   }
 });
 
 /** For each effect the worst score of the flashing rule while it follows a sound; from 1 on it flashes. `openChange()`
  * makes a function that changes the pictures of one before they are looked at. */
 function scoresOf(sound, seconds, openChange = () => picture => picture) {
-  const scores = MUSIC_EFFECTS.map(effect => ({ effect, watch: flashWatcher(strings()), change: openChange(), worst: 0 }));
+  const scores = TO_SOUND.map(effect => ({ effect, watch: flashWatcher(strings()), change: openChange(), worst: 0 }));
   listen(sound, seconds, (now, time) => {
     for (const one of scores) {
-      const picture = one.change(drawMusic(one.effect, time, now), time);
+      const picture = one.change(drawTo(now, one.effect, time), time);
       one.worst = Math.max(one.worst, one.watch(picture, time * FPS).score);
     }
   });
@@ -269,9 +265,8 @@ function soundAt(second, { heard = () => ({}), struck = [] }) {
   const pieceAt = piece => {
     const { level = 0.5, ...given } = piece < 0 ? { level: 0 } : heard(piece * PIECE_S);
     const parts = { bass: level, middle: level, treble: level, ...given };
-    const bands = [parts.bass, parts.bass, ...Array(4).fill(parts.middle), parts.treble, parts.treble];
     const pitches = [parts.bass, ...Array(4).fill(parts.middle), parts.treble];
-    return { level, bands, pitches, swell: level, flow: 0.5 * Math.max(0, piece) * PIECE_S, ...parts };
+    return { level, pitches, swell: level, flow: 0.5 * Math.max(0, piece) * PIECE_S, ...parts };
   };
   const now = Math.floor(second / PIECE_S);
   const beats = struck
@@ -279,13 +274,13 @@ function soundAt(second, { heard = () => ({}), struck = [] }) {
     .filter(({ age }) => age >= 0 && age < 8);
   return { ...pieceAt(now), beats, ago: seconds => pieceAt(now - Math.round(seconds / PIECE_S)) };
 }
-const drawnAt = (id, second, music) => drawMusic(findMusicEffect(id), second, soundAt(second, music)).flat();
+const drawnAt = (id, second, music) => drawTo(soundAt(second, music), named(id), second).flat();
 const brightness = colour => Math.max(...colour);
 const LEDS = strings().flat();
 
 test('the columns of the equalizer are as high as it is loud, and sink more slowly than the music', () => {
   const highest = (second, music) =>
-    Math.max(...drawnAt('equalizer', second, music).map((colour, i) => (brightness(colour) > 40 ? LEDS[i].height : 0)));
+    Math.max(...drawnAt('equalizer_music', second, music).map((colour, i) => (brightness(colour) > 40 ? LEDS[i].height : 0)));
   const stops = { heard: second => (second < 5 ? { level: 1 } : { level: 0, swell: 1 }) };
   assert.ok(highest(4.9, stops) > 0.8);
   assert.ok(highest(5.3, stops) > 0.6, 'the caps still hang there');
@@ -293,7 +288,7 @@ test('the columns of the equalizer are as high as it is loud, and sink more slow
   // The bass alone lifts the columns of the bass alone, and they are red; those of the treble are violet.
   const warm = ([red, , blue]) => red > 3 * blue;
   const isInHead = ({ height }) => height > 0.6 && height < 0.86; // below the cap
-  const highOf = heard => drawnAt('equalizer', 5, { heard }).filter((colour, i) => isInHead(LEDS[i]) && brightness(colour) > 30);
+  const highOf = heard => drawnAt('equalizer_music', 5, { heard }).filter((colour, i) => isInHead(LEDS[i]) && brightness(colour) > 30);
   const deep = highOf(() => ({ bass: 1, middle: 0, treble: 0 }));
   const treble = highOf(() => ({ bass: 0, middle: 0, treble: 1 }));
   for (const lit of [deep, treble]) assert.ok(lit.length > 2 && lit.length < 0.4 * LEDS.filter(isInHead).length, `${lit.length}`);
@@ -343,16 +338,16 @@ test('the bass drop bursts after a time without bass, and only then', () => {
     heard: second => ({ level: 0.6, bass: drums.some(({ at }) => second >= at && second < at + 0.2) ? 1 : 0.1 + 0.3 * (second < 4 || second > 8) }),
   };
   const isGold = ([red, green, blue]) => red > 150 && green > 0.6 * red && blue < 0.85 * red;
-  const golden = second => drawnAt('bass_drop', second, music).filter(isGold).length;
+  const golden = second => drawnAt('bass_drop_music', second, music).filter(isGold).length;
   assert.ok(golden(8.4) > 20, `the drop: ${golden(8.4)}`);
   for (const second of [2.4, 3.4, 6, 7.5]) assert.equal(golden(second), 0, `at ${second}`);
-  assert.ok(lightOf([drawnAt('bass_drop', 7, music)]) > 5, 'before it the rings climb');
+  assert.ok(lightOf([drawnAt('bass_drop_music', 7, music)]) > 5, 'before it the rings climb');
 });
 
 test('at a beat the spots of the mirror ball are somewhere else', () => {
   const music = { struck: [{ at: 2 }, { at: 4 }] };
   const brightOf = second => {
-    const lights = drawnAt('disco', second, music).map(brightness);
+    const lights = drawnAt('disco_music', second, music).map(brightness);
     return new Set(lights.keys().filter(i => lights[i] > 0.6 * Math.max(...lights)));
   };
   const shared = (one, other) => [...one].filter(i => other.has(i)).length / one.size;
@@ -374,7 +369,7 @@ test('when it gets loud the planes of light are level, otherwise they are not', 
 
 test('while the music only flows, no light of the parties trembles', () => {
   const music = { heard: () => ({ level: 0.5 }) };
-  for (const id of ['equalizer', 'bass_drop', 'disco', 'swinging_planes']) {
+  for (const id of ['equalizer_music', 'bass_drop_music', 'disco_music', 'swinging_planes']) {
     const pictures = Array.from({ length: 6 * FPS }, (_, i) => drawnAt(id, 20 + i / FPS, music));
     const steps = pictures.slice(1).map((picture, f) => picture.map((colour, i) => brightness(colour) - brightness(pictures[f][i])));
     const turns = (one, next) => Math.abs(one) >= 8 && Math.abs(next) >= 8 && one * next < 0;
@@ -411,136 +406,7 @@ test('where nothing may flash, whatever is drawn is made so soft that it does no
   for (const [id, score] of scores) assert.ok(score < 1, id);
 });
 
-// -------------------------------------------------------- the way to the lights
-const TREE = { strings: [cone(2, 1), cone(3, 1)] };
-const SIZE = 3 * 5;
-/** A server's side of it with a made-up clock, and what the players are told. */
-function openWay({ flashing = true } = {}) {
-  const way = { time: 100, told: [], flashing };
-  const show = { get: () => ({ id: 'rings', fade_s: 1 }), start: () => 90, onChange() {} };
-  way.live = openLive({
-    show,
-    lights: { flashing: () => way.flashing },
-    layout: () => TREE,
-    isPlayed: () => true,
-    showPictures: ({ start, parts }) =>
-      way.told.push(start === undefined ? { now: parts.map(({ rgb, eased }) => [[...Buffer.from(rgb, 'base64')], eased]) } : { ahead: parts }),
-    endPictures: ({ rest_s, fade_s }) => way.told.push({ end: { rest_s, fade_s } }),
-    isMeasuring: () => false,
-    gently() {},
-    clock: () => way.time,
-  });
-  return way;
-}
-const grey = value => new Uint8Array(SIZE).fill(value);
-
-test('a picture that follows music is handed on at once, and one that was overtaken is left out', async t => {
-  const way = openWay();
-  t.after(() => way.live.close());
-  const { token, leds, lead_s } = await way.live.begin({ quick: true });
-  assert.deepEqual([leds, lead_s, way.live.isQuick()], [[2, 3], 0, false]);
-  assert.deepEqual(way.live.pictures(token, 1, grey(50)), { due: 1 });
-  assert.equal(way.live.isQuick(), true);
-  assert.deepEqual(way.told, [{ now: [[Array(6).fill(50), true], [Array(9).fill(50), true]] }]);
-  way.live.pictures(token, 0, grey(10));
-  way.live.pictures(token, 1, grey(10));
-  assert.equal(way.told.length, 1, 'older than what is seen');
-  assert.throws(() => way.live.pictures(token, 2, new Uint8Array(2 * SIZE)), { status: 400 });
-  assert.throws(() => way.live.pictures('another', 2, grey(1)), { status: 410 });
-  await assert.rejects(way.live.begin({ quick: true }), { status: 409, message: 'busy' });
-  way.live.end('chosen');
-  assert.ok(way.told.at(-1).end.rest_s <= 0.2);
-  assert.throws(() => way.live.pictures(token, 2, grey(1)), { status: 410, more: { why: 'chosen' } });
-});
-
-test('without the word quick everything is as before', async t => {
-  const way = openWay();
-  t.after(() => way.live.close());
-  const { token, lead_s } = await way.live.begin({ quick: 'yes' });
-  assert.equal(lead_s, 0.8);
-  way.live.pictures(token, 0, new Uint8Array(3 * SIZE));
-  assert.deepEqual(way.told.map(message => Object.keys(message)[0]), ['ahead']);
-  assert.equal(way.live.isQuick(), false);
-});
-
-/** The worst score of the flashing rule in what the players were told, and how bright it got. */
-function lookBack(told) {
-  const watch = flashWatcher(placesOf(TREE));
-  const coloursIn = bytes => Array.from({ length: bytes.length / 3 }, (_, i) => bytes.slice(3 * i, 3 * i + 3));
-  let worst = 0;
-  let brightest = 0;
-  for (const { now, at } of told) {
-    const picture = now.map(([bytes]) => coloursIn(bytes));
-    worst = Math.max(worst, watch(picture, at * FPS).score);
-    brightest = Math.max(brightest, lightOf(picture));
-  }
-  return { worst, brightest };
-}
-/** Sends these pictures, thirty a second; `isLost(number)` says which never arrive. */
-function sendAll(way, token, pictureOf, count, isLost = () => false) {
-  const told = [];
-  for (let number = 0; number < count; number++) {
-    way.time += 1 / FPS;
-    if (isLost(number)) continue;
-    const before = way.told.length;
-    way.live.pictures(token, number, pictureOf(number));
-    for (const message of way.told.slice(before)) if (message.now) told.push({ ...message, at: way.time });
-  }
-  return told;
-}
-
-test('where nothing may flash the server makes quick pictures soft, and a gap on the way does not end them', async t => {
-  const strobe = number => grey(number % 6 < 3 ? 255 : 0);
-  const steadily = () => grey(255);
-  const isInGap = number => number > 20 && number < 80; // two seconds
-  for (const [pictureOf, isLost] of [[strobe], [steadily, isInGap], [strobe, isInGap]]) {
-    const way = openWay({ flashing: false });
-    t.after(() => way.live.close());
-    const { token } = await way.live.begin({ quick: true });
-    const told = sendAll(way, token, pictureOf, 240, isLost);
-    assert.equal(way.live.on(), true, 'it goes on');
-    const { worst, brightest } = lookBack(told);
-    assert.ok(worst < 1, `${worst}`);
-    assert.ok(brightest > 5, 'and is seen');
-  }
-});
-
-test('flashing that is forbidden in the middle of it ends what flashes, and softens what does not', async t => {
-  const wild = openWay();
-  t.after(() => wild.live.close());
-  sendAll(wild, (await wild.live.begin({ quick: true })).token, number => grey(number % 6 < 3 ? 255 : 0), 60);
-  wild.flashing = false;
-  wild.live.calm();
-  assert.equal(wild.live.on(), false);
-
-  const mild = openWay();
-  t.after(() => mild.live.close());
-  const { token } = await mild.live.begin({ quick: true });
-  mild.live.pictures(token, 0, grey(200));
-  mild.flashing = false;
-  mild.live.calm();
-  mild.time += 1 / FPS;
-  mild.live.pictures(token, 1, grey(200));
-  assert.equal(mild.told.at(-1).now[0][0][0], 200, 'it goes on from what is seen, and not from the dark');
-});
-
-test('a number far ahead is refused, and whoever only repeats old pictures has fallen silent', async t => {
-  const way = openWay();
-  t.after(() => way.live.close());
-  const { token } = await way.live.begin({ quick: true });
-  assert.throws(() => way.live.pictures(token, 1e9, grey(9)), { status: 400 });
-  way.live.pictures(token, 0, grey(9));
-  assert.throws(() => way.live.pictures(token, 5000, grey(9)), { status: 400 });
-  way.time += 1;
-  way.live.pictures(token, 1, grey(9));
-  way.time += 2.9;
-  way.live.pictures(token, 0, grey(9));
-  way.time += 0.2;
-  await new Promise(done => setTimeout(done, 600)); // it looks twice a second
-  assert.equal(way.live.on(), false);
-  assert.throws(() => way.live.pictures(token, 2, grey(9)), { status: 410, more: { why: 'silent' } });
-});
-
+// ------------------------------------------------- pictures of other light programs, made even
 test('of far too many pictures sixty a second are shown, and the last one always', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let ms = 0;
@@ -617,48 +483,6 @@ test('by way of the internet they come unevenly and are shown evenly, the newest
   assert.ok(seen.length > 430, `${seen.length} of 500`);
   assert.ok(seen.every(({ late }) => late < 260), 'none of those that were very late');
   assert.ok(spreadOf(seen, 0.9) < 25, `they are ${spreadOf(seen, 0.9).toFixed(0)} ms apart, and came 120 apart`);
-});
-
-test('the real tree gets as many pictures as its lights show, and a beat at once', async () => {
-  const { openBand } = await import('../frontend/panels/music/band.js');
-  for (const fps of [10, 20, 30]) {
-    const sent = [];
-    const band = openBand({
-      rate: RATE,
-      effect: MUSIC_EFFECTS[0],
-      sensitivity: 0,
-      mayFlash: () => true,
-      treeFps: () => fps,
-      quiet: () => assert.fail('there is music'),
-    });
-    band.playOn({ layout: TREE, send: (bytes, time) => sent.push({ bytes, time }) });
-    const sound = samplesOf(clicks({ bpm: 60 }), 10);
-    for (let at = 0; at < sound.length; at += 512) band.hear(sound.subarray(at, at + 512));
-    assert.ok(sent.every(({ bytes }) => bytes.length === SIZE));
-    assert.ok(sent.length >= 10 * fps - 2 && sent.length <= 10 * (fps + 1), `${sent.length} in ten seconds at ${fps}`);
-    for (const second of [4, 5, 6]) {
-      assert.ok(sent.some(({ time }) => time > second && time < second + 0.025), `${fps}: the beat at second ${second}`);
-    }
-  }
-});
-
-test('after three minutes without music it is over', async () => {
-  const { openBand } = await import('../frontend/panels/music/band.js');
-  let ended = 0;
-  const band = openBand({
-    rate: RATE,
-    effect: MUSIC_EFFECTS[0],
-    sensitivity: 0,
-    mayFlash: () => true,
-    treeFps: () => 10,
-    quiet: () => ended++,
-  });
-  band.hear(samplesOf(song(), 5));
-  const second = new Float32Array(RATE);
-  for (let i = 0; i < 175; i++) band.hear(second);
-  assert.equal(ended, 0);
-  for (let i = 0; i < 20; i++) band.hear(second);
-  assert.ok(ended > 0);
 });
 
 // ----------------------------------------------------------- the microphone

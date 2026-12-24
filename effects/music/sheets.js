@@ -6,7 +6,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'planes',
+  id: 'sheets', mood: 'party', sound: true,
   defaults: { night: [0, 2, 10], sheet_1: [255, 0, 95], sheet_2: [0, 180, 255], sheet_3: [255, 120, 8], seed: 15 },
   colors(time, settings, sound) {
     const places = placesOf(settings);

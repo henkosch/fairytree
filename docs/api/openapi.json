@@ -35,7 +35,7 @@
     },
     {
       "name": "Music and other programs",
-      "description": "Following a separate microphone device, and pictures of light programs such as xLights and LedFx."
+      "description": "What effects that move to sound follow, and pictures of light programs such as xLights and LedFx."
     },
     {
       "name": "Live pictures",
@@ -2827,12 +2827,12 @@
         }
       }
     },
-    "/api/music": {
+    "/api/microphone": {
       "post": {
-        "operationId": "followMusic",
+        "operationId": "chooseMicrophone",
         "tags": ["Music and other programs"],
-        "summary": "Lets the tree follow a separate microphone device",
-        "description": "Any of these. While it is on, the server listens at a UDP port. For whoever chooses a show it switches itself off.",
+        "summary": "Which separate microphone device the tree follows",
+        "description": "Any of these. The server listens at a UDP port while an effect is on that moves to sound.",
         "parameters": [
           {
             "name": "tree",
@@ -2847,31 +2847,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "on": { "type": "boolean", "description": "Whether it follows one." },
-                  "effect": {
-                    "type": "string",
-                    "enum": [
-                      "ripples",
-                      "embers",
-                      "whirl",
-                      "marbles",
-                      "lanterns",
-                      "planes",
-                      "equalizer",
-                      "bass_drop",
-                      "disco",
-                      "swinging_planes"
-                    ],
-                    "description": "The effect that follows the music."
-                  },
-                  "sensitivity": { "type": "number", "description": "0 is the usual one.", "minimum": -1, "maximum": 1 },
                   "device": {
                     "type": ["string", "null"],
-                    "description": "The name or the IPv4 address of the device it follows. `null`: whichever there is."
-                  }
+                    "description": "The name or the IPv4 address of the device. `null`: whichever there is."
+                  },
+                  "sensitivity": { "type": "number", "description": "0 is the usual one.", "minimum": -1, "maximum": 1 }
                 }
               },
-              "example": { "on": true, "effect": "ripples", "sensitivity": 0.2 }
+              "example": { "device": null, "sensitivity": 0.2 }
             }
           }
         },
@@ -2881,13 +2864,11 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
           },
           "400": {
-            "description": "`on`: it is neither true nor false. `unknown effect`: it is none that follows music. `sensitivity is -1 to 1`: it is not. `device`: it is no name of a device and no address.",
+            "description": "`sensitivity is -1 to 1`: it is not. `device`: it is no name of a device and no address.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
                 "examples": {
-                  "on": { "value": { "error": "on" } },
-                  "unknown effect": { "value": { "error": "unknown effect" } },
                   "sensitivity is -1 to 1": { "value": { "error": "sensitivity is -1 to 1" } },
                   "device": { "value": { "error": "device" } }
                 }
@@ -2918,6 +2899,135 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
                 "example": { "error": "not saved" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sound": {
+      "post": {
+        "operationId": "sendSound",
+        "tags": ["Music and other programs"],
+        "summary": "Tells the tree what the microphone of a page hears",
+        "description": "Some thirty times a second, for as long as the page listens. One page at a time: another one is heard when nothing has come for a second and a half. No sound is sent, only how loud it is.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "description": "All trees do it, in step; the answer is still about the one in `tree`. It counts if it is there at all, whatever its value: `all=false`, too.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["listener"],
+                "properties": {
+                  "listener": {
+                    "type": "string",
+                    "description": "A name of its own, by which the page is known.",
+                    "pattern": "^[\\w-]{1,40}$"
+                  },
+                  "made_s": {
+                    "type": "number",
+                    "description": "When this was sent, on the clock that the pieces have."
+                  },
+                  "pieces": {
+                    "type": "array",
+                    "description": "What was heard since the last time, in order.",
+                    "items": { "$ref": "#/components/schemas/SoundPiece" },
+                    "minItems": 1,
+                    "maxItems": 64
+                  },
+                  "over": { "type": "boolean", "description": "`true`, and nothing else: it does not listen any more." }
+                }
+              },
+              "example": {
+                "listener": "1529b318-81a7-4168-83a4-c2223d9eacc5",
+                "made_s": 754.21,
+                "pieces": [
+                  {
+                    "at": 754.2,
+                    "level": 0.6,
+                    "bass": 0.7,
+                    "middle": 0.3,
+                    "treble": 0.2,
+                    "swell": 0.5,
+                    "pitches": [0.7, 0.5, 0.3, 0.2, 0.2, 0.1],
+                    "flow": 31.5,
+                    "beat": { "number": 71, "at": 754.18, "strength": 0.8, "high": 0.1 }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It was heard.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["by"],
+                  "properties": {
+                    "by": {
+                      "type": ["string", "null"],
+                      "enum": [null, "page", "other page", "device"],
+                      "description": "Whom the tree follows: this page, another one, or its microphone device. `null`: nobody, for the effect that is on does not move to sound."
+                    }
+                  }
+                },
+                "example": { "by": "page" }
+              }
+            }
+          },
+          "400": {
+            "description": "`listener`: It is no name. `pieces`: They are no pieces of sound, or too many.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "listener": { "value": { "error": "listener" } },
+                  "pieces": { "value": { "error": "pieces" } }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
               }
             }
           },
@@ -3037,22 +3147,7 @@
             "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "quick": {
-                    "type": "boolean",
-                    "description": "For pictures that follow music: each comes alone and is shown at once."
-                  }
-                }
-              },
-              "example": {}
-            }
-          }
-        },
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object" }, "example": {} } } },
         "responses": {
           "200": {
             "description": "Pictures may come now.",
@@ -3115,7 +3210,7 @@
         "operationId": "sendPictures",
         "tags": ["Live pictures"],
         "summary": "Sends pictures to the tree",
-        "description": "30 of them are shown in a second. They come ahead of their time (`lead_s`), but not more than three seconds. Quick ones come one at a time.",
+        "description": "30 of them are shown in a second. They come ahead of their time (`lead_s`), but not more than three seconds.",
         "parameters": [
           {
             "name": "tree",
@@ -3130,13 +3225,6 @@
             "description": "The number of the first picture, 0 at the beginning. What came before is left out.",
             "schema": { "type": "integer", "minimum": 0 },
             "example": 0
-          },
-          {
-            "name": "made",
-            "in": "query",
-            "description": "Only for quick ones: when it was made, in milliseconds on any clock of the page.",
-            "schema": { "type": "number" },
-            "example": 1766530838459
           },
           {
             "name": "Live-Token",
@@ -3289,7 +3377,7 @@
         "operationId": "watch",
         "tags": ["Live pictures"],
         "summary": "Gets what happens on the lights and at the microphones, as it happens",
-        "description": "`pictures` are those that cover the show, to music or from other light programs, as the lights get them. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a browser has only six connections to a server.\n\n**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and at least every four seconds. Whoever wants more begins the next one before that. So \"Try it out\" waits for a minute, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or nothing covers it; 3 the sound |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, `bands` being 16 numbers from 0 to 255 |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#what-comes-by-itself).",
+        "description": "`pictures` are those of other light programs that cover the show, as the lights get them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a browser has only six connections to a server.\n\n**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and at least every four seconds. Whoever wants more begins the next one before that. So \"Try it out\" waits for a minute, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or nothing covers it; 3 the sound; 4 what is heard |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, `bands` being 16 numbers from 0 to 255. Of what is heard: JSON, the last pieces of it as in `POST /api/sound`, in the seconds of the server; an empty list when nobody listens any more |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/magic-fairy-tree/blob/main/docs/contracts/http.md#what-comes-by-itself).",
         "parameters": [
           {
             "name": "tree",
@@ -3301,8 +3389,9 @@
             "name": "what",
             "in": "query",
             "required": true,
-            "description": "What is wanted, one or both.",
-            "schema": { "type": "string", "enum": ["pictures", "sound", "pictures,sound", "sound,pictures"] }
+            "description": "What is wanted, one of them or several.",
+            "schema": { "type": "string", "pattern": "^(pictures|heard|sound)(,(pictures|heard|sound))*$" },
+            "examples": { "example1": { "value": "pictures" }, "example2": { "value": "heard,sound" } }
           },
           {
             "name": "fps",
@@ -3323,13 +3412,15 @@
             "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } }
           },
           "400": {
-            "description": "`fps is 1 to 30`: It is not. `what is pictures or sound, or both`: It is something else, or missing.",
+            "description": "`fps is 1 to 30`: It is not. `what is one or more of pictures, heard, sound`: It is something else, or missing.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
                 "examples": {
                   "fps is 1 to 30": { "value": { "error": "fps is 1 to 30" } },
-                  "what is pictures or sound, or both": { "value": { "error": "what is pictures or sound, or both" } }
+                  "what is one or more of pictures, heard, sound": {
+                    "value": { "error": "what is one or more of pictures, heard, sound" }
+                  }
                 }
               }
             }
@@ -4053,9 +4144,8 @@
           "show",
           "shown_s",
           "live",
-          "music",
           "received",
-          "music_device",
+          "microphone",
           "brightness",
           "moment",
           "unsaved",
@@ -4108,11 +4198,10 @@
           },
           "live": {
             "type": "boolean",
-            "description": "A page sends pictures, of code on trial or to music, and they cover the show."
+            "description": "A page sends pictures of code on trial, and they cover the show."
           },
-          "music": { "type": "boolean", "description": "These pictures follow music." },
           "received": { "$ref": "#/components/schemas/ReceivedPictures" },
-          "music_device": { "$ref": "#/components/schemas/MusicMode" },
+          "microphone": { "$ref": "#/components/schemas/Microphone" },
           "brightness": { "type": "integer", "description": "In percent.", "minimum": 5, "maximum": 100 },
           "moment": {
             "anyOf": [{ "$ref": "#/components/schemas/Moment" }, { "type": "null" }],
@@ -4234,7 +4323,6 @@
             "show": { "id": "candles", "params": { "count": 9 }, "since": "2026-12-23T23:40:35.603Z", "fade_s": 1 },
             "shown_s": 754.2,
             "live": false,
-            "music": false,
             "received": {
               "on": false,
               "port": 5050,
@@ -4245,18 +4333,14 @@
               "shown": false,
               "why": null
             },
-            "music_device": {
-              "on": false,
-              "effect": "ripples",
-              "sensitivity": 0.2,
+            "microphone": {
               "device": null,
-              "trouble": null,
+              "sensitivity": 0.2,
+              "by": null,
               "from": null,
-              "devices": [],
               "hears": false,
-              "shown": false,
-              "why": null,
-              "ended": null
+              "devices": [],
+              "trouble": null
             },
             "brightness": 40,
             "moment": null,
@@ -4642,6 +4726,7 @@
             "description": "Another one whenever the file is another one. The text that was tried is at `/own-effects/VERSION/FILE`."
           },
           "mood": { "type": "string", "enum": ["calm", "party", "night"], "description": "If the file says one." },
+          "sound": { "type": "boolean", "description": "Whether it moves to sound." },
           "defaults": { "$ref": "#/components/schemas/Params", "description": "Its settings with their usual values." },
           "titles": { "$ref": "#/components/schemas/Texts", "description": "What it is called." },
           "stories": { "$ref": "#/components/schemas/Texts", "description": "What its card tells." },
@@ -4653,6 +4738,7 @@
             "file": "snow.js",
             "version": "3f2a9c01b7",
             "mood": "calm",
+            "sound": false,
             "defaults": { "pace": 2 },
             "titles": { "en": "Snow" },
             "stories": {},
@@ -5457,48 +5543,31 @@
         },
         "examples": [[[5, 30, 60, 100], [4, 40, 80, 120]]]
       },
-      "MusicMode": {
+      "Microphone": {
         "type": "object",
-        "description": "Whether the tree follows a separate microphone device by itself, and what comes of it.",
-        "required": [
-          "on",
-          "effect",
-          "sensitivity",
-          "device",
-          "devices",
-          "trouble",
-          "from",
-          "hears",
-          "shown",
-          "why",
-          "ended"
-        ],
+        "description": "What the effects that move to sound follow on this tree. If nobody listens, they have a made-up rhythm.",
+        "required": ["device", "sensitivity", "by", "from", "hears", "devices", "trouble"],
         "properties": {
-          "on": { "type": "boolean", "description": "It follows one." },
-          "effect": {
-            "type": "string",
-            "enum": [
-              "ripples",
-              "embers",
-              "whirl",
-              "marbles",
-              "lanterns",
-              "planes",
-              "equalizer",
-              "bass_drop",
-              "disco",
-              "swinging_planes"
-            ],
-            "description": "The effect that follows the music."
-          },
-          "sensitivity": { "type": "number", "description": "0 is the usual one.", "minimum": -1, "maximum": 1 },
           "device": {
             "type": ["string", "null"],
-            "description": "The id of the device it follows. `null`: whichever there is."
+            "description": "The id of the separate microphone device it follows. `null`: whichever there is."
           },
+          "sensitivity": {
+            "type": "number",
+            "description": "For that device. 0 is the usual one.",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "by": {
+            "type": ["string", "null"],
+            "enum": [null, "device", "page"],
+            "description": "What it follows just now: a device, or the microphone of a phone or computer that has the page open. `null`: none of them, or the effect that is on does not move to sound."
+          },
+          "from": { "type": ["string", "null"], "description": "The address of the device that speaks." },
+          "hears": { "type": "boolean", "description": "The device hears something, music or not." },
           "devices": {
             "type": "array",
-            "description": "Those that were heard in the last ten minutes, while some tree listens.",
+            "description": "Those that were heard in the last ten minutes, while somebody listens.",
             "items": { "$ref": "#/components/schemas/MicrophoneDevice" },
             "maxItems": 8
           },
@@ -5506,19 +5575,52 @@
             "type": ["string", "null"],
             "enum": [null, "port taken", "flood", "failed"],
             "description": "Why nothing can be heard, as in `received`."
+          }
+        }
+      },
+      "SoundPiece": {
+        "type": "object",
+        "description": "A short bit of sound: how loud it is, in the measure of the room, and the last beat. Never sound itself.",
+        "required": ["at", "level", "bass", "middle", "treble", "swell", "pitches", "flow", "beat"],
+        "properties": {
+          "at": { "type": "number", "description": "When that was, in seconds on the clock of whoever sends it." },
+          "level": { "type": "number", "description": "How loud it is.", "minimum": 0, "maximum": 1 },
+          "bass": { "type": "number", "description": "The same for the deep notes.", "minimum": 0, "maximum": 1 },
+          "middle": { "type": "number", "description": "For the middle ones.", "minimum": 0, "maximum": 1 },
+          "treble": { "type": "number", "description": "For the high ones.", "minimum": 0, "maximum": 1 },
+          "swell": { "type": "number", "description": "How loud the song is, slowly.", "minimum": 0, "maximum": 1 },
+          "pitches": {
+            "type": "array",
+            "description": "From the deepest pitch to the highest.",
+            "items": { "type": "number", "description": "How loud it is.", "minimum": 0, "maximum": 1 },
+            "minItems": 6,
+            "maxItems": 6
           },
-          "from": { "type": ["string", "null"], "description": "The address of the device that is followed just now." },
-          "hears": { "type": "boolean", "description": "The device hears something, music or not." },
-          "shown": { "type": "boolean", "description": "The effect for music covers the show." },
-          "why": {
-            "type": ["string", "null"],
-            "enum": [null, "lights", "measuring", "code", "page", "program", "moment"],
-            "description": "Why it does not, although a device is there: the lights are off, a measuring pattern is on, somebody else sends pictures (code on trial, a page to music, another light program), or another show is there for a moment."
-          },
-          "ended": {
-            "type": ["string", "null"],
-            "enum": [null, "chosen"],
-            "description": "`chosen`: somebody chose an effect, and that switched it off."
+          "flow": { "type": "number", "description": "Seconds since it began that count only as much as it was loud." },
+          "beat": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["number", "at", "strength", "high"],
+                "properties": {
+                  "number": { "type": "integer", "description": "Counts them." },
+                  "at": { "type": "number", "description": "When it was struck." },
+                  "strength": {
+                    "type": "number",
+                    "description": "How strong it is beside the others.",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "high": {
+                    "type": "number",
+                    "description": "0 is a deep drum, 1 a rattle.",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              { "type": "null" }
+            ]
           }
         }
       },
@@ -5591,7 +5693,7 @@
           },
           "lead_s": {
             "type": "number",
-            "description": "How many seconds before its time a picture should come. 0 for quick ones.",
+            "description": "How many seconds before its time a picture should come.",
             "minimum": 0
           }
         },
@@ -5604,7 +5706,7 @@
         "properties": {
           "due": {
             "type": "number",
-            "description": "The number of the picture that is due now, with a fraction, below 0 before the first. For quick ones always the number that was sent."
+            "description": "The number of the picture that is due now, with a fraction, below 0 before the first."
           }
         },
         "examples": [{ "due": -24.66 }]
@@ -5779,27 +5881,10 @@
                     }
                   }
                 },
-                "music": {
+                "microphone": {
                   "type": "object",
-                  "description": "Whether it follows a separate microphone device.",
+                  "description": "Which separate microphone device it follows.",
                   "properties": {
-                    "on": { "type": "boolean", "description": "It does." },
-                    "effect": {
-                      "type": "string",
-                      "enum": [
-                        "ripples",
-                        "embers",
-                        "whirl",
-                        "marbles",
-                        "lanterns",
-                        "planes",
-                        "equalizer",
-                        "bass_drop",
-                        "disco",
-                        "swinging_planes"
-                      ],
-                      "description": "The effect that follows the music."
-                    },
                     "sensitivity": {
                       "type": "number",
                       "description": "0 is the usual one.",

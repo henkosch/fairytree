@@ -24,6 +24,7 @@ export default {
   numbered: '{Name} {n}',
   unit: { none: '{n}', s: '{n} s', leds: '{n} lights', deg: '{n}°', per_s: '{n} a second', leds_per_s: '{n} lights a second' },
   colours: {
+    flame: 'Flames', ash: 'Ash', bed: 'Bed of embers', light: 'Light', sheet: 'Sheet of light', foot: 'Foot of the columns', pitch: 'Pitch', white: 'White',
     rays: 'Rays', flash: 'Flash', dark: 'Shadows', fanned: 'Fanned by the air', ring: 'Ring',
     amber: 'Amber', first: 'First light', second: 'Second light', snow: 'Snow', window: 'Lit window', rails: 'Track', windows: 'Windows', smoke: 'Smoke', after: 'Afterglow', arm: 'Arms', arm_one: 'Arm', background: 'Background', ball: 'Ball', bark: 'Bark', base: 'Base glow', bass: 'Low notes', beam: 'Beam',
     belly: 'Belly', berry: 'Berries', blush: 'Blush', bolt: 'Lightning', bright: 'Brightest flame', build: 'Build-up', bulb: 'Bulb',

@@ -78,7 +78,7 @@ export const memory = remembered(
     tuned: {},
     drafts: [],
     worked: {},
-    music: {}, // which effect follows it, and how sensitive the ear is
+    music: {}, // which microphone of this device listens to it, and how sensitive the ear is
     look: {}, // how light the room is (view.lightRoom)
     setupLater: false,
     lookedAround: false,

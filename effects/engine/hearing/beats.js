@@ -86,10 +86,10 @@ export function openBeats({ bands: given, apart, least_db = USUAL_LEAST_DB }) {
     heardSince: from => beats.filter(beat => beat.time > from && !beat.isMadeUp).length,
     /** One that nobody has heard, for the time in which it is quiet (resting.js). */
     makeUp: beat => add({ ...beat, isMadeUp: true }),
-    /** Those after `from`, as they look at the moment `time`, the oldest first. */
-    since: (from, time) =>
-      beats
-        .filter(beat => beat.time > from)
-        .map(({ number, time: began, strength, high }) => ({ number, age: time - began, strength, high })),
+    /** The last one, { number, at, strength, high }, or null. */
+    latest() {
+      const { number, time: at, strength, high } = beats.at(-1) ?? {};
+      return number === undefined ? null : { number, at, strength, high };
+    },
   };
 }

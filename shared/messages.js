@@ -8,13 +8,15 @@
  *    8  float64  when it was made, in seconds on the server's clock
  *   16           a picture: r, g, b of every LED, string after string
  *                the sound: JSON, a list of { id, name, ours, address, bands }, one for each device
+ *                what is heard: JSON, the last pieces of it (effects/engine/hearing/sound.js); none: nobody listens
  *                the end:   float32 rest_s, fade_s: so long the last one stands still, and then fades
  */
 export const KINDS = {
   alive: 0, // nothing new, but the way is open
   picture: 1,
   end: 2, // the show comes back
-  sound: 3,
+  sound: 3, // of all microphone devices, for the meters
+  heard: 4, // what the effect on the tree moves to
 };
 const HEAD = 16;
 /** No tree has so many LEDs. */

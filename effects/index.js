@@ -1,9 +1,10 @@
 /* All effects, by family. The order of the cards is in effects/engine/catalogue/catalogue.js. A new effect is a file in one
  * of the folders and a line here.
  *
- * Every effect: { id, mood, defaults, colors, forString }. colors(time, settings)
+ * Every effect: { id, mood, sound, defaults, colors, forString }. colors(time, settings)
  * takes the seconds since the effect started and its settings, and returns one
- * [r, g, b], 0..255, for every LED of string settings.string. forString(settings,
+ * [r, g, b], 0..255, for every LED of string settings.string. One with `sound: true`
+ * moves to sound, and gets that as well: colors(time, settings, sound). forString(settings,
  * number), if given, makes the settings of that string. More in docs/contracts/effects.md.
  */
 // Quiet background lights
@@ -67,6 +68,17 @@ import planes from './shapes/planes.js';
 import galaxy from './shapes/galaxy.js';
 import orbits from './shapes/orbits.js';
 import cometsImpact from './shapes/comets_impact.js';
+// What moves to sound: to what a microphone hears, or to a made-up rhythm
+import ripples from './music/ripples.js';
+import sparks from './music/sparks.js';
+import whirl from './music/whirl.js';
+import marbles from './music/marbles.js';
+import lanterns from './music/lanterns.js';
+import sheets from './music/sheets.js';
+import equalizerMusic from './music/equalizer_music.js';
+import bassDropMusic from './music/bass_drop_music.js';
+import discoMusic from './music/disco_music.js';
+import swingingPlanes from './music/swinging_planes.js';
 // Patterns for measuring the tree and the LEDs
 import levels from './measuring/levels.js';
 import space from './measuring/space.js';
@@ -89,6 +101,8 @@ export const EFFECTS = [
   fairy, glitter, flask, sparkler, smoke, fireworks,
   // shapes
   rings, blades, planes, galaxy, orbits, cometsImpact,
+  // music
+  ripples, sparks, whirl, marbles, lanterns, sheets, equalizerMusic, bassDropMusic, discoMusic, swingingPlanes,
   // measuring
   levels, space, scan, calibrate,
 ].flat();

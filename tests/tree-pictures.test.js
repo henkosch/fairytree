@@ -169,7 +169,7 @@ async function pageAround() {
       return () => (now.see = null);
     },
   };
-  const realTree = { connection, state: { music_device: { on: false } }, going: null, plays: () => true, listen: states.listen };
+  const realTree = { connection, state: { received: { shown: false } }, going: null, plays: () => true, listen: states.listen };
   const view = {
     isInSight: true,
     watchSight: tell => (now.sight = tell),
@@ -197,17 +197,11 @@ test('the page asks only while there may be something to see, and somebody looks
   const page = await pageAround();
   const isAsking = () => page.see !== null;
   assert.equal(isAsking(), false);
-  for (const [on, off] of [
-    [{ music_device: { on: true } }, { music_device: { on: false } }],
-    [{ received: { shown: true } }, { received: { shown: false } }],
-    [{ music: true }, { music: false }],
-  ]) {
-    page.say(on);
-    assert.equal(isAsking(), true);
-    page.say(off);
-    assert.equal(isAsking(), false);
-  }
-  page.say({ music_device: { on: true } });
+  page.say({ received: { shown: true } });
+  assert.equal(isAsking(), true);
+  page.say({ received: { shown: false } });
+  assert.equal(isAsking(), false);
+  page.say({ received: { shown: true } });
   const { asked } = page;
   page.say({});
   assert.equal(page.asked, asked, 'one question is enough');
@@ -230,7 +224,7 @@ test('the page asks only while there may be something to see, and somebody looks
 
 test('they end as softly as on the lights, and what is chosen here is seen at once', async () => {
   const page = await pageAround();
-  page.say({ music_device: { on: true } });
+  page.say({ received: { shown: true } });
   const picture = { bytes: Uint8Array.of(1) };
   page.see(picture);
   page.see({ rest_s: 0.8, fade_s: 2 });

@@ -64,10 +64,10 @@ test('it knows which argument of which helper the cursor is in', () => {
   }
 });
 
-test('it finds the settings, and the names of the two arguments', () => {
+test('it finds the settings, and the names of the arguments', () => {
   assert.deepEqual(defaultsIn(TEXT), { a_s: '1', sky: '[1, 2, 3]' });
-  assert.deepEqual(argumentNames(TEXT), { time: 't', settings: 'p' });
-  assert.deepEqual(argumentNames('export default { colors(t, p) {} };'), { time: 't', settings: 'p' });
+  assert.deepEqual(argumentNames(TEXT), { time: 't', settings: 'p', sound: 'sound' });
+  assert.deepEqual(argumentNames('export default { colors(t, p, s) {} };'), { time: 't', settings: 'p', sound: 's' });
 });
 
 test('a colour is three numbers from 0 to 255, and nothing else', () => {

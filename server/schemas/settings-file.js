@@ -1,7 +1,6 @@
 /* All settings as one file: saving it, looking into one, and going back to it. What the file is for, and why it is as it
  * is: docs/contracts/settings-file.md. See index.js. */
 import { RATES } from '../../shared/frame-rate.js';
-import { MUSIC_EFFECTS } from '../../effects/music/index.js';
 import { LANGUAGES } from '../home-assistant/names.js';
 import { FORMAT, PROGRAM } from '../settings-check.js';
 import { NOT_SAVED, NOT_SIGNED_IN, REFUSED, TREE_ID } from './answers.js';
@@ -23,12 +22,10 @@ const ONE_TREE = {
         port: { type: 'integer', description: 'Where they are heard.', minimum: 1024, maximum: 65535 },
       },
     },
-    music: {
+    microphone: {
       type: 'object',
-      description: 'Whether it follows a separate microphone device.',
+      description: 'Which separate microphone device it follows.',
       properties: {
-        on: { ...YES_OR_NO, description: 'It does.' },
-        effect: { type: 'string', enum: MUSIC_EFFECTS.map(({ id }) => id), description: 'The effect that follows the music.' },
         sensitivity: { type: 'number', description: '0 is the usual one.', minimum: -1, maximum: 1 },
         device: { type: ['string', 'null'], description: 'The device it follows. `null`: whichever there is.' },
       },

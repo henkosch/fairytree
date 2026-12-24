@@ -2,12 +2,11 @@
  * other places, light up and fade. Every few beats a new colour climbs up through them.
  */
 import {
-  TAU, addTo, bell, chanceOf, decay, mix, mod, paintBy, pick, radiusAt, rise, shade, wide,
+  TAU, addTo, bell, carriedBy, chanceOf, decay, mix, mod, paintBy, pick, radiusAt, rise, shade, wide,
 } from '../helpers.js';
-import { carriedBy } from '../engine/hearing/carried.js';
 
 export default {
-  id: 'disco',
+  id: 'disco_music', mood: 'party', sound: true,
   defaults: {
     colour_1: [255, 165, 70], colour_2: [70, 110, 255], colour_3: [255, 30, 120], colour_4: [0, 205, 190],
     white: [255, 240, 220], // the edge of a new colour, and the middle of a spot on the beat

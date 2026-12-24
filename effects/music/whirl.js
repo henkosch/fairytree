@@ -5,7 +5,7 @@
 import { TAU, ZTOP, blank, glow, mix, noise, onSurface, pick, placesOf, rise, settle } from '../helpers.js';
 
 export default {
-  id: 'whirl',
+  id: 'whirl', mood: 'party', sound: true,
   defaults: { night: [6, 0, 14], light_1: [255, 60, 5], light_2: [255, 0, 90], light_3: [0, 150, 255], seed: 23 },
   colors(time, settings, sound) {
     const places = placesOf(settings);

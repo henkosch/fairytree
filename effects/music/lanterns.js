@@ -6,7 +6,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'lanterns',
+  id: 'lanterns', mood: 'party', sound: true,
   defaults: {
     night: [2, 0, 9],
     lamp_1: [255, 100, 8], lamp_2: [255, 10, 40], lamp_3: [0, 200, 90], lamp_4: [40, 60, 255], lamp_5: [255, 0, 150],

@@ -4,6 +4,7 @@
  * them together: what all of them have to know, and which strings there are. Several
  * trees: trees.js.
  */
+import { KEPT_S } from '../effects/engine/hearing/heard.js';
 import { USUAL_RATE } from '../shared/frame-rate.js';
 import { now as clock } from '../shared/node/clock.js';
 import { log } from '../shared/node/log.js';
@@ -40,8 +41,9 @@ export function openSupervisor(entries, {
   found = () => {}, changed = () => {}, mistake = () => {}, stuck = () => {},
 }) {
   const pace = { ...PACE, ...otherPace };
-  /** What all players have been told last. `live`: pictures that come ahead of time cover the show, { start }. */
-  const now = { layout, show, light, fps: most, live: undefined };
+  /** What all players have been told last. `live`: pictures that come ahead of time cover the show, { start }. `sound`:
+   * what the microphone has heard lately. */
+  const now = { layout, show, light, fps: most, live: undefined, sound: [] };
   let strings = [];                      // in order: { player, lights, watch }
   let changing = null;                   // a promise: other strings are being put in place
   let isClosing = false;
@@ -50,8 +52,8 @@ export function openSupervisor(entries, {
   function newString(entry, i) {
     const n = i + 1, say = (...what) => log(`[${label}string ${n}]`, ...what);
     const greeting = () => {
-      const { layout: itsLayout, show: itsShow, fps, live } = now;
-      return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, live };
+      const { layout: itsLayout, show: itsShow, fps, live, sound } = now;
+      return { layout: itsLayout, ...lights.forPlayer(), show: itsShow, light: { ...now.light, over_s: 0 }, fps, live, sound };
     };
     const player = openStringProcess({
       n, pace, say, greeting, onMistake: mistake, onStuck: stuck,
@@ -162,6 +164,12 @@ export function openSupervisor(entries, {
     setLayout(next) {
       now.layout = next;
       tellAll({ layout: next });
+    },
+    /** What a microphone has heard, the next pieces (effects/engine/hearing/sound.js); null: nobody listens any more. */
+    setSound(pieces) {
+      const from = clock() - KEPT_S;
+      now.sound = pieces ? [...now.sound.filter(({ at }) => at > from), ...pieces] : [];
+      tellAll({ sound: pieces });
     },
     /** Finished pictures cover the show, for each string one of `parts`: { rgb, eased } is seen at once. With a `start`
      * they come ahead of their time: from number `from` on, 30 for each second since then, { leds, rgb } (live.js). */

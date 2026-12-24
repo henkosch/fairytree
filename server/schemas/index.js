@@ -74,7 +74,7 @@ const TAGS = {
   Setup: 'Which lights hang on the tree.',
   Trees: 'Several trees in one home, and how each of them looks.',
   Scan: `Measuring with the videos of a phone where every LED is. How it works: [scanning.md](${DOCS}/scanning.md).`,
-  'Music and other programs': 'Following a separate microphone device, and pictures of light programs such as xLights ' +
+  'Music and other programs': 'What effects that move to sound follow, and pictures of light programs such as xLights ' +
     'and LedFx.',
   'Live pictures': 'Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: ' +
     `[code.md](${DOCS}/contracts/code.md).`,

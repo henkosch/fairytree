@@ -35,7 +35,7 @@ const example = () => ({
       id: '1',
       brightness: 60,
       receive: { on: true, port: 4048 },
-      music: { on: true, effect: 'ripples', sensitivity: 0.5 },
+      microphone: { sensitivity: 0.5, device: null },
       turns: { on: true, group: 'g-1' },
       timetable: { on: true, slots: [SLOT] },
       look: { fir: 'spruce', table: false },
@@ -118,7 +118,7 @@ test('a part that no request could bring refuses the whole file, and is named', 
     ],
     brightness: [tree(t => (t.brightness = 0)), tree(t => (t.brightness = '60'))],
     receive: [tree(t => (t.receive.port = 80)), tree(t => (t.receive = { on: 1 }))],
-    music: [tree(t => (t.music.effect = 'candles')), tree(t => (t.music.sensitivity = 2))],
+    music: [tree(t => (t.microphone.device = 'candles')), tree(t => (t.microphone.sensitivity = 2))],
     timetable: [
       tree(t => (t.timetable.slots[0].start = '25:00')),
       tree(t => (t.timetable.slots = Array(101).fill(SLOT))),
@@ -354,8 +354,8 @@ test('the password, the names of the page and the connection to Home Assistant a
   fs.writeFileSync(path.join(folder, 'drivers', 'mine.js'), 'secret');
   assert.ok(!/secret|tree\.example|192\.0\.2\.9/.test(JSON.stringify(settingsNow(store, '1'))));
   store.writeAll(changesFor(await check({ ...example(), home: {} }), store, LIT));
-  const { receive, music, brightness } = example().trees[0];
-  assert.deepEqual(store.read('settings'), { ...own, receive, music, brightness });
+  const { receive, microphone, brightness } = example().trees[0];
+  assert.deepEqual(store.read('settings'), { ...own, receive, microphone, brightness });
   assert.deepEqual(store.read('mqtt'), { ...broker, language: 'de' }, 'no language in the file: that of here stays');
   store.writeAll(changesFor(await check(example()), store, LIT));
   assert.deepEqual(store.read('mqtt'), { ...broker, language: 'hu' });

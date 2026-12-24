@@ -17,7 +17,7 @@ import { FIRST_TREE, openTreeList } from './tree-list.js';
 
 const EFFECTS = 'effects';
 /** What is kept with the brightness of a tree. */
-const LIGHTS = ['brightness', 'receive', 'music'];
+const LIGHTS = ['brightness', 'receive', 'microphone'];
 /** What holds for the whole home, in settings.json. */
 const RULES = ['flashing', 'fps'];
 

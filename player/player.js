@@ -17,8 +17,10 @@
  *   blink    blink for a few seconds, to show which string this is
  *   live     { start, end, fade_s }: pictures from a browser cover the show from then to then (live.js)
  *   pictures { from, leds, rgb }: some of them
- *   received { rgb, eased }: a picture to be shown at once, from another light program or from a page
- *            that hears music; or the end of them, { rest_s, fade_s } (received.js)
+ *   received { rgb, eased }: a picture to be shown at once, from another light program; or the end of
+ *            them, { rest_s, fade_s } (received.js)
+ *   sound    what a microphone has heard, for an effect that moves to sound: the next pieces of it
+ *            (effects/engine/hearing/sound.js), or null when nobody listens any more
  *
  * What it tells: `ready` once, when it can be told all this; every second how it is
  * getting on ({ fps, late, points, starting: its lights are not ready yet, on, off: whether they
@@ -27,6 +29,7 @@
  *   mistake  { id, version, problem }: it made a mistake
  *   stuck    { id, version }: its process hung or ended
  */
+import { openHeard } from '../effects/engine/hearing/heard.js';
 import { createDimmer } from '../shared/dimmer.js';
 import { USUAL_RATE } from '../shared/frame-rate.js';
 import { now, sleep, until } from '../shared/node/clock.js';
@@ -63,12 +66,14 @@ if (!process.send || !string) {
 goFirst();
 let news = {};
 let stopping = false;
-const live = openLive(), received = openReceived();
-process.on('message', ({ live: next, pictures, received: one, ...message }) => {
+const live = openLive(), received = openReceived(), heard = openHeard();
+process.on('message', ({ live: next, pictures, received: one, sound, ...message }) => {
   if (next) live.set(next, now());
   if (pictures) live.add(pictures, now());
   if (one?.rgb) received.add(one, now(), even?.fps);
   else if (one) received.end(one, now());
+  if (sound) heard.add(sound);
+  else if (sound === null) heard.end(now());
   Object.assign(news, message);
 });
 function stop() {
@@ -105,7 +110,7 @@ function tellMistake(error, { code }) {
 }
 let complained = -Infinity;
 const mixer = openMixer({
-  string, clock: now, isCovered: () => live.covers(now()) || received.covers(now()),
+  string, clock: now, heard, isCovered: () => live.covers(now()) || received.covers(now()),
   events: {
     began(show, anew) {
       even?.begin(nameOf(show));
@@ -293,6 +298,8 @@ function paint(frame, leftOut) {
 }
 /** Makes the next frame and sends it when it is due. */
 async function play(show, dark) {
+  // To a microphone it is made as late as can be: what is heard until then is in it.
+  if (heard.shareAt(now()) > 0) await until(mixer.dueAt());
   const frame = blinkingFrame() ?? nextFrame(show);
   // In the dark there is no hurry, only a reminder that the lights are ours.
   if (dark) await sleep(1000 / even.fps);

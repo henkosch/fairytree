@@ -1,7 +1,7 @@
 /* What stands where in the text of an effect: for the cards at the cursor, the
  * suggestions and the tutorial. `top` is the tree the editor's parser made of the text.
  */
-import { ALL, CALLBACKS, LED, MATH, WORDS } from './lists.js';
+import { ALL, CALLBACKS, LED, MATH, SOUND, WORDS } from './lists.js';
 import { children, parse, textOf } from './syntax.js';
 
 const NAMES = ['VariableName', 'VariableDefinition'];
@@ -71,7 +71,7 @@ function objectNamed(text, top, name) {
 }
 
 /** What the word at a place is: { from, to, name, kind }, or null. `kind` is 'helper',
- * 'word' (one of WORDS, `name` is ours), 'math', 'setting' or 'other'. */
+ * 'word' (one of WORDS, `name` is ours), 'math', 'sound' (one of SOUND), 'setting' or 'other'. */
 export function meaningAt(text, top, pos) {
   // At the end of a word its beginning is meant.
   for (const side of [1, -1]) {
@@ -96,6 +96,7 @@ function meaningOf(text, node) {
     if (textOf(text, object) === 'Math') return is(MATH.includes(name) ? 'math' : 'other');
     if (NAMES.includes(object.name) && argumentAt(text, object) === 'settings')
       return name === 'string' ? is('word') : is('setting');
+    if (SOUND.includes(name) && NAMES.includes(object.name) && argumentAt(text, object) === 'sound') return is('sound');
     if (LED.includes(name) && NAMES.includes(object.name) && argumentAt(text, object) === 'place') return is('word');
     return is(['map', 'push', 'slice'].includes(name) ? 'word' : 'other');
   }
@@ -108,7 +109,7 @@ function meaningOf(text, node) {
   )
     return is('setting');
   if (node.name === 'PropertyDefinition')
-    return is(['colors', 'defaults', 'title', 'story', 'mood'].includes(name) ? 'word' : 'other');
+    return is(['colors', 'defaults', 'title', 'story', 'mood', 'sound'].includes(name) ? 'word' : 'other');
   if (!NAMES.includes(node.name) || name === 'Math') return null;
   const argument = argumentAt(text, node);
   if (argument) return is('word', argument);
@@ -148,14 +149,14 @@ export function fieldAt(text, top, pos) {
   return { helper: call.name, name: entry && nameOf(entry), isName, given: node.getChildren('Property').map(nameOf) };
 }
 // ----------------------------------------------------------------- names
-/** What colors(time, settings) calls its two arguments here: { time, settings }. */
+/** What colors(time, settings, sound) calls its arguments here: { time, settings, sound }. */
 export function argumentNames(text, top = parse(text)) {
-  const out = { time: 'time', settings: 'settings' };
+  const out = { time: 'time', settings: 'settings', sound: 'sound' };
   top.cursor().iterate(node => {
     if (!['MethodDeclaration', 'Property'].includes(node.name) || callerOf(text, node.node) !== 'colors') return;
     const own = node.node.getChild('ParamList') ? node.node : node.node.lastChild;
-    const [time, settings] = paramsOf(own).map(p => textOf(text, p));
-    Object.assign(out, time && { time }, settings && { settings });
+    const [time, settings, sound] = paramsOf(own).map(p => textOf(text, p));
+    Object.assign(out, time && { time }, settings && { settings }, sound && { sound });
     return false;
   });
   return out;
@@ -196,7 +197,7 @@ export function wordsOf(text, top = parse(text)) {
     if (node.name === 'export') return void out.add('export default');
     const found = meaningOf(text, node.node);
     if (found && found.name !== 'default' && !leave.includes(found.name))
-      out.add(found.kind === 'math' ? 'Math.' + found.name : found.name);
+      out.add(({ math: 'Math.', sound: 'sound.' }[found.kind] ?? '') + found.name);
   });
   return [...out];
 }

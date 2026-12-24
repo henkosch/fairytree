@@ -314,19 +314,17 @@ test('the button on the picture is there only while the lights follow a micropho
   const button = { hidden: true };
   globalThis.document = { getElementById: () => button, documentElement: { lang: 'en' } };
   const { openMicrophoneSign } = await import('../frontend/shell/microphone-sign.js');
-  const borrowing = { guest: null };
-  const realTree = { connection: { watchSound() {} }, state: { music_device: { shown: false } }, plays: () => true };
-  const sign = openMicrophoneSign({ realTree, borrowing, trail: {}, side: {} });
-  const isThere = (state, guest = null) => {
-    realTree.state = { music_device: { shown: false }, ...state };
-    borrowing.guest = guest;
+  const sound = { microphone: null };
+  const realTree = { connection: { watchSound() {} }, state: null, plays: () => true };
+  const sign = openMicrophoneSign({ realTree, sound, trail: {}, side: {} });
+  const isThere = (by, microphone = null) => {
+    realTree.state = { microphone: { by } };
+    sound.microphone = microphone;
     sign.draw();
     return !button.hidden;
   };
-  assert.equal(isThere({}), false);
-  assert.equal(isThere({ music_device: { shown: true } }), true);
-  assert.equal(isThere({ received: { shown: true } }), false, 'another light program: nobody knows what it hears');
-  assert.equal(isThere({ music: true, live: true }), false, 'the microphone of another phone');
-  assert.equal(isThere({}, { watchSound: () => () => {} }), true);
-  assert.equal(isThere({}, { name: () => 'a program' }), false);
+  assert.equal(isThere(null), false);
+  assert.equal(isThere('device'), true);
+  assert.equal(isThere('page'), false, 'the microphone of another phone');
+  assert.equal(isThere(null, { watchSound: () => () => {} }), true, 'this page listens');
 });

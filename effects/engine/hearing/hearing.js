@@ -80,11 +80,19 @@ export function openHearing({ rate }) {
       return taken;
     },
     now: () => moments.now(),
+    /** The latest piece (sound.js), `at` being the seconds of sound so far. */
+    get piece() {
+      return moments.piece;
+    },
     get time() {
       return moments.time;
     },
     get quiet_s() {
       return moments.quiet_s;
+    },
+    /** How loud it has been lately, 0 to 1, without what is made up in silence. */
+    get loudness() {
+      return moments.loudness;
     },
     get counted() {
       return moments.counted;
