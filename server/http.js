@@ -159,11 +159,12 @@ export async function sendFile(req, res, name) {
     ...(range && { 'Content-Range': `bytes ${first}-${last}/${size}` }),
     'Content-Length': last - first + 1,
   });
-  // Closes the file, also when whoever asked goes away halfway.
   try {
     await pipeline(file.createReadStream({ start: first, end: last }), res);
   } catch (e) {
     res.destroy();
+  } finally {
+    await file.close();                          // whoever asked may have gone before the first byte
   }
 }
 /** { file, size, tag }, or null if there is no such file. */
