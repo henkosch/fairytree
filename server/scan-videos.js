@@ -65,7 +65,7 @@ export function sweepScans(store, ids = store.read('scans/list')?.ids ?? []) {
     files = fs.readdirSync(folder);
   } catch (e) { /* there are none, or the next time */ }
   // Only what was made here: somebody may have put something of their own beside it.
-  const isOurs = name => NAME.test(name) && !known.has(name.split('.')[0]);
+  const isOurs = name => (NAME.test(name) || name.endsWith('.video')) && !known.has(name.split('.')[0]);
   for (const file of files.filter(isOurs)) deleteSoon(path.join(folder, file));
 }
 /** The moment it came, and its number (find). */
