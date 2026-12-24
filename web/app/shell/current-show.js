@@ -139,6 +139,11 @@ export function openCurrentShow({ view, realTree, picture, news, say, borrowing,
       return here;
     },
     isInStep,
+    /** Whether it is on the real tree already, perhaps below pictures that cover it. */
+    isOnTree() {
+      const { id, params } = realTree.state?.show ?? {};
+      return id === here.id && !!showOf(id, params) && same(showOf(id, params).params, here.params);
+    },
     stopFlashing,
     /** Resolves to whether it plays now. */
     play(id, params) {

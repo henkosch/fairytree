@@ -5,7 +5,8 @@ import { drawMusic } from './index.js';
 
 const BLEND_S = 1; // one effect into another
 
-const between = (from, to, share) =>
+/** One picture of the tree on its way to another, `share` going from 0 to 1. */
+export const between = (from, to, share) =>
   to.map((string, s) =>
     string.map((colour, i) => colour.map((value, c) => Math.round(from[s][i][c] + (value - from[s][i][c]) * share))),
   );

@@ -1,5 +1,7 @@
 # How it is built
 
+The picture of the whole, and where the code is going: [architecture/overview.md](architecture/overview.md). This page is about the code as it is today.
+
 The first page for everybody who changes the code. What the parts have agreed on in detail is in [contracts/](contracts/). If the code and these pages disagree, one of them is a bug: fix it in the same change.
 
 ## What runs
@@ -14,7 +16,7 @@ player    player/        one process per string: up to 30 pictures a second
 lights
 ```
 
-- Page and player draw with the same files, `web/effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)).
+- Page and player draw with the same files, `web/effects`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. Only what follows music is different: nobody knows beforehand what will be heard, so whoever hears it draws, the page or the server, and sends the players finished pictures ([music.md](contracts/music.md)). The pages that are open get them, too.
 - Without a server the page runs alone, in the browser (the online demo). `web/app/data/connection.js` hides which of the two it is.
 - What may hang runs in a process of its own: a player, reading a video (`scan/job.js`).
 - An effect that did not come with the program runs behind a fence: on the server in a process that may do nothing but draw (`player/fence.js`), in the page in a closed box (`web/app/sandbox/`). `player/run.js` is the one place that decides, and nobody else asks where an effect came from.
@@ -95,8 +97,9 @@ The folders of the page: `data` is what the server or this browser knows, `ui` w
 | effects somebody wrote: noticing, trying, using them | `server/own-effects.js`, `server/own-versions.js`, `player/trial.js` | [effects.md](contracts/effects.md) |
 | whether something flashes | the rule: `web/shared/flashing.js`; who asks when, and the answers: `server/flashing.js`, `web/shared/own-checks.js`, `server/flash-check.js`; while it plays: `server/lookout.js`; what follows: `web/shared/held-back.js`, `server/playable.js` | [effects.md](contracts/effects.md) |
 | pictures of other light programs (DDP) | `server/ddp.js`, `server/listening.js`, `server/received.js`, `player/received.js`, `web/app/panels/programs/` | [player.md](contracts/player.md#pictures-of-other-light-programs), for people: [programs.md](programs.md) |
-| lights that follow music | the ear and the effects: `web/music/`; the page: `web/app/panels/music/`; the way to the lights: `server/live.js`, `server/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
+| lights that follow music | the ear and the effects: `web/music/`; the page: `web/app/panels/music/`; the way to the lights: `server/live.js`, `web/shared/steady.js`, `server/quick-way.js`, `player/received.js` | [music.md](contracts/music.md), [code.md](contracts/code.md#pictures-that-follow-music) |
 | a tree that follows a separate microphone device | what comes: `server/sound-port.js`; what is made of it: `web/music/values.js`, `resting.js`; when it is seen: `server/music-mode.js`; the firmware: `extras/` | [music.md](contracts/music.md#a-separate-microphone-device), for people: [music.md](music.md) |
+| what covers the show on the lights, on the page's 3D tree | `server/picture-stream.js`, `web/shared/picture-messages.js`, `web/app/data/picture-stream.js`, `web/app/shell/tree-pictures.js`; the fades, there as on the lights: `web/shared/covering.js` | [http.md](contracts/http.md#the-pictures-on-the-tree) |
 | the page, a panel | `web/app/`, `web/app/panels/` | [page.md](contracts/page.md) |
 | the effect editor and its closed box | `web/app/panels/code/`, `web/app/sandbox/` | [code.md](contracts/code.md) |
 | Home Assistant, and other programs by MQTT | `server/home-assistant/`, the client: `server/mqtt/`, the panel: `web/app/panels/homeassistant/` | [mqtt.md](contracts/mqtt.md) |

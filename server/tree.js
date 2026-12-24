@@ -8,6 +8,7 @@
  *   live         pictures from a browser, over the show
  *   received     pictures from another light program, over the show
  *   music        follows what a microphone device in the home hears, over the show
+ *   pictureStream   shows the pages that are open what covers the show
  *   scan, setup  the phone scan, and setting up the lights
  *   lookout      if nothing may flash: looks at what plays, some seconds before the lights show it
  *   supervisor   has it played on the lights (keeper.js), once play() was called
@@ -27,6 +28,7 @@ import { openLive } from './live.js';
 import { openLookout } from './lookout.js';
 import { asKept, asTold, isAside } from './overlaps.js';
 import { checkOn } from './flash-check.js';
+import { openPictureStream } from './picture-stream.js';
 import { openProgram } from './program.js';
 import { openReceived, portFor } from './received.js';
 import { openScan } from './scan.js';
@@ -97,6 +99,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       return received.isShown() ? 'program' : null;
     },
   });
+  const pictureStream = openPictureStream();
   const choosing = openChoosing({ show, program, live, received, music, find, wouldFlash: flashing.wouldFlash });
   const lookout = openLookout({
     show, layout: decoration.layout, mayFlash: flashing.mayFlash, isMeasuring, onFlash: flashing.flashesAfterAll,
@@ -229,9 +232,13 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     /** Pictures of what somebody is writing: begin, pictures, stop (live.js). */
     live: { begin: live.begin, pictures: live.pictures, stop: live.stop },
 
+    /** What covers the show on the lights, for a page: { fps, isOne } (picture-stream.js). */
+    watchPictures: pictureStream.watch,
+    /** Whoever watches has to ask again, and is asked for the password. */
+    endWatching: pictureStream.closeAll,
     /** Whether other light programs may send pictures: { on, port, resume } (received.js). */
     setReceived: received.set,
-    /** Whether it follows a microphone device, and how: { on, effect, sensitivity } (music-mode.js). */
+    /** Whether it follows a microphone device, and how: { on, effect, sensitivity, device } (music-mode.js). */
     setMusic: music.set,
     music: music.state,
 
@@ -285,6 +292,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
         },
         mistake: ownEffects.mistake,
         stuck: ownEffects.stuck,
+        received: pictureStream.hear,
       });
       // What was chosen while the drivers were being found: until now nobody was there to hear it.
       tellShow();
@@ -297,6 +305,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     async close() {
       isClosed = true;
       for (const part of [marks, live, received, music, scan, lookout, choosing, program, show, lights]) part.close();
+      pictureStream.closeAll();
       await supervisor?.close();
     },
   };

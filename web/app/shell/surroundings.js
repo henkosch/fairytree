@@ -39,7 +39,7 @@ function clipOf(id, state) {
 /** `begun` are the parts that the page begins with (main.js), and `does` what they do together: showTree(changes,
  * keep), together(on), and follow(state), which hears the connection's news. */
 export function openSurroundings(begun) {
-  const { view, news, realTree, picture, current, links, trouble, does } = begun;
+  const { view, news, realTree, picture, current, links, trouble, treePictures, does } = begun;
   const { showTree } = does;
   /** Says so if something could not be kept. */
   const keep = promise =>
@@ -184,6 +184,8 @@ export function openSurroundings(begun) {
     const { at } = sheet.shown ?? {};
     if (at && !side.tool && !cards.find(at)) trail.sheet(null);
     sharing.draw();
+    // Whether something else has the picture now, or it stands still.
+    treePictures.follow();
   }
   function write() {
     i18n.fill(document);

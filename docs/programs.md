@@ -48,7 +48,7 @@ The first LED of the first string is number 1, then comes the rest of that strin
 - Lights that are switched off stay off, whether you did that or the timetable.
 - The brightness of the page counts, too.
 - If you chose that nothing may flash, received pictures are watched as well: before the third flash in a second, or a sudden rise of the whole tree, your show comes back. Much of what is made for music flashes.
-- The 3D picture on the page goes on with your show. It says that another program is playing and from which address, but cannot show its pictures.
+- The 3D picture on the page shows the pictures of the other program, too, and says from which address they come.
 
 ## If nothing happens
 
