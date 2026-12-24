@@ -3,7 +3,7 @@
  * sways with the music.
  */
 import {
-  Random, TAU, ZTOP, blank, decay, glow, noise, onSurface, pick, placesOf, rise, settle,
+  Random, TAU, ZTOP, blank, carriedBy, decay, glow, noise, onSurface, pick, placesOf, rise, settle,
 } from '../helpers.js';
 
 export default {
@@ -18,7 +18,7 @@ export default {
     const picture = blank(settings, settings.night.map(value => value * rise(sound.swell, 0, 0.25)));
     for (const beat of sound.beats) {
       if (beat.age > LASTS_S) continue;
-      paintLantern(picture, places, nextOf(beat.number, settings), beat, time, settings, 0.85 + 0.15 * sound.level);
+      paintLantern(picture, places, nextOf(beat.number, settings), beat, time, settings, 0.85 + 0.3 * carriedBy(sound).swell);
     }
     return settle(picture);
   },
@@ -41,8 +41,7 @@ function paintLantern(picture, places, lantern, { age, strength }, time, setting
     lantern,
   );
   const flicker = 0.85 + 0.15 * noise(settings.seed * 100 + lantern, 5 * time);
-  const softer = 1 - 0.65 * rise(height, 0.45, 0.75); // the tip has so few lights that it would flash
-  const light = softer * sways * (0.25 + 0.75 * strength) * flicker * rise(age, -0.02, 0.05) * decay(age, 0.7) * rise(LASTS_S - age, 0, 1);
+  const light = sways * (0.25 + 0.75 * strength) * flicker * rise(age, -0.02, 0.05) * decay(age, 0.9) * rise(LASTS_S - age, 0, 1);
   glow(picture, places, point, 1.2 + 0.8 * strength, colour, 2.4 * light);
-  glow(picture, places, point, 3, colour, 0.16 * light);
+  glow(picture, places, point, 3, colour, 0.3 * light);
 }

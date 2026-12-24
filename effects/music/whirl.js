@@ -6,7 +6,7 @@
 import { TAU, ZTOP, blank, carriedBy, decay, glow, mix, noise, onSurface, pick, placesOf, rise, settle } from '../helpers.js';
 
 export default {
-  id: 'whirl', mood: 'party', sound: true,
+  id: 'whirl', mood: 'party', sound: true, flashes: true,
   defaults: { night: [6, 0, 14], light_1: [255, 60, 5], light_2: [255, 0, 90], light_3: [0, 150, 255], seed: 23 },
   colors(time, settings, sound) {
     const places = placesOf(settings);
@@ -36,8 +36,7 @@ function paintLight(picture, places, light, trail, settings, sound) {
   const flare = own.reduce((most, { age, strength }) => Math.max(most, strength * decay(age, 0.3)), 0);
   const voice = 0.6 + 0.4 * softly(sound, VOICES[light]);
   const now = trail.at(-1), here = whereIs(light, now.flow, settings);
-  const softer = 1 - 0.65 * rise(here.z / ZTOP, 0.55, 0.9); // the tip has so few lights that it would flash
-  glow(picture, places, here, 1.1 + 0.5 * voice + 0.3 * flare, colour, 1.1 * voice * rise(now.swell, 0, 0.12) + 0.35 * softer * flare);
+  glow(picture, places, here, 1.1 + 0.5 * voice + 0.6 * flare, colour, 1.1 * voice * rise(now.swell, 0, 0.12) + 0.6 * flare);
 }
 
 /** How loud its voice has been in the last third of a second: with every flutter of the music the light would flicker. */

@@ -6,7 +6,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'disco_music', mood: 'party', sound: true,
+  id: 'disco_music', mood: 'party', sound: true, flashes: true,
   defaults: {
     colour_1: [255, 165, 70], colour_2: [70, 110, 255], colour_3: [255, 30, 120], colour_4: [0, 205, 190],
     white: [255, 240, 220], // the edge of a new colour, and the middle of a spot on the beat
@@ -50,8 +50,8 @@ function jumpsNow(beats, { seed }) {
       number,
       along: chanceOf(seed * 100 + number),
       up: chanceOf(seed * 200 + number),
-      light: rise(age, -0.03, 0.03) * leaves * (GLIDES + (1.2 - GLIDES) * flare),
-      size: wide(0.88 + 0.1 * flare),
+      light: rise(age, -0.03, 0.03) * leaves * (GLIDES + (1.8 - GLIDES) * flare),
+      size: wide(0.88 + 0.35 * flare),
     };
   });
   // Beats are forgotten after eight seconds; before that the spots of a ball that nothing pushes take over.

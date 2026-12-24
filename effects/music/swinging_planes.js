@@ -7,7 +7,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'swinging_planes', mood: 'party', sound: true,
+  id: 'swinging_planes', mood: 'party', sound: true, flashes: true,
   defaults: { colour_1: [0, 220, 255], colour_2: [255, 0, 170], colour_3: [255, 170, 0], seed: 16 },
   colors(time, settings, sound) {
     const places = placesOf(settings);
@@ -15,7 +15,7 @@ export default {
     const moments = ECHOES.map(echo => ({ ...echo, ...momentAt(echo.ago, time, sound) }));
     [settings.colour_1, settings.colour_2, settings.colour_3].forEach((colour, number) => {
       const beats = sound.beats.filter(beat => beat.strength > STRONG && beat.number % PLANES === number);
-      const light = rise(moments[0].swell, 0, 0.4) * (0.17 + 0.08 * sound.level + 0.24 * flareOf(beats));
+      const light = rise(moments[0].swell, 0, 0.4) * (0.17 + 0.1 * moments[0].swell + 0.46 * flareOf(beats));
       for (const moment of moments) {
         paintPlane(picture, places, planeAt(number, moment, beats, settings), colour, light * moment.strength);
       }
@@ -26,7 +26,7 @@ export default {
 
 const PLANES = 3;
 const STRONG = 0.42; // what is weaker turns none
-const WIDTH = 1; // LED spacings
+const WIDTH = 1.25; // LED spacings
 /** The afterglow: the plane once more where it was a moment ago, so close together that one that turns is a fan. */
 const ECHOES = [
   { ago: 0, strength: 0.4 }, { ago: 0.02, strength: 0.33 }, { ago: 0.04, strength: 0.26 }, { ago: 0.065, strength: 0.2 },
@@ -36,11 +36,10 @@ function paintPlane(picture, places, { axis, offset }, colour, strength) {
   if (strength < 0.004) return;
   places.forEach((place, index) => {
     const away = fromMiddle(place, axis) - offset;
-    const softer = 1 - 0.5 * rise(place.height, 0.55, 1); // the few lights of the tip would flash
-    if (away < 3.5 * WIDTH && away > -3.5 * WIDTH) addTo(picture[index], colour, softer * strength * bell(away, WIDTH));
+    if (away < 3.5 * WIDTH && away > -3.5 * WIDTH) addTo(picture[index], colour, strength * bell(away, WIDTH));
   });
 }
-const flareOf = beats => beats.reduce((most, { age, strength }) => Math.max(most, strength * rise(age, -0.03, 0.03) * decay(age, 0.35)), 0);
+const flareOf = beats => beats.reduce((most, { age, strength }) => Math.max(most, strength * rise(age, -0.03, 0.03) * decay(age, 0.6)), 0);
 
 /** What all three have in common `ago` seconds ago: how far the music has carried them, and how much of a race it was. */
 function momentAt(ago, time, sound) {
@@ -64,7 +63,7 @@ function planeAt(number, { ago, carried, race }, beats, { seed }) {
 const SWEEP = 9; // LED spacings from the middle of the tree
 const RACES = 18; // LED spacings while the music is loud for a second
 
-const TURNS_S = 0.45;
+const TURNS_S = 0.6;
 /** Beat after beat it turned to a direction of the beat's own. A direction always looks upwards, so there is a way
  * between any two of them. */
 function facing(number, ago, carried, beats, seed) {

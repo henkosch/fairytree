@@ -134,7 +134,7 @@ All numbers go from 0 for silence to 1 for as loud as it gets in this room:
 | `sound.flow` | seconds that count only as much as it is loud: what moves by it runs with loud music. `carriedBy(sound).flow` is the same without its jerks |
 | `sound.ago(seconds)` | all but the beats as they were a moment ago, up to five seconds. For trails |
 
-The best ones begin something at a beat and let it live: the one above is nearly `effects/examples/a_lamp_a_beat.js`, and `effects/music/ripples.js` is a grown one. A whole tree that goes bright and dark with `sound.bass` flashes, and is tiring. The checks and pictures below use the made-up rhythm: about 110 beats a minute, in the first phrase a calm part without bass from second 9 to 13, then a build-up, and at 17.5 the drums are back; no phrase is like the others, and after 70 seconds the song begins anew. Look at both parts: `--from 6`.
+The best ones begin something at a beat and let it live: the one above is nearly `effects/examples/a_lamp_a_beat.js`, and `effects/music/ripples.js` is a grown one. Be bright and clear: few lights, but strong ones, a leap at the beat and a glide after it. Between two beats nothing may tremble, so take `sound.swell` or `carriedBy(sound)` for what is always there, and not `sound.level`. The rule about flashing does not bind these effects: where nothing may flash the program makes them soft by itself. A whole tree that goes bright and dark with `sound.bass` is tiring all the same. The checks and pictures below use the made-up rhythm: about 110 beats a minute, in the first phrase a calm part without bass from second 9 to 13, then a build-up, and at 17.5 the drums are back; no phrase is like the others, and after 70 seconds the song begins anew. Look at both parts: `--from 6`.
 
 ### The helpers
 
@@ -221,7 +221,7 @@ A tree is a few hundred points of light in a dark room, seen from three metres, 
 - **Dim colours need care.** Below 60 only the leading colour is reliable. Build dark tones from one or two channels: `[0, 2, 14]`, not `[10, 12, 14]`.
 - **Sizes** (the `size` of `glow`, or the width of a bell curve): below 0.7 it vanishes between two bulbs; 0.7 to 1 is a spark or a snowflake, 1.3 to 2 a lantern or a comet's head, 3 the glow around it, and 5 is half the tree already. Text, faces and logos do not work at all.
 - **What goes round is behind the tree half of the time.** Let it come back within 20 seconds, or have something else to see meanwhile.
-- **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. A single bulb may sparkle as it likes.
+- **No fast flashing.** Three flashes a second over a large part of the tree can harm people with epilepsy. (What moves to music may do it: it is made soft where nothing may flash.) A single bulb may sparkle as it likes.
 
 First look whether there is one already: the titles and stories of all effects are in `shared/locales/en/effects.js`. If so, tell the person, and make yours different on purpose.
 

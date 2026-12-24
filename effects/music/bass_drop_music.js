@@ -9,7 +9,7 @@ import {
 } from '../helpers.js';
 
 export default {
-  id: 'bass_drop_music', mood: 'party', sound: true,
+  id: 'bass_drop_music', mood: 'party', sound: true, flashes: true,
   defaults: {
     night: [3, 0, 8],
     build: [90, 10, 255], // the rings at first; the more tense it gets, the more they are hot
@@ -51,13 +51,13 @@ function besideDrop(drum, deep) {
 
 // ------------------------------------------------------------- the rings before the drop
 /** How much it builds up, 0 to 1, and how hot the rings are. */
-function tensionOf(deep, { swell, level, beat, beats }) {
+function tensionOf(deep, { swell, beat, beats }) {
   const waits = since => rise(since, 0.7, 1.8);
   const [before, last] = [deep.at(-2)?.age ?? Infinity, deep.at(-1)?.age ?? Infinity];
   // The drum that ends it lets the rings fade, or they would vanish from one picture to the next.
   const fading = last < 0.3 ? waits(before - last) * (1 - rise(last, 0, 0.3)) : 0;
   const strokes = beats.reduce((sum, { age, strength }) => sum + strength * (1 - rise(age, 0.5, 2)), 0);
-  const struck = 0.35 + 0.25 * level + 0.7 * beat;
+  const struck = 0.8 + 0.25 * swell + 0.6 * beat;
   return { light: struck * rise(swell, 0, 0.3) * Math.max(waits(last), fading), heat: clamp(strokes / 7, 0, 1) };
 }
 const PUSH = 1 / 6; // of the way to the next ring
@@ -99,7 +99,7 @@ function waveOf({ number, age, strength, bass, drop }, settings) {
     colour: mix(chance.random() < 0.5 ? settings.hot : settings.cold, settings.burst, drop),
     front: reach * (1 - decay(age, slows_s)) + 1.5 * age,
     speed: (reach / slows_s) * decay(age, slows_s),
-    light: bass * (0.26 + 0.29 * strength + 0.22 * drop) * rise(age, -0.01, 0.06 + 0.26 * drop) * (1 - rise(age, 0.15, 1.1 + 1.1 * drop)),
+    light: bass * (0.5 + 0.6 * strength + 0.25 * drop) * rise(age, -0.03, 0.04 + 0.08 * drop) * (1 - rise(age, 0.15, 1.1 + 1.1 * drop)),
   };
 }
 function paintWave(picture, places, drum, time, settings) {
