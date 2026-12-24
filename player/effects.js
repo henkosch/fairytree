@@ -83,7 +83,7 @@ export function onEdit(then, log) {
   };
   // Not every system can watch files. Then an edit needs a restart.
   const unnoticed = e => log('edits are not noticed:', e.message);
-  for (const folder of ['effects', 'shared/trees']) {
+  for (const folder of ['effects', 'shared']) {
     try {
       fs.watch(path.join(ROOT, folder), { recursive: true }, changed).on('error', unnoticed);
     } catch (e) { unnoticed(e); }

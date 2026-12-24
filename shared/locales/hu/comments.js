@@ -1,5 +1,5 @@
 /* The comments in the code of the tutorial and of the examples, by the English
- * sentence that stands there (app/panels/code/meaning.js). English needs no such file. */
+ * sentence that stands there (frontend/panels/code/meaning.js). English needs no such file. */
 export default {
   'the whole tree dark blue': 'az egész fa sötétkék',
   'angle, height': 'irány, magasság',
