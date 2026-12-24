@@ -9,8 +9,6 @@ export function openDeviceRows({ add, isFollowed }) {
   const rows = new Map(); // by their id
   return {
     rows: () => [...rows.values()],
-    /** Whether any of them has marks (effects/engine/hearing/strengths.js): WLED has none. */
-    haveMarks: () => [...rows.values()].some(({ device }) => device.ours),
     /** It speaks. It may have another address than before. */
     see(device, now) {
       if (!rows.has(device.id)) rows.set(device.id, add(device));

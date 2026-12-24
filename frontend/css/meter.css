@@ -1,10 +1,9 @@
 /* The bars of a meter that shows what a microphone hears, in the music panel and on the
- * button on the picture. --height and --from are 0 to 1: how high a bar is, and from where
- * on the lights follow it. The colours are those of the equalizer, from deep to high.
+ * button on the picture. --height is 0 to 1: how high a bar is. The colours are those of the
+ * equalizer, from deep to high.
  */
 .meter-bars i {
   --colour: #ff3b2a;
-  position: relative;
   flex: 1;
   border-radius: 2px;
   background: linear-gradient(to top, var(--colour) calc(100% * var(--height)), #ffffff14 0);
@@ -29,21 +28,6 @@
 }
 .meter-bars i:nth-child(8) {
   --colour: #a564ff;
-}
-/* What does not reach the mark is there, but paler. */
-.marked .meter-bars i {
-  background:
-    linear-gradient(to top, #0b1511a6 calc(100% * var(--from)), #0000 0),
-    linear-gradient(to top, var(--colour) calc(100% * var(--height)), #ffffff14 0);
-}
-.marked:not(.tiny) .meter-bars i::after {
-  content: '';
-  position: absolute;
-  left: -1px;
-  right: -1px;
-  bottom: calc(100% * var(--from));
-  height: 1px;
-  background: #ffffff8c;
 }
 /* Flat and grey. */
 :is([data-state='nothing'], [data-state='waiting']) .meter-bars i {

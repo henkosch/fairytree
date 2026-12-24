@@ -13,11 +13,13 @@ const LOUD_S = 1.5; // so long after a sound it is said that there is one
 /** `isCalm`: with less motion. Times are seconds on any clock. */
 export function openBars({ isCalm = false } = {}) {
   let shown = Array(BARS).fill(0);
-  let latest = null; // the sound of a moment (effects/engine/hearing/strengths.js)
+  let latest = null; // the sound of a moment: { strengths, isHeard }
   let isConnected = true;
   let heardAt = -Infinity;
   let loudAt = -Infinity;
   return {
+    /** `strengths` are those of the bars (effects/engine/hearing/strengths.js), and `isHeard` says whether the lights
+     * follow that. */
     hear(sound, time) {
       latest = sound;
       heardAt = time;
@@ -28,7 +30,7 @@ export function openBars({ isCalm = false } = {}) {
       isConnected = isThere;
       if (!isThere) heardAt = -Infinity;
     },
-    /** How it looks `lasts_s` after it was asked for last: { state, heights, countsFrom }. */
+    /** How it looks `lasts_s` after it was asked for last: { state, heights }. */
     look(time, lasts_s) {
       const isThere = time - heardAt < SILENT_S;
       shown = shown.map((height, i) => {
@@ -38,7 +40,7 @@ export function openBars({ isCalm = false } = {}) {
       });
       const loudOrQuiet = time - loudAt < LOUD_S ? 'hears' : 'quiet';
       const silent = isConnected ? 'nothing' : 'waiting';
-      return { state: isThere ? loudOrQuiet : silent, heights: shown, countsFrom: isThere ? latest.countsFrom : null };
+      return { state: isThere ? loudOrQuiet : silent, heights: shown };
     },
   };
 }

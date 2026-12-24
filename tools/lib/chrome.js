@@ -111,6 +111,7 @@ async function startChrome(started, more) {
     '--headless=new',
     '--remote-debugging-port=0',
     `--user-data-dir=${PROFILE}`,
+    '--mute-audio', // nobody at home wants to hear a test
     '--hide-scrollbars',
     '--no-first-run',
     ...QUIET,

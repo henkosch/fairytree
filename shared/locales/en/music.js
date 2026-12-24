@@ -40,7 +40,6 @@ export default {
   meter_deep: 'deep',
   meter_high: 'high',
   meter_note: 'This is what the microphone really hears.',
-  meter_marks: 'The lights follow only what reaches above the small marks. The sensitivity moves them.',
   meter_waiting: 'Waiting for the connection …',
   device_port: 'Another program on the computer that runs the tree listens to such devices already. End that program.',
   device_flood: 'Far too much arrives from the network. In a few seconds it is tried again.',

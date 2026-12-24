@@ -9,97 +9,48 @@
 import { openBeats } from './beats.js';
 import { openHeard } from './heard.js';
 import { openPitches } from './pitches.js';
-import { openRestlessness } from './restlessness.js';
 import { openResting } from './resting.js';
+import { openScale } from './scale.js';
 import { PITCHES, SILENCE } from './sound.js';
 
-/** From which strength on they count, in dB below as loud as can be, unless somebody knows better. High notes are always
- * weaker than deep ones. */
-export const USUAL_QUIET_DB = { level: -54, bass: -56, middle: -58, treble: -68 };
-const PARTS = Object.keys(USUAL_QUIET_DB);
-/** Halfway to its ends the slider for the sensitivity moves that by so much. */
-export const SENSITIVITY_DB = 20;
+const PARTS = ['level', 'bass', 'middle', 'treble'];
 
 const SOFTER_S = 0.13; // so slowly a level sinks: what the lights show has to glide
 const SWELLS_S = 0.25;
 const CALMS_S = 1.4;
+const JUST_NOW_S = 0.1;
 const RESTS_AFTER_S = 0.3; // so long it has to be quiet: the light of the last sound still fades then
-const HEARD = 0.05; // what is softer strikes nothing
 
 /** There is music as long as the song is so loud, or there are so many beats in so many seconds. */
 const MUSIC = { swell: 0.35, beats: 5, seconds: 10 };
 
+const NOTHING = { parts_db: Object.fromEntries(PARTS.map(part => [part, -Infinity])) };
 /** Where the parts are between the deepest notes and the highest. */
 const HIGH = { level: 0.5, bass: 0, middle: 0.5, treble: 1 };
-export const BANDS = 8;
-
-/** How loud something is from 0 to 1, in the measure of the last seconds: a scale that follows the loudest and
- * the quietest. A sound that never changes, such as a fan or a cooker hood, is taken for the quiet of this room after a
- * while: it only counts what stands out of its own restlessness. */
-function openScale(quiet_db, apart) {
-  const NARROWEST_DB = 6; // less than that between quiet and loud is no music
-  const SINKS_DB = 2.5; // a second, after something louder
-  const RISES_S = 8; // so slowly the quiet comes up to what never gets quieter
-  const EDGE = 2.2; // times its restlessness, noise is hardly ever louder than on average
-  const LEARNS_S = 1.5; // at the beginning much faster: nothing is known of the room yet
-  let low = -200;
-  let high = -200;
-  let heard = -200;
-  let since_s = 0;
-  const restlessnessOf = openRestlessness(apart);
-  return (db, lasts_s, shift_db) => {
-    const quiet = quiet_db - shift_db;
-    const towards = seconds => 1 - Math.exp(-lasts_s / seconds);
-    // The least pieces of noise are of all strengths; only what lasts a little says how quiet it is.
-    heard += (db - heard) * towards(0.08);
-    since_s = db > quiet ? since_s + lasts_s : 0;
-    const follows_s = heard < low ? 0.1 : Math.min(RISES_S, LEARNS_S + since_s);
-    low = Math.max(quiet, low + (heard - low) * towards(follows_s));
-    high = db > high ? high + (db - high) * towards(0.04) : high - SINKS_DB * lasts_s;
-    const edge = low + EDGE * restlessnessOf(db, lasts_s);
-    high = Math.max(high, edge + NARROWEST_DB);
-    return Math.min(1, Math.max(0, (db - edge) / (high - edge)));
-  };
-}
-
-/** Which of the bands belong to one of the eight. */
-const shareOf = (i, count) => ({ from: Math.floor((i * count) / BANDS), to: Math.ceil(((i + 1) * count) / BANDS) });
-const strongestOf = (bands_db, { from, to }) => Math.max(...bands_db.slice(from, to));
-/** Eight of any number of bands. */
-export const strongestOfEach = bands =>
-  Array.from({ length: BANDS }, (_, i) => strongestOf(bands, shareOf(i, bands.length)));
-/** From which strength on a band counts: between those of the parts below and above it. */
-const quietAt = (high, { bass, middle, treble }) =>
-  high < 0.5 ? bass + (middle - bass) * 2 * high : middle + (treble - middle) * (2 * high - 1);
-/** The same for one of the eight. */
-export const quietOf = (i, quiet_db) => quietAt(i / (BANDS - 1), quiet_db);
 
 /** `bands` are those in which the beats are looked for: { isDeep, counts } for each (beats.js). `apart` says how many
- * pieces of sound one has to go back until they have nothing in common any more. `quiet_db` is from which strength on
- * { level, bass, middle, treble } count, and `least_db` what makes a beat (beats.js). While it is quiet the effect goes on
- * softly (resting.js); what the ear says of itself stays true: `loudness`, `still_s`, `counted`. */
-export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db }) {
-  const scales = PARTS.map(part => ({ scale: openScale(quiet_db[part], apart), shown: 0 }));
-  const singleBands = bands.map((_, i) => {
-    const quiet = quietAt(i / (bands.length - 1), quiet_db);
-    return { scale: openScale(quiet, apart), shown: 0 };
-  });
+ * pieces of sound one has to go back until they have nothing in common any more, and `least_db` what makes a beat
+ * (beats.js). While it is quiet the effect goes on softly (resting.js); what the ear says of itself stays true:
+ * `loudness`, `still_s`, `counted`. */
+export function openMoments({ bands, apart, least_db }) {
+  const parts = PARTS.map(() => ({ scale: openScale(apart), shown: 0 }));
+  const singleBands = bands.map(() => ({ scale: openScale(apart), shown: 0 }));
   const pitches = openPitches(bands.length, PITCHES);
   const rest = openResting();
   const beats = openBeats({ bands, apart, least_db });
   const remembered = openHeard();
   let time = 0;
-  let shift_db = 0;
+  let caution = 1; // so many times as much as usual a sound has to stand out of the quiet
   let piece = SILENCE; // the latest one, as in sound.js
   let loudness = 0; // the swell of what is really heard
+  let isPlayed = false; // there are beats enough for music
   let musicAt = 0; // the second at which there was music for the last time
   let stirredAt = -Infinity; // and at which anything stood out of the quiet
 
-  const isMusic = () =>
-    loudness > MUSIC.swell || beats.heardSince(time - MUSIC.seconds) >= MUSIC.beats;
   /** How loud a part or a band is now, 0 to 1. */
   function levelOf(one, db, lasts_s) {
-    one.shown = Math.max(one.scale(db, lasts_s, shift_db), one.shown * Math.exp(-lasts_s / SOFTER_S));
+    const loud = one.scale.hear(db, lasts_s, { isPlayed, caution });
+    one.shown = Math.max(loud, one.shown * Math.exp(-lasts_s / SOFTER_S));
     return one.shown;
   }
   /** The same for what is really there, `loudnessOf(high)` at least. */
@@ -111,29 +62,34 @@ export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db 
   const swollen = (swell, level, lasts_s) =>
     swell + (level - swell) * (1 - Math.exp(-lasts_s / (level > swell ? SWELLS_S : CALMS_S)));
 
+  function hear({ parts_db, bands_db, lasts_s }) {
+    time += lasts_s;
+    isPlayed = beats.heardSince(time - MUSIC.seconds) >= MUSIC.beats;
+    const heard = parts.map((one, i) => levelOf(one, parts_db[PARTS[i]], lasts_s));
+    loudness = swollen(loudness, heard[0], lasts_s);
+    const { loudnessOf, stroke } = rest(time, lasts_s, time - stirredAt > RESTS_AFTER_S);
+    const [level, bass, middle, treble] = heard.map((loud, i) => Math.max(loud, loudnessOf(HIGH[PARTS[i]])));
+    const swell = swollen(piece.swell, level, lasts_s);
+    const flow = piece.flow + lasts_s * level;
+    const pitchesNow = pitchesOf(bands_db, lasts_s, loudnessOf);
+    const before = beats.counted;
+    beats.hear(bands_db, { time, lasts_s, countFrom_db: singleBands.map(({ scale }) => scale.countsFrom) });
+    if (loudness > MUSIC.swell || isPlayed) musicAt = time;
+    if (loudness > MUSIC.swell || beats.counted > before) stirredAt = time;
+    if (stroke) beats.makeUp({ time, ...stroke });
+    piece = { at: time, level, bass, middle, treble, swell, pitches: pitchesNow, flow, beat: beats.latest() };
+    remembered.add([piece]);
+  }
+
   return {
     /** A piece of sound that lasts so long: `parts_db` how strong it is in dB, { level, bass, middle, treble }, and
      * `bands_db` each of the bands. */
-    hear({ parts_db, bands_db, lasts_s }) {
-      time += lasts_s;
-      const heard = scales.map((one, i) => levelOf(one, parts_db[PARTS[i]], lasts_s));
-      loudness = swollen(loudness, heard[0], lasts_s);
-      const { loudnessOf, stroke } = rest(time, lasts_s, time - stirredAt > RESTS_AFTER_S);
-      const [level, bass, middle, treble] = heard.map((loud, i) => Math.max(loud, loudnessOf(HIGH[PARTS[i]])));
-      const swell = swollen(piece.swell, level, lasts_s);
-      const flow = piece.flow + lasts_s * level;
-      const pitchesNow = pitchesOf(bands_db, lasts_s, loudnessOf);
-      const before = beats.counted;
-      beats.hear(bands_db, { time, lasts_s, isLoud: heard[0] > HEARD, quiet_db: quiet_db.level - shift_db });
-      if (isMusic()) musicAt = time;
-      if (loudness > MUSIC.swell || beats.counted > before) stirredAt = time;
-      if (stroke) beats.makeUp({ time, ...stroke });
-      piece = { at: time, level, bass, middle, treble, swell, pitches: pitchesNow, flow, beat: beats.latest() };
-      remembered.add([piece]);
-    },
-    /** From -1 (only loud music counts) to 1 (whispers count, too). */
+    hear,
+    /** For so long nothing came. */
+    hearNothing: lasts_s => hear({ ...NOTHING, bands_db: bands.map(() => -Infinity), lasts_s }),
+    /** From -1, where a sound has to stand out twice as much, to 1, where half as much is enough. */
     setSensitivity(value) {
-      shift_db = SENSITIVITY_DB * value;
+      caution = 2 ** -value;
     },
     /** The seconds of sound so far. */
     get time() {
@@ -147,6 +103,10 @@ export function openMoments({ bands, apart, quiet_db = USUAL_QUIET_DB, least_db 
      * `quiet_s` waits some seconds more, for beats that are far apart. */
     get still_s() {
       return time - stirredAt;
+    },
+    /** Whether anything stands out of it just now. */
+    get isHeard() {
+      return time - stirredAt < JUST_NOW_S;
     },
     /** How many beats there were. */
     get counted() {

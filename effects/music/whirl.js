@@ -1,8 +1,9 @@
 /* Three lights chase each other round the trunk. The music is their wind: loud, and
- * they fly; soft, and they float; in silence they go out where they are. At a beat
- * they flare. What they drop stays where it fell and dies away.
+ * they fly; soft, and they float; in silence they go out where they are. Each has a voice in
+ * it, the bass, the middle or the high notes: it swells with that, and flares at a beat of its
+ * own pitch. What they drop stays where it fell and dies away.
  */
-import { TAU, ZTOP, blank, glow, mix, noise, onSurface, pick, placesOf, rise, settle } from '../helpers.js';
+import { TAU, ZTOP, blank, decay, glow, mix, noise, onSurface, pick, placesOf, rise, settle } from '../helpers.js';
 
 export default {
   id: 'whirl', mood: 'party', sound: true,
@@ -15,7 +16,8 @@ export default {
   },
 };
 
-const LIGHTS = 3;
+const VOICES = ['bass', 'middle', 'treble'];
+const LIGHTS = VOICES.length;
 const TAIL_S = 1.7;
 const GRAIN_S = 0.07;
 const TURNS = 0.62; // round the trunk in a second of loud music
@@ -25,13 +27,15 @@ function paintLight(picture, places, light, settings, sound) {
   for (let age = TAIL_S; age >= GRAIN_S; age -= GRAIN_S) {
     const then = sound.ago(age);
     const left = 1 - age / TAIL_S;
-    glow(picture, places, whereIs(light, then.flow, settings), 0.9, mix(ember, colour, left), 0.5 * rise(then.swell, 0, 0.12) * left ** 1.6);
+    glow(picture, places, whereIs(light, then.flow, settings), 0.9, mix(ember, colour, left), (0.25 + 0.45 * then[VOICES[light]]) * rise(then.swell, 0, 0.12) * left ** 1.6);
   }
-  const { number, age, strength } = sound.beats.at(-1) ?? { number: 0, age: Infinity, strength: 0 };
   // One of them flares, never all at once.
-  const flare = number % LIGHTS === light ? strength * Math.exp(-age / 0.3) : 0;
+  const own = sound.beats.filter(({ high }) => Math.min(LIGHTS - 1, Math.floor(LIGHTS * high)) === light);
+  const flare = own.reduce((most, { age, strength }) => Math.max(most, strength * decay(age, 0.3)), 0);
+  const voice = 0.6 + 0.4 * sound[VOICES[light]];
   const here = whereIs(light, sound.flow, settings);
-  glow(picture, places, here, 1.2 + 0.6 * flare, colour, 1.1 * rise(sound.swell, 0, 0.12) + 0.45 * flare);
+  const softer = 1 - 0.65 * rise(here.z / ZTOP, 0.55, 0.9); // the tip has so few lights that it would flash
+  glow(picture, places, here, 1.1 + 0.5 * voice + 0.3 * flare, colour, 1.1 * voice * rise(sound.swell, 0, 0.12) + 0.35 * softer * flare);
 }
 
 /** Where a light is after so much wind. Up and down as it likes, two of them one way round and one the other. */

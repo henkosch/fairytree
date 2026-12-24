@@ -39,8 +39,8 @@ const TREES = [
 /** How much light there is around them in the evening, and how much shows only their shape. */
 const EVENING = 22, BROAD_DAY = 3000;
 const WORDS = {
-  en: ['Bring your Christmas tree to life!', 'A tree that tells stories. Make up your own!'],
-  hu: ['Keltsd életre a karácsonyfádat!', 'Egy fa, amely történeteket mesél. Találj ki te is egyet!'],
+  en: ['Bring your Christmas tree to life!', 'A tree that tells stories.<br>Conjure up a tale on yours, too!'],
+  hu: ['Keltsd életre a karácsonyfádat!', 'Egy fa, amely történeteket mesél.<br>Varázsolj mesét a te fádra is!'],
 };
 const ENDINGS = { en: '', hu: '.hu' };
 /** The two shapes: how large, how far the trees and the hill are moved from where TREES and HILL put them, and where
