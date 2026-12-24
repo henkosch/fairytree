@@ -2,14 +2,14 @@
 export default {
   tree: 'Weihnachtsbaum',
   playing: 'Läuft gerade',
-  group: 'Gruppe im Wechsel',
+  group: 'Favoritengruppe',
   no_group: 'Keine Gruppe',
   next: 'Nächster Effekt',
   timetable: 'Zeitplan',
   follow: 'Zurück zum Zeitplan',
   music: 'Musik folgen',
   music_effect: 'Effekt für Musik',
-  lights: 'Lichterketten erreichbar',
+  lights: 'Verbindung der Lichterketten',
   // What "now playing" says while the lights are off, and beside it who decided that.
   off: 'Aus',
   by_timetable: 'Nach Zeitplan',

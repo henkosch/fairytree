@@ -67,6 +67,7 @@ For example, with the tools of Mosquitto:
 [Device discovery](https://www.home-assistant.io/integrations/mqtt/#device-discovery-payload): one message for each tree (`server/home-assistant/device.js`). It works with Home Assistant 2024.11 and newer. The parts: `light` (JSON schema, with `brightness_scale` 100), `playing` (sensor, with the attributes `chosen_by`, which is `by_text`, `by` and `show`), `group` (select), `next` and `follow` (buttons), `timetable` and `music` (switches), `music_effect` (select), `lights` (binary sensor, diagnostic). All read the same state, each its own piece of it.
 
 - What identifies a part (`unique_id`) never changes, so a tree or a part can be renamed there and here.
+- As an app of Home Assistant 2026.2 or newer the device has a `configuration_url`, `homeassistant://app/ID`: the page of the tree there (`server/home-assistant/supervisor.js`).
 - They are available while `status` says `online`; the two about the timetable only if `timetable` is not null. Lights that do not answer make nothing unavailable: what is chosen meanwhile is played when they are back.
 - Nothing in the state changes by itself while the same goes on: no countdown, no clock. Home Assistant writes down every change of `playing` and its attributes.
 - The prefix is `homeassistant`, as it is unless somebody has changed it.

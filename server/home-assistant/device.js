@@ -18,8 +18,9 @@ const ABOUT_PLAYING = "{{ {'chosen_by': value_json.by_text, 'by': value_json.by,
  * effects   the names of all shows that can be chosen, and `groups` those of the groups, with the one for none
  * music     the names of the effects that follow music
  * text      finds a text by its key (names.js)
+ * page      where our page is in Home Assistant (supervisor.js), or null
  */
-export function deviceOf({ topics, status, name, effects, groups, music, text, version }) {
+export function deviceOf({ topics, status, name, effects, groups, music, text, version, page }) {
   const { device, state, set } = topics;
   const hears = { state_topic: state };
   const part = (platform, id, more) => ({ platform, unique_id: `${device}-${id}`, ...more });
@@ -32,7 +33,10 @@ export function deviceOf({ topics, status, name, effects, groups, music, text, v
     availability_mode: 'all',
   };
   return {
-    device: { identifiers: [device], name, manufacturer: PROGRAM, model: text('entities.tree'), sw_version: version },
+    device: {
+      identifiers: [device], name, manufacturer: PROGRAM, model: text('entities.tree'), sw_version: version,
+      ...(page && { configuration_url: page }),
+    },
     origin: { name: PROGRAM, sw_version: version, support_url: PROJECT },
     availability: [{ topic: status }],
     components: {

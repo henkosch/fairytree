@@ -102,19 +102,21 @@ Every tree is a device with these parts:
 |---|---|
 | The light, called like the tree | On and off, brightness, and the effects: those of the program and your own |
 | Now playing | What the tree shows just now: the effect, the one for music, or *Off*. Its attributes say who decided that, for a card (`chosen_by`: *By the timetable*, *From the group*, *Chosen by hand*, *To the music*, *Another program*) and for automations (`by`: `timetable`, `group`, `hand`, `music`, `program`, the same in every language) |
-| Group taking turns | Which favourite group takes turns, or *No group*. A group also switches the lights on |
+| Favourite group | Which favourite group takes turns, or *No group*. A group also switches the lights on |
 | Next effect | The next one of that group. If none takes turns, nothing happens |
 | Timetable | Switches the timetable on and off. Grey as long as the tree has none |
 | Back to the timetable | After something was chosen by hand |
 | Follow music | The tree follows a [separate microphone device](music.md) and moves with every sound. Choosing an effect switches it off |
 | Effect for music | Which effect that is |
-| Lights reachable | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
+| Connection to the lights | Whether all strings answer. A string without power does not make the tree disappear: what you choose meanwhile shows when it is back |
 
 - **It is the same as choosing on the page.** For the timetable it counts as chosen by hand: it stays until the next entry starts. What you change on the page shows in Home Assistant, and the other way round.
 - **Effects that flash** are missing from the list as long as flashing effects are switched off, and cannot be started by an automation either.
 - **Two effects of the same name:** the second gets a number, *Snowfall 2*. The effects of the program keep their names.
 - **The brightness** is never below 5%, as on the page.
 - **Renamed and removed** trees, groups and effects are so in Home Assistant after a few seconds. Automations that use an old name have to be changed; Home Assistant does not do that by itself.
+- **The parts can be renamed** in Home Assistant, too. If one of them gets a better name in a new version of the program, its entity ID stays the one you have, and your automations go on working.
+- **To the page of the tree** leads the button **Visit** on the page of the device, if the program runs as an app of Home Assistant (2026.2 or newer). This was only tried against a pretended Home Assistant.
 
 ## Example automations
 
@@ -135,7 +137,7 @@ actions:
       brightness_pct: 40
   - action: select.select_option
     target:
-      entity_id: select.christmas_tree_group_taking_turns
+      entity_id: select.christmas_tree_favourite_group
     data:
       option: Good night
 ```
@@ -188,7 +190,7 @@ actions:
       scene_id: tree_before_the_bell
       snapshot_entities:
         - light.christmas_tree
-        - select.christmas_tree_group_taking_turns
+        - select.christmas_tree_favourite_group
   - action: light.turn_on
     target:
       entity_id: light.christmas_tree

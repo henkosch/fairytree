@@ -27,7 +27,7 @@ import { wordsIn } from './now-playing.js';
 import { openOrders } from './orders.js';
 import { openBrokerSettings } from './settings.js';
 import { stateOf } from './state.js';
-import { brokerOfHomeAssistant, isApp } from './supervisor.js';
+import { brokerOfHomeAssistant, isApp, pageInHomeAssistant } from './supervisor.js';
 import { GONE, HERE, STARTED, topicsOf } from './topics.js';
 import { openWaiting } from './waiting.js';
 
@@ -48,6 +48,7 @@ const OWN_AUTHORITY = 'mqtt-ca.pem';
 export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
   const settings = openBrokerSettings(store, { isApp: isApp() });
   let client = null, topics = null;
+  let page = null;                       // where ours is in Home Assistant, as soon as it has said it
   let names = null, namesNow = null;     // names.js, and what it made of the shows and groups when we last looked
   const told = new Map();                // topic -> what the broker keeps there, as far as we said it
   const builtAt = new Map();             // id of a tree -> when its device is there, in ms
@@ -80,7 +81,7 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
   function tellOfTree(tree, effects) {
     const its = topics.ofTree(tree.id), { groups, none, music } = namesNow;
     const device = JSON.stringify(deviceOf({
-      topics: its, status: topics.status, version, text: names.text,
+      topics: its, status: topics.status, version, page, text: names.text,
       name: names.ofTree(home.listed(), tree.id),
       effects, groups: [none, ...groups.map(group => group.name)], music: music.map(effect => effect.name),
     }));
@@ -196,7 +197,10 @@ export function openLink({ home, store, version, plays, pace = USUAL_PACE }) {
       will: { topic: topics.status, text: GONE },
       filters: [...topics.orders, STARTED.topic],
     };
-    const findBroker = automatic ? brokerOfHomeAssistant : async () => to;
+    async function findBroker() {
+      page ??= await pageInHomeAssistant();
+      return automatic ? brokerOfHomeAssistant() : to;
+    }
     client = openClient(findBroker, about, {
       pace, onReady: tellAll, onMessage: hear,
       say: why => log('mqtt:', why === 'connected' ? why : `not connected (${why.replaceAll('_', ' ')})`),

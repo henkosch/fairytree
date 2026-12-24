@@ -102,19 +102,21 @@ Minden fa egy eszköz, ezekkel a részekkel:
 |---|---|
 | A lámpa, amelynek a neve a fáé | Be- és kikapcsolás, fényerő, és az effektek: a programéi és a sajátjaid |
 | Most látható | Amit a fa éppen mutat: az effekt, a zenéhez való effekt, vagy *Kikapcsolva*. Az attribútumaiból az is kiderül, ki döntött így: egy kártyának szövegként (`chosen_by`: *Időzítés szerint*, *Csoportból*, *Kézzel választva*, *Zenére*, *Másik program*), az automatizmusoknak minden nyelven azonos szóval (`by`: `timetable`, `group`, `hand`, `music`, `program`) |
-| Váltakozó csoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás*. Ha a fa le van kapcsolva, a csoport be is kapcsolja |
+| Kedvenccsoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás*. Ha a fa le van kapcsolva, a csoport be is kapcsolja |
 | Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
 | Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
 | Vissza az időzítéshez | Miután valaki kézzel választott valamit |
 | Zenekövetés | A fa egy [külön mikrofonos eszközt](music.hu.md) követ, és minden hangra mozdul. Ha valaki effektet választ, kikapcsol |
 | Effekt zenéhez | Melyik effekt legyen az |
-| Elérhető füzérek | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
+| Füzérek kapcsolata | Válaszol-e az összes füzér. A fa nem tűnik el attól, hogy egy füzér nem kap áramot: amit közben választasz, az látszik majd rajta, amikor visszatér |
 
 - **Ugyanaz, mintha az oldalon választanál.** Az időzítés szempontjából kézi választásnak számít: a következő időpontig marad. Amit az oldalon módosítasz, az látszik a Home Assistantban, és fordítva.
 - **A villogó effektek** nincsenek a listában, amíg a villogó effektek le vannak tiltva, és automatizmus sem tudja elindítani őket.
 - **Két azonos nevű effekt** közül a második számot kap: *Hóesés 2*. A program saját effektjeinek a neve nem változik.
 - **A fényerő** itt sem lehet 5%-nál kisebb.
 - **Az átnevezett és törölt** fák, csoportok és effektek néhány másodperc múlva a Home Assistantban is megváltoznak, illetve eltűnnek. A régi nevet használó automatizmusokat neked kell átírnod, a Home Assistant ezt nem teszi meg.
+- **A részeket** a Home Assistantban is átnevezheted. Ha a program új változatában valamelyik jobb nevet kap, az entitásazonosítója nálad a régi marad, és az automatizmusaid tovább működnek.
+- **A fa oldalára** az eszköz oldalán lévő **Visit** (megnyitás) gomb visz, ha a program a Home Assistant alkalmazásaként fut (2026.2 vagy újabb). Ezt csak utánzott Home Assistanttal próbáltuk ki.
 
 ## Példa automatizmusok
 
@@ -135,7 +137,7 @@ actions:
       brightness_pct: 40
   - action: select.select_option
     target:
-      entity_id: select.karacsonyfa_valtakozo_csoport
+      entity_id: select.karacsonyfa_kedvenccsoport
     data:
       option: Jó éjszakát
 ```
@@ -188,7 +190,7 @@ actions:
       scene_id: fa_a_csengetes_elott
       snapshot_entities:
         - light.karacsonyfa
-        - select.karacsonyfa_valtakozo_csoport
+        - select.karacsonyfa_kedvenccsoport
   - action: light.turn_on
     target:
       entity_id: light.karacsonyfa

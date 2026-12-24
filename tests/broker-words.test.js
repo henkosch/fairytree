@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { deviceOf } from '../server/home-assistant/device.js';
 import { LANGUAGES, distinct, openNames } from '../server/home-assistant/names.js';
 import { nowPlaying, wordsIn } from '../server/home-assistant/now-playing.js';
 import { lightOrder } from '../server/home-assistant/orders.js';
@@ -173,4 +174,49 @@ test('settings written by hand: what cannot be is as good as not there, and the 
   assert.throws(() => settings.change({ name: '' }), { message: 'name' });
   settings.change({ password: null, address: 'other.lan' });
   assert.ok(!('password' in files.mqtt));
+});
+
+/** An entity ID as Home Assistant makes it of a name: `slugify` in homeassistant/util/__init__.py. */
+const slug = name => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+
+test('the guide calls every part as it is called in Home Assistant', async () => {
+  for (const [language, file] of [['en', 'home-assistant.md'], ['hu', 'home-assistant.hu.md']]) {
+    const { text, ...others } = await openNames(language);
+    const guide = fs.readFileSync(path.join(import.meta.dirname, '..', 'docs', file), 'utf8');
+    const topics = topicsOf('0a1b2c3d').ofTree('1');
+    const { components } = deviceOf({ topics, status: '', name: '', effects: [], groups: [], music: [], text, version: '1' });
+    const its = slug(others.ofTree([{ id: '1' }], '1'));
+    const ids = Object.values(components).map(({ platform, name }) => `${platform}.${its}${name ? `_${slug(name)}` : ''}`);
+    const used = guide.match(new RegExp(`\\b(${Object.values(components).map(one => one.platform).join('|')})\\.${its}\\w*`, 'g'));
+    assert.ok(used.length > 10);
+    for (const id of used) assert.ok(ids.includes(id), `${file}: there is no ${id}`);
+    for (const { name } of Object.values(components)) assert.ok(!name || guide.includes(`| ${name} |`), `${file}: ${name}`);
+  }
+});
+
+/** The description of a tree with these names, in a language. */
+async function described(language, { groups = [], name = 'The tree', ...more } = {}) {
+  const { text } = await openNames(language);
+  const topics = topicsOf('0a1b2c3d').ofTree('2');
+  return deviceOf({ topics, status: 'status', name, effects: [], groups, music: [], text, version: '1', ...more });
+}
+
+test('a part is known by the same id for ever: whoever has it in an automation keeps it', async () => {
+  // Those of the first version that was in anybody's home. Never change one, whatever the part is called.
+  const KINDS = { light: 'light', group: 'select', next: 'button', timetable: 'switch', follow: 'button', music: 'switch', music_effect: 'select', lights: 'binary_sensor' };
+  for (const language of LANGUAGES) {
+    const { device, components } = await described(language);
+    assert.deepEqual(device.identifiers, ['magic-fairy-tree-0a1b2c3d-2']);
+    for (const [id, platform] of Object.entries(KINDS)) {
+      assert.equal(components[id].unique_id, `magic-fairy-tree-0a1b2c3d-2-${id}`);
+      assert.equal(components[id].platform, platform);
+    }
+    const called = Object.values(components).map(part => part.name);
+    assert.equal(new Set(called).size, called.length, `${language}: two parts are called the same`);
+  }
+});
+
+test('the word for no group stays, for automations choose it by that', async () => {
+  const words = await Promise.all(['en', 'hu', 'de'].map(async language => (await openNames(language)).text('entities.no_group')));
+  assert.deepEqual(words, ['No group', 'Nincs váltakozás', 'Keine Gruppe']);
 });

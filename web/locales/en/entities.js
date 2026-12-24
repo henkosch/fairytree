@@ -2,14 +2,14 @@
 export default {
   tree: 'Christmas tree',
   playing: 'Now playing',
-  group: 'Group taking turns',
+  group: 'Favourite group',
   no_group: 'No group',
   next: 'Next effect',
   timetable: 'Timetable',
   follow: 'Back to the timetable',
   music: 'Follow music',
   music_effect: 'Effect for music',
-  lights: 'Lights reachable',
+  lights: 'Connection to the lights',
   // What "now playing" says while the lights are off, and beside it who decided that.
   off: 'Off',
   by_timetable: 'By the timetable',

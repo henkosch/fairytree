@@ -62,13 +62,14 @@ export class StrictHomeAssistant {
     }
     const said = JSON.parse(text);
     this.check(said);
+    this.compare(this.devices.get(topic)?.parts ?? {}, said.components);
     const build = () => {
       const old = this.devices.get(topic);
       const parts = Object.entries(said.components).map(([id, config]) => [
         id,
         { config: { availability: said.availability, ...config }, state: old?.parts[id]?.state },
       ]);
-      this.devices.set(topic, { name: said.device.name, topic, parts: Object.fromEntries(parts) });
+      this.devices.set(topic, { name: said.device.name, page: said.device.configuration_url, topic, parts: Object.fromEntries(parts) });
       // It asks only for topics it did not know before, and then gets what is kept there.
       if (!old) for (const [kept, last] of [...this.broker.retained]) this.hear(kept, last);
     };
@@ -77,6 +78,8 @@ export class StrictHomeAssistant {
   check({ device, origin, availability, components, ...rest }) {
     this.complain(!Object.keys(rest).length, `unknown at the root: ${Object.keys(rest)}`);
     this.complain(device.identifiers.length > 0 && device.name, 'a device without an identifier or a name');
+    const { configuration_url: page } = device;
+    this.complain(page === undefined || /^(https?|homeassistant):\/\/\S+$/.test(page), `no address: ${page}`);
     this.complain(origin.name && /^https:/.test(origin.support_url), 'where it comes from');
     this.complain(
       availability.every(one => one.topic),
@@ -85,6 +88,14 @@ export class StrictHomeAssistant {
     const ids = Object.values(components).map(one => one.unique_id);
     this.complain(new Set(ids).size === ids.length && ids.every(Boolean), 'ids that are missing or not unique');
     for (const [id, config] of Object.entries(components)) this.checkPart(id, config);
+  }
+  /** What it had made of an older description. A part is known by its `unique_id`: with another one it would be a new
+   * part, and the old one would stay, with everything that uses it. */
+  compare(before, now) {
+    for (const [id, { config }] of Object.entries(before)) {
+      this.complain(now[id]?.unique_id === config.unique_id, `${id} is left behind`);
+      this.complain(now[id]?.platform === config.platform, `${id} cannot become another kind`);
+    }
   }
   checkPart(id, config) {
     const { needs, may } = PLATFORMS[config.platform];
