@@ -102,7 +102,7 @@ Minden fa egy eszköz, ezekkel a részekkel:
 |---|---|
 | A lámpa, amelynek a neve a fáé | Be- és kikapcsolás, fényerő, és az effektek: a programéi és a sajátjaid |
 | Most látható | Amit a fa éppen mutat: az effekt, a zenéhez való effekt, vagy *Kikapcsolva*. Az attribútumaiból az is kiderül, ki döntött így: egy kártyának szövegként (`chosen_by`: *Időzítés szerint*, *Csoportból*, *Kézzel választva*, *Zenére*, *Másik program*), az automatizmusoknak minden nyelven azonos szóval (`by`: `timetable`, `group`, `hand`, `music`, `program`) |
-| Váltakozó csoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás* |
+| Váltakozó csoport | Melyik kedvenccsoport effektjei váltják egymást, vagy *Nincs váltakozás*. Ha a fa le van kapcsolva, a csoport be is kapcsolja |
 | Következő effekt | A csoport következő effektje. Ha egyik csoport sem váltakozik, nem történik semmi |
 | Időzítés | Be- és kikapcsolja az időzítést. Szürke, amíg a fának nincs időzítése |
 | Vissza az időzítéshez | Miután valaki kézzel választott valamit |

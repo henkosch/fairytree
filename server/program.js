@@ -335,17 +335,21 @@ export function openProgram({ store, show, book, lights, find, isMeasuring, wall
       beginTurn();
     },
     /** A group takes turns from now on, or not any more. `isKept()` is called when that is sure, before anything
-     * is seen of it. */
-    setRotation(on, group, isKept = () => {}) {
+     * is seen of it. Lights that are off wait for somebody to switch them on, unless `lightsOn` says that this does. */
+    setRotation(on, group, isKept = () => {}, { lightsOn = false } = {}) {
       book.setRotation(on, group);
       isKept();
       stopped = null;
       decides(on ? THEIR_GROUP : SOMEBODY);
       if (!on) return;
-      const { id } = show.get();
+      const { id } = show.get(), isDark = id === null;
+      if (isDark && !lightsOn) return;
+      if (isDark) gently();
       // Starting on something that is not in the group: another one right away.
       if (turns.pool(group).includes(id)) beginTurn();
-      else if (id !== null) turn(group, FADE_S);
+      else turn(group, FADE_S);
+      // Of an empty group there is nothing to be seen, but light was asked for.
+      stay(FADE_S);
     },
     /** The next one of the group that takes turns, now and not when its time comes. False if none does. */
     next() {

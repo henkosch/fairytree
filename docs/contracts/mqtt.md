@@ -43,7 +43,7 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 | Topic | Content |
 |---|---|
 | `magic-fairy-tree/HOME/TREE/set` | `ON`, `OFF`, or an object with any of `{ state, brightness, effect }`, like the one above. `effect` is a name or an id. An effect switches the lights on; `ON` alone brings back what was on. `brightness` is kept within 5 to 100. The rest is ignored |
-| `magic-fairy-tree/HOME/TREE/group/set` | the name or the id of a group. The word for none, or nothing at all: they do not take turns any more |
+| `magic-fairy-tree/HOME/TREE/group/set` | the name or the id of a group. It switches the lights on, if they are off, gently at night like every switch. The word for none, or nothing at all: they do not take turns any more, and lights that are off stay so |
 | `magic-fairy-tree/HOME/TREE/next/set` | anything: the next one of the group that takes turns |
 | `magic-fairy-tree/HOME/TREE/timetable/set` | `ON` or `OFF` |
 | `magic-fairy-tree/HOME/TREE/follow/set` | anything: back to the timetable |
@@ -52,7 +52,7 @@ If a tree is removed, or the connection is switched off, an empty message takes 
 | `homeassistant/status` | `online`: Home Assistant has started, and two seconds later everything is said again |
 
 - **Do not retain an order.** One that the broker had kept is ignored, or it would be carried out again after every power cut.
-- An order goes the same way as a choice on the page (`server/play-on.js`, `server/choosing.js`): for the timetable it is chosen by hand, and what flashes is refused while nothing may flash.
+- An order goes the same way as a choice on the page (`server/play-on.js`, `server/choosing.js`): for the timetable it is chosen by hand, and what flashes is refused while nothing may flash. One thing is different: a group that is chosen on the page while the lights are off waits until somebody switches them on.
 - Orders are done one after the other, so several can be sent at once. If more than a hundred are waiting, the oldest are left out.
 - What cannot be done is answered with the state as it is, and with a line in the log; for the same thing again and again there is only one line.
 - If names and ids are the same, names count more. If two effects or groups have the same name, the second is called `Snow 2`; so ids are safer in a script.

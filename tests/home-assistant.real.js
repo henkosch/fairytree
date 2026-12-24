@@ -178,6 +178,23 @@ test('groups take turns, and "next" is the next one', async () => {
   nobodyComplains();
 });
 
+test('a group switches the lights on, and the word for none does not', async () => {
+  await tree.post('lights', { on: false });
+  await soon('dark', () => !light().on);
+  const { states } = ha;
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('an answer', () => ha.states > states);
+  assert.ok(!light().on);
+  ha.ask(ha.device(), 'group', 'Good night');
+  await soon('light', () => light().on && partOf('group').state === 'Good night');
+  const { show, groups } = await tree.state();
+  assert.ok(groups.find(one => one.id === 'g-night').shows.includes(show.id));
+  ha.ask(ha.device(), 'group', 'No group');
+  await soon('it ends', () => partOf('group').state === 'No group');
+  assert.ok(light().on);
+  nobodyComplains();
+});
+
 test('the door bell of the guide: a party, and then back to what was on, in whatever order that comes', async () => {
   const [bell, party] = ['Ice Disco', 'Good night'];
   await tree.post('lights', { brightness: 30 });

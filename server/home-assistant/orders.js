@@ -68,7 +68,8 @@ export function openOrders({ home, names }) {
     }
     const id = idOf(groups, asked);
     if (!id) throw wrong('unknown group');
-    tree.rotate(true, id);
+    // In an automation nobody would think of two orders for that.
+    tree.rotate(true, id, { lightsOn: true });
     log('rotation on');
   }
   function timetable(tree, text) {

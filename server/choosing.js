@@ -44,9 +44,10 @@ export function openChoosing({ show, program, live, received, music, find, would
       if (on) program.switchOn({ from });
       else program.switchOff();
     },
-    /** A group takes turns, or not any more. Then what is on stays, also what a browser is trying. */
-    rotate(on, group) {
-      program.setRotation(on, group, on ? makeWay : undefined);
+    /** A group takes turns, or not any more. Then what is on stays, also what a browser is trying. `lightsOn`: it
+     * switches on lights that are off. */
+    rotate(on, group, { lightsOn } = {}) {
+      program.setRotation(on, group, on ? makeWay : undefined, { lightsOn });
       choices++;
     },
     /** The next one of the group that takes turns. */

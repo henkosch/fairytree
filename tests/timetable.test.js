@@ -552,6 +552,25 @@ test('switched on at night while the timetable has them off: dim, whatever the e
   }
 });
 
+test('a group that switches the lights on does it as gently as a switch, and nobody else does', () => {
+  const dark = cleanSlots([slot('evening', '16:00', { show: 'aurora' }), slot('dark', '23:00')]);
+  const tree = made({ timetable: { slots: dark } }, '2026-12-23T03:00');
+  tree.lights.percent = 100;
+  tree.program.setRotation(true, 'favourites');
+  assert.equal(tree.id(), null, 'the page only says which group it will be');
+  tree.program.setRotation(true, 'favourites', undefined, { lightsOn: true });
+  assert.ok(tree.in('favourites'));
+  assert.equal(tree.lights.percent, 30, 'nobody is dazzled');
+  assert.equal(tree.program.state().by, 'group');
+  tree.program.switchOff();
+  tree.program.setRotation(false, 'favourites', undefined, { lightsOn: true });
+  assert.equal(tree.id(), null, 'no group switches nothing on');
+  tree.book.saveGroup({ name: 'Empty', shows: [] });
+  const { id } = tree.book.groups().find(({ name }) => name === 'Empty');
+  tree.program.setRotation(true, id, undefined, { lightsOn: true });
+  assert.notEqual(tree.id(), null, 'an empty one: what was on before');
+});
+
 test('switched on at night: what somebody set on purpose stays, also over off and on and a restart', () => {
   const evening = [slot('evening', '18:00', { group: 'favourites' }), slot('off', '22:30')];
   const night = () => {
