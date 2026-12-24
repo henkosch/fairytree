@@ -153,6 +153,7 @@ test('nothing of a film slows the page, and what moves can be stopped', () => {
   }
   const bytes = file => fs.statSync(path.join(ROOT, 'landing', file)).size;
   assert.ok(bytes('pictures/cloud.mp4') < 1e6);
+  if (!fs.existsSync(path.join(ROOT, 'landing', 'films'))) return; // "Source code (zip)" comes without them (.gitattributes)
   for (const film of Object.keys(VIDEOS.ids)) {
     for (const language of ['en', 'hu']) {
       const file = `films/${film}.${language}.mp4`;
