@@ -2,6 +2,12 @@
 
 What is new for those who use it. The newest version is on top.
 
+## 1.1.0
+
+25 December 2026
+
+- Govee strings of more than 255 lights can be added, with their whole number of lights. Two neighbours share a colour there, and measuring them with a phone works, too. Nobody has tried it on a real one yet, and of some models only a part lights up: [what is known](https://github.com/henkosch/fairytree/blob/main/docs/drivers.md#govee-strings-of-more-than-255-leds).
+
 ## 1.0.0
 
 25 December 2026
