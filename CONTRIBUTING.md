@@ -45,7 +45,7 @@ The tests have to pass, and need no lights:
 | `npm run test:real` | starts servers and players and watches the real clock, one file after the other: about half an hour, before you send something |
 | `npm run test:all` | both |
 
-`main` changes only by pull requests. The tests run for each of them by themselves, about ten minutes, and it can be merged when the one called `all` is green.
+`main` changes only by pull requests. The tests run for each of them by themselves, about ten minutes, and it can be merged when the one called `all` is green. If only the landing page or the documents change, the long ones are left out, and it takes about three.
 
 ## Add an effect
 

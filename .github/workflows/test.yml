@@ -19,6 +19,29 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Whether anything but the landing page and the documents changed. If not, the long tests have nothing to find.
+  what:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      program: ${{ steps.changed.outputs.program }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - id: changed
+        env:
+          # Nothing for a tag and a start by hand: there everything runs.
+          FROM: ${{ github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before) || '' }}
+        run: |
+          program=true
+          if [ -n "$FROM" ] && git fetch -q --depth=1 origin "$FROM"; then
+            git diff --name-only --no-renames "$FROM" HEAD -- . ':!landing' ':!LICENSE' ':(exclude,glob)*.md' \
+              ':(exclude,glob)docs/**/*.md' ':!docs/pictures' ':(exclude,glob).github/*_TEMPLATE/**' \
+              ':!.github/pull_request_template.md' > changed.txt
+            [ -s changed.txt ] || program=false
+            cat changed.txt
+          fi
+          echo "program=$program" | tee -a "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -58,6 +81,8 @@ jobs:
   # `npm run test:real`: servers, players and the real clock, one file after the other. That takes half an hour, so
   # three computers share the files.
   real:
+    needs: what
+    if: needs.what.outputs.program == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -77,7 +102,7 @@ jobs:
   # The one that `main` asks for before anything is merged: whatever ran has passed. A job that was not needed is skipped.
   all:
     if: always()
-    needs: [test, everywhere, real]
+    needs: [what, test, everywhere, real]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
