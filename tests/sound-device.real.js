@@ -6,10 +6,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { hasChrome, withChrome } from '../tools/lib/chrome.js';
+import { withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click } from '../tools/lib/in-page.js';
 import { clicks, silence, song } from '../tools/lib/made-up-song.js';
 import { freePorts } from './help/fake-govee.js';
+import { without3D } from './help/graphics.js';
 import { forget, made, picture, ports } from './help/made-up-tree.js';
 import { openOurs, openPretendedDevice, openWled } from './help/pretended-device.js';
 import { DATA, kept, start, stop } from './help/run-server.js';
@@ -174,7 +175,7 @@ const choose = id => `(() => {
 const chosen = `document.querySelector('.music-who [aria-pressed=true]')?.dataset.who`;
 const listed = `[...document.querySelectorAll('.music-who button')].map(one => one.dataset.who)`;
 
-test('the page says who listens, and which device', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
+test('the page says who listens, and which device', { ...HOW, skip: without3D }, async t => {
   await home.post('show', { id: 'velvet' });
   const device = await play(t, openOurs(silence(), { name: NAME }));
   await withChrome(
@@ -231,7 +232,7 @@ const meterSays = (key, number = 0) => `(async () => {
 const highestBar = selector => `Math.max(...[...document.querySelectorAll('${selector} .meter-bars i')]
   .map(one => Number(one.style.getPropertyValue('--height'))))`;
 
-test('the meter shows what a device hears, also before the tree follows it', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
+test('the meter shows what a device hears, also before the tree follows it', { ...HOW, skip: without3D }, async t => {
   await home.post('microphone', { device: null });
   await home.post('show', { id: 'velvet' });
   await withChrome(
@@ -280,7 +281,7 @@ const COUNT_CONNECTIONS = `window.mostOpen = 0;
     }
     return answer;
   };`;
-test('while the tree follows a device a small button on the picture shows it, and leads to the microphone', { ...HOW, skip: !hasChrome && 'there is no Chrome here' }, async t => {
+test('while the tree follows a device a small button on the picture shows it, and leads to the microphone', { ...HOW, skip: without3D }, async t => {
   await home.post('microphone', { device: NAME });
   await home.post('show', { id: 'whirl' });
   await play(t, openOurs(song(), { name: NAME }));

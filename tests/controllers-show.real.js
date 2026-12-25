@@ -168,6 +168,8 @@ test('what a string of one tree writes to is refused to those of another, unless
   const { revision, strings } = await tree.get('setup');
   const all4 = [...strings.slice(0, 2), { driver: 'e131', address: AT, leds: 400, universe: 3 }, strings[2]];
   assert.equal((await tree.post('setup', { revision, strings: all4 })).status, 200);
+  // One that is taken off before it has played has nothing to switch off.
+  await tree.playing();
 });
 
 test('strings that are taken off get their own mode back', { timeout: 60000 }, async () => {
