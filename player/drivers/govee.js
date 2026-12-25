@@ -21,8 +21,8 @@ function port(which) {
 }
 const everybody = () => (process.env.GOVEE_EVERYBODY || process.env.TREE_EVERYBODY || '239.255.255.250').split(',');
 
-/** How many LEDs a model has. The strings do not say, so for others the owner is asked. */
-const LEDS = { H80C4: 200 };
+/** How many LEDs a model has, from its box. The strings do not say, so for others the owner is asked. */
+const LEDS = { H80C4: 200, H6870: 250, H6871: 375 };
 
 /** A frame says in one byte how many colours it has. A longer string gets fewer colours than it has LEDs, and has to
  * spread them over its length itself. Nobody has tried that on a real one yet: see docs/drivers.md. */
