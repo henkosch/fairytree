@@ -2,7 +2,7 @@
 
 What is new for those who use it. The newest version is on top.
 
-## 1.0.0 (not released yet)
+## 1.0.0 (25 December 2026)
 
 Magic Fairy Tree brings the strings of a real Christmas tree to life, those of Govee, WLED, Twinkly and others: with elves, fairies, smoke and candles in over eighty effects, and with an effect lab and an editor for your own. It runs at your home, in Home Assistant or on a computer of your own, and you control it from the browser of your phone. This is the first version. [Try it without lights](https://fairytree.app/play/) · [Installation](docs/install.md) · [Everything it can do](docs/features.md)
 
