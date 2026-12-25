@@ -7,7 +7,7 @@
  * search engines hear of them as soon as it is there. `ids` are those on YouTube, the eleven signs in its address, for
  * each language a film is in; a page in another language takes the English one. The page links to them. */
 export const VIDEOS = {
-  day: '',
+  day: '2026-12-25',
   ids: {
     cloud: { en: '', hu: '' },
     train: { en: '', hu: '' },
@@ -17,4 +17,4 @@ export const VIDEOS = {
 };
 
 /** Cloudflare Web Analytics: the token of the site there. */
-export const COUNTER_TOKEN = '';
+export const COUNTER_TOKEN = '274494be1d024f16b3f2b2dc4c794a9f';
