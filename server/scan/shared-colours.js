@@ -8,7 +8,9 @@ import { groupsOf } from '../../effects/measuring/scan.js';
 
 /** How many LEDs blink each number: a list for all strings together. */
 export const togetherOf = (leds, sharing) =>
-  groupsOf(leds, sharing).flatMap((count, s) => new Array(count).fill(sharing[s]));
+  groupsOf(leds, sharing).flatMap((count, s) =>
+    // The last group has what is left.
+    Array.from({ length: count }, (_, group) => Math.min(sharing[s], leds[s] - group * sharing[s])));
 
 /** The place at `along` on the wire through these points, 0 at the first; before the first and after the last it goes
  * straight on. */

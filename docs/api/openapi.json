@@ -4539,8 +4539,8 @@
           "driver": { "type": "string", "description": "The kind of lights: the id of a driver." },
           "leds": { "type": "integer", "description": "LEDs on the string.", "minimum": 0 },
           "sharing": {
-            "type": "integer",
-            "description": "So many LEDs next to each other always show one colour. 1 for nearly all lights: each LED has its own.",
+            "type": ["integer", "null"],
+            "description": "So many LEDs next to each other always show one colour. 1 for nearly all lights: each LED has its own. Null: not known yet.",
             "minimum": 1
           },
           "points": {

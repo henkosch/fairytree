@@ -329,10 +329,10 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     entry: () => entry,
     /** What a new player has to know of them. */
     forPlayer: () => ({ config: entry, ...handedOver, hold: known.isHeld }),
-    /** `seen`: when they last answered, on our clock; null if they never did. */
+    /** `seen`: when they last answered, on our clock; null if they never did. `sharing`: null until they are open. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,
-      sharing: light?.sharing ?? 1,
+      sharing: light ? light.sharing ?? 1 : null,
       ok: known.ok, detail: known.detail, unsure: known.isUnsure, lost: known.lost,
       seen: known.seen,
     }),

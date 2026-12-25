@@ -47,15 +47,17 @@ function layoutFromMarks({ strings, clockwise = false, stacked = false, width = 
  * show        what it shows (playback/current-show.js)
  * find        what an id stands for, or null (effects/engine/catalogue/catalogue.js)
  * ledsNow     tells how many LEDs each string has
- * sharingNow  tells for each string how many LEDs next to each other always show one colour
+ * sharingTold tells for each string how many LEDs next to each other always show one colour, null if it is not known yet
  * setLayout   has the tree look at its layout again
  * jobs        those of the home (scan-jobs.js)
- * Returns what the page can ask (api/routes/scan.js), and `reordered` and `close` for the tree.
+ * Returns what the page can ask (api/routes/scan.js), and `reordered`, `countAnew` and `close` for the tree.
  */
-export function openScan(store, { show, find, ledsNow, sharingNow, setLayout, jobs }) {
+export function openScan(store, { show, find, ledsNow, sharingTold, setLayout, jobs }) {
+  const pattern = openPattern({ store, show, find });
+  /** What is not known yet, right after a start, is as the pattern blinks that somebody may be filming. */
+  const sharingNow = () => sharingTold().map((sharing, s) => sharing ?? pattern.sharing()[s] ?? 1);
   const videos = openVideos({ store, ledsNow, sharingNow, onComplete: () => work() });
   const map = openMap(store);
-  const pattern = openPattern({ store, show, find });
   let job = null;                       // the one that works for this tree: { what, video, progress, stop }
   let unsolved = null;                  // the videos no map came out of: { of, why }, 'few' lights read or 'failed'
   const inUse = () => store.read('layout');
@@ -165,8 +167,8 @@ export function openScan(store, { show, find, ledsNow, sharingNow, setLayout, jo
         return;
       }
       fitLayout();
-      const sharing = sharingNow(), level = SCAN.level.map(value => Math.round(DIM * value));
-      pattern.begin({ ...(sharing.some(count => count > 1) && { sharing }), ...(dim && { level }) });
+      const level = SCAN.level.map(value => Math.round(DIM * value));
+      pattern.begin({ sharing: sharingNow(), ...(dim && { level }) });
     },
     /** One bright LED, and the marks set so far: for telling the map by hand. */
     point({ string, at, marks = [] }) {
@@ -229,6 +231,11 @@ export function openScan(store, { show, find, ledsNow, sharingNow, setLayout, jo
       const isRead = video => video.state === 'ready';
       for (const video of videos.all().filter(isRead)) videos.change(video, { leds: [] });
       drop(videos.all().filter(video => !isRead(video)));
+    },
+    /** The strings have said how they are: the pattern has to count their LEDs as the videos do. */
+    countAnew() {
+      const sharing = sharingNow();
+      if (pattern.isBlinking() && !isSame(sharing, pattern.sharing())) pattern.change({ sharing });
     },
     close() {
       leave();

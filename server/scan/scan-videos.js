@@ -9,8 +9,10 @@
  * @property {number} size      in bytes, when all of it is there
  * @property {number} since     when it was announced
  * @property {number[]} leds    of each string at that time; none if the strings are others now
+ * @property {number[]} [sharing] of each string, how many LEDs blinked one number; one each if it is not there
  * @property {'sending' | 'waiting' | 'reading' | 'ready' | 'failed'} state
  * @property {object} [view]    what was read from it (server/scan/worker/decode.js)
+ * @property {number} [read]    how many LEDs that are
  * @property {string} [problem] what was wrong with it, a word the page has a text for
  */
 import fs from 'node:fs';

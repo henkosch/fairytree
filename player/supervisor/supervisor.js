@@ -95,7 +95,8 @@ export function openSupervisor(entries, {
     const { leds, sharing, ok, detail, unsure, lost, seen } = lights.state();
     return {
       // A driver that somebody wrote may say anything there.
-      name: name || '', driver, leds: Number(leds) || 0, sharing: Math.max(1, Math.floor(sharing) || 1), points,
+      name: name || '', driver, leds: Number(leds) || 0, points,
+      sharing: sharing === null ? null : Math.max(1, Math.floor(sharing) || 1),
       // If the lights are to blame, they come first.
       ok, detail: ok !== false && stringProcess.isInVain() ? 'no player' : String(detail),
       ...(unsure && { unsure }),

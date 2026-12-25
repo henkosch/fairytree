@@ -28,6 +28,7 @@ export function openPattern({ store, show, find }) {
   const isOn = () => show.get().id === PATTERN;
   let before = null;                     // what was on, { id, params }; null: it is in the file
   let since = isOn() ? Date.parse(show.get().since) : 0;
+  const isBlinking = () => isOn() && !show.get().params?.point;
   function end() {
     if (!isOn()) return;
     putBack({ show, find }, before ?? keptBefore(store));
@@ -35,7 +36,9 @@ export function openPattern({ store, show, find }) {
   }
   return {
     /** Whether all LEDs blink their numbers, and it is not used for marking by hand. */
-    isBlinking: () => isOn() && !show.get().params?.point,
+    isBlinking,
+    /** For each string how many LEDs blink one number, as it is on now; none if nothing blinks. */
+    sharing: () => (isBlinking() && show.get().params?.sharing) || [],
     /** Shows it, with its settings (effects/measuring/scan.js). */
     begin(params) {
       if (!isOn()) {
@@ -44,6 +47,10 @@ export function openPattern({ store, show, find }) {
       }
       since = Date.now();
       show.set(PATTERN, params);
+    },
+    /** Goes on with other settings. */
+    change(params) {
+      show.set(PATTERN, { ...show.get().params, ...params });
     },
     end,
     endIfForgotten() {
