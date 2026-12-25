@@ -174,6 +174,7 @@ test('strings that are taken off get their own mode back', { timeout: 60000 }, a
   const { revision } = await tree.get('setup');
   assert.equal((await tree.post('setup', { revision, strings: [] })).status, 200);
   await eventually('WLED is itself again', () => !wled.live, 10000);
-  for (const lights of [plain, e131, artnet]) assert.ok(last(lights).rgb.every(v => v === 0));
+  // Each has its own player, and none waits for the others.
+  await eventually('the others are dark', () => [plain, e131, artnet].every(lights => last(lights).rgb.every(v => v === 0)));
   assert.ok(e131.ends > 0);
 });

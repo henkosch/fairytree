@@ -106,7 +106,9 @@ async function startChrome(started, more) {
   // With port 0 Chrome picks a free one and writes it into its profile folder.
   const portFile = path.join(PROFILE, 'DevToolsActivePort');
   fs.rmSync(portFile, { force: true });
-  const graphics = process.platform === 'win32' ? ['--use-angle=d3d11'] : [];
+  // Where there is no graphics card, as on GitHub's computers, Chrome draws the tree in 3D only if it is told that it
+  // may do so by itself. It calls that unsafe because of strange pages; here it sees none but ours.
+  const graphics = [process.platform === 'win32' ? '--use-angle=d3d11' : '--enable-unsafe-swiftshader'];
   const options = [
     '--headless=new',
     '--remote-debugging-port=0',
