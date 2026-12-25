@@ -1,4 +1,5 @@
-# tools/install.js for real, on computers that are thrown away afterwards.
+# tools/install.js for real, on computers that are thrown away afterwards. Not on
+# a Mac: GitHub has too few of them, and red then says nothing about the program.
 name: install
 on:
   workflow_dispatch:
@@ -15,8 +16,6 @@ jobs:
       matrix:
         include:
           - { name: Linux, os: ubuntu-latest, as: 'sudo GITHUB_ACTIONS=true RUNNER_TEMP=$RUNNER_TEMP' }
-          - { name: Mac at sign-in, os: macos-latest, as: '' }
-          - { name: Mac at boot, os: macos-latest, as: 'sudo GITHUB_ACTIONS=true RUNNER_TEMP=$RUNNER_TEMP' }
           - { name: Windows at boot, os: windows-latest, as: '' }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
