@@ -81,9 +81,9 @@ Can it do this, too? **[Everything it can do](docs/features.md)**, and what it c
 
 If Home Assistant OS runs at your home, this is the easiest way. That computer is on day and night anyway, there is nothing else to install, and you open the tree in the Home Assistant app of your phone, also when you are out, if you can reach your Home Assistant from there.
 
-[![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
+[![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree%23homeassistant)
 
-1. Press the button above. Or add the repository by hand: in Home Assistant **Settings → Apps → Install app**, the menu with the three dots, **Repositories**, and there `https://github.com/henkosch/fairytree`. (Apps used to be called add-ons.)
+1. Press the button above. Or add the repository by hand: in Home Assistant **Settings → Apps → Install app**, the menu with the three dots, **Repositories**, and there `https://github.com/henkosch/fairytree#homeassistant`. (Apps used to be called add-ons.)
 2. Choose **Magic Fairy Tree** in the list, and install it. Switch on **Show in sidebar** and **Watchdog**, then start it.
 3. Open it in the side bar. It starts on a simulated tree. On this page (not in the side bar of Home Assistant) choose **Settings → Set up your lights**: it searches the network for your strings and guides you through the rest.
 

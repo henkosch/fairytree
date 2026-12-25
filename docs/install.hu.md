@@ -29,9 +29,9 @@ A Home Assistant OS alkalmazásként (régi nevén bővítményként) futtatja a
 
 1. Add hozzá a tárolót:
 
-   [![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
+   [![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree%23homeassistant)
 
-   Vagy kézzel: **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, írd be, hogy `https://github.com/henkosch/fairytree`, és nyomd meg a **Hozzáadás** gombot.
+   Vagy kézzel: **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, írd be, hogy `https://github.com/henkosch/fairytree#homeassistant`, és nyomd meg a **Hozzáadás** gombot.
 2. Válaszd ki a listából a **Magic Fairy Tree** nevűt, és nyomd meg a **Telepítés** gombot. Ha nincs a listában, töltsd újra az oldalt.
 3. Kapcsold be a **Megjelenítés az oldalsávban** kapcsolót és a **Watchdogot**; ez utóbbi újraindítja az alkalmazást, ha valaha összeomlana. Aztán nyomd meg az **Indítás** gombot.
 4. Nyisd meg az oldalsávból a **Magic Fairy Tree** oldalt. Először egy szimulált fán fut.
@@ -234,7 +234,7 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 
 ## Mennyire próbáltuk ki?
 
-- **Home Assistant OS-en**, valódi fával: két Govee füzérrel, egy ODROID-N2 gépen, Home Assistant 2026.12-vel. Az alkalmazás ott a gép egyik mappájából települt. Ebből a tárolóból és más gépre még senki nem telepítette.
+- **Home Assistant OS-en**, valódi fával: két Govee füzérrel, egy ODROID-N2 gépen, Home Assistant 2026.12-vel. Az alkalmazás ott ebből a tárolóból települt, átvette a korábban futó változat beállításait, és ment tovább. Más gépre még senki nem telepítette.
 - **Windowson**, ugyanezzel a fával.
 - **A GitHub gépein, szimulált füzérekkel:** telepítés, visszatérés összeomlás után, frissítés új mappából és eltávolítás Linuxon, Macen (bejelentkezéskor és a géppel indulva is), Windowson pedig rendszergazdaként. Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat. A Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
 
