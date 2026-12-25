@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import vm from 'node:vm';
 import { find } from '../effects/engine/catalogue/catalogue.js';
 import { COUNTER_TOKEN, VIDEOS } from '../tools/lib/online.js';
 import { DEMO, SITE, asPublished, fileAt, withCounter, withFilms } from '../tools/lib/site.js';
@@ -55,6 +56,26 @@ test('every address on the landing page is a file of the site, or a page of the 
   }
   const styles = read('landing/style.css');
   for (const file of matches(styles, /url\(([^)]+)\)/g)) assert.ok(fileAt(file), file);
+});
+
+test('the first page sends a reader on to their language, but not away from the one they chose', () => {
+  const [, script] = /<script>([^]+?)<\/script>/.exec(read('landing/index.html'));
+  const goes = (languages, getItem) => {
+    let to = 'stays';
+    const location = { search: '?a=1', hash: '#stories', replace: address => (to = address) };
+    vm.runInNewContext(script, { navigator: { languages }, localStorage: { getItem }, location });
+    return to;
+  };
+  const chose = language => () => language;
+  assert.equal(goes(['hu-HU', 'hu', 'en'], chose(null)), 'hu/?a=1#stories');
+  assert.equal(goes(['fr', 'de-AT', 'en'], chose(null)), 'de/?a=1#stories');
+  assert.equal(goes(['en-US', 'hu'], chose(null)), 'stays');
+  assert.equal(goes(['fr'], chose(null)), 'stays');
+  assert.equal(goes(['hu'], chose('en')), 'stays');
+  assert.equal(goes(['en'], chose('hu')), 'hu/?a=1#stories');
+  assert.equal(goes(['hu'], () => {
+    throw new Error('nothing is stored here');
+  }), 'stays');
 });
 
 test('a search engine and a chat learn what they need, in the language of the page', () => {
@@ -119,7 +140,7 @@ test('visits are counted at fairytree.app only, and the page says so', () => {
     assert.doesNotMatch(withCounter(source, ''), /cloudflare/i);
     const page = withCounter(source, TOKEN);
     assert.match(page, /<p>[^<]*Cloudflare/);
-    const [script] = matches(page, /<script>([^]+?)<\/script>\n<\/body>/g);
+    const [script] = matches(page.split('<body>')[1], /<script>([^]+?)<\/script>\n<\/body>/g);
     const loadedAt = hostname => {
       const loaded = [];
       const document = { createElement: () => ({ dataset: {} }), head: { append: one => loaded.push(one) } };

@@ -105,7 +105,17 @@ setInterval(() => {
 }, LIGHT_EVERY_MS);
 
 // ------------------------------------------------------------------------- languages
-/** Whoever reads another of our languages in the browser sees where it is. Nobody is sent there. */
+/** The language somebody chose stays, also when they come back: the script at the top of the English page asks for it. */
+function remember({ currentTarget }) {
+  try {
+    localStorage.setItem('language', currentTarget.lang);
+  } catch { /* a browser may refuse to store anything */ }
+}
+for (const link of all('nav a')) {
+  link.addEventListener('click', remember);
+  link.addEventListener('auxclick', remember); // the middle button: a tab of its own
+}
+/** Whoever reads another of our languages in the browser sees where it is. */
 const languages = navigator.languages.map(one => one.slice(0, 2));
 const ours = all('nav a').find(link => link.lang === languages.find(one => all(`nav a[lang=${one}]`).length));
 if (ours && ours.lang !== document.documentElement.lang) ours.classList.add('yours');

@@ -3,6 +3,15 @@
 <!-- One page for each language, all built alike (tests/landing.test.js). The films and pictures come from tools/landing.js. -->
 <head>
 <meta charset="utf-8">
+<script>
+// This page is the first one for everybody. Who reads Hungarian or German in the browser gets theirs at once, unless
+// they chose another: page.js remembers that. Where nothing can be remembered, nobody is sent on.
+try {
+  const read = navigator.languages.map(one => one.slice(0, 2)).find(one => ['en', 'hu', 'de'].includes(one));
+  const language = localStorage.getItem('language') ?? read;
+  if (['hu', 'de'].includes(language)) location.replace(`${language}/${location.search}${location.hash}`);
+} catch { /* this page, then */ }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Magic Fairy Tree: Christmas tree lights that tell stories</title>
 <meta name="description" content="Bring your Christmas tree lights to life with over eighty effects, for Govee, WLED, Twinkly and others. Free, open source, and you can try it in your browser.">
