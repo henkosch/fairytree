@@ -95,7 +95,6 @@
 <canvas class="light" width="9" height="16" aria-hidden="true"></canvas>
 <a class="skip" href="#stories">Ugrás a mesékhez</a>
 <header>
-  <a href="./" aria-label="Magic Fairy Tree, az oldal tetejére"><img src="../icons/icon.svg" width="44" height="44" alt=""></a>
   <nav aria-label="Nyelv">
     <ul>
       <li><a href="../" lang="en" hreflang="en">English</a></li>
@@ -111,6 +110,7 @@
       <video src="../pictures/cloud.mp4" width="640" height="1138" muted loop playsinline preload="none" aria-hidden="true"></video>
     </div>
     <div class="words">
+      <img class="mark" src="../icons/mark.svg" width="92" height="92" alt="">
       <h1>Magic<br>Fairy Tree</h1>
       <p class="tagline">Egy fa, amely történeteket mesél.<br>Varázsolj mesét a te fádra is!</p>
     </div>
@@ -120,15 +120,62 @@
         <a class="way quiet" href="https://github.com/henkosch/fairytree/blob/main/docs/install.hu.md">Tedd fel a fádra</a>
       </div>
       <p class="hint">A böngésződben nyílik meg, füzér és telepítés nélkül.</p>
-      <p class="hint" data-youtube="cloud"><a href="https://www.youtube.com/watch?v=">A film a YouTube-on</a></p>
     </div>
     <div class="switches">
       <button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Mozgókép"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
-      <a class="start" data-film="cloud" href="../films/cloud.hu.mp4" aria-label="Lejátszom a filmet: A cica és a felhő"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
     </div>
   </section>
 
-  <section class="residents" id="stories">
+  <section class="story" id="stories">
+    <figure>
+      <picture><source type="image/avif" srcset="../pictures/cloud-scene-small.avif 640w, ../pictures/cloud-scene.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/cloud-scene-small.webp" srcset="../pictures/cloud-scene-small.webp 640w, ../pictures/cloud-scene.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Vörös cica kukucskál ki egy havas karácsonyfa alól. A feje fölött egy kis fehér felhő lebeg, és havazik belőle."></picture>
+      <a class="start" data-film="cloud" href="../films/cloud.hu.mp4" aria-label="Lejátszom a filmet: A cica és a felhő"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+    </figure>
+    <div class="words">
+      <h2>A cica és a felhő</h2>
+      <p>Egy kis felhő beszökött az ablakon. A cica megpiszkálta, a felhő megsértődött, és lett is belőle villámlás, havazás, a végén pedig egy egész fára való fény. Azóta a legjobb barátok.</p>
+      <p>A vihar, a hóesés és a sarki fény a te fádon is elmesélheti a maga történetét.</p>
+      <p class="more"><a href="../play/#show=storm">A vihar a 3D-s fán</a></p>
+      <p class="more" data-youtube="cloud"><a href="https://www.youtube.com/watch?v=">A film a YouTube-on</a></p>
+    </div>
+  </section>
+
+  <section class="story turned">
+    <figure>
+      <picture><source type="image/avif" srcset="../pictures/real-small.avif 640w, ../pictures/real.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/real-small.webp" srcset="../pictures/real-small.webp 640w, ../pictures/real.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Igazi karácsonyfa egy nappaliban, alatta ajándékok: a gömbök között zöld, fehér és rózsaszín fények ragyognak."></picture>
+      <a class="start" data-film="real" href="../films/real.hu.mp4" aria-label="Lejátszom a filmet: Az igazi fa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
+    </figure>
+    <div class="words">
+      <h2>Ez pedig itt az igazi</h2>
+      <p>Egy karácsonyfa egy nappaliban, két fényfüzér, és egy telefon, amely felvette az egészet. Macska most nincs, a tündér pedig nem volt hajlandó megállni a kamera kedvéért.</p>
+      <p>A villám, az örvény és a nagy fényrobbanás ugyanazok az effektek, amelyeket a böngésződben is kipróbálhatsz.</p>
+      <p class="more"><a href="../play/#show=bass_drop">A Basszusrobbanás a 3D-s fán</a></p>
+      <p class="more" data-youtube="real"><a href="https://www.youtube.com/watch?v=">A film a YouTube-on</a></p>
+    </div>
+  </section>
+
+  <section class="row">
+    <ul class="wood" aria-label="Az igazi fa négy effekttel">
+      <li><a href="../play/#show=aurora_surging">
+        <i><img src="../pictures/real-aurora_surging.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-aurora_surging.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Fellobbanó sarki fény</b> <span>Végigszalad az ágakon, aztán elcsendesül.</span>
+      </a></li>
+      <li><a href="../play/#show=blades">
+        <i><img src="../pictures/real-blades.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-blades.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Fénypengék</b> <span>Kardtánc, egyetlen hang nélkül.</span>
+      </a></li>
+      <li><a href="../play/#show=planes">
+        <i><img src="../pictures/real-planes.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-planes.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Fénysíkok</b> <span>Valaki színekre szeleteli a fát.</span>
+      </a></li>
+      <li><a href="../play/#show=vortex">
+        <i><img src="../pictures/real-vortex.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-vortex.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Örvény</b> <span>Minden fényt magába szív, aztán szikrákban adja vissza.</span>
+      </a></li>
+    </ul>
+  </section>
+
+  <section class="residents">
     <div class="words">
       <h2>Ebben a fában lakik valaki</h2>
       <p>Manók kukucskálnak ki az ágak közül, pislognak egyet, és odébb iszkolnak. Füstpamacsok gomolyognak, gyertyák hajladoznak a huzatban, és néha maga a fa is kinyitja az egyik szemét. Több mint nyolcvan effekt vár rád, mindegyik a maga kis történetével. Koppints az egyikre, és már kezdődik is.</p>
@@ -186,20 +233,6 @@
     </div>
   </section>
 
-  <section class="story">
-    <figure>
-      <picture><source type="image/avif" srcset="../pictures/real-small.avif 640w, ../pictures/real.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/real-small.webp" srcset="../pictures/real-small.webp 640w, ../pictures/real.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Igazi karácsonyfa egy nappaliban, alatta ajándékok: a gömbök között zöld, fehér és rózsaszín fények ragyognak."></picture>
-      <a class="start" data-film="real" href="../films/real.hu.mp4" aria-label="Lejátszom a filmet: Az igazi fa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Lejátszom a filmet</span></a>
-    </figure>
-    <div class="words">
-      <h2>Ez pedig itt az igazi</h2>
-      <p>Egy karácsonyfa egy nappaliban, két fényfüzér, és egy telefon, amely felvette az egészet. Macska most nincs, a tündér pedig nem volt hajlandó megállni a kamera kedvéért.</p>
-      <p>A villám, az örvény és a nagy fényrobbanás ugyanazok az effektek, amelyeket a böngésződben is kipróbálhatsz.</p>
-      <p class="more"><a href="../play/#show=bass_drop">A Basszusrobbanás a 3D-s fán</a></p>
-      <p class="more" data-youtube="real"><a href="https://www.youtube.com/watch?v=">A film a YouTube-on</a></p>
-    </div>
-  </section>
-
   <section class="home">
     <img class="phone" src="../pictures/phone.hu.webp" width="640" height="1280" loading="lazy" alt="Az oldal egy telefonon: 3D-s karácsonyfa, az ágai között sarki fénnyel, alatta az effektek kártyái.">
     <div>
@@ -231,7 +264,7 @@
   </section>
 </main>
 <footer>
-  <p>A filmeket és a belőlük vett képeket mesterséges intelligencia készítette. A fáikon a program igazi effektjei világítanak, égőről égőre rájuk téve.</p>
+  <p>A mesefilmeket és a belőlük vett képeket mesterséges intelligencia készítette. A fáikon a program igazi effektjei világítanak, égőről égőre rájuk téve. Az igazi fát telefonnal vettük fel, a zenéjét mesterséges intelligencia szerezte.</p>
   <p>A projekt független a Goveetól, a Twinklytől és a WLED-től. <a href="https://github.com/henkosch/fairytree/blob/main/LICENSE">MIT licenc</a></p>
   <p data-if="counted">Ennek az oldalnak és az online demónak a látogatásait a Cloudflare számolja, sütik nélkül.</p>
 </footer>

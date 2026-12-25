@@ -95,7 +95,6 @@
 <canvas class="light" width="9" height="16" aria-hidden="true"></canvas>
 <a class="skip" href="#stories">Zu den Geschichten springen</a>
 <header>
-  <a href="./" aria-label="Magic Fairy Tree, nach oben"><img src="../icons/icon.svg" width="44" height="44" alt=""></a>
   <nav aria-label="Sprache">
     <ul>
       <li><a href="../" lang="en" hreflang="en">English</a></li>
@@ -111,6 +110,7 @@
       <video src="../pictures/cloud.mp4" width="640" height="1138" muted loop playsinline preload="none" aria-hidden="true"></video>
     </div>
     <div class="words">
+      <img class="mark" src="../icons/mark.svg" width="92" height="92" alt="">
       <h1>Magic<br>Fairy Tree</h1>
       <p class="tagline">Ein Baum, der Geschichten erzählt.<br>Zaubere auch deinem ein Märchen!</p>
     </div>
@@ -120,15 +120,62 @@
         <a class="way quiet" href="https://github.com/henkosch/fairytree/blob/main/docs/install.md">Auf meinen Baum damit</a>
       </div>
       <p class="hint">Öffnet sich im Browser, ganz ohne Lichterkette und Installation.</p>
-      <p class="hint" data-youtube="cloud"><a href="https://www.youtube.com/watch?v=">Der Film auf YouTube (auf Englisch)</a></p>
     </div>
     <div class="switches">
       <button type="button" hidden data-switch="motion" aria-pressed="true" aria-label="Bewegte Bilder"><svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
-      <a class="start" data-film="cloud" href="../films/cloud.en.mp4" aria-label="Film auf Englisch abspielen: Die Katze und die Wolke"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.7l5.5 3.3-5.5 3.3z" fill="currentColor"/></svg><span>Film auf Englisch</span></a>
     </div>
   </section>
 
-  <section class="residents" id="stories">
+  <section class="story" id="stories">
+    <figure>
+      <picture><source type="image/avif" srcset="../pictures/cloud-scene-small.avif 640w, ../pictures/cloud-scene.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/cloud-scene-small.webp" srcset="../pictures/cloud-scene-small.webp 640w, ../pictures/cloud-scene.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Eine rote Katze lugt unter einem verschneiten Weihnachtsbaum hervor. Über ihrem Kopf schwebt eine kleine weiße Wolke und lässt es schneien."></picture>
+      <a class="start" data-film="cloud" href="../films/cloud.en.mp4" aria-label="Film auf Englisch abspielen: Die Katze und die Wolke"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film auf Englisch</span></a>
+    </figure>
+    <div class="words">
+      <h2>Die Katze und die Wolke</h2>
+      <p>Eine kleine Wolke ist durchs Fenster geschlüpft. Die Katze stupst sie an, die Wolke ist beleidigt, und schon gibt es Blitz und Donner, dann Schnee und am Ende einen ganzen Baum voller Licht. Seitdem sind die beiden unzertrennlich.</p>
+      <p>Gewitter, Schneefall und Nordlicht können ihre Geschichte auch auf deinem Baum erzählen.</p>
+      <p class="more"><a href="../play/#show=storm">Das Gewitter auf dem Baum in 3D</a></p>
+      <p class="more" data-youtube="cloud"><a href="https://www.youtube.com/watch?v=">Der Film auf YouTube (auf Englisch)</a></p>
+    </div>
+  </section>
+
+  <section class="story turned">
+    <figure>
+      <picture><source type="image/avif" srcset="../pictures/real-small.avif 640w, ../pictures/real.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/real-small.webp" srcset="../pictures/real-small.webp 640w, ../pictures/real.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Ein echter Weihnachtsbaum in einem Wohnzimmer, darunter Geschenke: Zwischen den Kugeln leuchten grüne, weiße und rosa Lichter."></picture>
+      <a class="start" data-film="real" href="../films/real.en.mp4" aria-label="Film auf Englisch abspielen: Der echte Baum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film auf Englisch</span></a>
+    </figure>
+    <div class="words">
+      <h2>Und dieser hier ist echt</h2>
+      <p>Ein Weihnachtsbaum in einem Wohnzimmer, zwei Lichterketten und ein Handy, das alles gefilmt hat. Diesmal ohne Katze, und die Fee wollte für die Kamera einfach nicht stillhalten.</p>
+      <p>Der Blitz, der Wirbel und die große Lichtexplosion sind dieselben Effekte, die du im Browser ausprobieren kannst.</p>
+      <p class="more"><a href="../play/#show=bass_drop">Bassgewitter auf dem Baum in 3D</a></p>
+      <p class="more" data-youtube="real"><a href="https://www.youtube.com/watch?v=">Der Film auf YouTube (auf Englisch)</a></p>
+    </div>
+  </section>
+
+  <section class="row">
+    <ul class="wood" aria-label="Der echte Baum mit vier Effekten">
+      <li><a href="../play/#show=aurora_surging">
+        <i><img src="../pictures/real-aurora_surging.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-aurora_surging.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Aufloderndes Nordlicht</b> <span>Es jagt durch die Zweige und wird wieder still.</span>
+      </a></li>
+      <li><a href="../play/#show=blades">
+        <i><img src="../pictures/real-blades.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-blades.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Lichtklingen</b> <span>Ein Schwerttanz ohne einen Laut.</span>
+      </a></li>
+      <li><a href="../play/#show=planes">
+        <i><img src="../pictures/real-planes.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-planes.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Lichtflächen</b> <span>Da schneidet jemand den Baum in Farben.</span>
+      </a></li>
+      <li><a href="../play/#show=vortex">
+        <i><img src="../pictures/real-vortex.webp" width="360" height="480" loading="lazy" alt=""><video src="../pictures/real-vortex.mp4" width="360" height="480" muted loop playsinline preload="none" aria-hidden="true"></video></i>
+        <b>Wirbelwind</b> <span>Er trinkt alles Licht und gibt es als Funken zurück.</span>
+      </a></li>
+    </ul>
+  </section>
+
+  <section class="residents">
     <div class="words">
       <h2>In diesem Baum wohnt jemand</h2>
       <p>Wichtel lugen zwischen den Zweigen hervor, blinzeln und huschen davon. Rauchwölkchen steigen auf, Kerzen verneigen sich im Luftzug, und ab und zu macht der Baum selbst ein Auge auf. Über achtzig Effekte warten auf dich, jeder mit seiner eigenen kleinen Geschichte. Tippe einen an, und schon geht es los.</p>
@@ -186,20 +233,6 @@
     </div>
   </section>
 
-  <section class="story">
-    <figure>
-      <picture><source type="image/avif" srcset="../pictures/real-small.avif 640w, ../pictures/real.avif 1080w" sizes="(min-width: 56rem) 28rem, 90vw"><img src="../pictures/real-small.webp" srcset="../pictures/real-small.webp 640w, ../pictures/real.webp 1080w" sizes="(min-width: 56rem) 28rem, 90vw" width="1080" height="1920" loading="lazy" alt="Ein echter Weihnachtsbaum in einem Wohnzimmer, darunter Geschenke: Zwischen den Kugeln leuchten grüne, weiße und rosa Lichter."></picture>
-      <a class="start" data-film="real" href="../films/real.en.mp4" aria-label="Film auf Englisch abspielen: Der echte Baum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Film auf Englisch</span></a>
-    </figure>
-    <div class="words">
-      <h2>Und dieser hier ist echt</h2>
-      <p>Ein Weihnachtsbaum in einem Wohnzimmer, zwei Lichterketten und ein Handy, das alles gefilmt hat. Diesmal ohne Katze, und die Fee wollte für die Kamera einfach nicht stillhalten.</p>
-      <p>Der Blitz, der Wirbel und die große Lichtexplosion sind dieselben Effekte, die du im Browser ausprobieren kannst.</p>
-      <p class="more"><a href="../play/#show=bass_drop">Bassgewitter auf dem Baum in 3D</a></p>
-      <p class="more" data-youtube="real"><a href="https://www.youtube.com/watch?v=">Der Film auf YouTube (auf Englisch)</a></p>
-    </div>
-  </section>
-
   <section class="home">
     <img class="phone" src="../pictures/phone.de.webp" width="640" height="1280" loading="lazy" alt="Die Seite auf einem Handy: ein Weihnachtsbaum in 3D mit Nordlicht in den Zweigen, darunter die Karten der Effekte.">
     <div>
@@ -232,7 +265,7 @@
   </section>
 </main>
 <footer>
-  <p>Die Filme und die Bilder daraus hat eine KI erzeugt. Auf ihren Bäumen leuchten die echten Effekte des Programms, Licht für Licht daraufgelegt.</p>
+  <p>Die Märchenfilme und die Bilder daraus hat eine KI erzeugt. Auf ihren Bäumen leuchten die echten Effekte des Programms, Licht für Licht daraufgelegt. Den echten Baum haben wir mit einem Handy gefilmt, die Musik dazu stammt von einer KI.</p>
   <p>Das Projekt steht in keiner Verbindung zu Govee, Twinkly oder WLED. <a href="https://github.com/henkosch/fairytree/blob/main/LICENSE">MIT-Lizenz</a></p>
   <p data-if="counted">Die Besuche dieser Seite und der Online-Demo zählt Cloudflare, ohne Cookies.</p>
 </footer>

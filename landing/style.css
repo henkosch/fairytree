@@ -136,12 +136,8 @@ header {
   z-index: 2;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 1rem var(--side);
-}
-header img {
-  width: 44px;
-  height: 44px;
 }
 nav ul {
   display: flex;
@@ -175,7 +171,7 @@ nav .yours {
   justify-content: space-between;
   min-height: 100vh;
   min-height: 100svh;
-  padding: 5rem var(--side) 1.5rem;
+  padding: 0.6rem var(--side) 1.5rem;
 }
 .hero .film {
   position: absolute;
@@ -183,7 +179,7 @@ nav .yours {
   z-index: -1;
   bottom: 4.5rem;
 }
-.hero img,
+.hero .film img,
 .hero video,
 .hero .film::after {
   position: absolute;
@@ -199,6 +195,12 @@ nav .yours {
   background:
     linear-gradient(rgb(7 9 15 / 0.82), rgb(7 9 15 / 0.45) 26%, transparent 42%),
     linear-gradient(transparent 66%, rgb(7 9 15 / 0.85) 88%);
+}
+/* On a phone beside the languages, else above the name. Its lowest light is as far left as the letters. */
+.mark {
+  width: 60px;
+  height: 60px;
+  margin: 0 0 0.4rem -7px;
 }
 .tagline {
   margin-top: 1.1rem;
@@ -263,23 +265,6 @@ nav .yours {
 .switches svg {
   width: 22px;
   height: 22px;
-}
-/* On a phone there is room for the picture only. */
-.switches .start {
-  position: static;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  translate: none;
-}
-.switches .start svg {
-  width: 26px;
-  height: 26px;
-}
-.switches .start::before,
-.switches .start span {
-  display: none;
 }
 .switches [aria-pressed='true'] .off,
 .switches [aria-pressed='false'] .on {
@@ -368,6 +353,11 @@ section:not(.hero) {
   padding: 0.25rem 1rem 0;
   font-size: 1rem;
   line-height: 1.45;
+}
+
+/* The real trees belong to the film before them. */
+.row:not(.hero) {
+  padding-top: 1rem;
 }
 
 .story {
@@ -533,12 +523,17 @@ footer p + p {
     width: min(58%, 86vh);
     mask-image: linear-gradient(90deg, transparent, #000 32%, #000 84%, transparent);
   }
-  .hero img,
+  .hero .film img,
   .hero video {
     object-position: 50% 64%;
   }
   .hero .film::after {
     content: none;
+  }
+  .mark {
+    width: clamp(92px, 9vw, 132px);
+    height: auto;
+    margin: 0 0 0.8rem -0.8rem;
   }
   .hero .words {
     max-width: 60%;
@@ -560,17 +555,6 @@ footer p + p {
     top: auto;
     bottom: 3rem;
     flex-direction: row;
-  }
-  .switches .start {
-    width: auto;
-    padding: 0 1.2rem 0 1rem;
-  }
-  .switches .start svg {
-    width: 20px;
-    height: 20px;
-  }
-  .switches .start span {
-    display: inline;
   }
   .residents .words {
     grid-template-columns: 1.1fr 1fr;

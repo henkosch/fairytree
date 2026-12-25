@@ -152,7 +152,7 @@ test('nothing of a film slows the page, and what moves can be stopped', () => {
     for (const picture of source.match(/<img[^>]*>/g)) assert.match(picture, /\salt="/);
   }
   const bytes = file => fs.statSync(path.join(ROOT, 'landing', file)).size;
-  assert.ok(bytes('pictures/cloud.mp4') < 1e6);
+  for (const clip of fs.globSync('landing/pictures/*.mp4', { cwd: ROOT })) assert.ok(bytes(`pictures/${path.basename(clip)}`) < 1e6, clip);
   if (!fs.existsSync(path.join(ROOT, 'landing', 'films'))) return; // "Source code (zip)" comes without them (.gitattributes)
   for (const film of Object.keys(VIDEOS.ids)) {
     for (const language of ['en', 'hu']) {
@@ -161,6 +161,17 @@ test('nothing of a film slows the page, and what moves can be stopped', () => {
       const start = fs.readFileSync(path.join(ROOT, 'landing', file)).subarray(0, 64).toString('latin1');
       assert.ok(start.includes('moov'), `${file} can be played while it still comes`);
     }
+  }
+});
+
+test('a phone can play everything that moves', () => {
+  // An iPhone shows nothing of a film whose level is higher than it knows. The level is the fourth byte of the avcC box.
+  const files = fs.globSync('landing/{films,pictures}/*.mp4', { cwd: ROOT });
+  assert.ok(files.length > 4);
+  for (const file of files) {
+    const bytes = fs.readFileSync(path.join(ROOT, file));
+    const level = bytes[bytes.indexOf('avcC', 0, 'latin1') + 7];
+    assert.ok(level >= 10 && level <= 42, `${file}: level ${level / 10}`);
   }
 });
 

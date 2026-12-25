@@ -50,7 +50,7 @@ setMoving(isMoving);
 /** The film over the page. It is fetched only now. */
 function playerOf(link) {
   const film = document.createElement('video');
-  const { currentSrc: poster } = link.closest('.hero, figure').querySelector('img');
+  const { currentSrc: poster } = link.closest('figure').querySelector('img');
   Object.assign(film, { src: link.href, poster, controls: true, playsInline: true });
   film.setAttribute('aria-label', link.getAttribute('aria-label'));
   return film;
@@ -82,7 +82,7 @@ const LIGHT_EVERY_MS = 120;
 const FOLLOWS = 0.14; // how much of the new light comes each time: it glides
 const wall = document.querySelector('.light');
 const brush = wall.getContext('2d');
-const pictures = all('.hero img, .story img');
+const pictures = all('.film img, .story img');
 const heroClip = document.querySelector('.hero video');
 
 /** The picture nearest to the middle of the screen lights the room. */
