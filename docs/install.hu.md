@@ -70,7 +70,7 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
 ## Windows
 
 1. A program futtatásához **Node.js** kell. Töltsd le a [nodejs.org](https://nodejs.org) oldalról az LTS jelű változatot, és telepítsd az alapbeállításokkal.
-2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/fairytree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki a saját felhasználói mappádba (`C:\Users\A-NEVED`), ne a Letöltésekbe, mert innen fog futni. A kicsomagolt mappában van még egy, `fairytree-1.0.0` vagy hasonló néven. A program mappája az, ahol a `server.js` fájlt látod.
+2. **A program:** nyisd meg a [legutóbbi kiadást](https://github.com/henkosch/fairytree/releases/latest), és töltsd le a *Source code (zip)* fájlt. Csomagold ki a saját felhasználói mappádba (`C:\Users\A-NEVED`), ne a Letöltésekbe, mert innen fog futni. A kicsomagolt mappában van még egy, `fairytree-1.1.0` vagy hasonló néven. A program mappája az, ahol a `server.js` fájlt látod.
 3. **Indítsd el egyszer kézzel.** Nyisd meg a program mappáját az Intézőben, kattints felül a címsorba, írd be, hogy `cmd`, és nyomj Entert. A fekete ablakba írd be egymás után ezt a kettőt:
 
        npm ci --omit=dev --ignore-scripts
@@ -89,7 +89,7 @@ Ha azt szeretnéd, hogy a telefonokon és táblagépeken a Home Assistantba val�
    - Írd be a Start menübe, hogy `cmd`, és a Parancssornál válaszd a *Futtatás rendszergazdaként* lehetőséget.
    - Ez az ablak máshol indul, ezért először lépj át a mappába. A saját útvonaladat illeszd az idézőjelek közé:
 
-         cd /d "C:\Users\A-NEVED\fairytree-1.0.0"
+         cd /d "C:\Users\A-NEVED\fairytree-1.1.0"
          node tools/install.js install
 
    Ez a Windows tűzfalát is megnyitja a Node.js-nek, de csak a saját hálózatod eszközei felé. Olyan mappát használj, amit csak te írhatsz, például a felhasználói mappádat: amit rendszergazdaként futtatsz, azt más ne tudja átírni.

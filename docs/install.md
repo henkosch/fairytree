@@ -70,7 +70,7 @@ If phones and tablets should also open the page without signing in to Home Assis
 ## Windows
 
 1. **Node.js** runs the program. Download the version marked LTS from [nodejs.org](https://nodejs.org) and install it; every question can stay as it is.
-2. **The program:** open the [latest release](https://github.com/henkosch/fairytree/releases/latest) and download *Source code (zip)*. Unpack it into your own user folder (`C:\Users\YOUR-NAME`), not into Downloads: it will run from there. Inside is one more folder, named like `fairytree-1.0.0`. The program's folder is the one where you see `server.js`.
+2. **The program:** open the [latest release](https://github.com/henkosch/fairytree/releases/latest) and download *Source code (zip)*. Unpack it into your own user folder (`C:\Users\YOUR-NAME`), not into Downloads: it will run from there. Inside is one more folder, named like `fairytree-1.1.0`. The program's folder is the one where you see `server.js`.
 3. **Start it once by hand.** Open the program's folder in the Explorer, click into the address line at the top, type `cmd` and press Enter. In the black window type these two, one after the other:
 
        npm ci --omit=dev --ignore-scripts
@@ -89,7 +89,7 @@ If phones and tablets should also open the page without signing in to Home Assis
    - Type `cmd` into the Start menu, and choose *Run as administrator* for the Command Prompt.
    - That window starts somewhere else, so go to the folder first. Paste your own path between the quotation marks:
 
-         cd /d "C:\Users\YOUR-NAME\fairytree-1.0.0"
+         cd /d "C:\Users\YOUR-NAME\fairytree-1.1.0"
          node tools/install.js install
 
    This also opens Windows' firewall for Node.js, only towards devices in your own network. Use a folder only you can write into, such as your user folder: what runs as administrator should not be changeable by others.
