@@ -236,6 +236,6 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 
 - **Home Assistant OS-en**, valódi fával: két Govee füzérrel, egy ODROID-N2 gépen, Home Assistant 2026.12-vel. Az alkalmazás ott ebből a tárolóból települt, átvette a korábban futó változat beállításait, és ment tovább. Más gépre még senki nem telepítette.
 - **Windowson**, ugyanezzel a fával.
-- **A GitHub gépein, szimulált füzérekkel:** telepítés, visszatérés összeomlás után, frissítés új mappából és eltávolítás Linuxon, Macen (bejelentkezéskor és a géppel indulva is), Windowson pedig rendszergazdaként. Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat. A Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
+- **A GitHub gépein, szimulált füzérekkel:** telepítés, visszatérés összeomlás után, frissítés új mappából és eltávolítás Linuxon, Windowson pedig rendszergazdaként. Macen ugyanez (bejelentkezéskor és a géppel indulva is), az 1.1.0-s verzióval bezárólag. Windowson rendszergazdai jog nélkül csak annyit, hogy létrejön és törölhető a bejelentkezéskor induló feladat. A Docker-változatot PC-n, a Raspberry Pi-re valót pedig a processzorát utánzó környezetben.
 
 A gép újraindítása utáni automatikus indulást és a valódi Raspberry Pi-t még senki nem próbálta ki. Ha megteszed, [írd meg, hogyan ment](https://github.com/henkosch/fairytree/issues/new/choose).

@@ -5,7 +5,7 @@
 **[fairytree.app](https://fairytree.app/hu/)** · **[Kipróbálom a böngészőben](https://fairytree.app/play/)** · [Telepítés](#telepítés) · [Használati útmutató](docs/guide.hu.md) · [Saját effektek](docs/effects.hu.md) · [In English](README.md)
 
 [![Tesztek](https://github.com/henkosch/fairytree/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/henkosch/fairytree/actions/workflows/test.yml)
-[![Telepítés Linuxon, Macen és Windowson](https://github.com/henkosch/fairytree/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/henkosch/fairytree/actions/workflows/install.yml)
+[![Telepítés Linuxon és Windowson](https://github.com/henkosch/fairytree/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/henkosch/fairytree/actions/workflows/install.yml)
 [![Docker-image](https://github.com/henkosch/fairytree/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/henkosch/fairytree/actions/workflows/docker.yml)
 [![Legújabb verzió](https://img.shields.io/github/v/release/henkosch/fairytree?label=version)](https://github.com/henkosch/fairytree/releases/latest)
 [![MIT licenc](https://img.shields.io/github/license/henkosch/fairytree)](LICENSE)

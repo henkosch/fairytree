@@ -236,6 +236,6 @@ If you installed as administrator or with `sudo`, do the others that way too.
 
 - **Home Assistant OS** with a real tree: two Govee strings on an ODROID-N2 with Home Assistant 2026.12. The app was installed there from this repository, took over the settings of the one that had run before, and played on. On other computers nobody has installed it yet.
 - **Windows** with the same tree.
-- **On GitHub's computers with simulated strings:** installing, coming back after a crash, updating from a new folder and removing on Linux, on a Mac (at sign-in and at boot), and on Windows as administrator. On Windows without administrator rights only that the task for signing in is made and removed. The Docker image on a PC, and the one for the Raspberry Pi in an emulation of its processor.
+- **On GitHub's computers with simulated strings:** installing, coming back after a crash, updating from a new folder and removing on Linux, and on Windows as administrator. The same on a Mac (at sign-in and at boot), up to version 1.1.0. On Windows without administrator rights only that the task for signing in is made and removed. The Docker image on a PC, and the one for the Raspberry Pi in an emulation of its processor.
 
 Nobody has restarted a computer yet to see the tree start with it, or tried a real Raspberry Pi. If you do, please [write how it went](https://github.com/henkosch/fairytree/issues/new/choose).
