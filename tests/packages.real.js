@@ -68,7 +68,11 @@ test('without its packages, or with old or damaged ones, it says in one sentence
     assert.match(stdout, sentence, what);
     assert.equal(stderr, '', what);
     assert.match(fs.readFileSync(log, 'utf8'), sentence, `${what}: in the log, too`);
-    if (what !== 'all are missing' && what !== 'one is older') fs.cpSync(path.join(ROOT, 'node_modules'), at('node_modules'), { recursive: true });
+    if (what !== 'all are missing' && what !== 'one is older') {
+      // As a whole: Node 22 does not copy a link over one that is there.
+      fs.rmSync(at('node_modules'), { recursive: true });
+      fs.cpSync(path.join(ROOT, 'node_modules'), at('node_modules'), { recursive: true });
+    }
   }
 });
 

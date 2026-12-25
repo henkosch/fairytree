@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
-import { hasChrome, withChrome } from '../tools/lib/chrome.js';
+import { withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, click } from '../tools/lib/in-page.js';
 import { song } from '../tools/lib/made-up-song.js';
 import { now } from '../shared/node/clock.js';
@@ -18,6 +18,7 @@ import { openPageStream } from '../frontend/data/page-stream.js';
 import { KINDS, openMessages } from '../shared/messages.js';
 import { openSender } from './help/ddp-sender.js';
 import { freePorts } from './help/fake-govee.js';
+import { without3D } from './help/graphics.js';
 import { made, ports } from './help/made-up-tree.js';
 import { openOurs, openPretendedDevice } from './help/pretended-device.js';
 import { DATA, start } from './help/run-server.js';
@@ -27,7 +28,7 @@ const [port, programPort] = await freePorts();
 process.env.GOVEE_PORTS = ports.join();
 process.env.SOUND_AT = `127.0.0.1:${port}`;
 const HOW = { timeout: 240000 };
-const IN_CHROME = { ...HOW, skip: !hasChrome && 'there is no Chrome here' };
+const IN_CHROME = { ...HOW, skip: without3D };
 const LEDS = 200;
 const lamps = [made(1), made(2)];
 let home;
@@ -268,8 +269,12 @@ async function openNarrowWay(bytesPerSecond) {
       res.writeHead(answer.statusCode, answer.headers);
       try {
         for await (const piece of answer) {
-          res.write(piece);
-          await pause((1000 * piece.length) / bytesPerSecond);
+          // Evenly, however much Node has read at once.
+          for (let at = 0; at < piece.length; at += 500) {
+            const part = piece.subarray(at, at + 500);
+            res.write(part);
+            await pause((1000 * part.length) / bytesPerSecond);
+          }
         }
       } catch (e) {
         /* the page has begun anew */

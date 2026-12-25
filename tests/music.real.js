@@ -10,6 +10,7 @@ import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 import { PAGE_IS_READY, answerInstead, click, openPlace, openTool } from '../tools/lib/in-page.js';
 import { clicks, samplesOf, song, wavOf } from '../tools/lib/made-up-song.js';
 import { openFarAway } from './help/far-away.js';
+import { without3D } from './help/graphics.js';
 import { forget, isDark as isUnlit, made, ports } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
@@ -64,7 +65,7 @@ async function openMusic(page, effect) {
 const by = async () => (await home.state()).microphone.by;
 const isFollowed = async () => (await by()) === 'page';
 
-test('an effect for music is one like all others, and follows whoever listens', HOW, async () => {
+test('an effect for music is one like all others, and follows whoever listens', { ...HOW, skip: without3D }, async () => {
   const microphone = soundFile('song.wav', song({ bpm: 120 }), 32);
   await withChrome(
     async open => {
@@ -165,7 +166,7 @@ test('the search finds them all by music and microphone, whatever language the p
   );
 });
 
-test('the effect editor says that the real tree has another rhythm while the page listens', HOW, async () => {
+test('the effect editor says that the real tree has another rhythm while the page listens', { ...HOW, skip: without3D }, async () => {
   await withChrome(
     async open => {
       const page = await open('./');
@@ -256,7 +257,7 @@ const part = (delays, share) => Math.round(delays[Math.floor(share * (delays.len
 const inWords = took =>
   `${took.length} beats, half within ${part(took, 0.5)} ms, 10% within ${part(took, 0.1)}, 90% within ${part(took, 0.9)}`;
 
-test('from the sound to the lights it takes less than 100 ms', HOW, async () => {
+test('from the sound to the lights it takes less than 100 ms', { ...HOW, skip: without3D }, async () => {
   for (const took of await delaysAt(home.url)) {
     console.log(inWords(took));
     assert.ok(took.length > 8 && part(took, 0.5) < 100, inWords(took));
@@ -275,7 +276,7 @@ function overInternet() {
     return number % 40 === 15 ? 500 : uniform(60, 180);
   };
 }
-test('by way of the internet the beats are later, but most of them alike', HOW, async () => {
+test('by way of the internet the beats are later, but most of them alike', { ...HOW, skip: without3D }, async () => {
   const relay = await openFarAway(home.port, overInternet());
   try {
     for (const took of await delaysAt(relay.url)) {
@@ -364,7 +365,7 @@ test('when nothing may flash it is softer, and when the browser says no the page
   );
 });
 
-test('where there are several microphones one can be chosen, and if it is gone the usual one listens', HOW, async () => {
+test('where there are several microphones one can be chosen, and if it is gone the usual one listens', { ...HOW, skip: without3D }, async () => {
   const LIST = '[data-key=microphone]';
   const listed = `[...document.querySelectorAll('${LIST} option')].map(one => one.textContent)`;
   const choose = number => `(() => {
@@ -427,7 +428,7 @@ test('where there are several microphones one can be chosen, and if it is gone t
   );
 });
 
-test('the demo listens, too; over plain http the page says what works instead', HOW, async () => {
+test('the demo listens, too; over plain http the page says what works instead', { ...HOW, skip: without3D }, async () => {
   await withChrome(
     async open => {
       const demo = await open('./?demo');

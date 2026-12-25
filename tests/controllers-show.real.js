@@ -168,12 +168,15 @@ test('what a string of one tree writes to is refused to those of another, unless
   const { revision, strings } = await tree.get('setup');
   const all4 = [...strings.slice(0, 2), { driver: 'e131', address: AT, leds: 400, universe: 3 }, strings[2]];
   assert.equal((await tree.post('setup', { revision, strings: all4 })).status, 200);
+  // One that is taken off before it has played has nothing to switch off.
+  await tree.playing();
 });
 
 test('strings that are taken off get their own mode back', { timeout: 60000 }, async () => {
   const { revision } = await tree.get('setup');
   assert.equal((await tree.post('setup', { revision, strings: [] })).status, 200);
   await eventually('WLED is itself again', () => !wled.live, 10000);
-  for (const lights of [plain, e131, artnet]) assert.ok(last(lights).rgb.every(v => v === 0));
+  // Each has its own player, and none waits for the others.
+  await eventually('the others are dark', () => [plain, e131, artnet].every(lights => last(lights).rgb.every(v => v === 0)));
   assert.ok(e131.ends > 0);
 });

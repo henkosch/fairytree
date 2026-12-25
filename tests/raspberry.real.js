@@ -107,7 +107,9 @@ test('APA102: a clocked one, blue first', { skip }, async () => {
   assert.ok(readByApa102(last, 100).every(v => v === 0));
 });
 
-test('a helper whose program was killed switches the LEDs off', { skip }, async () => {
+// Windows may end the helper together with the program, before it can do anything. No Raspberry Pi runs Windows.
+const skipKilled = skip || (process.platform === 'win32' && 'on Windows the helper may end with the program');
+test('a helper whose program was killed switches the LEDs off', { skip: skipKilled }, async () => {
   fs.rmSync(WIRE, { force: true });
   const driver = JSON.stringify(new URL('../player/drivers/raspberry.js', import.meta.url).href);
   const program = `const { default: driver } = await import(${driver});

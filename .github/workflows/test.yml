@@ -12,8 +12,7 @@ on:
     branches: [main]
     tags: ['v*']
     paths-ignore: ['docs/pictures/**', 'frontend/clips/**']
-  pull_request:
-    paths-ignore: ['docs/pictures/**', 'frontend/clips/**']
+  pull_request:  # whatever it changes: `main` waits for the job `all`
 permissions:
   contents: read
 concurrency:
@@ -34,9 +33,8 @@ jobs:
       - run: npm test
       - run: npm run privacy
       - run: npm run lint
-      # The box of the effect editor in a real Chrome, a good minute: once for what is on main or has a version.
-      - if: github.event_name != 'pull_request'
-        run: node tests/page-sandbox-for-real.js
+      # The box of the effect editor in a real Chrome, a good minute.
+      - run: node tests/page-sandbox-for-real.js
 
   everywhere:
     if: inputs.everywhere || startsWith(github.ref, 'refs/tags/')
@@ -75,3 +73,13 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm ci --ignore-scripts
       - run: node --test --test-concurrency=1 --test-shard=${{ matrix.part }}/3 "tests/**/*.real.js"
+
+  # The one that `main` asks for before anything is merged: whatever ran has passed. A job that was not needed is skipped.
+  all:
+    if: always()
+    needs: [test, everywhere, real]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

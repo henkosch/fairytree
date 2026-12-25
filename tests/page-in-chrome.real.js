@@ -11,6 +11,7 @@ import { PAGE_IS_READY, answerInstead, click, copyInsteadOfSharing, openPlace, o
 import { HAS_LIGHTS } from '../tools/lib/made-up-answers.js';
 import * as panels from '../frontend/panels/index.js';
 import { LANGUAGES } from '../frontend/ui/i18n.js';
+import { without3D } from './help/graphics.js';
 import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 
@@ -852,7 +853,7 @@ test('the magnifier stays in the row of the filters, in every language and where
   );
 });
 
-test('on a phone the button that stops a video is on the picture, not behind the three dots', HOW, async t => {
+test('on a phone the button that stops a video is on the picture, not behind the three dots', { ...HOW, skip: without3D }, async t => {
   const { url } = await serveFiles(t);
   const isOn = place => `document.querySelector('#film').parentElement.matches('${place}')`;
   await withChrome(

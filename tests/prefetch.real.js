@@ -145,7 +145,8 @@ test('settings that do not work: the ones before go on', async () => {
 });
 
 test('a mistake costs its own picture only', async () => {
-  const { play, start } = await begin(slowRun({ mistakes: number => number > 40 && number % 20 === 0 }));
+  // Three in a row: a busy computer leaves out one or two.
+  const { play, start } = await begin(slowRun({ mistakes: number => number > 40 && number % 20 < 3 }));
   const { seen, thrown } = await watch(play, start, 3);
   assert.ok(thrown.length >= 1, 'some of them are told');
   inTime(seen);

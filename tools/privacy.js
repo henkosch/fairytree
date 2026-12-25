@@ -3,6 +3,8 @@
  * and in its whole history, before anything is pushed: in every version of every file that
  * any branch or tag still leads to, pictures and videos too, and in what the commits say.
  *
+ * Who wrote a commit counts until it is pushed. Those that others have sent have the address they chose.
+ *
  *   npm run privacy                      this repository
  *   node tools/privacy.js FOLDER         another one
  *
@@ -87,6 +89,10 @@ function allObjects() {
   const lines = git('rev-list', '--objects', '--all').split('\n').filter(Boolean);
   return lines.map(line => ({ id: line.slice(0, 40), file: line.slice(41) }));
 }
+/** The commits that some other repository has already. */
+const sent = new Set(git('rev-list', '--remotes').split('\n').filter(Boolean));
+/** A commit without the lines that say who wrote it, signed it off or helped. */
+const withoutPeople = text => text.replace(/^(?:author|committer|tagger|[\w-]+-by:) .*$/gim, '');
 /** Calls each(object, type, bytes) for all of them, some hundred at a time. */
 function readAll(objects, each) {
   for (let from = 0; from < objects.length; from += AT_ONCE) {
@@ -107,7 +113,9 @@ const counted = { commit: 0, tag: 0, blob: 0 };
 readAll(allObjects(), ({ id, file }, type, bytes) => {
   if (!(type in counted) || !isOurs(file)) return;
   counted[type]++;
-  look(type === 'blob' ? `${file} (version ${id.slice(0, 8)})` : `${type} ${id.slice(0, 8)}`, bytes.toString('utf8'));
+  const text = bytes.toString('utf8');
+  if (type === 'blob') look(`${file} (version ${id.slice(0, 8)})`, text);
+  else look(`${type} ${id.slice(0, 8)}`, sent.has(id) ? withoutPeople(text) : text);
 });
 const all = `the files, ${counted.commit} commits and ${counted.blob} versions of files`;
 console.log(findings ? `${findings} finding(s) in ${all}` : `nothing private in ${all}`);
