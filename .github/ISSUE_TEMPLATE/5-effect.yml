@@ -1,0 +1,37 @@
+name: I made an effect / Írtam egy effektet
+description: Send it, so that others can play it, too. / Küldd el, hogy más is lejátszhassa.
+title: "Effect: "
+labels: [effects]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: What is it called? / Mi a neve?
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What does it tell? / Miről mesél?
+      description: One or two sentences, as on the cards of the program. / Egy-két mondat, mint a program kártyáin.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Its text, or a link to it / A szövege, vagy a linkje
+      description: From the effect editor or the effect lab. / Az effektszerkesztőből vagy az effektműhelyből.
+      render: js
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Which name may stand beside it? / Milyen név szerepelhet mellette?
+      placeholder: Your name on GitHub, any other, or none / A GitHub-neved, bármi más, vagy semmi
+  - type: checkboxes
+    id: may
+    attributes:
+      label: May it become part of the program? / Bekerülhet a programba?
+      options:
+        - label: Yes. I made it myself, and it may be shared under the [MIT licence](https://github.com/henkosch/fairytree/blob/main/LICENSE) like the program. / Igen. Én csináltam, és a programmal együtt, az MIT licenc szerint tovább lehet adni.

@@ -4,6 +4,10 @@
 
 You do not have to write code to help.
 
+## Show your tree
+
+A photo or a video of your tree, or of an effect you like: [here](https://github.com/henkosch/fairytree/discussions/new?category=show-and-tell). Everybody can see it, so look at what else is in the picture, and share it without its place: photos and videos from a phone may carry the address of your home.
+
 ## Tell us about your lights
 
 Which model do you have, and does it work? One sentence is enough, and "it does not work" helps just as much. There is [a form](https://github.com/henkosch/fairytree/issues/new/choose) for it. Please leave out the addresses and ids of your devices. The log (in Home Assistant on the app's page, otherwise at `http://localhost:8765/api/log`) leaves them out by itself, so it can be copied as it is.

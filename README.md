@@ -147,7 +147,7 @@ On a phone, tap the picture to see it large. In detail: **[Architecture](docs/ar
 
 ## Contributing
 
-This project is written together with an AI, Claude: the ideas and the tree are human, much of the typing is not. Bug reports, new effects, drivers and translations are welcome: [Contributing](CONTRIBUTING.md). What changed in each version is in the [changelog](CHANGELOG.md).
+This project is written together with an AI, Claude: the ideas and the tree are human, much of the typing is not. Bug reports, new effects, drivers and translations are welcome: [Contributing](CONTRIBUTING.md). And [show us your tree](https://github.com/henkosch/fairytree/discussions/categories/show-and-tell)! What changed in each version is in the [changelog](CHANGELOG.md).
 
 ## Licence
 
