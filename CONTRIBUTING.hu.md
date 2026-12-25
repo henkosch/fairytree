@@ -45,6 +45,8 @@ Minden teszt legyen sikeres. Egyikhez sem kell füzér:
 | `npm run test:real` | valódi időzítéssel, egymás után futtatja a szervert és a lejátszókat indító teszteket: nagyjából tíz perc, beküldés előtt |
 | `npm run test:all` | mindkettő |
 
+A `main` ág csak pull requesttel változik. A tesztek mindegyikre maguktól lefutnak, nagyjából tíz perc alatt, és akkor vonható össze, ha az `all` nevű zöld. Ha csak a honlap vagy a leírások változnak, a hosszúak kimaradnak, és az egész nagyjából három perc.
+
 ## Új effekt
 
 Először saját fájlként próbáld ki, a `data/effects` mappában vagy a kezelőfelület effektírójában. Az [AGENTS.md](AGENTS.md) leírja, hogyan, és azt is, mi mutat jól egy valódi fán. Ha a programmal együtt jelenjen meg:
