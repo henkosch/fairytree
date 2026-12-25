@@ -34,7 +34,7 @@ Govee is the only one that was tried on real lights. The others were written fro
 
 | Driver | How it finds them | How it sends | How it knows that they are well |
 |---|---|---|---|
-| `govee` | a call to everybody (LAN Control) | a packet for each frame, 255 LEDs at most | it asks whether they show our frames |
+| `govee` | a call to everybody (LAN Control) | a packet for each frame, 255 colours at most; on [longer strings](#govee-strings-of-more-than-255-leds) neighbours share one | it asks whether they show our frames |
 | `wled` | mDNS (`_wled._tcp`), then `/json/info`; the MAC address is the `id` | DDP, 480 LEDs in a packet | `/json/si`; `live` says whether it shows our frames |
 | `artnet` | ArtPoll, a call to everybody; the MAC address is the `id` | ArtDmx, 170 LEDs in a universe | ArtPoll to that address. One that never answered is `unsure` |
 | `ddp` | not at all | DDP | nobody can tell |
@@ -69,6 +69,21 @@ Measured on two H80C4 on 2026-12-23 and 24, with the state asked every 0.1 s, on
 | "switch off" | It is off within 0.3 s, and out of DreamView |
 
 Its answer to `devStatus` tells the colour it was given truthfully, also during DreamView and a night later. Before it had ever been given one it said black with 3700 K, and shone brightly.
+
+## Govee strings of more than 255 LEDs
+
+A frame says in one byte how many colours it has, so 255 is the most. On a string of 300 LEDs every two neighbours get one colour, 150 in all, and the string has to spread them over its length. That it does so was not tried by us: our H80C4 have 200 LEDs, and each gets a colour of its own.
+
+It also depends on the model how much of a string shows such frames at all. Another project, [Ha-Liday Show](https://github.com/gdeboos/ha-liday-show/blob/main/docs/govee-protocols.md), measured or was told in 2026:
+
+| Model | What shows the frames |
+|---|---|
+| H70C5, 30 m, 300 LEDs | The first 44 LEDs only. More than 44 colours are refused. Nothing they tried got further |
+| H70C9, 100 m | About a third of the string |
+| H70D1, icicles, 10 m | About the first half, and it spreads the colours over that |
+| H6811, a net of 480 LEDs | About half |
+
+Our program cannot change that. If you have a long string, or any other than the H80C4, [please tell us](https://github.com/henkosch/fairytree/issues/new/choose) the model, the number of LEDs and how far it lights up.
 
 ## Does it fit other lights?
 

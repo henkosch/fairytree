@@ -24,6 +24,12 @@ const everybody = () => (process.env.GOVEE_EVERYBODY || process.env.TREE_EVERYBO
 /** How many LEDs a model has. The strings do not say, so for others the owner is asked. */
 const LEDS = { H80C4: 200 };
 
+/** A frame says in one byte how many colours it has. A longer string gets fewer colours than it has LEDs, and has to
+ * spread them over its length itself. Nobody has tried that on a real one yet: see docs/drivers.md. */
+const MOST_COLOURS = 255;
+/** So many LEDs next to each other get one colour: 1 on a string that is short enough. */
+const sharingOf = leds => Math.ceil(leds / MOST_COLOURS);
+
 // A string needs about 29 ms for one frame, keeps one more waiting and drops
 // the rest (measured 2026-12-21), so this is the most it can take. 20 a second
 // was tried and looked worse.
@@ -121,6 +127,23 @@ async function discover({ timeout = 2000, address } = {}) {
 }
 
 // -------------------------------------------------------------- one string
+/** The same frame, but every `sharing` LEDs next to each other have the same colour: their average. */
+function evened(frame, sharing) {
+  if (sharing === 1) return frame;
+  const even = new Uint8Array(frame.length), size = 3 * sharing;
+  for (let first = 0; first < frame.length; first += size) {
+    const group = frame.subarray(first, first + size);
+    for (let c = 0; c < 3; c++) {
+      const values = group.filter((_, i) => i % 3 === c), sum = values.reduce((a, b) => a + b, 0);
+      for (let i = c; i < group.length; i += 3) even[first + i] = Math.round(sum / values.length);
+    }
+  }
+  return even;
+}
+/** The colour of the first of every `sharing` LEDs. */
+const firstOfEach = (frame, sharing) =>
+  (sharing === 1 ? frame : frame.filter((_, i) => Math.floor(i / 3) % sharing === 0));
+
 const xor = bytes => bytes.reduce((a, b) => a ^ b, 0);
 
 const NOTHING = Buffer.alloc(0);
@@ -144,7 +167,9 @@ function openString({ address, leds }, socket) {
   // it on already falls out of it by that. If it gets lost the supervisor notices soon. See docs/drivers.md.
   let isAnnounced = true;
   let isOff = true;                  // switched off: it may be, until somebody knows
+  const sharing = sharingOf(leds), colours = Math.ceil(leds / sharing);
   const lit = new Uint8Array(leds * 3);              // which colours of which LEDs are on
+  const coloursOf = frame => firstOfEach(evened(frame, sharing), sharing);
   const send = packet => say(socket, address, 'razer', { pt: packet.toString('base64') });
   /** DreamView on or off: while on, the string shows only the frames sent. */
   const stream = on => send(packetOf(COMMAND.stream, Buffer.from([on ? 1 : 0])));
@@ -167,7 +192,7 @@ function openString({ address, leds }, socket) {
     paint(frame) {
       if (!isAnnounced) stream(true);
       isAnnounced = true;
-      send(packetOf(COMMAND.frame, Buffer.concat([Buffer.from([0, leds]), frame])));
+      send(packetOf(COMMAND.frame, Buffer.concat([Buffer.from([0, colours]), coloursOf(frame)])));
     },
     async stop() {
       isAnnounced = true;
@@ -208,7 +233,8 @@ function openString({ address, leds }, socket) {
      * between 0 and 1 would blink: it comes on from 2 and goes out at 0. A dimmed
      * frame does not waver, and at 5% many lights are at 1: there they all come on. */
     correct(frame, dimmed = false) {
-      return frame.map((value, i) => {
+      // LEDs that share a colour are evened out before: half of a lifted colour could be dark again.
+      return evened(frame, sharing).map((value, i) => {
         if (value === 0) lit[i] = 0;
         else if (value >= 2 || dimmed) lit[i] = 1;
         return lit[i] ? LIFTED[i % 3][value] : 0;
@@ -251,8 +277,7 @@ export default {
   async open(config) {
     // Their answers are told apart by where they come from, so a name would not do.
     if (!net.isIP(config.address || '')) throw wrong('address', 'the address must be an IP address');
-    // A frame says its length in one byte.
-    if (!(config.leds >= 1 && config.leds <= 255)) throw wrong('leds', 'the number of LEDs must be 1 to 255');
+    if (!(config.leds >= 1)) throw wrong('leds', 'the number of LEDs must be 1 or more');
     const socket = dgram.createSocket('udp4');
     socket.on('error', () => {});    // no network just now: the supervisor notices
     await new Promise((resolve, reject) => {

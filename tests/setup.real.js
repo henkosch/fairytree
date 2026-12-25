@@ -151,7 +151,7 @@ test('what cannot work is refused, and changes nothing', async () => {
     [{ driver: 'nonsense' }],
     [{ driver: 'govee', leds: 200 }],
     [{ ...entry(one), leds: '200' }],
-    [{ ...entry(one), leds: 999 }],
+    [{ ...entry(one), leds: 2001 }],
     [{ ...entry(one), leds: 1e9 }],
     [entry(one), entry(one)],
     [{ ...entry(one), address: { a: 1 } }],

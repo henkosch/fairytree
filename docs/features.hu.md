@@ -178,7 +178,7 @@ Valódi füzéren csak a Goveet próbáltuk ki, két H80C4 füzérrel. A többi 
 
 | Fajta | Hogyan vehető fel? | Tudnivaló |
 |---|---|---|
-| Govee | A keresés megtalálja | LAN Control kell hozzá a Govee Home alkalmazásban; egy füzéren legfeljebb 255 égő lehet |
+| Govee | A keresés megtalálja | LAN Control kell hozzá a Govee Home alkalmazásban. 255 égő fölött a szomszédos égők közös színt kapnak. [Némelyik típusnak](drivers.md#govee-strings-of-more-than-255-leds) csak egy része világít |
 | Twinkly | A keresés megtalálja | Előbb a Twinkly alkalmazásban kell beállítani, és az alkalmazás ne legyen megnyitva, amíg a fa megy |
 | WLED | A keresés megtalálja | A fényereje az marad, amit ott beállítottál |
 | Art-Net-vezérlő | A keresés azt találja meg, amelyik válaszol | |

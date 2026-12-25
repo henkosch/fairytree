@@ -178,7 +178,7 @@ Only Govee has been tried on real lights, with two H80C4 strings. All others: *s
 
 | Lights | How they are added | Good to know |
 |---|---|---|
-| Govee | The search finds them | Needs LAN Control in the Govee Home app; up to 255 lights on a string |
+| Govee | The search finds them | Needs LAN Control in the Govee Home app. On a string of more than 255 lights neighbours share a colour. Of [some models](drivers.md#govee-strings-of-more-than-255-leds) only a part lights up |
 | Twinkly | The search finds them | Set up in the Twinkly app first, which has to be closed while the tree plays |
 | WLED | The search finds them | Its brightness is left as you set it there |
 | Art-Net controller | The search finds those that answer | |
