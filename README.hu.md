@@ -81,9 +81,9 @@ Tudja-e ezt is? **[Minden, amit tud](docs/features.hu.md)**, és amit nem. Hogya
 
 Ha Home Assistant OS fut nálad, ez a legegyszerűbb út. Az a gép úgyis éjjel-nappal megy, semmi mást nem kell telepíteni, és a fa a telefonod Home Assistant alkalmazásából nyitható meg. Akkor is, ha nem vagy otthon, feltéve, hogy a Home Assistantodat kívülről is eléred.
 
-[![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
+[![A tároló hozzáadása a Home Assistantomhoz](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree%23homeassistant)
 
-1. Nyomd meg a fenti gombot. Kézzel így adható hozzá a tároló: a Home Assistantban **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, és oda írd be, hogy `https://github.com/henkosch/fairytree`. (Az alkalmazások régi neve bővítmény.)
+1. Nyomd meg a fenti gombot. Kézzel így adható hozzá a tároló: a Home Assistantban **Beállítások → Alkalmazások → Alkalmazás telepítése**, a három pontos menüben **Tárolók**, és oda írd be, hogy `https://github.com/henkosch/fairytree#homeassistant`. (Az alkalmazások régi neve bővítmény.)
 2. Válaszd ki a listából a **Magic Fairy Tree** nevűt, és telepítsd. Kapcsold be a **Megjelenítés az oldalsávban** és a **Watchdog** kapcsolót, majd indítsd el.
 3. Nyisd meg az oldalsávból. Először egy szimulált fán fut. Ezen az oldalon (nem a Home Assistant oldalsávjában) válaszd a **Beállítások → Fényfüzérek beállítása** pontot: a program megkeresi a füzéreket a hálózaton, és végigvezet a beállításon.
 

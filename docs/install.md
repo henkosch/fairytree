@@ -29,9 +29,9 @@ It needs a computer with a 64-bit processor, such as a Home Assistant Green, a R
 
 1. Add the repository:
 
-   [![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree)
+   [![Add this repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhenkosch%2Ffairytree%23homeassistant)
 
-   Or by hand: **Settings → Apps → Install app**, in the menu with the three dots **Repositories**, enter `https://github.com/henkosch/fairytree` and press **Add**.
+   Or by hand: **Settings → Apps → Install app**, in the menu with the three dots **Repositories**, enter `https://github.com/henkosch/fairytree#homeassistant` and press **Add**.
 2. Choose **Magic Fairy Tree** in the list and press **Install**. If it is not in the list, reload the page.
 3. Switch on **Show in sidebar**, and **Watchdog**, which starts the app again if it ever crashes. Then press **Start**.
 4. Open **Magic Fairy Tree** in the side bar. It plays on a simulated tree.
@@ -234,7 +234,7 @@ If you installed as administrator or with `sudo`, do the others that way too.
 
 ## How far this was tried
 
-- **Home Assistant OS** with a real tree: two Govee strings on an ODROID-N2 with Home Assistant 2026.12. The app was put there from a folder on that computer. From this repository, and on other computers, nobody has installed it yet.
+- **Home Assistant OS** with a real tree: two Govee strings on an ODROID-N2 with Home Assistant 2026.12. The app was installed there from this repository, took over the settings of the one that had run before, and played on. On other computers nobody has installed it yet.
 - **Windows** with the same tree.
 - **On GitHub's computers with simulated strings:** installing, coming back after a crash, updating from a new folder and removing on Linux, on a Mac (at sign-in and at boot), and on Windows as administrator. On Windows without administrator rights only that the task for signing in is made and removed. The Docker image on a PC, and the one for the Raspberry Pi in an emulation of its processor.
 
