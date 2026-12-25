@@ -90,6 +90,12 @@ test('a setting that cannot be kept is an error, and nobody listens at another p
 /** A tree with two strings of two LEDs, and what its players are told. The clock is that of the pretended timers. */
 function tree(t, { mayFlash = true, isOn = true } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  // The pretended clock of Node 22.15 goes on with an interval that was cleared from within itself. A real one ends.
+  const { clearInterval } = globalThis;
+  t.mock.method(globalThis, 'clearInterval', timer => {
+    clearInterval(timer);
+    if (timer) timer.interval = undefined;
+  });
   let time = 1000;
   let changed = () => {};
   const points = [[0, 0, 0], [0, 1, 1]];
