@@ -46,6 +46,19 @@ test('a clean repository has nothing private in it', t => {
   assert.match(said, /1 commits and 2 versions of files/);
 });
 
+test('the address of whoever wrote a commit is found before it is sent, and is theirs afterwards', t => {
+  const { git, look } = repository(t);
+  const of = name => `${name}@somewhere.net`;
+  const commit = text => git('-c', `user.email=${of('somebody')}`, 'commit', '-q', '--allow-empty', '-m', text);
+  commit(`a present\n\nSigned-off-by: Somebody <${of('somebody')}>`);
+  assert.match(look().said, /commit \w{8}: e-mail address/);
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  assert.equal(look().status, 0);
+  commit(`write to ${of('nobody')}`);
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  assert.equal(look().status, 1, 'what it says counts for ever');
+});
+
 test('each kind is found, also after it was taken out, and is not repeated', t => {
   const { git, write, look, folder } = repository(t);
   for (const [i, secret] of Object.values(SECRETS).entries()) {
