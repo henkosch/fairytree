@@ -73,8 +73,9 @@ export function sweepScans(store, ids = store.read('scans/list')?.ids ?? []) {
 const NAME = /^[0-9a-z]{9,10}\./;
 const deleteSoon = file => fs.rm(file, { force: true, maxRetries: 5, recursive: true }, () => {});
 
-/** `ledsNow()` tells how many LEDs each string has; `onComplete()` is called when all of a video is there. */
-export function openVideos({ store, ledsNow, onComplete }) {
+/** `ledsNow()` tells how many LEDs each string has, `sharingNow()` how many of them share a colour; `onComplete()` is
+ * called when all of a video is there. */
+export function openVideos({ store, ledsNow, sharingNow, onComplete }) {
   const folder = () => store.folder('scans');
   const fileOf = video => path.join(folder(), video.id + '.video');
   const receiving = new Map();           // video -> the request that is bringing a piece of it
@@ -119,7 +120,7 @@ export function openVideos({ store, ledsNow, onComplete }) {
     const { bavail, bsize } = fs.statfsSync(folder());
     if (bavail * bsize < size + SPARE) throw new Refused(507, 'no_space');
     const now = Date.now(), id = `${now.toString(36)}${videos.length}`;
-    const video = { id, name: itsName, size, since: now, leds: ledsNow(), state: 'sending' };
+    const video = { id, name: itsName, size, since: now, leds: ledsNow(), sharing: sharingNow(), state: 'sending' };
     fs.writeFileSync(fileOf(video), '');
     videos.push(video);
     save(video);
@@ -204,7 +205,7 @@ export function openVideos({ store, ledsNow, onComplete }) {
       state: video.state,
       have: video.state === 'sending' ? sizeOf(fileOf(video)) : video.size,
       progress: video.state === 'reading' ? progress : 0,
-      read: video.view?.points.length ?? 0,
+      read: video.read ?? video.view?.points.length ?? 0,
       problem: video.state === 'ready' && !fits(video) ? 'other_lights' : video.problem ?? null,
     })),
   };

@@ -43,6 +43,30 @@ test('every LED blinks its own number, as long as needed', () => {
   }
 });
 
+test('LEDs that always show one colour blink one number', () => {
+  useTree(treeOf('3x100'));
+  const { slots, codes } = codeFor(100 + 50 + 34);
+  assert.equal(codes.length, 184);
+  const seen = [1, 2, 3].map(string => {
+    const draw = drawer(scan, { sharing: [1, 2, 3] }, string);
+    return Array.from({ length: slots }, (_, slot) => draw((slot + 0.5) * SCAN.slot_s).map(([red]) => red > 0));
+  });
+  const isNumber = (string, led, number) =>
+    seen[string - 1].every((lights, slot) => lights[led] === litIn({ codes }, number, slot));
+  for (const [string, led, number] of [
+    [1, 99, 99],
+    [2, 0, 100],
+    [2, 1, 100],
+    [2, 2, 101],
+    [2, 99, 149],
+    [3, 2, 150],
+    [3, 3, 151],
+    [3, 99, 183], // alone in its group
+  ])
+    assert.ok(isNumber(string, led, number), `string ${string}, LED ${led}`);
+  assert.equal(drawer(scan, { sharing: [2] }, 3)(1).flat().every(Number.isFinite), true, 'more strings than it was begun with');
+});
+
 test('the brightness steps fit on a short string', () => {
   useTree(treeOf('1x50'));
   const reds = new Set(drawer(levels, {}, 1)(1).map(px => px[0]));

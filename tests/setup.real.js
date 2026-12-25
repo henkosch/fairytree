@@ -147,7 +147,15 @@ test('a Govee string of 300 LEDs plays, with a colour for every two', { timeout:
   assert.equal((await save({ strings: [long] })).status, 200);
   await eventually('150 colours', () => one.frames.at(-1)?.rgb.length === 450);
   assert.deepEqual(one.faults, []);
-  assert.equal((await tree.playing()).strings[0].leds, 300);
+  const [{ leds, sharing }] = (await tree.playing()).strings;
+  assert.deepEqual([leds, sharing], [300, 2]);
+
+  // To the phone every two of them are one light: 150 numbers, and none is lost by sharing a colour.
+  const { cycle_s: whole_s } = await tree.post('scan/pattern', { on: true });
+  assert.equal(whole_s, (4 + 2 * 9) * 0.25);
+  const levelsIn = frames => new Set(frames.flatMap(({ rgb }) => [...rgb.filter((_, i) => i % 3 === 0)]));
+  await eventually('only on and off for two seconds, once it has faded in', () => levelsIn(one.frames.slice(-60)).size === 2);
+  await tree.post('scan/pattern', { on: false });
   assert.equal((await save({ strings: [entry(one)] })).status, 200);
 });
 

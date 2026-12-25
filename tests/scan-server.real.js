@@ -264,6 +264,7 @@ test('a video that stopped halfway goes after a day, also on a full disk', async
     show: { get: () => ({ id: 'candles' }), set() {} },
     find: () => null,
     ledsNow: () => [30],
+    sharingNow: () => [1],
     setLayout() {},
   });
   try {

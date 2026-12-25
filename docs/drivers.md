@@ -72,7 +72,7 @@ Its answer to `devStatus` tells the colour it was given truthfully, also during 
 
 ## Govee strings of more than 255 LEDs
 
-A frame says in one byte how many colours it has, so 255 is the most. On a string of 300 LEDs every two neighbours get one colour, 150 in all, and the string has to spread them over its length. That it does so was not tried by us: our H80C4 have 200 LEDs, and each gets a colour of its own. The phone cannot measure such a string, because it cannot tell the numbers of two LEDs apart that blink as one: [mark the turns by hand](scanning.md).
+A frame says in one byte how many colours it has, so 255 is the most. On a string of 300 LEDs every two neighbours get one colour, 150 in all, and the string has to spread them over its length. That it does so was not tried by us: our H80C4 have 200 LEDs, and each gets a colour of its own. [Measuring with a phone](scanning.md) works all the same: the two blink one number together (`sharing` in [the contract](contracts/driver.md)).
 
 It also depends on the model how much of a string shows such frames at all. Another project, [Ha-Liday Show](https://github.com/gdeboos/ha-liday-show/blob/main/docs/govee-protocols.md), measured or was told in 2026:
 

@@ -133,7 +133,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     },
   });
   const selection = openShowSelection({ show, scheduler, live, received, moments, find, wouldFlash: flashing.wouldFlash });
-  const scan = openScan(store, { show, find, ledsNow, setLayout: treeLayout.lookAgain, jobs });
+  const scan = openScan(store, { show, find, ledsNow, sharingNow, setLayout: treeLayout.lookAgain, jobs });
   const setup = openSetup({
     id,
     strings: strings.own,
@@ -224,6 +224,10 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   function ledsNow() {
     const placed = (strings.layout() || livingRoom).strings.map(string => string.points.length);
     return isPlayed ? strings.all().map((_, i) => toldStrings[i]?.leds || placed[i] || USUAL_LEDS) : placed;
+  }
+  /** For each string, how many LEDs next to each other always show one colour. */
+  function sharingNow() {
+    return ledsNow().map((_, i) => toldStrings[i]?.sharing || 1);
   }
 
   return {

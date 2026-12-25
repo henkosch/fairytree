@@ -3,26 +3,33 @@
  * A cycle starts with four slots, on, off, on, off, to find the start. Then come
  * as many bits as the number of LEDs needs, and one for parity, each followed by
  * its opposite, so the camera's changing exposure does not matter.
+ *
+ * On some strings a few LEDs next to each other always show one colour. They blink one number together: `sharing` says
+ * for each string how many they are.
  */
-import { allLeds, bulbId, mod, placesOf } from '../helpers.js';
+import { allLeds, mod, placesOf, strings } from '../helpers.js';
 import { keep } from '../engine/lib/keep.js';
 
 export const SCAN = { slot_s: 0.25, level: [80, 80, 80] };
 export default {
   id: 'scan',
   measuring: true,
-  defaults: SCAN,                     // and `point` and `marks` for marking by hand
+  defaults: SCAN,                     // and `sharing`; `point` and `marks` for marking by hand
   colors(time, settings) {
     if (settings.point) return marking(settings);
-    const code = codeNow(), slot = mod(Math.floor(time / settings.slot_s), code.slots);
+    const { string } = settings, { code, firsts, sharing } = numbersFor(settings.sharing);
+    const slot = mod(Math.floor(time / settings.slot_s), code.slots);
     return placesOf(settings).map((_, index) => {
-      const isLit = litIn(code, bulbId(settings, index), slot);
+      const isLit = litIn(code, firsts[string - 1] + Math.floor(index / sharing[string - 1]), slot);
       return isLit ? [...settings.level] : [0, 0, 0];
     });
   },
 };
 
 const START_SLOTS = 4;
+/** How many numbers each string needs, if so many of its LEDs share one. */
+export const groupsOf = (leds, sharing) => leds.map((count, s) => Math.ceil(count / sharing[s]));
+
 /** The code for a number of LEDs: how many `bits` it has, how many `slots` a cycle takes, and
  * the bits of every LED (`codes`). */
 export function codeFor(count) {
@@ -41,8 +48,13 @@ export function litIn({ codes }, number, slot) {
   const isOne = codes[number][(slot - START_SLOTS) >> 1] === 1;
   return isOne === isFirstOfTwo;
 }
-/** That of the tree in use. */
-const codeNow = () => keep(allLeds, 'scan code', () => codeFor(allLeds.length));
+/** For the tree in use: the code, and for each string its first number and how many LEDs share one. A string of which
+ * `told` says nothing, because it was hung up meanwhile, has a number for each LED. */
+const numbersFor = (told = []) => keep(allLeds, `scan code ${told}`, () => {
+  const sharing = strings.map((_, s) => told[s] ?? 1), groups = groupsOf(strings.map(leds => leds.length), sharing);
+  const before = s => groups.slice(0, s).reduce((sum, count) => sum + count, 0);
+  return { code: codeFor(before(groups.length)), firsts: groups.map((_, s) => before(s)), sharing };
+});
 
 /** Marking the turns by hand: one bright LED (`point`: [string, LED]), the marks set before
  * it (`marks`: a list of LEDs for each string), and faint the rest of its string, from the

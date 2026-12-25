@@ -332,6 +332,7 @@ export function openStringLights({ entry: firstEntry, drivers, pace, stringProce
     /** `seen`: when they last answered, on our clock; null if they never did. */
     state: () => ({
       leds: light?.leds ?? entry.leds ?? 0,
+      sharing: light?.sharing ?? 1,
       ok: known.ok, detail: known.detail, unsure: known.isUnsure, lost: known.lost,
       seen: known.seen,
     }),

@@ -185,6 +185,7 @@ function openString({ address, leds }, socket) {
 
   return {
     leds,
+    sharing,
     fps: FPS,
     async start() {
       if (isOff) turn(1);
