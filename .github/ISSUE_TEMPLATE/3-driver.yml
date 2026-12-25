@@ -1,29 +1,31 @@
-name: A driver for other lights
-description: You would like to write one, or you know how some lights can be spoken to.
+name: A driver for other lights / Illesztőprogram más füzérhez
+description: You would like to write one, or you know how some lights can be spoken to. / Írnál egyet, vagy tudod, hogyan lehet egy füzért vezérelni.
 title: "Driver: "
-labels: [driver]
+labels: [lights, idea]
 body:
   - type: markdown
     attributes:
-      value: A driver is one file; [drivers.md](https://github.com/henkosch/fairytree/blob/main/docs/drivers.md) shows how.
+      value: |
+        A driver is one file; [drivers.md](https://github.com/henkosch/fairytree/blob/main/docs/drivers.md) shows how.
+        Egy illesztőprogram egyetlen fájl; a [drivers.md](https://github.com/henkosch/fairytree/blob/main/docs/drivers.md) mutatja meg, hogyan készül (angolul).
   - type: input
     id: lights
     attributes:
-      label: Which lights?
+      label: Which lights? / Milyen füzér?
     validations:
       required: true
   - type: textarea
     id: language
     attributes:
-      label: How do they talk?
-      description: Links to a description of their protocol or to other programs that can control them over the home network
+      label: How do they talk? / Hogyan lehet velük beszélni?
+      description: Links to a description of their protocol or to other programs that can control them over the home network. / Linkek a protokoll leírásához vagy más programokhoz, amelyek az otthoni hálózaton vezérelni tudják.
   - type: dropdown
     id: help
     attributes:
-      label: What can you do?
+      label: What can you do? / Miben tudsz segíteni?
       options:
-        - I write it, and I have the lights to try it
-        - I have the lights and can try what others write
-        - I only know that it would be nice
+        - I write it, and I have the lights to try it / Megírom, és van hozzá füzérem
+        - I have the lights and can try what others write / Van ilyen füzérem, és kipróbálom, amit más ír
+        - I only know that it would be nice / Csak szeretném, ha lenne
     validations:
       required: true

@@ -4,6 +4,10 @@
 
 A legtöbb módjához nem kell programozni.
 
+## Mutasd meg a fádat
+
+Fénykép vagy videó a fádról, vagy egy effektről, ami tetszik: [ide](https://github.com/henkosch/fairytree/discussions/new?category=show-and-tell) várjuk. Bárki láthatja, ezért nézd meg, mi látszik még a képen, és a helyadatok nélkül oszd meg: a telefonnal készült fotóban és videóban benne lehet, hol laksz.
+
 ## Visszajelzés a füzéredről
 
 A legnagyobb segítség, ha megírod, milyen típusú füzérrel próbáltad a programot, és működött-e. A sikertelen próba is hasznos információ. Erre [űrlap](https://github.com/henkosch/fairytree/issues/new/choose) van, magyarul is kitölthető. Az eszközeid címét és azonosítóját ne add meg. A napló (Home Assistantban az alkalmazás oldalán, egyébként a `http://localhost:8765/api/log` oldalon) ezeket nem tartalmazza, így változtatás nélkül bemásolható.

@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Show your tree / Mutasd meg a fádat
+    url: https://github.com/henkosch/fairytree/discussions/new?category=show-and-tell
+    about: A photo or a video of your tree, or of an effect you like. / Fénykép vagy videó a fádról, vagy egy effektről, ami tetszik.
+  - name: Ask something / Kérdezz valamit
+    url: https://github.com/henkosch/fairytree/discussions/new?category=q-a
+    about: How something works, or whether it could work at your home. / Hogyan működik valami, vagy menne-e nálad.

@@ -1,0 +1,16 @@
+name: I have an idea / Ötletem van
+description: Something you would like to see, or to do with your tree. / Valami, amit szívesen látnál, vagy amit a fáddal csinálnál.
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like to see or do? / Mit szeretnél látni vagy csinálni?
+      description: Tell it as you would tell a friend. Hungarian is fine too. / Mondd el úgy, ahogy egy barátodnak mondanád.
+    validations:
+      required: true
+  - type: textarea
+    id: when
+    attributes:
+      label: When would you use it? / Mikor jönne jól?
+      placeholder: On Christmas Eve, when everybody comes in… / Szenteste, amikor mindenki bejön…

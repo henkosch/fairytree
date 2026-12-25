@@ -1,0 +1,30 @@
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We would love to see it! / Nagyon kíváncsiak vagyunk rá!
+        **Before you post:** everybody can see this. Look at what else is in the picture, and switch the place off when you share from a phone: photos and videos may carry the address of your home.
+        **Mielőtt elküldöd:** ezt bárki láthatja. Nézd meg, mi látszik még a képen, és ha telefonról osztod meg, kapcsold ki a helyadatot: a fotóban és a videóban benne lehet, hol laksz.
+  - type: textarea
+    id: picture
+    attributes:
+      label: Your photo or video / A fotód vagy a videód
+      description: Drag it in here, or paste it. A video that is too large for GitHub can be a link, to YouTube for example. / Húzd ide, vagy illeszd be. Ha a videó túl nagy a GitHubnak, elég a linkje, például a YouTube-ról.
+    validations:
+      required: true
+  - type: input
+    id: effect
+    attributes:
+      label: Which effect is it? / Melyik effekt ez?
+      placeholder: Candles, or one of your own / Gyertyák, vagy egy saját
+  - type: input
+    id: lights
+    attributes:
+      label: Which lights are on the tree? / Milyen füzér van a fán?
+      placeholder: 2 × Govee H80C4
+  - type: textarea
+    id: story
+    attributes:
+      label: Its story / A története
+      description: Where it stands, who likes it best, what the cat thinks of it. / Hol áll, kinek tetszik a legjobban, és mit szól hozzá a macska.

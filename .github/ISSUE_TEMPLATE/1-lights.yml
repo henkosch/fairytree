@@ -1,7 +1,7 @@
 name: My lights work / do not work
 description: One minute that helps everybody with the same lights. / Egy perc, ami mindenkinek segít, akinek ugyanilyen füzére van.
 title: "Lights: "
-labels: [driver]
+labels: [lights report, lights]
 body:
   - type: markdown
     attributes:
