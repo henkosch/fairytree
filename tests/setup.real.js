@@ -142,6 +142,23 @@ test('a string less gets its own mode back, and the other plays on', { timeout: 
   assert.equal((await tree.state()).strings.length, 1);
 });
 
+test('a Govee string of 300 LEDs plays, with a colour for every two', { timeout: 120000 }, async () => {
+  const long = { ...entry(one), leds: 300 };
+  assert.equal((await save({ strings: [long] })).status, 200);
+  await eventually('150 colours', () => one.frames.at(-1)?.rgb.length === 450);
+  assert.deepEqual(one.faults, []);
+  const [{ leds, sharing }] = (await tree.playing()).strings;
+  assert.deepEqual([leds, sharing], [300, 2]);
+
+  // To the phone every two of them are one light: 150 numbers, and none is lost by sharing a colour.
+  const { cycle_s: whole_s } = await tree.post('scan/pattern', { on: true });
+  assert.equal(whole_s, (4 + 2 * 9) * 0.25);
+  const levelsIn = frames => new Set(frames.flatMap(({ rgb }) => [...rgb.filter((_, i) => i % 3 === 0)]));
+  await eventually('only on and off for two seconds, once it has faded in', () => levelsIn(one.frames.slice(-60)).size === 2);
+  await tree.post('scan/pattern', { on: false });
+  assert.equal((await save({ strings: [entry(one)] })).status, 200);
+});
+
 test('what cannot work is refused, and changes nothing', async () => {
   const strings = await (await fetch(tree.url + 'api/setup')).json();
   for (const bad of [
@@ -151,7 +168,7 @@ test('what cannot work is refused, and changes nothing', async () => {
     [{ driver: 'nonsense' }],
     [{ driver: 'govee', leds: 200 }],
     [{ ...entry(one), leds: '200' }],
-    [{ ...entry(one), leds: 999 }],
+    [{ ...entry(one), leds: 2001 }],
     [{ ...entry(one), leds: 1e9 }],
     [entry(one), entry(one)],
     [{ ...entry(one), address: { a: 1 } }],

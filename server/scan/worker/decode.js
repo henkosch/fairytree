@@ -3,6 +3,9 @@
  *
  *   node server/scan/worker/decode.js VIDEO LEDS [OUT.json]       LEDS: on all strings together
  *
+ * Where a few LEDs share a colour they blink one number (shared-colours.js): then their middle is read, and `leds` and
+ * the ids count the numbers.
+ *
  * Result: { leds, width, height, cycles, points, maybe, shake, lost, room, glare }
  *   width, height   the analysed picture, see frames.js
  *   cycles  how many times the pattern went through
@@ -38,6 +41,9 @@ const BLOB = 45;             // burnt-out pixels around a light: from here on it
 /** Of reading a number: how much a light must change between on and off, how clear its bits must be,
  * and how much better the best number must fit than the next. */
 const READING = { swing: 8, clear: 0.3, margin: 0.25, mostGuesses: 8 };
+/** Of LEDs that blink one number: how clear the weaker ones must be beside the clearest, and how far from it, compared
+ * with what is usual in this video. What is farther is a reflection. */
+const TOGETHER = { clear: 0.4, far: 2.5 };
 
 /** A plain loop, because it also goes over every pixel of every frame. */
 function sumOf(list) {
@@ -46,7 +52,8 @@ function sumOf(list) {
   return total;
 }
 
-export async function decode(file, leds, progress = () => {}) {
+/** `together`: how many LEDs blink each number, a list. */
+export async function decode(file, leds, progress = () => {}, together = new Array(leds).fill(1)) {
   const code = codeFor(leds), cycle_s = code.slots * SCAN.slot_s, seconds = MOST_CYCLES * cycle_s;
   // Twice through the video: keeping all pictures from the start would take too much memory.
   const seen = await lookThrough(file, seconds, part => progress(0.45 * part));
@@ -68,17 +75,19 @@ export async function decode(file, leds, progress = () => {}) {
   };
   // The second time all frames are laid over a better reference.
   let moves = follow(lights, lights[start], start);
-  const rough = findLeds({ frames, slots, moves, width, height, leds });
+  const most = 2 * sumOf(together) + 200;
+  const rough = findLeds({ frames, slots, moves, width, height, most });
   if (!rough) throw failed('shaky');
   moves = follow(lights, rough.peaks, start);
   await tell(0.8);
-  const found = findLeds({ frames, slots, moves, width, height, leds });
+  const found = findLeds({ frames, slots, moves, width, height, most });
   if (!found) throw failed('shaky');
   await tell(0.85);
 
   const lost = lostPart(moves, slots);
   moves = moves.map((move, k) => move ?? nearestMove(moves, k));
-  const { points, maybe } = readNumbers(measure(found.peaks, { frames, slots, moves, width, height, code }), code);
+  const measured = measure(found.peaks, { frames, slots, moves, width, height, code });
+  const { points, maybe } = readNumbers(measured, code, together);
   progress(1);
   return {
     leds, width, height,
@@ -153,7 +162,7 @@ async function framesIn(slots, file, seconds, progress) {
 // ------------------------------------------------------------ where they are
 /** On minus off in the header, all frames laid over each other: bright where an LED is, dark
  * elsewhere. { peaks, room }, or null if there is nothing to compare. */
-function findLeds({ frames, slots, moves, width, height, leds }) {
+function findLeds({ frames, slots, moves, width, height, most }) {
   const pixels = width * height;
   const on = { sum: new Float32Array(pixels), count: 0 }, off = { sum: new Float32Array(pixels), count: 0 };
   frames.forEach((frame, k) => {
@@ -166,7 +175,7 @@ function findLeds({ frames, slots, moves, width, height, leds }) {
   if (!on.count || !off.count) return null;
   const difference = on.sum.map((light, i) => Math.max(0, light / on.count - off.sum[i] / off.count));
   return {
-    peaks: brightest(peaksOf(difference, width, height, LEAST.sum), 2 * leds + 200),
+    peaks: brightest(peaksOf(difference, width, height, LEAST.sum), most),
     room: sumOf(off.sum) / off.count / pixels,
   };
 }
@@ -205,7 +214,7 @@ function measure(peaks, { frames, slots, moves, width, height, code }) {
 }
 
 /** The number each light blinks: { points, maybe }, as in the result. */
-function readNumbers(lights, code) {
+export function readNumbers(lights, code, together) {
   const found = new Map(), maybe = [];
   for (const { u, v, bright } of lights) {
     const swing = (bright[0] + bright[2] - bright[1] - bright[3]) / 2;
@@ -218,12 +227,26 @@ function readNumbers(lights, code) {
       if (clear > READING.clear) maybe.push({ ...here, ids: guesses });
       continue;
     }
-    // The needles around an LED blink its number too, only weaker.
-    const trust = swing * sure, known = found.get(id);
-    if (!known || known.trust < trust) found.set(id, { trust, point: { id, ...here } });
+    if (!found.has(id)) found.set(id, []);
+    found.get(id).push({ ...here, trust: swing * sure });
   }
-  const points = [...found.values()].map(one => one.point).sort((a, b) => a.id - b.id);
-  return { points, maybe };
+  return { points: placesIn(found, together), maybe };
+}
+/** Where each number is. The needles around an LED blink its number too, only weaker: so the clearest light counts, or
+ * where some LEDs blink together the middle of as many. */
+function placesIn(found, together) {
+  const away = (a, b) => Math.hypot(a.u - b.u, a.v - b.v);
+  const numbers = [...found].sort(([a], [b]) => a - b).map(([id, lights]) => {
+    const [clearest, ...others] = lights.sort((a, b) => b.trust - a.trust).slice(0, together[id]);
+    return { id, clearest, others: others.filter(({ trust }) => trust >= TOGETHER.clear * clearest.trust) };
+  });
+  const gaps = numbers.flatMap(({ clearest, others }) => others.map(other => away(clearest, other))).sort((a, b) => a - b);
+  const farthest = TOGETHER.far * (gaps[gaps.length >> 1] ?? 0);
+  return numbers.map(({ id, clearest, others }) => {
+    const lights = [clearest, ...others.filter(other => away(clearest, other) <= farthest)];
+    const middle = axis => Number((sumOf(lights.map(light => light[axis])) / lights.length).toFixed(2));
+    return { id, u: middle('u'), v: middle('v') };
+  });
 }
 /** Of all the numbers, the one whose blinking matches best. A single unclear bit is
  * then settled by the parity bit; the runner-up must be clearly worse (`sure`), or

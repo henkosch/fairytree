@@ -10,7 +10,7 @@
  * asking for the state changes nothing.
  */
 import { aboutVideo } from './scan-advice.js';
-import { codeFor, SCAN } from '../../effects/measuring/scan.js';
+import { codeFor, groupsOf, SCAN } from '../../effects/measuring/scan.js';
 import livingRoom from '../../shared/trees/living_room.js';
 import markedTree from '../../shared/trees/marked.js';
 import naturalTree from '../../shared/trees/natural.js';
@@ -20,6 +20,7 @@ import { Refused } from '../lib/http.js';
 import { idsOf, isSame, openMap } from './scan-map.js';
 import { openPattern } from './scan-pattern.js';
 import { openVideos } from './scan-videos.js';
+import { forEachLed, togetherOf } from './shared-colours.js';
 
 const TIDY_MS = 60e3;
 /** Of the pattern, for a camera that is dazzled by it. */
@@ -28,6 +29,8 @@ const DIM = 0.3;
 const WIDTH = { least: 0.2, usual: 0.46, most: 1.5 };
 
 const total = list => list.reduce((sum, value) => sum + value, 0);
+/** How many LEDs of each string shared a colour when a video was taken. It was not kept before version 1.1. */
+const sharingOf = ({ leds, sharing = leds.map(() => 1) }) => sharing;
 
 /** So many marks each string needs: from one alone nobody knows how long a turn is. */
 const FEWEST_MARKS = 2;
@@ -44,14 +47,17 @@ function layoutFromMarks({ strings, clockwise = false, stacked = false, width = 
  * show        what it shows (playback/current-show.js)
  * find        what an id stands for, or null (effects/engine/catalogue/catalogue.js)
  * ledsNow     tells how many LEDs each string has
+ * sharingTold tells for each string how many LEDs next to each other always show one colour, null if it is not known yet
  * setLayout   has the tree look at its layout again
  * jobs        those of the home (scan-jobs.js)
- * Returns what the page can ask (api/routes/scan.js), and `reordered` and `close` for the tree.
+ * Returns what the page can ask (api/routes/scan.js), and `reordered`, `countAnew` and `close` for the tree.
  */
-export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
-  const videos = openVideos({ store, ledsNow, onComplete: () => work() });
-  const map = openMap(store);
+export function openScan(store, { show, find, ledsNow, sharingTold, setLayout, jobs }) {
   const pattern = openPattern({ store, show, find });
+  /** What is not known yet, right after a start, is as the pattern blinks that somebody may be filming. */
+  const sharingNow = () => sharingTold().map((sharing, s) => sharing ?? pattern.sharing()[s] ?? 1);
+  const videos = openVideos({ store, ledsNow, sharingNow, onComplete: () => work() });
+  const map = openMap(store);
   let job = null;                       // the one that works for this tree: { what, video, progress, stop }
   let unsolved = null;                  // the videos no map came out of: { of, why }, 'few' lights read or 'failed'
   const inUse = () => store.read('layout');
@@ -60,7 +66,9 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
   /** Those that were read, of the strings there are now. */
   function readyVideos() {
     const leds = ledsNow();
-    return videos.all().filter(video => video.state === 'ready' && isSame(video.leds, leds));
+    const fitting = videos.all().filter(video => video.state === 'ready' && isSame(video.leds, leds));
+    // They can be put together only if they count alike: like the newest.
+    return fitting.filter(video => isSame(sharingOf(video), sharingOf(fitting.at(-1))));
   }
   const cannotBeSolved = ready => unsolved?.of === idsOf(ready);
   /** Whether the map says what these videos can say. */
@@ -83,25 +91,29 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
   }
   function read(video) {
     video.state = 'reading';
-    start({ what: 'decode', file: videos.fileOf(video), leds: total(video.leds) }, video, ({ done: view, failed }) => {
+    const together = togetherOf(video.leds, sharingOf(video));
+    start({ what: 'decode', file: videos.fileOf(video), leds: together.length, together }, video, ({ done: view, failed }) => {
       if (failed === 'no_ffmpeg') {
         video.state = 'waiting';
         return;
       }
-      if (view) videos.change(video, { state: 'ready', view, problem: aboutVideo(view) });
+      const count = view ? total(view.points.map(({ id }) => together[id])) : 0;
+      if (view) videos.change(video, { state: 'ready', view, read: count, problem: aboutVideo(view) });
       else videos.change(video, { state: 'failed', problem: failed });
       videos.deleteFilm(video);
-      log(`scan: ${view ? view.points.length : 0} LEDs read from a video`);
+      log(`scan: ${count} LEDs read from a video`);
     });
   }
   function solve(ready) {
-    const told = map.direction(), views = ready.map(video => video.view), sizes = ready[0].leds;
+    const told = map.direction(), views = ready.map(video => video.view);
+    const [{ leds }] = ready, sharing = sharingOf(ready[0]), sizes = groupsOf(leds, sharing);
     start({ what: 'solve', views, sizes, hints: { clockwise: told } }, null, ({ done: found, failed }) => {
       unsolved = found ? null : { of: idsOf(ready), why: failed ? 'failed' : 'few' };
       if (!found) return;
-      map.take(found, ready, told);
-      const well = found.seen.filter(directions => directions > 1).length;
-      log(`scan: a map from ${ready.length} videos, ${well} of ${found.seen.length} LEDs seen well`);
+      const all = forEachLed(found, leds, sharing);
+      map.take(all, ready, told);
+      const well = all.seen.filter(directions => directions > 1).length;
+      log(`scan: a map from ${ready.length} videos, ${well} of ${all.seen.length} LEDs seen well`);
     });
   }
   function drop(gone) {
@@ -136,7 +148,7 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
       system: process.platform,
       leds,
       wound: inUse()?.wound ?? null,
-      cycle_s: codeFor(total(leds)).slots * SCAN.slot_s,
+      cycle_s: codeFor(total(groupsOf(leds, sharingNow()))).slots * SCAN.slot_s,
       pattern: pattern.isBlinking(),
       before: store.has('layout_before'),
       videos: videos.state({ progress: job?.progress ?? 0, fits: video => ready.includes(video) }),
@@ -155,7 +167,8 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
         return;
       }
       fitLayout();
-      pattern.begin(dim ? { level: SCAN.level.map(value => Math.round(DIM * value)) } : {});
+      const level = SCAN.level.map(value => Math.round(DIM * value));
+      pattern.begin({ sharing: sharingNow(), ...(dim && { level }) });
     },
     /** One bright LED, and the marks set so far: for telling the map by hand. */
     point({ string, at, marks = [] }) {
@@ -218,6 +231,11 @@ export function openScan(store, { show, find, ledsNow, setLayout, jobs }) {
       const isRead = video => video.state === 'ready';
       for (const video of videos.all().filter(isRead)) videos.change(video, { leds: [] });
       drop(videos.all().filter(video => !isRead(video)));
+    },
+    /** The strings have said how they are: the pattern has to count their LEDs as the videos do. */
+    countAnew() {
+      const sharing = sharingNow();
+      if (pattern.isBlinking() && !isSame(sharing, pattern.sharing())) pattern.change({ sharing });
     },
     close() {
       leave();

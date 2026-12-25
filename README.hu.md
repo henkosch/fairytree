@@ -107,7 +107,7 @@ Minden út lépésről lépésre, Dockerrel is, automatikus indítással: **[Tel
 | Füzér | Állapot |
 |---|---|
 | Govee H80C4 | Kipróbálva: két füzér, összesen 400 égő, Home Assistantból és Windowsról vezérelve |
-| Más Govee füzérek, amelyek támogatják a LAN Control funkciót | Elvileg működnek, még senki nem próbálta |
+| Más Govee füzérek, amelyek támogatják a LAN Control funkciót | Típusfüggő, mi még egyet sem próbáltunk. Némelyiknek csak egy része tud világítani: a 30 méteres H70C5-nek [mások mérése szerint](docs/drivers.md#govee-strings-of-more-than-255-leds) az első 44 égője |
 | WLED | Valódi eszközön még senki nem próbálta. A keresés megtalálja |
 | DDP-, E1.31- (sACN-) vagy Art-Net-vezérlők, például Falcon vagy ESPixelStick | Valódi eszközön még senki nem próbálta |
 | WS2812 és APA102 égők a programot futtató Raspberry Pi-re kötve | Valódi eszközön még senki nem próbálta. Home Assistantban és Dockerben nem működik |

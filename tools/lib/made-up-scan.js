@@ -165,7 +165,8 @@ export function compare(layout, truth) {
   };
 }
 
-/** Trees as different as people's: the settings of shared/trees/natural.js, and where the videos are taken from. */
+/** Trees as different as people's: the settings of shared/trees/natural.js, where the videos are taken from, and for some
+ * how many LEDs of each string share a colour. */
 export const TREES = {
   '2x200, as ours': { tree: { leds: [200, 200], turns: 7.5, seed: 21 }, sides: [-60, -20, 25, 60] },
   '1x100, few turns': { tree: { leds: [100], turns: 4, seed: 22 }, sides: [-50, 0, 50] },
@@ -174,6 +175,16 @@ export const TREES = {
   '2x150 stacked': {
     tree: { leds: [150, 150], stacked: true, turns: 11, seed: 25, clockwise: true },
     sides: [-55, -15, 30, 65],
+  },
+  '1x375, two share a colour': {
+    tree: { leds: [375], turns: 9, seed: 28 },
+    sides: [-60, -20, 25, 60],
+    sharing: [2],
+  },
+  '300 and 100, two share': {
+    tree: { leds: [300, 100], turns: 8, seed: 29, clockwise: true },
+    sides: [-55, -15, 30, 65],
+    sharing: [2, 1],
   },
   '1x50, wide': { tree: { leds: [50], turns: 3, seed: 26, width: 0.8 }, sides: [-45, 10, 60] },
   '2x500, tall': {

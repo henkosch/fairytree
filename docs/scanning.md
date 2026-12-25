@@ -64,4 +64,6 @@ Every light shows its number in the binary system, a bit in a quarter of a secon
 
 The computer first lays all frames of a video over each other, so a shaking hand does not blur the lights, and reads the numbers. From one video it is not clear how far a light is. But all videos show the same tree, the wire between two lights has a certain length, and it goes round and round. The program winds many trees, with more and fewer turns, one way and the other, looks at them from everywhere, and picks those that would look like your videos. Then it moves all lights and all phones a little, over and over, until everything fits. With good videos most lights end up closer to their real place than half the distance between two lights.
 
+On some strings two or three lights next to each other always show one colour, such as on Govee strings of more than 255 lights. They blink one number together. The program finds the middle between them, and lays them along the wire.
+
 The code is in `server/scan/`. `node tools/check-scan.js` films trees that exist only in the computer, measures them, and prints how far it was off.

@@ -13,6 +13,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { decode } from '../server/scan/worker/decode.js';
 import { solve } from '../server/scan/worker/solve.js';
+import { groupsOf } from '../effects/measuring/scan.js';
+import { forEachLed, togetherOf } from '../server/scan/shared-colours.js';
 import naturalTree from '../shared/trees/natural.js';
 import { film } from './lib/made-up-film.js';
 import { TREES, compare, phonesAround } from './lib/made-up-scan.js';
@@ -23,20 +25,20 @@ const {
 } = parseArgs({ allowPositionals: true, options: { keep: { type: 'string' } } });
 
 /** Films it from every side, if that was not done before, and reads the videos. */
-async function viewsOf(truth, name, { tree, sides }, folder) {
-  const leds = tree.leds.reduce((sum, count) => sum + count, 0);
-  const seconds = leds > 500 ? 22 : 18;
+async function viewsOf(truth, name, { tree, sides, sharing }, folder) {
+  const together = togetherOf(tree.leds, sharing);
+  const seconds = together.length > 500 ? 22 : 18;
   const views = [];
   for (const [i, camera] of phonesAround(truth, sides, { seed: tree.seed }).entries()) {
     const file = path.join(folder, `${name.replace(/\W+/g, '-')}-${i + 1}.mp4`);
-    if (!fs.existsSync(file)) await film(truth, camera, file, { seed: tree.seed + i, seconds });
-    views.push(await decode(file, leds));
+    if (!fs.existsSync(file)) await film(truth, camera, file, { seed: tree.seed + i, seconds, sharing });
+    views.push(await decode(file, together.length, () => {}, together));
   }
   return views;
 }
 
 const COLUMNS = [
-  ['tree', 20],
+  ['tree', 28],
   ['LEDs read in each video', 26],
   ['median', 8],
   ['90%', 8],
@@ -50,12 +52,15 @@ const line = cells => cells.map((cell, i) => String(cell).padEnd(COLUMNS[i]?.[1]
 const folder = keep || fs.mkdtempSync(path.join(os.tmpdir(), 'tree-scan-'));
 fs.mkdirSync(folder, { recursive: true });
 console.log(line(COLUMNS.map(([title]) => title)));
-for (const [name, made] of Object.entries(TREES)) {
+for (const [name, { sharing = [], ...one }] of Object.entries(TREES)) {
   if (asked.length && !asked.some(word => name.includes(word))) continue;
   const began = Date.now();
+  const { leds } = one.tree;
+  const made = { ...one, sharing: leds.map((_, s) => sharing[s] ?? 1) };
   const truth = naturalTree(made.tree);
   const views = await viewsOf(truth, name, made, folder);
-  const { layout, seen, other } = solve(views, { sizes: made.tree.leds });
+  const found = solve(views, { sizes: groupsOf(leds, made.sharing) });
+  const { layout, seen, other } = forEachLed(found, leds, made.sharing);
   const { median, most } = compare(layout, truth);
   const count = isSo => seen.filter(isSo).length;
   const cells = [

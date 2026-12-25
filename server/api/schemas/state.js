@@ -201,6 +201,7 @@ export const shared = [
             name: 'Lower string',
             driver: 'govee',
             leds: 200,
+            sharing: 1,
             points: 200,
             ok: true,
             detail: '',
@@ -214,6 +215,7 @@ export const shared = [
             name: 'Upper string',
             driver: 'govee',
             leds: 200,
+            sharing: 1,
             points: 200,
             ok: true,
             detail: '',
@@ -305,7 +307,7 @@ export const shared = [
     $id: 'String',
     type: 'object',
     description: 'One string of lights, as it is just now.',
-    required: ['name', 'driver', 'leds', 'points', 'ok', 'detail', 'playing', 'fps', 'late', 'lost', 'seen_s'],
+    required: ['name', 'driver', 'leds', 'sharing', 'points', 'ok', 'detail', 'playing', 'fps', 'late', 'lost', 'seen_s'],
     properties: {
       name: {
         type: 'string',
@@ -313,6 +315,12 @@ export const shared = [
       },
       driver: { type: 'string', description: 'The kind of lights: the id of a driver.' },
       leds: { type: 'integer', description: 'LEDs on the string.', minimum: 0 },
+      sharing: {
+        type: ['integer', 'null'],
+        description:
+          'So many LEDs next to each other always show one colour. 1 for nearly all lights: each LED has its own. Null: not known yet.',
+        minimum: 1,
+      },
       points: {
         type: 'integer',
         description: 'LEDs in the layout. If there are more or fewer on the string, what fits is played. 0 until ' +

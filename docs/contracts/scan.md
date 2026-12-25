@@ -7,12 +7,13 @@ The files of `server/scan/`, in the order in which they work:
 | File | What it does | Method |
 |---|---|---|
 | `server/scan/worker/job.js` | reads a video or works out the map, in a process of its own | |
-| `server/scan/worker/decode.js` | from a video to the numbers of the LEDs in it; `server/scan/worker/frames.js` has the pictures from ffmpeg | each LED blinks its number, with a parity bit |
+| `server/scan/worker/decode.js` | from a video to the numbers of the LEDs in it; `server/scan/worker/frames.js` has the pictures from ffmpeg | each LED blinks its number, with a parity bit; those that always show one colour blink one together |
 | `server/scan/worker/dots.js` | finds the bright dots in a picture | |
 | `server/scan/worker/camera-motion.js` | takes the shaking of the hand out | lights vote for a shift, then a similarity transform is fitted |
 | `server/scan/worker/solve.js` | from several videos to the layout | |
 | `server/scan/worker/first-guess.js` | the first guess: how high, and which way round | isotonic regression for the heights, the Viterbi algorithm for the way round |
 | `server/scan/worker/bundle-adjustment.js` | moves LEDs and phones until all fits; `server/scan/worker/camera.js` is a phone, `server/scan/worker/least-squares.js` the arithmetic | damped bundle adjustment with a banded Cholesky decomposition |
+| `server/scan/shared-colours.js` | lays LEDs that blink one number together along the wire, once their middle is known | |
 | `server/scan/scan-advice.js` | what to do better, and where to film from next | |
 
 The requests, all under `/api/scan/`, and the state of the scan are in [openapi.json](../api/openapi.json) (`npm run api-docs` shows it). Everything but the map and the sending of a video answers with that state. In which order they come:

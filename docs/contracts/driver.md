@@ -19,6 +19,7 @@ and the opened string:
 |---|---|
 | `leds` | how many LEDs it has |
 | `fps` | the most frames a second it can take, a whole number. It may be another one after `adopt`, for lights that say it only then |
+| `sharing` | optional, for lights that take fewer colours than they have LEDs: so many LEDs next to each other always show one colour, counted from the first. The measuring with a phone lets them blink one number together. `paint` gets a colour for each LED all the same |
 | `start()` | get ready to show frames, also if they are switched off; safe to call again, at any time |
 | `paint(frame)` | show a frame: a `Uint8Array` of `r, g, b` for each LED. Does not wait for the lights |
 | `stop()` | give the lights back to their own mode: that is what they show when nothing comes from us |

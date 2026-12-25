@@ -11,12 +11,14 @@ import { HEIGHT, WIDTH, pointsOf, visible } from './made-up-scan.js';
 const GRAIN_LENGTH = 1 << 16;
 const REACH = 9; // how many pixels around an LED get light from it
 
-/** Films a layout for some seconds; resolves when the video is written. */
-export async function film(layout, camera, file, { seed = 1, seconds = 20 } = {}) {
+/** Films a layout for some seconds; resolves when the video is written. `sharing`: for each string how many LEDs next
+ * to each other blink one number. */
+export async function film(layout, camera, file, { seed = 1, seconds = 20, sharing = layout.strings.map(() => 1) } = {}) {
   const chance = Random(seed * 31);
   const points = pointsOf(layout);
   const flat = points.flat();
-  const code = codeFor(points.length);
+  const numbers = numbersOf(layout, sharing);
+  const code = codeFor(numbers.at(-1) + 1);
   const isSeen = visible(layout, camera, chance);
   const begins_s = chance.uniform(0, 6);
   const addGrain = grainBy(chance);
@@ -30,13 +32,23 @@ export async function film(layout, camera, file, { seed = 1, seconds = 20 } = {}
     const gain = 1 + 0.2 * Math.sin(0.7 * time + seed); // the phone adjusting to the light
     const light = room.slice();
     points.forEach((_, led) => {
-      if (!isSeen[led] || !litIn(code, led, slot)) return;
+      if (!isSeen[led] || !litIn(code, numbers[led], slot)) return;
       const [right, down] = look(held, flat, 3 * led);
       paintLed(light, right + WIDTH / 2, down + HEIGHT / 2, gain);
     });
     await writer.write(addGrain(light));
   }
   await writer.end();
+}
+
+/** The number that each LED blinks. */
+function numbersOf({ strings }, sharing) {
+  let first = 0;
+  return strings.flatMap(({ points }, s) => {
+    const numbers = points.map((_, led) => first + Math.floor(led / sharing[s]));
+    first = numbers.at(-1) + 1;
+    return numbers;
+  });
 }
 
 /** The phone as a hand holds it at a time: it sways a little, and turns a little. */

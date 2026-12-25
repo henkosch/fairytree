@@ -39,6 +39,7 @@ after(() => {
 
 contract(driver('simulated'), { leds: 50 });
 contract(driver('govee'), govee);
+contract(driver('govee'), { ...govee, leds: 300 });
 contract(driver('govee'), { ...govee, address: '127.0.0.3' }, { there: false });
 contract(driver('twinkly'), twinkly);
 contract(driver('twinkly'), { ...twinkly, address: '127.0.0.7' }, { there: false });
@@ -100,6 +101,45 @@ test('Govee: the packets, byte by byte', async t => {
   await string.setOwnColour([8, 3, 1]);
   const faint = ['colorwc', { color: { r: 8, g: 3, b: 1 }, colorTemInKelvin: 0 }];
   assert.deepEqual(packets(), Array(3).fill(faint), 'said more than once, for one may get lost');
+});
+
+/** What is in the packets of a string with so many LEDs when it is given this frame: [how many colours, their bytes]. */
+async function sentTo(t, leds, frame) {
+  const sent = [], string = await driver('govee').open({ address: '127.0.0.2', leds });
+  t.after(() => string.close());
+  const { mock } = t.mock.method(dgram.Socket.prototype, 'send', text => sent.push(JSON.parse(text).msg));
+  string.paint(frame);
+  mock.restore();
+  const packet = Buffer.from(sent.at(-1).data.pt, 'base64');
+  assert.equal(packet.readUInt16BE(1), packet.length - 5, 'the length it says');
+  return [packet[5], [...packet.subarray(6, -1)]];
+}
+test('Govee: on a string of more than 255 LEDs neighbours share a colour', async t => {
+  const frame = leds => Uint8Array.from({ length: 3 * leds }, (_, i) => i % 251);
+  const [most, own] = await sentTo(t, 255, frame(255));
+  assert.deepEqual([most, own], [255, [...frame(255)]], 'up to 255 each has its own');
+
+  const [colours, shared] = await sentTo(t, 300, Uint8Array.of(100, 0, 7, 50, 1, 7, ...new Uint8Array(3 * 298)));
+  assert.equal(colours, 150);
+  assert.deepEqual(shared.slice(0, 6), [75, 1, 7, 0, 0, 0], 'the average of the two');
+  assert.equal(shared.length, 450);
+
+  const [ofOdd, odd] = await sentTo(t, 301, new Uint8Array(903).fill(9));
+  assert.deepEqual([ofOdd, odd.length, odd.at(-1)], [151, 453, 9], 'the last one is alone');
+  assert.equal((await sentTo(t, 511, new Uint8Array(1533)))[0], 171, 'then three share one');
+});
+test('Govee: a dim light keeps its colour also if its neighbour is dark', async t => {
+  const string = await driver('govee').open({ address: '127.0.0.2', leds: 300 });
+  t.after(() => string.close());
+  const frame = Uint8Array.of(6, 6, 6, ...new Uint8Array(897)), corrected = string.correct(frame);
+  assert.deepEqual([...corrected.subarray(0, 9)], [5, 3, 7, 5, 3, 7, 0, 0, 0], 'halved first, then lifted');
+  const [, sent] = await sentTo(t, 300, corrected);
+  assert.deepEqual(sent.slice(0, 6), [5, 3, 7, 0, 0, 0], 'and sent like that');
+
+  const longer = await driver('govee').open({ address: '127.0.0.2', leds: 600 });
+  t.after(() => longer.close());
+  const faintest = longer.correct(Uint8Array.of(1, 1, 1, ...new Uint8Array(1797)), true);
+  assert.deepEqual([...faintest.subarray(0, 3)], [3, 1, 5], 'one of three, as faint as can be, is still seen');
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {
@@ -180,5 +220,5 @@ test('Govee: notices a string that lost the picture or was switched off', async 
 test('Govee: settings that cannot work are refused', async () => {
   await assert.rejects(driver('govee').open({ leds: 200 }), /address/);
   await assert.rejects(driver('govee').open({ address: '192.0.2.1' }), /LEDs/);
-  await assert.rejects(driver('govee').open({ address: '192.0.2.1', leds: 300 }), /255/);
+  await assert.rejects(driver('govee').open({ address: '192.0.2.1', leds: 0 }), /LEDs/);
 });

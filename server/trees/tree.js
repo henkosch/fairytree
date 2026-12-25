@@ -133,7 +133,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     },
   });
   const selection = openShowSelection({ show, scheduler, live, received, moments, find, wouldFlash: flashing.wouldFlash });
-  const scan = openScan(store, { show, find, ledsNow, setLayout: treeLayout.lookAgain, jobs });
+  const scan = openScan(store, { show, find, ledsNow, sharingTold, setLayout: treeLayout.lookAgain, jobs });
   const setup = openSetup({
     id,
     strings: strings.own,
@@ -198,7 +198,10 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   }
   /** What the player says about this tree (docs/architecture/player-api.md). */
   function hearPlayer({ type, ...what }) {
-    if (type === 'strings') toldStrings = what.strings;
+    if (type === 'strings') {
+      toldStrings = what.strings;
+      if (!isClosed) scan.countAnew();
+    }
     if (type === 'stringFound') {
       strings.found(what);
       hideAddresses();
@@ -224,6 +227,10 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   function ledsNow() {
     const placed = (strings.layout() || livingRoom).strings.map(string => string.points.length);
     return isPlayed ? strings.all().map((_, i) => toldStrings[i]?.leds || placed[i] || USUAL_LEDS) : placed;
+  }
+  /** For each string, how many LEDs next to each other always show one colour; null as long as it is not known. */
+  function sharingTold() {
+    return ledsNow().map((_, i) => toldStrings[i]?.sharing ?? null);
   }
 
   return {

@@ -64,4 +64,6 @@ Minden égő kettes számrendszerben mutatja a sorszámát, negyed másodpercenk
 
 A program először egymásra illeszti a videó összes képkockáját, hogy a kéz remegése ne mossa el a fényeket, aztán leolvassa a sorszámokat. Egyetlen videóból nem derül ki, milyen messze van egy égő. De minden videó ugyanazt a fát mutatja, két égő között adott hosszúságú a vezeték, és az körbe-körbe fut. A program sokféle fát feltekercsel, több és kevesebb menettel, egyik és másik irányba, megnézi őket mindenhonnan, és kiválasztja azokat, amelyek úgy festenének, mint a te videóid. Aztán újra meg újra arrébb tesz egy kicsit minden égőt és minden telefont, amíg minden össze nem illik. Jó videókból a legtöbb égő fél égőtávolságnál is közelebb kerül a valódi helyéhez.
 
+Egyes füzéreken két-három szomszédos égő mindig egyforma színű, ilyenek például a 255 égősnél hosszabb Govee füzérek. Ezek együtt villogják ugyanazt a sorszámot. A program megkeresi a közepüket, és onnan osztja el őket a vezeték mentén.
+
 A program a `server/scan/` mappában van. A `node tools/check-scan.js` olyan fákat filmez le, amelyek csak a számítógépben léteznek, felméri őket, és kiírja, mekkorát tévedett.

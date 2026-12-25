@@ -125,7 +125,7 @@ test('shows the pattern for the time of filming, and what was on comes back', { 
   let { get, post } = await start();
   await post('../show', { id: 'candles', params: { count: 20 } });
   assert.equal((await post('pattern', { on: true, dim: true })).pattern, true);
-  assert.deepEqual((await get('state')).show.params, { level: [24, 24, 24] });
+  assert.deepEqual((await get('state')).show.params, { level: [24, 24, 24], sharing: [1, 1] });
   // Also after a restart in between.
   ({ get, post } = await start());
   assert.equal((await get('scan/state')).pattern, true);
@@ -264,6 +264,7 @@ test('a video that stopped halfway goes after a day, also on a full disk', async
     show: { get: () => ({ id: 'candles' }), set() {} },
     find: () => null,
     ledsNow: () => [30],
+    sharingTold: () => [1],
     setLayout() {},
   });
   try {

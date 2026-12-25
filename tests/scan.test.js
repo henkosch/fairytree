@@ -11,6 +11,8 @@ import { decode } from '../server/scan/worker/decode.js';
 import { haveFfmpeg } from '../server/lib/ffmpeg.js';
 import { TREES, compare, phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { solve } from '../server/scan/worker/solve.js';
+import { forEachLed, togetherOf } from '../server/scan/shared-colours.js';
+import { groupsOf } from '../effects/measuring/scan.js';
 import { film } from '../tools/lib/made-up-film.js';
 import markedTree from '../shared/trees/marked.js';
 import naturalTree from '../shared/trees/natural.js';
@@ -34,6 +36,35 @@ for (const name of ['1x100, few turns', '3x100 from the top', '1x500, dense', '2
       tree.leds,
     );
   });
+
+test('finds the LEDs of strings on which some share a colour', () => {
+  const leds = [375, 100];
+  const sharing = [2, 1];
+  const truth = naturalTree({ leds, turns: 8, seed: 31 });
+  const middles = {
+    strings: truth.strings.map(({ points }, s) => ({
+      points: Array.from({ length: Math.ceil(leds[s] / sharing[s]) }, (_, group) => {
+        const own = points.slice(group * sharing[s], (group + 1) * sharing[s]);
+        return [0, 1, 2].map(axis => own.reduce((sum, point) => sum + point[axis], 0) / own.length);
+      }),
+    })),
+  };
+  const sizes = groupsOf(leds, sharing);
+  assert.deepEqual(sizes, [188, 100]);
+  assert.equal(togetherOf(leds, sharing).length, 288);
+  const groups = solve(viewsOf(middles, [-60, -20, 25, 60]), { sizes });
+  const found = forEachLed(groups, leds, sharing);
+  assert.deepEqual(
+    found.layout.strings.map(string => string.points.length),
+    leds,
+  );
+  assert.equal(found.seen.length, 475);
+  assert.equal(found.seen[374], groups.seen[187], 'the last one is alone');
+  assert.equal(found.seen[375], groups.seen[188], 'the next string');
+  assert.deepEqual(found.layout.strings[1], groups.layout.strings[1], 'nothing changes where each has its own');
+  const { median, most } = compare(found.layout, truth);
+  assert.ok(median < 0.6 && most < 1.2, `median ${median.toFixed(2)}, 90% ${most.toFixed(2)}`);
+});
 
 test('a mirrored result is never handed out silently', () => {
   // A tree one can see through, and two videos from nearly the same side: nothing tells it from its mirror image.
@@ -189,6 +220,30 @@ test('the turns marked by hand give a usable tree', () => {
     const points = markedTree({ leds: [50, 50], marks }).strings.flatMap(s => s.points);
     assert.equal(points.length, 100);
     assert.ok(points.flat().every(Number.isFinite));
+  }
+});
+
+test('reads the middle of LEDs that blink together', { skip: !(await haveFfmpeg()) && 'no ffmpeg here' }, async () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-film-'));
+  const file = path.join(folder, 'film.mp4');
+  try {
+    const truth = naturalTree({ leds: [60], turns: 3 });
+    const [cam] = phonesAround(truth, [0]);
+    await film(truth, cam, file, { seconds: 9, sharing: [2] });
+    const view = await decode(file, 30, () => {}, togetherOf([60], [2]));
+    assert.ok(view.points.length > 12, `${view.points.length} read`);
+    const { points } = viewOf(truth, cam, { noise: 0, wrong: 0, front: 1, behind: 1 });
+    // Either their middle, or the one that can be seen.
+    const ways = view.points.map(({ id, u, v }) => {
+      const [a, b] = points.slice(2 * id, 2 * id + 2);
+      return [{ u: (a.u + b.u) / 2, v: (a.v + b.v) / 2 }, a, b].map(place => [u - place.u, v - place.v]);
+    });
+    // The hand sways, so all are off by the same few pixels.
+    const [byU, byV] = [0, 1].map(axis => ways.map(([middle]) => middle[axis]).sort((a, b) => a - b)[ways.length >> 1]);
+    const off = ways.map(three => Math.min(...three.map(([u, v]) => Math.hypot(u - byU, v - byV))));
+    assert.ok(off.filter(away => away > 5).length <= 1, off.map(away => away.toFixed(0)).join(' '));
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 });
 
