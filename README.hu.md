@@ -12,8 +12,9 @@ Ez a fa történeteket mesél, mert lakik benne valaki. Manók kukucskálnak ki 
 
 Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: Govee, WLED, Twinkly vagy más, amelynek az égői egyenként vezérelhetők. A varázslat többi része a tiéd. Az **Effektműhelyben** fényrétegeket rakhatsz egymásra, amíg olyan fád nem lesz, amilyen senki másnak nincs, az **Effektíróban** pedig bármit megírhatsz, amit elképzelsz, saját szikrákkal, hullámokkal és füsttel. Az eredményt azonnal látod egy 3D-s fán, aztán a valódin is.
 
-<p>
-<img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett: felszálló füstpamacs, huzatban hajladozó gyertyák, az ágak közül pislogó manók és emelkedő víz" width="100%">
+<p align="center">
+<img src="docs/pictures/real.webp" alt="Egy igazi karácsonyfa négyszer egymás mellett: sarki fény, fénypengék, színes fénysíkok és szikrák örvénye járja át az ágait" width="100%">
+<em>Igazi fa két fényfüzérrel, telefonnal filmezve.</em>
 </p>
 
 - **Több mint nyolcvan kész effekt** a kezdéshez, a csendes gyertyafénytől a viharig. Mindegyik átszínezhető.
@@ -36,6 +37,10 @@ Mindehhez egy olyan fényfüzér kell, amilyen talán már ott is van a fádon: 
 - **Effekt mesterséges intelligenciával.** A projektben külön [útmutató](AGENTS.md) van az MI-k számára, így egy kérésből is készülhet új effekt.
 
 ### Kész effektek
+
+<p>
+<img src="docs/pictures/trees.webp" alt="Négy fa egymás mellett: felszálló füstpamacs, huzatban hajladozó gyertyák, az ágak közül pislogó manók és emelkedő víz" width="100%">
+</p>
 
 - **Több mint nyolcvan beépített effekt**, köztük tűz, vihar, sarki fény, tűzijáték, fénypengék és becsapódó üstökösök. Hangulat szerint szűrhetők: nyugis, bulis és éjszakai.
 - **Saját színek és tempó.** Minden effekt átállítható, a módosított változat új néven elmenthető.

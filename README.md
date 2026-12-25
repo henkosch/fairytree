@@ -12,8 +12,9 @@ This tree tells stories, for somebody is living in it. Elves peek out between th
 
 All it takes is a string of lights that may be on your tree already: Govee, WLED, Twinkly or another whose lights can be set one by one. The rest of the magic is yours. In the **effect lab** you stack layers of light until there is a tree that nobody else has, and in the **effect editor** you write whatever you can dream up, with sparks, waves and smoke of your own. You see it at once on a tree in 3D, and then on the real one.
 
-<p>
-<img src="docs/pictures/trees.webp" alt="Four trees side by side: a puff of smoke drifts up, candles bow in a draught, elves blink among the branches, and a tide rises" width="100%">
+<p align="center">
+<img src="docs/pictures/real.webp" alt="A real Christmas tree four times side by side: northern lights, blades of light, sheets of colour and a whirl of sparks go through its branches" width="100%">
+<em>A real tree with two strings of lights, filmed with a phone.</em>
 </p>
 
 - **Over eighty effects** to begin with, from quiet candles to a thunderstorm. Every one can be recoloured.
@@ -36,6 +37,10 @@ All it takes is a string of lights that may be on your tree already: Govee, WLED
 - **Effects by AI.** The project has a [guide written for AI assistants](AGENTS.md), so that a new effect can come from a single request.
 
 ### Effects to begin with
+
+<p>
+<img src="docs/pictures/trees.webp" alt="Four trees side by side: a puff of smoke drifts up, candles bow in a draught, elves blink among the branches, and a tide rises" width="100%">
+</p>
 
 - **More than eighty built-in effects**: fire, thunderstorm, northern lights, fireworks, blades of light, comet impacts and many more. Filter them by mood: calm, party, night.
 - **Your own colours and tempo.** Every effect can be tuned, and your version saved under a new name.

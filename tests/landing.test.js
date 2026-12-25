@@ -81,8 +81,8 @@ test('a search engine and a chat learn what they need, in the language of the pa
 // ------------------------------------------------------------------------- what others give
 const VIDEO_ID = /^[\w-]{11}$/;
 const TOKEN = '0123456789abcdef0123456789abcdef';
-const SOME = { day: '2026-12-31', ids: { cloud: { en: '', hu: '' }, train: { en: 'englishFilm', hu: 'magyar_film' }, fairy: { en: '', hu: '' } } };
-const NONE = { day: '', ids: { cloud: { en: '', hu: '' }, train: { en: '', hu: '' }, fairy: { en: '', hu: '' } } };
+const SOME = { day: '2026-12-31', ids: { cloud: { en: '', hu: '' }, train: { en: 'englishFilm', hu: 'magyar_film' }, fairy: { en: '', hu: '' }, real: { en: '', hu: '' } } };
+const NONE = { day: '', ids: { cloud: { en: '', hu: '' }, train: { en: '', hu: '' }, fairy: { en: '', hu: '' }, real: { en: '', hu: '' } } };
 
 test('the ids of the films and the token of the counter are what they should be, or empty', () => {
   const ids = Object.values(VIDEOS.ids).flatMap(film => Object.values(film)).filter(Boolean);

@@ -12,6 +12,7 @@ export const VIDEOS = {
     cloud: { en: '', hu: '' },
     train: { en: '', hu: '' },
     fairy: { en: '', hu: '' },
+    real: { en: '', hu: '' },
   },
 };
 
