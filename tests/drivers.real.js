@@ -133,6 +133,13 @@ test('Govee: a dim light keeps its colour also if its neighbour is dark', async 
   t.after(() => string.close());
   const frame = Uint8Array.of(6, 6, 6, ...new Uint8Array(897)), corrected = string.correct(frame);
   assert.deepEqual([...corrected.subarray(0, 9)], [5, 3, 7, 5, 3, 7, 0, 0, 0], 'halved first, then lifted');
+  const [, sent] = await sentTo(t, 300, corrected);
+  assert.deepEqual(sent.slice(0, 6), [5, 3, 7, 0, 0, 0], 'and sent like that');
+
+  const longer = await driver('govee').open({ address: '127.0.0.2', leds: 600 });
+  t.after(() => longer.close());
+  const faintest = longer.correct(Uint8Array.of(1, 1, 1, ...new Uint8Array(1797)), true);
+  assert.deepEqual([...faintest.subarray(0, 3)], [3, 1, 5], 'one of three, as faint as can be, is still seen');
 });
 
 test('Govee: the colour correction measured on the real tree', async () => {

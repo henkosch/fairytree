@@ -142,6 +142,15 @@ test('a string less gets its own mode back, and the other plays on', { timeout: 
   assert.equal((await tree.state()).strings.length, 1);
 });
 
+test('a Govee string of 300 LEDs plays, with a colour for every two', { timeout: 120000 }, async () => {
+  const long = { ...entry(one), leds: 300 };
+  assert.equal((await save({ strings: [long] })).status, 200);
+  await eventually('150 colours', () => one.frames.at(-1)?.rgb.length === 450);
+  assert.deepEqual(one.faults, []);
+  assert.equal((await tree.playing()).strings[0].leds, 300);
+  assert.equal((await save({ strings: [entry(one)] })).status, 200);
+});
+
 test('what cannot work is refused, and changes nothing', async () => {
   const strings = await (await fetch(tree.url + 'api/setup')).json();
   for (const bad of [

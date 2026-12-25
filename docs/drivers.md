@@ -72,18 +72,18 @@ Its answer to `devStatus` tells the colour it was given truthfully, also during 
 
 ## Govee strings of more than 255 LEDs
 
-A frame says in one byte how many colours it has, so 255 is the most. On a string of 300 LEDs every two neighbours get one colour, 150 in all, and the string has to spread them over its length. That it does so was not tried by us: our H80C4 have 200 LEDs, and each gets a colour of its own.
+A frame says in one byte how many colours it has, so 255 is the most. On a string of 300 LEDs every two neighbours get one colour, 150 in all, and the string has to spread them over its length. That it does so was not tried by us: our H80C4 have 200 LEDs, and each gets a colour of its own. The phone cannot measure such a string, because it cannot tell the numbers of two LEDs apart that blink as one: [mark the turns by hand](scanning.md).
 
 It also depends on the model how much of a string shows such frames at all. Another project, [Ha-Liday Show](https://github.com/gdeboos/ha-liday-show/blob/main/docs/govee-protocols.md), measured or was told in 2026:
 
 | Model | What shows the frames |
 |---|---|
-| H70C5, 30 m, 300 LEDs | The first 44 LEDs only. More than 44 colours are refused. Nothing they tried got further |
+| H70C5, 30 m, 300 LEDs | The first 44 LEDs only, and a frame of more than 44 colours is not shown at all. Nothing they tried got further |
 | H70C9, 100 m | About a third of the string |
-| H70D1, icicles, 10 m | About the first half, and it spreads the colours over that |
+| H70D1, icicles, 10 m | About the first half, and it spreads the colours over that. 129 colours were shown, 255 were not |
 | H6811, a net of 480 LEDs | About half |
 
-Our program cannot change that. If you have a long string, or any other than the H80C4, [please tell us](https://github.com/henkosch/fairytree/issues/new/choose) the model, the number of LEDs and how far it lights up.
+Our program cannot light up more than that. If nothing of a long string lights up, or only noise, give a smaller number of LEDs in the setup: 188, then 128, then 44. If you have a long string, or any other than the H80C4, [please tell us](https://github.com/henkosch/fairytree/issues/new/choose) the model, the number of LEDs and how far it lights up.
 
 ## Does it fit other lights?
 

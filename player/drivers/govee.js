@@ -127,7 +127,8 @@ async function discover({ timeout = 2000, address } = {}) {
 }
 
 // -------------------------------------------------------------- one string
-/** The same frame, but every `sharing` LEDs next to each other have the same colour: their average. */
+/** The same frame, but every `sharing` LEDs next to each other have the same colour: their average. What was lit in
+ * one of them stays lit. */
 function evened(frame, sharing) {
   if (sharing === 1) return frame;
   const even = new Uint8Array(frame.length), size = 3 * sharing;
@@ -135,7 +136,8 @@ function evened(frame, sharing) {
     const group = frame.subarray(first, first + size);
     for (let c = 0; c < 3; c++) {
       const values = group.filter((_, i) => i % 3 === c), sum = values.reduce((a, b) => a + b, 0);
-      for (let i = c; i < group.length; i += 3) even[first + i] = Math.round(sum / values.length);
+      const mean = sum && Math.max(1, Math.round(sum / values.length));
+      for (let i = c; i < group.length; i += 3) even[first + i] = mean;
     }
   }
   return even;

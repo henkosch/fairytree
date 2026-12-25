@@ -107,7 +107,7 @@ Every way step by step, also Docker, and how it starts by itself: **[Installatio
 | Lights | Status |
 |---|---|
 | Govee H80C4 | Tried: two strings, 400 LEDs in all, from Home Assistant and from Windows |
-| Other Govee strings with LAN Control | Depends on the model, and we have tried none. Of some only a part lights up: of the H70C5 (30 m) the first 44 lights, [others found](docs/drivers.md#govee-strings-of-more-than-255-leds) |
+| Other Govee strings with LAN Control | Depends on the model, and we have tried none. Some can light up only in part: the H70C5 (30 m) its first 44 lights, [others found](docs/drivers.md#govee-strings-of-more-than-255-leds) |
 | WLED | Not tried on a real one yet. Found by the search |
 | Controllers that take DDP, E1.31 (sACN) or Art-Net, such as Falcon or ESPixelStick | Not tried on a real one yet |
 | WS2812 and APA102 LEDs wired to the Raspberry Pi that runs the program | Not tried on a real one yet. Not in Home Assistant or Docker |
