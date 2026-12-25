@@ -1,0 +1,6 @@
+configuration:
+  home_network:
+    name: Az oldal Home Assistant nélkül is
+    description: >-
+      Kikapcsolva: az oldal csak innen nyílik meg, annak, aki belépett a Home Assistantba.
+      Bekapcsolva: az otthoni hálózaton bárki megnyithatja ennek a gépnek a 8765-ös portján is, belépés nélkül.

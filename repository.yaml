@@ -1,0 +1,4 @@
+# With this file Home Assistant takes this repository for a store of apps: there is one, in packaging/homeassistant/.
+name: Magic Fairy Tree
+url: https://github.com/henkosch/fairytree
+maintainer: henkosch

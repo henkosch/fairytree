@@ -1,0 +1,6 @@
+configuration:
+  home_network:
+    name: The page also without Home Assistant
+    description: >-
+      Off: the page opens only from here, for people who have signed in to Home Assistant.
+      On: everybody on your home network can also open it at port 8765 of this computer, without signing in.
