@@ -38,7 +38,7 @@ The tests have to pass, and need no lights:
 | Command | What it does |
 |---|---|
 | `npm test` | the quick ones, about a minute: for while you work |
-| `npm run test:real` | starts servers and players and watches the real clock, one file after the other: some ten minutes, before you send something |
+| `npm run test:real` | starts servers and players and watches the real clock, one file after the other: about half an hour, before you send something |
 | `npm run test:all` | both |
 
 ## Add an effect

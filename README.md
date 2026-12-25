@@ -2,7 +2,13 @@
 
 <img src="docs/pictures/banner.webp" alt="Magic Fairy Tree: three Christmas trees side by side, one in coloured sheets of light, one in candlelight, one in northern lights" width="100%">
 
-**[Try it in your browser](https://fairytree.app/play/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
+**[fairytree.app](https://fairytree.app/)** · **[Try it in your browser](https://fairytree.app/play/)** · [Install](#installation) · [User guide](docs/guide.md) · [Make an effect](docs/effects.md) · [Magyarul](README.hu.md)
+
+[![Tests](https://github.com/henkosch/fairytree/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/henkosch/fairytree/actions/workflows/test.yml)
+[![Installation on Linux, Mac and Windows](https://github.com/henkosch/fairytree/actions/workflows/install.yml/badge.svg?branch=main)](https://github.com/henkosch/fairytree/actions/workflows/install.yml)
+[![Docker image](https://github.com/henkosch/fairytree/actions/workflows/docker.yml/badge.svg?branch=main)](https://github.com/henkosch/fairytree/actions/workflows/docker.yml)
+[![Newest version](https://img.shields.io/github/v/release/henkosch/fairytree?label=version)](https://github.com/henkosch/fairytree/releases/latest)
+[![MIT licence](https://img.shields.io/github/license/henkosch/fairytree)](LICENSE)
 
 </div>
 

@@ -183,12 +183,14 @@ test('the demo has the pages and folders it has in the server', () => {
   assert.equal(fileAt(`${DEMO}/../package.json`), '');
 });
 
-test('everybody who links to the demo knows where it is', () => {
+test('everybody who links to the site knows where it is', () => {
   const within = folder => fs.readdirSync(path.join(ROOT, folder), { recursive: true }).map(name => path.join(folder, name));
+  // The landing page has a folder for each language but English.
+  const folders = [DEMO, 'hu', 'de'];
   const files = [...fs.readdirSync(ROOT), ...['docs', 'frontend', 'packaging'].flatMap(within)];
   const texts = files.filter(file => /\.(md|js|html)$/.test(file));
   assert.ok(texts.some(file => read(file).includes(`${SITE}${DEMO}/`)));
   for (const file of texts) {
-    for (const folder of matches(read(file), /https:\/\/fairytree\.app\/([a-z]+)\//g)) assert.equal(folder, DEMO, file);
+    for (const folder of matches(read(file), /https:\/\/fairytree\.app\/([a-z]+)\//g)) assert.ok(folders.includes(folder), `${file}: ${folder}`);
   }
 });
