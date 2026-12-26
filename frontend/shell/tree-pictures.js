@@ -5,6 +5,8 @@
  * They are only asked for while somebody sees them: not in another tab, not while the
  * picture is scrolled away, stands still or shows something else than the real tree.
  */
+import { isOnLights } from './title.js';
+
 const FADE_S = 1; // when they are not wanted any more
 const HUSH_S = 1.5; // something was chosen here: what still comes is from before that
 
@@ -16,7 +18,7 @@ export function openTreePictures({ view, realTree, news, current, screenOwner, i
 
   function isWanted() {
     const { connection, state, going } = realTree;
-    const isCovered = !!state?.received?.shown || state?.light_show?.phase === 'playing';
+    const isCovered = !!state?.received?.shown || isOnLights(state?.light_show);
     const isSeen = !document.hidden && view.isInSight && !isStill();
     return isSeen && !going && isCovered && !!connection.watchPictures && realTree.plays()
       && current.isInStep() && !screenOwner.guest;

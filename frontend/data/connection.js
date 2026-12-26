@@ -33,7 +33,8 @@
  *                      address, bands }]), whoever speaks (effects/engine/hearing/device-ear.js), or see(null) while
  *                      there is no
  *                      connection for it. Returns what ends it; there with a server
- *   lightShows         shows written to a song: list(), play(id), stop(), song(id), the file; watch(see), what the server
+ *   lightShows         shows written to a song: list(), play(id, from_s), pause(at_s), stop(), strip(id), the picture of a
+ *                      whole one, song(id), the file; watch(see), what the server
  *                      says of them and of the devices that play the music; and for those announce(how), set(listeners)
  *                      and measure(), see api/light-shows; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
@@ -308,7 +309,7 @@ function onServer(first, { tree, all = false, signal }) {
     watchPictures: see => watchStream('pictures', message => message !== LOST && see(message)),
     watchHeard: see => watchStream('heard', message => message !== LOST && message !== OPEN && see(heardIn(message))),
     watchSound: see => watchStream('sound', message => see(message === LOST ? null : devicesIn(message))),
-    lightShows: lightShowRequests({ change, watchStream }),
+    lightShows: lightShowRequests({ change, ofTree: of, watchStream }),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await post(of('mqtt'), settings)).body,

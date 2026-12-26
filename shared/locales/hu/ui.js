@@ -12,6 +12,7 @@ export default {
   tree_plays_other: 'A fát most egy másik program vezérli ({from}).',
   light_show_soon: 'Hamarosan kezdődik a(z) „{name}” fényműsor.',
   light_show_plays: 'A fán a(z) „{name}” fényműsor megy.',
+  light_show_paused: 'A fán a(z) „{name}” fényműsor szünetel.',
   tree_follows_music: 'A fa arra mozog, amit egy másik telefon vagy számítógép hall',
   microphone: 'Amit a mikrofon hall: a mikrofon beállításai',
   tree_your_code: 'A valódi fán a te kódod megy',

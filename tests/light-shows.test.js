@@ -6,10 +6,12 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { drawLightShow } from '../player/drawing/light-show.js';
-import { finishedPictures } from '../server/light-shows/finished.js';
+import { openEditorPictures } from '../player/string/editor-pictures.js';
+import { Interrupted, finishedPictures } from '../server/light-shows/finished.js';
 import { openListeners } from '../server/light-shows/listeners.js';
 import { openLightShowOnTree } from '../server/light-shows/on-tree.js';
 import { isName, readProject } from '../server/light-shows/project.js';
+import { stripOf } from '../server/light-shows/strip.js';
 import { find } from '../server/shows/catalogue.js';
 import { effectsList } from '../tools/lib/effects-list.js';
 import { treeOf } from '../tools/lib/measure.js';
@@ -194,6 +196,85 @@ test('on a tree: every picture once, in time, and it says when it is over', t =>
   assert.deepEqual(tree.over, ['over']);
   assert.equal(lightShow.isOn(), false);
   assert.equal(tree.ended.length, 1);
+});
+
+/** What the player has for each of its pictures at last: what comes once more takes the place of what it had. */
+function waiting({ sent }) {
+  const byNumber = new Map();
+  for (const { from, parts: [{ rgb }] } of sent) {
+    const bytes = Buffer.from(rgb, 'base64');
+    for (let k = 0; k < bytes.length / 6; k++) byNumber.set(from + k, bytes[6 * k]);
+  }
+  return number => byNumber.get(number) ?? null;
+}
+test('somebody goes to another place in it, or lets it stand still: what the player has already is told anew', t => {
+  const tree = openTree(t), { lightShow } = tree, count = 900;
+  const long = { leds: [2], count, flashes_at: null, rgb: Buffer.from(Array.from({ length: count * 6 }, (_, i) => Math.floor(i / 60) + 1)) };
+  lightShow.reserve(why => tree.over.push(why));
+  const moment = lightShow.inStep(103), start = moment - 1.2;
+  lightShow.begin(long, { moment, first: 0 });
+  tree.pass(5);
+  const wanted = tree.time + 0.4, jump = lightShow.goTo({ moment: wanted, first: 600 });
+  assert.ok(jump >= wanted - 1e-6 && jump < wanted + 1 / 30 + 1e-6);
+  const at = Math.round((jump - start) * 30), { from } = tree.sent.at(-1);
+  assert.equal(from, at, 'it has them at once');
+  const picture = waiting(tree);
+  assert.ok(Math.abs(picture(at - 1) - (at - 1 - 36) / 10 - 1) <= 1, 'until then it goes on');
+  assert.ok(picture(at) < 12 && picture(at + 6) > 25 && picture(at + 6) < 45, 'one melts into the other');
+  assert.equal(picture(at + 15), 62);
+
+  tree.pass(2);
+  const stands = lightShow.goTo({ moment: tree.time + 0.4, first: 300, stands: true });
+  tree.pass(60);
+  const still = Math.round((stands - start) * 30);
+  for (const later of [12, 100, 1000]) assert.equal(waiting(tree)(still + later), 31);
+  assert.deepEqual(tree.over, [], 'it is not over while it stands');
+  lightShow.goTo({ moment: tree.time + 0.4, first: 870 });
+  tree.pass(3);
+  assert.deepEqual(tree.over, ['over']);
+});
+test('before it has begun it is dark, wherever somebody goes', t => {
+  const tree = openTree(t), { lightShow } = tree;
+  lightShow.reserve(() => {});
+  const moment = lightShow.inStep(104);
+  lightShow.begin(PICTURES, { moment, first: 0 });
+  assert.ok(Math.abs(lightShow.goTo({ moment: 100.4, first: 45 }) - moment) < 1e-6);
+  tree.pass(4);
+  assert.deepEqual([waiting(tree)(20), waiting(tree)(36), waiting(tree)(50)], [0, 1, 60]);
+});
+
+test('the player: pictures that come once more take the place of those that wait', () => {
+  const pictures = openEditorPictures();
+  const some = (from, count, value) => ({ from, leds: 1, rgb: Buffer.alloc(3 * count, value).toString('base64') });
+  pictures.set({ start: 10 }, 9);
+  pictures.add(some(0, 60, 10), 9);
+  const seen = t_s => pictures.over([[0, 0, 0]], t_s)[0][0];
+  assert.equal(seen(11.1), 10);
+  pictures.add(some(40, 30, 200), 11.1);
+  assert.deepEqual([seen(11.3), seen(11.4), seen(12.1)], [10, 200, 200]);
+});
+
+test('the whole show as one picture: the time from left to right, the tree from the bottom to the top', async () => {
+  const heights = [0, 1], rows = 5, columns = 3, count = 6;
+  const onTree = { ...layout, strings: [{ ...layout.strings[0], points: heights.map(z => [0, 0, 100 * z]) }] };
+  const rgb = Buffer.alloc(count * 6);
+  rgb.set([0, 0, 200], 6 * 1 + 0);       // the lower one in the second picture, the upper one in the last
+  rgb.set([90, 0, 0], 6 * 5 + 3);
+  const strip = await stripOf({ rgb, leds: [2], count }, onTree, { columns, rows });
+  const spots = [];
+  for (let i = 0; i < strip.length; i += 3) if (strip.subarray(i, i + 3).some(Boolean)) spots.push([Math.floor(i / 3 / columns), (i / 3) % columns, ...strip.subarray(i, i + 3)]);
+  assert.deepEqual(spots, [[0, 2, 90, 0, 0], [4, 0, 0, 0, 200]]);
+});
+
+test('one that was given up for another show is made again by whoever still waits for it', async () => {
+  const folder = path.join(ROOT, 'given-up');
+  fs.mkdirSync(folder);
+  let asked = 0;
+  const draw = (...show) => (++asked === 1 ? { scene: 0, problem: { message: 'another one', isInterrupted: true } } : drawLightShow(...show));
+  const how = { folder, treeId: '1', layout, version: '1', draw }, project = read(good);
+  const [givenUp, again] = await Promise.allSettled([finishedPictures(project, how), finishedPictures(project, how)]);
+  assert.ok(givenUp.reason instanceof Interrupted);
+  assert.equal(again.value.leds[0], 40);
 });
 
 test('it ends when nothing may flash any more, if it flashes, and whoever chose something is not told twice', t => {

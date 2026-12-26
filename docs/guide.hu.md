@@ -240,7 +240,7 @@ A LedFx, az xLights és más programok is vezérelhetik a fát. A LedFx-szel a z
 
 ## Fényműsorok
 
-A fényműsort egy zenére írják: minden jelenetnek megvan a maga pillanata, a zene pedig telefonokon és számítógépeken szól. A **Saját effektjeim → Egy zenére írva** oldal felsorolja a meglévőket, ott indíthatók, és ott kapcsolható be, hogy ezen a készüléken is szóljon a zene. Hogyan készül egy ilyen, és mi a teendő, ha késik egy hangszóró: [Fényműsorok](light-shows.hu.md).
+A fényműsort egy zenére írják: minden jelenetnek megvan a maga pillanata, a zene pedig telefonokon és számítógépeken szól. A **Saját effektjeim → Egy zenére írva** oldal képpel együtt felsorolja a meglévőket, ott indíthatók és tekerhetők, és ott kapcsolható be, hogy ezen a készüléken is szóljon a zene. Hogyan készül egy ilyen, és mi a teendő, ha késik egy hangszóró: [Fényműsorok](light-shows.hu.md).
 
 ## Megosztás és videó
 

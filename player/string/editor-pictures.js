@@ -2,7 +2,8 @@
  * and tries it on the real tree (server/inputs/editor-pictures.js). They come numbered, 30 for each
  * second since `start` on our clock, and ahead of time, so a slow Wi-Fi is not
  * seen. The clock alone says which one is due: that keeps the strings in step.
- * When the next one is late the last one stays, and what comes after it blends in.
+ * When the next one is late the last one stays, and what comes after it blends in. Those that come once more, from a
+ * number on, take the place of what was to be shown from there on.
  * At the end the picture that is shown stands still and fades: what is still
  * waiting may be just what somebody wanted to end.
  */
@@ -90,6 +91,7 @@ export function openEditorPictures() {
       since ??= Math.max(start + from / FPS, t);           // later than `start` for a player that was started again
       const isLate = pictures.length && pictures.at(-1).number < Math.floor(numberAt(t));
       if (isLate) stood = { picture: pictureAt(t, FPS), at: t };
+      while (pictures.length > 1 && pictures.at(-1).number >= from) pictures.pop();
       for (let k = 0; k * size < all.length; k++) {
         pictures.push({ number: from + k, rgb: all.subarray(k * size, (k + 1) * size) });
       }

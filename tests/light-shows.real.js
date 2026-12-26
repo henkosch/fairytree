@@ -134,6 +134,52 @@ test('whatever somebody chooses ends it, and so does stopping', HOW, async () =>
   await home.post('light-shows/listener', { id: 'slow', over: true });
 });
 
+/** The numbers of the pictures of the show that a string has shown since then, one after the other. */
+function seenBy(lamp, id, i = 0) {
+  const byBytes = new Map(finished(id).map((picture, number) =>
+    [Buffer.from(picture.subarray(3 * LEDS * i, 3 * LEDS * (i + 1))).toString('hex'), number]));
+  return lamp.frames.map(({ rgb }) => byBytes.get(Buffer.from(rgb).toString('hex')) ?? null);
+}
+test('it stands still, and goes on from another place, on both strings', HOW, async () => {
+  writeShow('long', { seconds: 30, scenes: [{ at: 0, effect: 'aurora', second: 20 }] });
+  await home.post('light-shows/pause', {});
+  assert.equal(await lightShow(), null, 'without one nothing happens');
+  await home.post('light-shows/play', { id: 'long' });
+  await pause(4500);
+  assert.equal((await home.post('light-shows/pause', {})).light_show.phase, 'paused');
+  await pause(1500);
+  for (const lamp of lamps) lamp.frames.length = 0;
+  await pause(1500);
+  const [stands] = seenBy(lamps[0], 'long').slice(-1);
+  assert.ok(stands > 5 && stands < 200, `at ${stands}`);
+  for (const [i, lamp] of lamps.entries()) assert.deepEqual([...new Set(seenBy(lamp, 'long', i))], [stands]);
+
+  await home.post('light-shows/pause', { at_s: 20 });
+  await pause(1500);
+  assert.equal(seenBy(lamps[0], 'long').at(-1), 600);
+  const { light_show } = await home.post('light-shows/play', { id: 'long', from_s: 10 });
+  assert.equal(light_show.phase, 'playing');
+  await pause(1500);
+  for (const [i, lamp] of lamps.entries()) {
+    const now = seenBy(lamp, 'long', i).at(-1);
+    assert.ok(now > 315 && now < 350, `string ${i}: ${now}`);
+  }
+  // Near its end it is over soon, and what was on is seen again.
+  await home.post('light-shows/play', { id: 'long', from_s: 29 });
+  await eventually('it is over', isOver);
+});
+
+test('all of it as one picture, also while another one plays; one to be played goes before', HOW, async () => {
+  writeShow('new-one', { seconds: 60, scenes: [{ at: 0, effect: 'rings', second: 7 }] });
+  const strip = fetch(`${home.url}api/light-shows/strip?id=new-one`);
+  await pause(50);
+  assert.equal((await home.post('light-shows/play', { id: 'two-scenes' })).light_show.phase, 'playing');
+  const answer = await strip, png = Buffer.from(await answer.arrayBuffer());
+  assert.deepEqual([answer.status, answer.headers.get('content-type')], [200, 'image/png']);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1000, 64]);
+  await home.post('light-shows/stop', {});
+});
+
 test('if nothing may flash, one that flashes is not played, and one that plays ends', HOW, async () => {
   writeShow('flashes', { seconds: 5, scenes: [{ at: 0, effect: 'bass_drop', second: 23 }] });
   await home.post('light-shows/play', { id: 'flashes' });

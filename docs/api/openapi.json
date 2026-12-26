@@ -3631,12 +3631,90 @@
         }
       }
     },
+    "/api/light-shows/strip": {
+      "get": {
+        "operationId": "getStrip",
+        "tags": ["Light shows"],
+        "summary": "A whole light show as one picture",
+        "description": "For the tree in `tree`: the time from left to right, the tree from the bottom to the top, and in each spot the brightest colour that is seen there. If the pictures of the show are not made for this tree yet, that is done first, and may take a minute or two; one after the other, and whatever somebody plays goes before.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "The name of its folder in `data/shows`.",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "64 pixels high, and at most 1000 wide.",
+            "content": { "image/png": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": {
+            "description": "It is missing, or no name of a folder. (`id`)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "id" } }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown light show`: There is no folder with this name, or no `show.json` in it. `unknown tree`: There is no tree with the id in `tree`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "unknown light show": { "value": { "error": "unknown light show" } },
+                  "unknown tree": { "value": { "error": "unknown tree" } }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is a mistake in its `show.json`. `place` says where, `what` says what it should be.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
+          },
+          "501": {
+            "description": "One of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no ffmpeg" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/light-shows/play": {
       "post": {
         "operationId": "playLightShow",
         "tags": ["Light shows"],
         "summary": "Plays a light show",
-        "description": "It covers what is on, which goes on below and is seen again afterwards. If its pictures are not made for this tree yet, that is done first, and may take a minute or two. Then the devices that play the music get up to 15 seconds to load it. The answer comes when it is known when the first picture is due: some seconds later. Meanwhile `light_show` in the state says how far it is. Whatever somebody chooses for the tree ends it.",
+        "description": "It covers what is on, which goes on below and is seen again afterwards. If its pictures are not made for this tree yet, that is done first, and may take a minute or two. Then the devices that play the music get up to 15 seconds to load it. The answer comes when it is known when the first picture is due: some seconds later. Meanwhile `light_show` in the state says how far it is. Whatever somebody chooses for the tree ends it. The show that is on already, playing or paused, goes on from `from_s` within half a second, on all its trees and with the music.",
         "parameters": [
           {
             "name": "tree",
@@ -3744,6 +3822,78 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
                 "example": { "error": "no ffmpeg" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/pause": {
+      "post": {
+        "operationId": "pauseLightShow",
+        "tags": ["Light shows"],
+        "summary": "Lets the light show stand still",
+        "description": "On all its trees: they show one picture of it, and the music is silent. `play` goes on. After ten minutes it is over by itself. If none plays, nothing changes.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "at_s": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "At this second of it. Without it where it is just now."
+                  }
+                }
+              },
+              "examples": { "example1": { "value": {} }, "example2": { "value": { "at_s": 35.2 } } }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state of the tree.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
+          },
+          "400": {
+            "description": "the show is not that long. (`at_s`)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "at_s" } }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
               }
             }
           },
@@ -6492,8 +6642,8 @@
           },
           "phase": {
             "type": "string",
-            "enum": ["making", "loading", "playing"],
-            "description": "Its pictures are being made for this tree, the devices are loading the song, or it plays."
+            "enum": ["making", "loading", "playing", "paused"],
+            "description": "Its pictures are being made for this tree, the devices are loading the song, it plays, or it stands still."
           }
         }
       },

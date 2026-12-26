@@ -81,8 +81,8 @@ export const shared = [
       name: NAME,
       phase: {
         type: 'string',
-        enum: ['making', 'loading', 'playing'],
-        description: 'Its pictures are being made for this tree, the devices are loading the song, or it plays.',
+        enum: ['making', 'loading', 'playing', 'paused'],
+        description: 'Its pictures are being made for this tree, the devices are loading the song, it plays, or it stands still.',
       },
     },
   },
@@ -141,6 +141,27 @@ export const requests = {
       default: REFUSED,
     },
   },
+  'GET /api/light-shows/strip': {
+    operationId: 'getStrip',
+    tags: ['Light shows'],
+    summary: 'A whole light show as one picture',
+    description: 'For the tree in `tree`: the time from left to right, the tree from the bottom to the top, and in each ' +
+      'spot the brightest colour that is seen there. If the pictures of the show are not made for this tree yet, that is ' +
+      'done first, and may take a minute or two; one after the other, and whatever somebody plays goes before.',
+    querystring: { type: 'object', required: ['id'], properties: { ...TREE, id: SHOW_ID } },
+    response: {
+      200: {
+        description: '64 pixels high, and at most 1000 wide.',
+        content: { 'image/png': { schema: { type: 'string', format: 'binary' } } },
+      },
+      400: refused({ id: 'It is missing, or no name of a folder.' }),
+      401: NOT_SIGNED_IN,
+      404: UNKNOWN,
+      422: MISTAKE,
+      501: refused({ 'no ffmpeg': 'One of its effects moves to the song, and nothing here can read that.' }),
+      default: REFUSED,
+    },
+  },
   'POST /api/light-shows/play': {
     operationId: 'playLightShow',
     tags: ['Light shows'],
@@ -148,7 +169,8 @@ export const requests = {
     description: 'It covers what is on, which goes on below and is seen again afterwards. If its pictures are not made for ' +
       'this tree yet, that is done first, and may take a minute or two. Then the devices that play the music get up to 15 ' +
       'seconds to load it. The answer comes when it is known when the first picture is due: some seconds later. ' +
-      'Meanwhile `light_show` in the state says how far it is. Whatever somebody chooses for the tree ends it.',
+      'Meanwhile `light_show` in the state says how far it is. Whatever somebody chooses for the tree ends it. The show ' +
+      'that is on already, playing or paused, goes on from `from_s` within half a second, on all its trees and with the music.',
     querystring: { type: 'object', properties: { ...TREE, ...ALL } },
     body: {
       type: 'object',
@@ -173,6 +195,28 @@ export const requests = {
       }),
       422: MISTAKE,
       501: refused({ 'no ffmpeg': 'One of its effects moves to the song, and nothing here can read that.' }),
+      default: REFUSED,
+    },
+  },
+  'POST /api/light-shows/pause': {
+    operationId: 'pauseLightShow',
+    tags: ['Light shows'],
+    summary: 'Lets the light show stand still',
+    description: 'On all its trees: they show one picture of it, and the music is silent. `play` goes on. After ten minutes ' +
+      'it is over by itself. If none plays, nothing changes.',
+    querystring: OF_TREE,
+    body: {
+      type: 'object',
+      properties: {
+        at_s: { type: 'number', minimum: 0, description: 'At this second of it. Without it where it is just now.' },
+      },
+      examples: [{}, { at_s: 35.2 }],
+    },
+    response: {
+      200: NEW_STATE,
+      400: refused({ at_s: 'the show is not that long.' }),
+      401: NOT_SIGNED_IN,
+      404: UNKNOWN_TREE,
       default: REFUSED,
     },
   },

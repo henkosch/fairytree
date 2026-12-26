@@ -19,7 +19,9 @@ Only use music that you may use. In your own living room that is nobody's busine
 
 ## Play it
 
-**My effects → To one song** lists all shows. **Play** starts one. The first time its pictures have to be made for your tree, and that can take a minute or two; they are made again if you change the show or measure the tree anew. If there is a mistake in the file, the list says where.
+**My effects → To one song** lists all shows, each with a picture of the whole of it: the time goes from left to right, the tree from the bottom to the top. The first time that has to be made for your tree, and can take a minute or two; it is made again if you change the show or measure the tree anew. If there is a mistake in the file, the list says where.
+
+The button beside the picture starts a show, and lets it stand still. A white line goes across the picture while it plays: move it, or touch the picture anywhere, and the tree and the music go on from there, on all devices. You can also choose the place before you start it. A show that has stood still for ten minutes is over.
 
 It covers what is on, and afterwards the tree goes on with that. Whatever you choose meanwhile ends the show.
 

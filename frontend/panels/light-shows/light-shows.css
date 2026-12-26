@@ -3,9 +3,84 @@
   padding: 0;
   list-style: none;
 }
-.light-show .row {
+.light-show .time {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+.light-show .track {
   grid-column: 1/-1;
-  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 4px -8px;
+}
+.light-show .silent {
+  grid-column: 1/-1;
+}
+/* The whole show as a picture; the slider of the browser lies in it unseen, and the line shows where it is. */
+.strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 64px;
+  border-radius: 8px;
+  background: #000;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+.strip img,
+.strip input,
+.strip .soon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  pointer-events: none;
+}
+.strip img {
+  border-radius: 8px;
+}
+.strip input {
+  opacity: 0;
+}
+.strip .soon {
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.strip [hidden] {
+  display: none;
+}
+.strip i {
+  position: absolute;
+  inset: -4px auto;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0009, 0 0 8px #000c;
+  pointer-events: none;
+}
+.strip i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0009;
+}
+.strip:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 .light-show[data-plays='true'] {
   border-color: var(--gold);

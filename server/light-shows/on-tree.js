@@ -4,7 +4,9 @@
  *
  * They go to the player a little ahead of their time, and to the pages that are open when they are due.
  *
- * It is dark for a moment before the first one: what was on goes away, and the show comes out of the dark.
+ * It is dark for a moment before the first one: what was on goes away, and the show comes out of the dark. Somebody may
+ * go to another place in it while it plays, or let it stand still: the pictures from then on take the place of those that
+ * are with the player already.
  */
 import { now } from '../../shared/node/clock.js';
 import { log } from '../../shared/node/log.js';
@@ -23,9 +25,12 @@ const CALM_S = 0.8;
 const GONE_S = 0.6;                      // after a fade, until every player has made one more picture
 /** Whoever begins in the middle does not fall into a bright picture. */
 const RISES_S = 1;
+const MELTS_S = 0.4;                      // from one place to another
 
 /** So long before the first picture a show has to be told: until then nothing is left of what was there before. */
 export const NEEDS_S = DARK_S + AHEAD_S + SOON_S + CALM_S + FADE_S;
+/** And so long before it goes on from another place: the devices with the music have to hear of it, too. */
+export const JUMPS_S = 0.4;
 
 /**
  * show             what is on (playback/current-show.js)
@@ -38,8 +43,11 @@ export function openLightShowOnTree({
 }) {
   /** What plays, or null:
    *   over(why)          tells whoever began it that it is over here
-   *   pictures, first    { leds, count, rgb }, and the number of the first that is seen; null until it is known when
+   *   pictures           { leds, count, rgb }; null until it is known when it begins
    *   start, next        when picture 0 for the player is due, the first of the dark, and the next one to be sent
+   *   parts              what the pictures for the player are, from the one with `number` on: those of the show from
+   *                      `first` on, or, if it `stands`, only that one. They melt out of `before`, the bytes of what
+   *                      was seen until then, or null, within `melts` pictures. Before the first part it is dark
    *   shown              the number of the last one that the pages got */
   let playing = null;
   let isHidden = false;                  // something lies over it for a moment
@@ -49,15 +57,21 @@ export function openLightShowOnTree({
   const isOn = () => playing !== null && playing.pictures !== null;
   const DARK = Math.round(DARK_S * FPS);
 
+  const darkness = () => playing.pictures.leds.map(count => Buffer.alloc(3 * count));
+  const mixed = (from, to, share) => to.map((bytes, i) =>
+    Buffer.from(bytes.map((value, k) => Math.round(from[i][k] * (1 - share) + value * share))));
   /** Picture `number` for the player, for each string its bytes. */
   function pictureAt(number) {
-    const { pictures: { leds, rgb }, first, size } = playing, since = number - DARK;
-    if (since < 0) return leds.map(count => Buffer.alloc(3 * count));
-    const share = first > 0 ? Math.min(1, since / (RISES_S * FPS)) : 1;
-    const strings = stringsIn(rgb, (first + since) * size, leds);
-    return share < 1 ? strings.map(bytes => Buffer.from(bytes.map(value => Math.round(value * share)))) : strings;
+    const { pictures: { leds, count, rgb }, parts, size } = playing, part = parts.findLast(one => one.number <= number);
+    if (!part) return darkness();
+    const since = number - part.number, own = Math.min(count - 1, part.stands ? part.first : part.first + since);
+    const strings = stringsIn(rgb, own * size, leds);
+    return part.before && since < part.melts ? mixed(part.before, strings, since / part.melts) : strings;
   }
-  const total = () => DARK + playing.pictures.count - playing.first;
+  function total() {
+    const { number, first, stands } = playing.parts.at(-1);
+    return stands ? Infinity : number + playing.pictures.count - first;
+  }
   const dueNow = () => Math.floor((clock() - playing.start) * FPS + 1e-6);
 
   function send() {
@@ -141,10 +155,23 @@ export function openLightShowOnTree({
     /** From `moment` on (inStep) these pictures are seen, number `first` as the first one. */
     begin(pictures, { moment, first = 0 }) {
       const size = 3 * pictures.leds.reduce((sum, count) => sum + count, 0);
-      Object.assign(playing, { pictures, first, size, start: moment - DARK / FPS, next: 0, shown: null });
+      Object.assign(playing, { pictures, size, start: moment - DARK / FPS, next: 0, shown: null });
+      playing.parts = [{ number: DARK, first, stands: false, before: first > 0 ? darkness() : null, melts: RISES_S * FPS }];
       if (show.get().id === null) gently();
       timers = [setInterval(send, SEND_MS), setInterval(tellOpenPages, PAGE_MS)];
       followMoment();
+    },
+    /** From `moment` on it goes on with picture `first`, or stands still there. Returns that moment as it is for the
+     * lights: a show that has not begun yet begins there. */
+    goTo({ moment, first, stands = false }) {
+      const { start, parts } = playing, number = Math.max(DARK, Math.ceil((moment - start) * FPS - 1e-6));
+      const seen = pictureAt(number);
+      // Of what is over by now nobody needs anything; `seen` holds what is still to be seen of it.
+      const kept = parts.filter((one, i) => one.number < number && !(parts[i + 1]?.number <= dueNow()));
+      playing.parts = [...kept, { number, first, stands, before: seen, melts: MELTS_S * FPS }];
+      playing.next = Math.min(playing.next, number);
+      send();
+      return start + number / FPS;
     },
     /** Nothing may flash from now on. */
     calm() {

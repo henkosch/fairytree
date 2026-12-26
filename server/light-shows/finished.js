@@ -20,6 +20,9 @@ const LINE_END = 10;
 /** By their files: { key, pictures }, a promise of them. */
 const beingMade = new Map();
 
+/** Another show had to be made at once, and this one was given up for it. */
+export class Interrupted extends Error {}
+
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(part), createHash('sha256')).digest('hex');
 
 /** The file, as { key, leds, count, flashes_at, rgb }; null if there is none, or not a whole one. */
@@ -63,9 +66,10 @@ const soundOf = ({ sound, at }) => sound && { name: sound, offset_s: sound === '
  *   layout, version  where the LEDs of that tree are, and which program this is
  *   draw(show, layout)   the player's (docs/architecture/player-api.md)
  *   making()         is called if they have to be made, for that takes a while
- * Resolves to { leds, count, rgb, flashes_at }. A Mistake if an effect makes one.
+ * Resolves to { key, leds, count, rgb, flashes_at }. A Mistake if an effect makes one, or Interrupted.
  */
-export async function finishedPictures(project, { folder, treeId, layout, version, draw, making = () => {} }) {
+export async function finishedPictures(project, how) {
+  const { folder, treeId, layout, version, draw, making = () => {} } = how;
   const { name, music, ...seen } = project, file = path.join(folder, FOLDER, `tree-${treeId}.pictures`);
   const song = music && path.join(folder, music), isSongSeen = seen.scenes.some(({ sound }) => sound === 'music');
   const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '');
@@ -73,7 +77,14 @@ export async function finishedPictures(project, { folder, treeId, layout, versio
   if (kept?.key === key) return kept;
   // Whoever stops a show and starts it again waits for the same pictures.
   const underWay = beingMade.get(file);
-  if (underWay?.key === key) return underWay.pictures;
+  if (underWay?.key === key) {
+    try {
+      return await underWay.pictures;
+    } catch (e) {
+      if (!(e instanceof Interrupted)) throw e;
+      return finishedPictures(project, how);
+    }
+  }
   making();
   const pictures = make(seen, { key, file, song, layout, draw });
   beingMade.set(file, { key, pictures });
@@ -89,6 +100,7 @@ async function make(seen, { key, file, song, layout, draw }) {
   const sounds = await soundsOf(seen, song);
   const show = { ...seen, sounds, scenes: seen.scenes.map(scene => ({ ...scene, sound: soundOf(scene) })) };
   const { problem = null, scene, rgb, ...made } = await draw(show, layout);
+  if (problem?.isInterrupted) throw new Interrupted(problem.message);
   if (problem) throw new Mistake(`scenes[${scene}].effect`, problem.message);
   const finished = { key, ...made, rgb: Buffer.from(rgb, 'base64') };
   await keep(file, finished);

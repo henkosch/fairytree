@@ -8,7 +8,9 @@ import { t } from '../ui/i18n.js';
 import { spoken, titleOf, treeName } from '../ui/names.js';
 import { nameOf } from './show.js';
 
-const ABOUT_LIGHT_SHOW = { making: 'ui.light_show_soon', loading: 'ui.light_show_soon', playing: 'ui.light_show_plays' };
+const ABOUT_LIGHT_SHOW = { making: 'ui.light_show_soon', loading: 'ui.light_show_soon', playing: 'ui.light_show_plays', paused: 'ui.light_show_paused' };
+/** Whether its pictures are to be seen. */
+export const isOnLights = lightShow => lightShow?.phase === 'playing' || lightShow?.phase === 'paused';
 
 /** Whether there is a real tree, and it has said how it is: on the way to another one nobody has yet. */
 export const isKnown = realTree => !!realTree.state && realTree.plays();
@@ -16,7 +18,7 @@ export const isKnown = realTree => !!realTree.state && realTree.plays();
 export function shownOn(realTree) {
   if (!isKnown(realTree)) return null;
   const { live, received, light_show, show } = realTree.state;
-  return live || received?.shown || light_show?.phase === 'playing' ? null : show.id;
+  return live || received?.shown || isOnLights(light_show) ? null : show.id;
 }
 
 /** `codeOnTree()` says whether code written on this page is on the real tree: 'this' that is open, or that

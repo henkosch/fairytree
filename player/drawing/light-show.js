@@ -23,7 +23,7 @@ function openRests() {
   let since = performance.now();
   newest = mine;
   return async () => {
-    if (newest !== mine) throw new Error('another light show was asked for');
+    if (newest !== mine) throw Object.assign(new Error(), { problem: { message: 'another light show was asked for', isInterrupted: true } });
     if (performance.now() - since < WORK_MS) return;
     await pause();
     since = performance.now();
@@ -76,7 +76,8 @@ async function flashesAt(all, { size, count, leds, places, rest }) {
  *
  * Resolves to { leds, count, rgb, flashes_at }: how many LEDs each string has, how many pictures there are, r, g, b of
  * every LED, string after string, picture after picture, in base64, and the second in which it flashes, or null;
- * or to { problem, scene }: which scene made what mistake. Only one is made at a time: another one ends it with a problem.
+ * or to { problem, scene }: which scene made what mistake. Only one is made at a time: another one ends it, with
+ * `isInterrupted` in the problem.
  */
 export async function drawLightShow({ seconds, opening_s, ending_s, scenes, sounds }, onLayout) {
   const layout = usable(onLayout), places = placesOf(layout), leds = places.map(string => string.length);

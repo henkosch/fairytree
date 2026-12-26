@@ -8,19 +8,31 @@ const MADE_MS = 600000;
 /** A song has many megabytes. */
 const LOADED_MS = 120000;
 
-/** `change(path, body, patience)` sends something that answers with the state of the tree. */
-export const lightShowRequests = ({ change, watchStream }) => ({
+async function fileAt(address, signal) {
+  const answer = await fetch(address, { signal });
+  if (answer.ok) return answer;
+  throw Object.assign(new Error(`${address}: ${answer.status}`), { refused: true });
+}
+
+/** `change(path, body, patience)` sends something that answers with the state of the tree; `ofTree(path)` is the address of
+ * something about it. */
+export const lightShowRequests = ({ change, ofTree, watchStream }) => ({
   list: async () => (await ask(of('light-shows'), 15000)).body.shows,
-  play: id => change('light-shows/play', { id }, MADE_MS),
+  /** One that is on already goes on from there. */
+  play: (id, from_s = 0) => change('light-shows/play', { id, from_s }, MADE_MS),
+  /** It stands still where it is, or at that second. */
+  pause: (at_s = null) => change('light-shows/pause', at_s === null ? {} : { at_s }),
+  /** The picture of the whole show on this tree. For a new one it takes as long as making its pictures. */
+  async strip(id, signal) {
+    return (await fileAt(ofTree(`light-shows/strip?id=${encodeURIComponent(id)}`), signal)).blob();
+  },
   stop: () => change('light-shows/stop', {}),
   async song(id) {
-    const address = of(`light-shows/song?id=${encodeURIComponent(id)}`);
-    const answer = await fetch(address, { signal: AbortSignal.timeout(LOADED_MS) });
-    if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
-    return answer.arrayBuffer();
+    return (await fileAt(of(`light-shows/song?id=${encodeURIComponent(id)}`), AbortSignal.timeout(LOADED_MS))).arrayBuffer();
   },
+  /** see(message, made_s): the moment at which it was said, on the clock of the server. */
   watch: see => watchStream('light_show', message => {
-    if (message !== LOST && message !== OPEN) see(JSON.parse(new TextDecoder().decode(message.bytes)));
+    if (message !== LOST && message !== OPEN) see(JSON.parse(new TextDecoder().decode(message.bytes)), message.made_s);
   }),
   announce: async how => (await post(of('light-shows/listener'), how)).body,
   /** Also when the page goes away. */

@@ -12,6 +12,7 @@ export default {
   tree_plays_other: 'Gerade steuert ein anderes Programm den Baum ({from}).',
   light_show_soon: 'Die Lichtshow „{name}“ beginnt gleich.',
   light_show_plays: 'Der Baum spielt die Lichtshow „{name}“.',
+  light_show_paused: 'Die Lichtshow „{name}“ ist auf dem Baum angehalten.',
   tree_follows_music: 'Der Baum bewegt sich zu dem, was ein anderes Telefon oder ein anderer Computer hört',
   microphone: 'Was das Mikrofon hört: zu seinen Einstellungen',
   tree_your_code: 'Dein Code läuft am echten Baum',

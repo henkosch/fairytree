@@ -25,7 +25,7 @@ Azonnal visszatérnek, válasz nincs. Ha baj van, arról esemény jön. Amit oly
 | `setFrameRate(tree, fps)` | Legfeljebb ennyi kép másodpercenként |
 | `setSound(tree, pieces)` | Amit egy mikrofon hall, a hangra mozgó effekteknek: a következő darabok, mindegyik `{ at, level, bass, middle, treble, swell, pitches, flow, beat }` ([music.md](../contracts/music.md#a-piece-of-sound), angolul), az `at` a közös óra szerint. `null`: már senki sem figyel. Amíg nem jön egy sem, és másfél másodperccel az utolsó után az ilyen effekt kitalált ritmusra megy |
 | `showPictures(tree, { parts })` | Kész képek az effekt fölött, azonnal: más program. A `parts` füzérenként egy kép: `{ rgb, eased }`, a színek base64-ben; `eased`: egyenletesre simítva. Amelyik füzérnek nincs, annál `null` |
-| `showPictures(tree, { start, from, parts })` | Ugyanez előre elküldve, próbált kódhoz: `start` óta másodpercenként 30, ezek közül az első a `from` számú; a `parts` elemei `{ rgb, leds }` |
+| `showPictures(tree, { start, from, parts })` | Ugyanez előre elküldve, próbált kódhoz: `start` óta másodpercenként 30, ezek közül az első a `from` számú; a `parts` elemei `{ rgb, leds }`. A `from` számútól kezdve felváltják a még várakozó képeket |
 | `endPictures(tree, { rest_s, fade_s })` | Vissza az effekthez: az utolsó kép `rest_s` ideig áll, aztán elhalványul. `start` megadásával az előre küldött képekre vonatkozik |
 
 ## Kérések

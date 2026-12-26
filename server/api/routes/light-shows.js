@@ -9,8 +9,16 @@ export async function lightShows(app, { home, state }) {
     reply.hijack();
     await sendFile(raw, reply.raw, file);
   });
+  app.get('/light-shows/strip', async ({ query: { id }, tree }, reply) => {
+    const png = await home.lightShows.strip({ id, tree });
+    return reply.type('image/png').header('Cache-Control', 'no-store').send(png);
+  });
   app.post('/light-shows/play', async ({ body: { id, from_s }, tree, targets }) => {
     await home.lightShows.play({ id, from_s, trees: targets });
+    return state(tree);
+  });
+  app.post('/light-shows/pause', async ({ body: { at_s }, tree }) => {
+    home.lightShows.pause({ at_s });
     return state(tree);
   });
   app.post('/light-shows/stop', async ({ tree }) => {

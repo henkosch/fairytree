@@ -1,8 +1,8 @@
-/* The light shows of the home, whether this device plays their music (receiver.js), and all devices that do, with the
+/* The light shows of the home, each with the picture of the whole show, in which one can go to any place (seek-bar.js); whether this device plays their music (receiver.js), and all devices that do, with the
  * delay and the volume of each. Those can be measured with the microphone of this device (measuring.js); nobody has to.
  */
 import { PROJECT } from '../../ui/addresses.js';
-import { addStyles, button, el, nameInput, slider } from '../../ui/dom.js';
+import { addStyles, button, el, iconButton, nameInput, slider } from '../../ui/dom.js';
 import { current } from '../../ui/i18n.js';
 import { spoken } from '../../ui/names.js';
 import { keyed, rebuild } from '../../ui/rebuild.js';
@@ -10,11 +10,12 @@ import { listeningOn } from '../music/listening.js';
 import { whyNoMicrophone } from '../music/microphone.js';
 import { measureThem } from './measuring.js';
 import { receiverHere } from './receiver.js';
+import { clockOf, openSeekBar } from './seek-bar.js';
 
 export const title = 'light_shows.title';
 export const oneTree = true;
 
-const PHASES = { making: 'light_shows.making', loading: 'light_shows.getting_song', playing: 'light_shows.playing' };
+const PHASES = { making: 'light_shows.making', loading: 'light_shows.getting_song', playing: 'light_shows.playing', paused: 'light_shows.paused' };
 const REFUSED = { measuring: 'light_shows.measuring_tree', 'no ffmpeg': 'light_shows.no_ffmpeg' };
 const NO_MICROPHONE = {
   refused: 'music.refused', none: 'music.no_microphone', busy: 'music.microphone_busy', slow: 'music.microphone_slow',
@@ -24,9 +25,9 @@ const DELAYS = { min: -500, max: 2000, step: 5 };
 const VOLUMES = { min: 0, max: 100, step: 1 };
 const DRAG_MS = 150;                     // while a slider is dragged it is sent so often
 const SETTLES_MS = 600;
+const MOVES_MS = 100;                    // so often the line on a playing show goes on
+const SOON_MS = 700, AGAIN_MS = 3000;    // before it says that a picture takes a while, and before it asks once more
 const EACH_S = 4.5, BESIDES_S = 3;       // how long the beeping takes: for each device, and at both ends
-
-const clockOf = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 export function open(box, { connection, page, t }) {
   const styles = addStyles(new URL('./light-shows.css', import.meta.url).href);
@@ -49,15 +50,82 @@ export function open(box, { connection, page, t }) {
       isMissing = true;
     }
     draw();
+    if (shows) loadPictures();
+  }
+
+  // --------------------------------------------------- the pictures of whole shows
+  const bars = new Map();                // by the id of the show: { seconds, bar }
+  const addresses = new Map();           // of their pictures
+  const closing = new AbortController();
+  function barOf({ id, name, seconds }) {
+    if (bars.get(id)?.seconds !== seconds) {
+      const bar = openSeekBar({ name: t('light_shows.position', { name: spoken(name) }), seconds, go: at_s => goTo(id, at_s) });
+      keyed(`seek-${id}`, bar.range);
+      bars.set(id, { seconds, bar });
+      if (addresses.has(id)) bar.setPicture(addresses.get(id));
+    }
+    return bars.get(id).bar;
+  }
+  async function loadPicture(show) {
+    const bar = barOf(show), { id } = show;
+    const saying = setTimeout(() => !addresses.has(id) && bar.say(t('light_shows.drawing')), SOON_MS);
+    try {
+      const file = await lightShows.strip(id, closing.signal);
+      if (!isOpen) return;
+      if (addresses.has(id)) URL.revokeObjectURL(addresses.get(id));
+      addresses.set(id, URL.createObjectURL(file));
+      bar.setPicture(addresses.get(id));
+    } catch (e) {
+      if (!isOpen) return;
+      if (e.refused) return bar.say('');
+      await new Promise(done => setTimeout(done, AGAIN_MS));
+      if (isOpen) return loadPicture(show);
+    } finally {
+      clearTimeout(saying);
+    }
+  }
+  let round = 0;
+  /** One after the other: the server makes only one at a time anyway. */
+  async function loadPictures() {
+    const mine = ++round;
+    for (const show of shows.filter(({ mistake }) => !mistake)) {
+      if (isOpen && mine === round) await loadPicture(show);
+    }
   }
 
   // ------------------------------------------------------------------- the shows
-  const onTree = () => page.state()?.light_show ?? null;
+  /** The one on this tree: what the server says at once, or else what it said last of the tree. */
+  function onTree() {
+    const { home: { show }, isTold } = receiver.now, state = page.state();
+    if (!isTold) return state?.light_show ?? null;
+    // With a single tree nobody says which.
+    return show && (!state?.tree || show.trees.includes(state.tree)) ? show : null;
+  }
+  let before = null;                     // { id, phase } of the one that was on
+  /** The line goes along, back to the beginning when a show is over. */
+  function move() {
+    const now = onTree(), at_s = receiver.position_s();
+    if (now && at_s !== null) bars.get(now.id)?.bar.show(at_s);
+    if (before && before.id !== now?.id) bars.get(before.id)?.bar.show(0);
+    // It was read anew, and may be another one than before.
+    if (now?.phase === 'playing' && before?.id === now.id && before.phase !== 'playing' && before.phase !== 'paused') look();
+    before = now && { id: now.id, phase: now.phase };
+  }
+  async function goTo(id, at_s) {
+    const now = onTree();
+    if (now?.id !== id) return;
+    if (now.phase === 'playing') await play({ id });
+    if (now.phase === 'paused') await lightShows.pause(at_s).catch(() => {});
+  }
+  async function pause() {
+    await lightShows.pause().catch(() => {});
+    draw(true);
+  }
   async function play({ id }) {
     trouble = null;
     draw(true);
     try {
-      await lightShows.play(id);
+      await lightShows.play(id, bars.get(id).bar.at_s());
     } catch (e) {
       // Without an answer the state says how it goes on; and somebody else may have chosen something.
       if (!e.refused || e.reason === 'changed meanwhile') return;
@@ -72,18 +140,30 @@ export function open(box, { connection, page, t }) {
     await lightShows.stop().catch(() => {});
     draw(true);
   }
-  function showRow({ id, name, seconds, music, mistake }) {
-    const now = onTree(), isOn = now?.id === id, title_ = spoken(name);
-    const about = mistake ? '' : [clockOf(seconds), music ? '' : t('light_shows.no_music')].filter(Boolean).join(' · ');
-    const playIt = button(t('light_shows.play'), () => play({ id }), 'plain main');
-    playIt.setAttribute('aria-label', t('light_shows.play_it', { name: title_ }));
-    const act = isOn ? button(t('light_shows.stop'), stop) : playIt;
+  function mainButton({ id, name }, phase) {
+    const title_ = { name: spoken(name) }, isPlaying = phase === 'playing';
+    const control = isPlaying
+      ? iconButton('pause', t('light_shows.pause_it', title_), pause)
+      : iconButton('play', t('light_shows.play_it', title_), () => play({ id }));
+    control.disabled = phase === 'making' || phase === 'loading';
+    return keyed(`play-${id}`, control);
+  }
+  function showRow(show) {
+    const { id, name, music, mistake } = show, now = onTree(), isOn = now?.id === id;
+    if (mistake) {
+      return el(
+        'li', { className: 'item light-show' },
+        el('b', {}, spoken(name)), el('p', { className: 'wrong' }, t('light_shows.mistake', mistake)),
+      );
+    }
+    const { strip, time } = barOf(show);
     const row = el(
       'li', { className: 'item light-show' },
-      el('b', {}, title_), el('span', {}, about),
-      mistake ? el('p', { className: 'wrong' }, t('light_shows.mistake', mistake)) : null,
+      el('b', {}, spoken(name)), time,
+      el('div', { className: 'track' }, mainButton(show, isOn ? now.phase : null), strip),
+      music ? null : el('span', { className: 'silent' }, t('light_shows.no_music')),
       isOn ? el('span', { role: 'status' }, t(PHASES[now.phase])) : null,
-      mistake ? null : el('div', { className: 'row' }, keyed(`play-${id}`, act)),
+      isOn ? keyed(`stop-${id}`, button(t('light_shows.stop'), stop, 'plain')) : null,
     );
     row.dataset.plays = isOn;
     return row;
@@ -239,17 +319,21 @@ export function open(box, { connection, page, t }) {
     settle();
   }
   const press = ({ target }) => {
-    isDragging = target.matches('input[type=range]');
+    isDragging = !!target.closest('input[type=range], .strip');
   };
   box.addEventListener('pointerdown', press);
   for (const what of ['pointerup', 'pointercancel']) addEventListener(what, letGo);
 
   draw();
   look();
+  const moving = setInterval(move, MOVES_MS);
   const ends = [receiver.watch(connection), receiver.listen(() => draw()), page.listen(() => draw()), styles.remove];
   return () => {
     isOpen = false;
     clearTimeout(settling);
+    clearInterval(moving);
+    closing.abort();
+    for (const address of addresses.values()) URL.revokeObjectURL(address);
     measuring?.ending.abort();
     box.removeEventListener('pointerdown', press);
     for (const what of ['pointerup', 'pointercancel']) removeEventListener(what, letGo);

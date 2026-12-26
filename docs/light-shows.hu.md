@@ -19,7 +19,9 @@ Csak olyan zenét használj, amelyet szabad. A saját nappalidban ez senkire sem
 
 ## Lejátszás
 
-A **Saját effektjeim → Egy zenére írva** oldal sorolja fel az összes műsort. A **Lejátszás** gombbal indul. Első alkalommal el kell készülniük a képeinek a te fádhoz, és ez egy-két percig is eltarthat. Ha módosítod a műsort, vagy újra beméred a fát, megint elkészülnek. Ha hiba van a fájlban, a lista megmutatja, hol.
+A **Saját effektjeim → Egy zenére írva** oldal sorolja fel az összes műsort, mindegyiket az egész műsor képével: balról jobbra telik az idő, lentről felfelé látszik a fa. Első alkalommal ennek el kell készülnie a te fádhoz, és ez egy-két percig is eltarthat. Ha módosítod a műsort, vagy újra beméred a fát, megint elkészül. Ha hiba van a fájlban, a lista megmutatja, hol.
+
+A kép melletti gomb indítja és szünetelteti a műsort. Lejátszás közben egy fehér vonal halad végig a képen: húzd odébb, vagy érintsd meg a képet bárhol, és a fa is, a zene is onnan folytatja, minden készüléken. A helyet indítás előtt is kiválaszthatod. A tíz percig szüneteltetett műsor véget ér.
 
 A műsor elfedi, ami éppen megy, utána pedig a fa azt folytatja. Ha közben bármi mást választasz, a műsor véget ér.
 

@@ -41,6 +41,7 @@ function openReceiver() {
   let seen = 0;                          // the last change that came from elsewhere
   let requests = null;                   // connection.lightShows
   let home = NOTHING;                    // what the server said last
+  let ahead_then_s = 0;                  // and by that how far its clock is ahead of ours, more or less
   let watchers = 0;
   let unwatch = null;
   let on = null;                         // while it plays the music: { context, audioClock, player, timers }
@@ -70,8 +71,9 @@ function openReceiver() {
       await new Promise(done => setTimeout(done, SOON_MS));
     }
   }
-  function hear(message) {
+  function hear(message, made_s) {
     home = message;
+    ahead_then_s = made_s - seconds();
     const wanted = home.listeners.find(one => one.id === id)?.wanted ?? null;
     if (wanted && wanted.number !== seen) {
       seen = wanted.number;
@@ -198,6 +200,7 @@ function openReceiver() {
       const { show } = home;
       return {
         id, name, delay_s, volume, home, isOn: !!on,
+        isTold: home !== NOTHING,
         /** The browser does not let it sound: after a call, for example, somebody has to press something again. */
         isHeldBack: !!on && on.context.state !== 'running',
         trouble: show && song?.key === show.song ? song.trouble : '',
@@ -224,6 +227,14 @@ function openReceiver() {
     askTheTime: tell,
     /** What the clock of the server is ahead of this page's; null while nobody knows. */
     ahead_s: () => serverClock.ahead_s(seconds()),
+    /** At which second the light show is; null if there is none, or it has not begun yet. */
+    position_s() {
+      const { show } = home;
+      if (!show || !['playing', 'paused'].includes(show.phase)) return null;
+      if (show.phase === 'paused') return show.from_s;
+      const now_s = seconds() + (serverClock.ahead_s(seconds()) ?? ahead_then_s);
+      return Math.min(show.seconds, show.from_s + Math.max(0, now_s - show.starts_s));
+    },
     /** On this page's clock: when the beginning of the song came, or will come, out of the loudspeaker, as far as the page
      * can know; null while it does not play. */
     beginning() {

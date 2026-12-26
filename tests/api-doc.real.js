@@ -250,6 +250,12 @@ test('light shows', HOW, async () => {
   while (!told) told = take((await reader.read()).value).find(({ kind }) => kind === KINDS.lightShow);
   const { show } = JSON.parse(new TextDecoder().decode(told.bytes));
   await reader.cancel();
+  assert.equal((await ask('pauseLightShow')).light_show.phase, 'paused');
+  await ask('pauseLightShow', { fields: { at_s: 999 }, status: 400 });
+  assert.equal((await ask('playLightShow', { fields: { from_s: 2 } })).light_show.phase, 'playing');
+  assert.match(await ask('getStrip', { query: { id: show.id } }), /PNG/);
+  await ask('getStrip', { query: { id: 'nobody' }, status: 404 });
+  assert.equal((await ask('getStrip', { query: { id: 'wrong' }, status: 422 })).place, 'scenes[0].effect');
   assert.match(await ask('getSong', { query: { id: show.id } }), /^ID3/);
   await ask('getSong', { query: { id: 'nobody' }, status: 404 });
   assert.equal((await ask('stopLightShow')).light_show, null);

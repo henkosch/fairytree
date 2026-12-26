@@ -43,7 +43,7 @@ before(async () => {
 
 /** With a real key: a browser lets a page make a sound only when somebody has pressed something. */
 async function press(page, text) {
-  await page.run(`[...document.querySelectorAll('#toolBox button')].find(one => one.textContent.trim() === ${JSON.stringify(text)}).focus()`);
+  await page.run(`[...document.querySelectorAll('#toolBox button')].find(one => (one.getAttribute('aria-label') ?? one.textContent.trim()) === ${JSON.stringify(text)}).focus()`);
   await page.press('Enter');
 }
 const has = text => `document.querySelector('#toolBox')?.textContent.includes(${JSON.stringify(text)})`;
@@ -71,7 +71,10 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   }
   const [one, two] = pages;
   await one.wait(has('Two'));
-  await press(one, 'Play');
+  const strip = "document.querySelector('#toolBox .strip img')";
+  await two.wait(`${strip}?.naturalWidth > 0`);
+  assert.deepEqual(await two.run(`[${strip}.naturalWidth, ${strip}.naturalHeight]`), [750, 64]);
+  await press(one, 'Play “Evening”');
   for (const page of pages) await page.wait(beginning);
   await one.wait(has('Playing now'));
 
@@ -88,6 +91,36 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   }
   assert.ok(Math.max(...apart) < 0.02, `apart: ${apart.map(value => value.toFixed(4))}`);
   assert.ok(Math.max(...fromLights) < 0.02, `from the lights: ${fromLights.map(value => value.toFixed(4))}`);
+
+  // A finger on the picture of the show: the lights and the music go on from there, on all pages.
+  const place = `(async () => ${RECEIVER}.position_s())()`;
+  const box = await one.run(`(() => {
+    const { x, y, width } = document.querySelector('.strip').getBoundingClientRect();
+    return { x, y, width };
+  })()`);
+  const touch = (what, share) => one.mouse(what, box.x + share * box.width, box.y + 20);
+  await touch('Pressed', 0.5);
+  await touch('Moved', 0.1);
+  assert.ok(await one.run(place) > 10, 'not before it is let go');
+  await touch('Released', 0.1);
+  await two.wait(`(async () => { const at = await ${place}; return at > 2.4 && at < 6; })()`);
+  await pause(1500);
+  const [here, there] = await Promise.all(pages.map(page => page.run(beginning)));
+  const { starts_s, from_s } = await one.run(`(async () => ${RECEIVER}.now.home.show)()`);
+  assert.ok(Math.abs(here - there) < 0.02, `apart: ${here - there}`);
+  assert.ok(Math.abs(here - (starts_s - from_s - ahead_s)) < 0.02, 'with the lights');
+
+  // It stands still, also at another place, and goes on from there.
+  await press(two, 'Pause “Evening”');
+  for (const page of pages) await page.wait(`(async () => (await ${beginning}) === null && ${RECEIVER}.now.home.show.phase === 'paused')()`);
+  if (process.env.PICTURES) await one.shot(path.join(process.env.PICTURES, 'shows-paused.png'));
+  const stood = await one.run(place);
+  await one.run("document.querySelector('.strip input').focus()");
+  await one.press('ArrowRight');
+  await two.wait(`(async () => (await ${place}) > ${stood})()`);
+  assert.equal(await two.run(`(async () => ${RECEIVER}.now.home.show.phase)()`), 'paused');
+  await press(one, 'Play “Evening”');
+  for (const page of pages) await page.wait(beginning);
 
   // One is set to be late from the other page: it begins so much sooner.
   await two.run(`(async () => {

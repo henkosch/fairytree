@@ -240,7 +240,7 @@ LedFx, xLights and others can play on the tree, too. With LedFx the lights follo
 
 ## Light shows
 
-A light show is written to one song: every scene has its moment, and phones and computers play the music. **My effects → To one song** lists those you have, starts them, and lets this device play the music. How to make one, and what to do if a loudspeaker is late: [Light shows](light-shows.md).
+A light show is written to one song: every scene has its moment, and phones and computers play the music. **My effects → To one song** lists those you have with a picture of each, starts them, goes to any place in them, and lets this device play the music. How to make one, and what to do if a loudspeaker is late: [Light shows](light-shows.md).
 
 ## Sharing and video
 
