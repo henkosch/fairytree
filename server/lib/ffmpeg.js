@@ -21,6 +21,15 @@ export const reading = file => [
   '-i', file,
 ];
 
+const MOST_PIXELS = 3840 * 2160;
+/** The same for a film that somebody made for a light show: the kinds that programs write, too, and single pictures. */
+export const readingFilm = file => [
+  '-max_pixels', String(MOST_PIXELS),
+  '-protocol_whitelist', 'file',
+  '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,gif,apng,png_pipe,jpeg_pipe',
+  '-i', file,
+];
+
 /** Whether it is there at all. */
 export const haveFfmpeg = () => new Promise(resolve => {
   const ff = spawn(ffmpeg(), ['-version'], { stdio: 'ignore', windowsHide: true });
