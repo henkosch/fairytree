@@ -46,7 +46,11 @@ async function openPage(open) {
   await page.wait(plays(sea.title));
   return { page, candles: candles.title, sea: sea.title };
 }
-const hasNoErrors = page => assert.deepEqual(page.errors.filter(error => !(without3D && /3D|WebGL/.test(error))), []);
+/** `known`: the browser notes a request that is refused, too. */
+function hasNoErrors(page, known = null) {
+  const others = page.errors.filter(error => !(without3D && /3D|WebGL/.test(error)) && !known?.test(error));
+  assert.deepEqual(others, []);
+}
 
 test('back from a light show leads to what was on before it, and forward to the show again', HOW, () => withChrome(async open => {
   const { page, candles, sea } = await openPage(open);
@@ -109,9 +113,11 @@ test('going back to a light show puts it on the tree where it was left, standing
   await page.wait(says('next', 'Next: Evening'));
   fs.renameSync(folder, `${folder}-away`);
   await press(page, 'next');
-  await page.wait(`!${says('next', 'Next: Evening')}`);
+  await page.wait(`!(${says('next', 'Next: Evening')})`);
+  await pause(500);                      // and that is how it stays
+  assert.equal(await page.run(says('next', 'Next: Evening')), false);
   assert.equal((await home.state()).show.id, 'sea');
   assert.equal(await lightShow(), null);
   fs.renameSync(`${folder}-away`, folder);
-  hasNoErrors(page);
+  hasNoErrors(page, /404 .*light-shows\/still/);
 }, { home: home.url }));
