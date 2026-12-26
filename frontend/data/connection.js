@@ -146,7 +146,8 @@ function onServer(first, { tree, all = false, signal }) {
     // Home Assistant has asked already who it is, and here is no other way in.
     password: first.home_assistant !== 'only',
   };
-  const { watchLightShow, ...events } = eventTopics(openEventChannel({ of }));
+  const { subscribe, sayWho } = openEventChannel({ of });
+  const { watchLightShow, ...events } = eventTopics(subscribe);
   let tell = () => {};
   const said = openLastState(first);
   let answers = true;
@@ -304,7 +305,7 @@ function onServer(first, { tree, all = false, signal }) {
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
     ...events,
-    lightShows: lightShowRequests({ change, ofTree: of, watchLightShow }),
+    lightShows: lightShowRequests({ change, ofTree: of, watchLightShow, sayWho }),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await post(of('mqtt'), settings)).body,

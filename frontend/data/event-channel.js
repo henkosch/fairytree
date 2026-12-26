@@ -11,9 +11,13 @@
  * again and again instead, which gives fewer of them. And nothing piles up: if the way is too
  * slow for all of them, they come later and later. Then the page begins anew, with fewer a
  * second.
+ *
+ * A page may say who it is. Then the server knows whether it is still there (server/lib/presence.js), and nobody needs a
+ * sign of life of their own.
  */
 import { TOPICS, openMessages } from '../../shared/event-messages.js';
 import { guarded } from './announcer.js';
+import { post } from './ask.js';
 import { signInAgain } from './sign-in-again.js';
 
 const RATES = [30, 15, 8, 4]; // messages a second, on ever slower ways
@@ -30,6 +34,7 @@ const ONE_BY_ONE_MS = 90; // between two questions,
 const QUIET_S = 2; // or when nothing has changed for so long,
 const QUIET_MS = 1000; // so much
 const PATIENCE_MS = 5000; // for an answer with single messages
+const HERE_S = 3; // not more often it says that it is still there; something to answer comes every four seconds at least
 
 const seconds = () => performance.now() / 1000;
 
@@ -69,9 +74,14 @@ function openPace() {
 
 /** `of(path)` is the whole address of a request, with the tree in it.
  *
- * Returns subscribe(topic, hear, follow). `topic` is a name in TOPICS. hear(message) gets its messages, { kind, made_s,
- * bytes } (shared/event-messages.js): first how things are, then what is new, and nothing old after it. follow(isOpen)
- * hears whether anything can come at all, whenever that is another answer than before. Returns what ends both. */
+ * subscribe(topic, hear, follow)   `topic` is a name in TOPICS. hear(message) gets its messages, { kind, made_s, bytes }
+ *                   (shared/event-messages.js): first how things are, then what is new, and nothing old after it.
+ *                   follow(isOpen) hears whether anything can come at all, whenever that is another answer than before.
+ *                   Returns what ends both
+ * sayWho(who, note)   from now on the server knows that `who` is here, for as long as somebody subscribes to anything.
+ *                   note({ sent_s, received_s, answered_s, got_s }) says every few seconds what time it was there, for
+ *                   whoever needs that: the first and the last on the clock of this page. Returns what ends it: then the
+ *                   server knows at once */
 export function openEventChannel({ of }) {
   const subscribers = new Map(); // topic -> those who want it: { hear, follow, knows }, the last being what follow() was told
   // Each of the two is the AbortController of an answer that is read (listen), or of questions one by one (askAgainAndAgain).
@@ -80,12 +90,18 @@ export function openEventChannel({ of }) {
   let renewAt = 0; // in seconds: then the next one is to be begun
   let isOneByOne = false;
   let comeInPieces = false; // they have, on this page: then they can
-  let asked = ''; // the topics that were asked for last
+  let asked = ''; // what was wanted when it was asked last
   let timer = 0;
   let changing = 0;
   const pace = openPace();
+  let me = null; // { who, note, said_s }, if the page says who it is, and when it has last said so
 
-  const wanted = () => [...subscribers.keys()].sort().join();
+  /** What to ask for: the topics, and who asks. */
+  function wanted() {
+    if (!subscribers.size) return '';
+    const topics = [...subscribers.keys()].sort().join();
+    return `what=${topics}${me ? `&who=${encodeURIComponent(me.who)}` : ''}`;
+  }
   /** A message without a topic belongs to the channel: all is well. */
   function tell(message) {
     const topic = Object.keys(TOPICS).find(name => TOPICS[name].includes(message.kind));
@@ -99,7 +115,7 @@ export function openEventChannel({ of }) {
     }
   }
   async function ask(path, signal) {
-    const answer = await fetch(of(`stream?what=${asked}&${path}`), { signal });
+    const answer = await fetch(of(`stream?${asked}&${path}`), { signal });
     if (answer.status === 401) return signInAgain();
     if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
     return answer;
@@ -174,6 +190,26 @@ export function openEventChannel({ of }) {
     return mine;
   }
 
+  // ---------------------------------------------------------------- who is here
+  /** In answer to what comes, not with a timer: see arrive(). And who hears nothing any more must not seem to be there. */
+  async function sayHere() {
+    const sent_s = seconds();
+    if (!me || sent_s - me.said_s < HERE_S) return;
+    const { who, note } = me;
+    me.said_s = sent_s;
+    try {
+      const { body: { received_s, sent_s: answered_s } } = await post(of('stream/here'), { who });
+      note({ sent_s, received_s, answered_s, got_s: seconds() });
+    } catch (e) {
+      /* there will be another one soon */
+    }
+  }
+  /** Also when the page is just being closed. */
+  function sayGoodbye() {
+    const headers = { 'Content-Type': 'application/json' }, body = JSON.stringify({ who: me.who, over: true });
+    fetch(of('stream/here'), { method: 'POST', headers, body, keepalive: true }).catch(() => {});
+  }
+
   // ---------------------------------------------------------------- one or the other
   const isInUse = mine => way === mine || coming === mine;
   function begin(open = isOneByOne ? askAgainAndAgain : listen) {
@@ -194,6 +230,7 @@ export function openEventChannel({ of }) {
     // Before the server ends the answer; and whoever asks for one after the other sees whether the pieces come by now.
     // Not with a timer: in a page that nobody looks at, a browser may let it wait for a minute.
     if (way === mine && !coming && seconds() > renewAt) begin(listen);
+    sayHere();
   }
   /** It is over with this one, or it never began. */
   function fail(mine) {
@@ -226,18 +263,31 @@ export function openEventChannel({ of }) {
     }, TOGETHER_MS);
   }
 
-  return (topic, hear, follow = () => {}) => {
-    // A mistake in there does not end the connection for all the others.
-    const mine = { hear: guarded(hear), follow: guarded(follow), knows: null };
-    if (!subscribers.has(topic)) subscribers.set(topic, new Set());
-    else if (way) tellWhetherOpen(true, [mine]);
-    subscribers.get(topic).add(mine);
-    change();
-    return () => {
-      const others = subscribers.get(topic);
-      if (!others?.delete(mine) || others.size) return;
-      subscribers.delete(topic);
+  return {
+    subscribe(topic, hear, follow = () => {}) {
+      // A mistake in there does not end the connection for all the others.
+      const mine = { hear: guarded(hear), follow: guarded(follow), knows: null };
+      if (!subscribers.has(topic)) subscribers.set(topic, new Set());
+      else if (way) tellWhetherOpen(true, [mine]);
+      subscribers.get(topic).add(mine);
       change();
-    };
+      return () => {
+        const others = subscribers.get(topic);
+        if (!others?.delete(mine) || others.size) return;
+        subscribers.delete(topic);
+        change();
+      };
+    },
+    sayWho(who, note = () => {}) {
+      me = { who, note: guarded(note), said_s: -Infinity };
+      globalThis.addEventListener?.('pagehide', sayGoodbye);
+      change();
+      return () => {
+        sayGoodbye();
+        globalThis.removeEventListener?.('pagehide', sayGoodbye);
+        me = null;
+        change();
+      };
+    },
   };
 }

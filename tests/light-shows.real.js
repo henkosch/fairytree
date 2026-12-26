@@ -131,7 +131,7 @@ test('whatever somebody chooses ends it, and so does stopping', HOW, async () =>
   await eventually('it waits for the song', async () => (await lightShow())?.phase === 'loading');
   await home.post('show', { id: 'sea' });
   assert.deepEqual(await playing, { status: 409, error: 'changed meanwhile' });
-  await home.post('light-shows/listener', { id: 'slow', over: true });
+  await home.post('stream/here', { who: 'slow', over: true });
 });
 
 /** The numbers of the pictures of the show that a string has shown since then, one after the other. */
@@ -223,7 +223,7 @@ test('a device gets the song, the time and the moment when it begins', HOW, asyn
   assert.deepEqual([kitchen.delay_s, kitchen.wanted.delay_s, kitchen.volume], [0.25, 0.25, 1]);
   const beeping = await home.post('light-shows/measure', {});
   assert.deepEqual(beeping.order, ['kitchen', 'kitchen', 'kitchen']);
-  await home.post('light-shows/listener', { id: 'kitchen', over: true });
+  await home.post('stream/here', { who: 'kitchen', over: true });
   await eventually('it is gone', () => !messages.at(-1).listeners.length);
   leaving.abort();
   await reading;

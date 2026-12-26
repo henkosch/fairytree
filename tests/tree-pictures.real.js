@@ -296,7 +296,7 @@ test('on a slow way there are fewer pictures, and none of them is old', HOW, asy
   const way = await openNarrowWay(14000);
   t.after(way.close);
   const seen = [];
-  const subscribe = openEventChannel({ of: what => `${way.url}api/${what}` });
+  const { subscribe } = openEventChannel({ of: what => `${way.url}api/${what}` });
   const stop = subscribe('pictures', ({ made_s }) => seen.push({ made_s, late: now() - made_s }));
   t.after(stop);
   await pause(25000);

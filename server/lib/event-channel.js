@@ -11,6 +11,7 @@ import { now } from '../../shared/node/clock.js';
 import { USUAL_RATE } from '../../shared/frame-rate.js';
 import { KINDS, messageOf } from '../../shared/event-messages.js';
 import { Refused } from './http.js';
+import { openPresence } from './presence.js';
 
 const MOST_VIEWERS = 32;                 // answers at a time, in the whole home
 const EARLY_S = 0.005;                   // they do not come evenly: so much too early is on time
@@ -99,6 +100,7 @@ function openViewer({ topics, fps, clock, send, over }) {
 
 export function openEventChannel({ clock = now } = {}) {
   const viewers = new Map();             // the answer to each page -> its viewer
+  const presence = openPresence({ clock });
   const close = res => {
     viewers.get(res)?.close();
     viewers.delete(res);
@@ -109,26 +111,36 @@ export function openEventChannel({ clock = now } = {}) {
     res.end();
     setTimeout(() => res.destroy(), LEAVES_MS).unref?.();
   }
-  function begin(res, topics, fps) {
+  function begin(res, { topics, fps, who }) {
     const send = (bytes, done) => res.write(bytes, done);
-    viewers.set(res, openViewer({ topics, fps, clock, send, over: () => end(res) }));
+    const viewer = openViewer({ topics, fps, clock, send, over: () => end(res) });
+    const disconnect = who === null ? () => {} : presence.connect(who, () => end(res));
+    viewers.set(res, {
+      close() {
+        viewer.close();
+        disconnect();
+      },
+    });
     res.on('close', () => close(res));
   }
   return {
     /** The answer to a page: only the newest message of each topic, or { begin(res) }, which writes them into an answer
-     * without an end, `fps` of each a second at most, until the page goes away. */
-    watch({ topics, fps = USUAL_RATE, isOne = false }) {
+     * without an end, `fps` of each a second at most, until the page goes away. `who` it is, if it says so. */
+    watch({ topics, fps = USUAL_RATE, isOne = false, who = null }) {
+      if (who !== null) presence.hear(who);
       if (isOne) {
         for (const topic of topics) topic.asked();
         return Buffer.concat([messageOf({ kind: KINDS.alive, made_s: clock() }), ...topics.map(topic => topic.newest()).filter(Boolean)]);
       }
       if (viewers.size >= MOST_VIEWERS) throw new Refused(429, 'too many');
-      return { begin: res => begin(res, topics, fps) };
+      return { begin: res => begin(res, { topics, fps, who }) };
     },
     /** Ends all of them; a page that still may asks again. */
     closeAll() {
       for (const res of [...viewers.keys()]) end(res);
     },
     count: () => viewers.size,
+    /** Who is there (presence.js). */
+    presence,
   };
 }

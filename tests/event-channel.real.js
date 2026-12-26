@@ -1,13 +1,14 @@
 /* The event channel over real connections, and what a home does to them: cut, silent, without Wi-Fi, a server that is
  * started again, a proxy that keeps everything back. Both ends are the real ones, and between them is a relay that does
  * the harm. In every case the page has the newest state in the end and never goes back to an older one, and it is
- * measured for how long it heard nothing. Everything else about the page's end, on a made-up clock: event-channel.test.js.
+ * measured for how long it heard nothing. And the server never takes a page for gone that comes back so soon. Everything else about the page's end, on a made-up clock: event-channel.test.js.
  *
  * All of it at once, for it is mostly waiting: about a minute.
  */
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
+import { json } from 'node:stream/consumers';
 import test from 'node:test';
 import { openEventChannel as openPage } from '../frontend/data/event-channel.js';
 import { eventTopics } from '../frontend/data/event-topics.js';
@@ -21,7 +22,8 @@ const NEWS_MS = 250;                     // so often there is something new to s
 
 /** The server's end: a number that grows, and an address at which one hears it. */
 async function openServer() {
-  let number = 0, server, channel;
+  let number = 0, server, channel, unlisten;
+  const gone = [];
   const newest = () => messageOf({ kind: KINDS.lightShow, made_s: now(), bytes: jsonBytes(number) });
   const topic = openTopic({ newest });
   const growing = setInterval(() => {
@@ -30,8 +32,16 @@ async function openServer() {
   }, NEWS_MS);
   async function start(port = 0) {
     channel = openEventChannel();
-    server = http.createServer(({ url }, res) => {
-      const isOne = url.endsWith('&one'), answer = channel.watch({ topics: [topic], isOne });
+    unlisten = channel.presence.listen(who => gone.push(who));
+    server = http.createServer(async (req, res) => {
+      const { url } = req;
+      if (url === '/stream/here') {
+        channel.presence.hear((await json(req)).who);
+        res.end(JSON.stringify({ received_s: now(), sent_s: now() }));
+        return;
+      }
+      const isOne = url.endsWith('&one'), who = new URL(url, 'http://home').searchParams.get('who');
+      const answer = channel.watch({ topics: [topic], isOne, who });
       res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
       if (isOne) res.end(answer);
       else answer.begin(res);
@@ -39,6 +49,7 @@ async function openServer() {
     await new Promise(done => server.listen(port, AT, done));
   }
   function stop() {
+    unlisten();
     channel.closeAll();
     server.closeAllConnections();
     server.close();
@@ -49,6 +60,9 @@ async function openServer() {
     port,
     viewers: () => channel.count(),
     number: () => number,
+    gone,
+    /** For how long it has not heard of somebody. */
+    silent_s: who => channel.presence.silent_s(who),
     /** Nothing new from now on. */
     rest: () => clearInterval(growing),
     stop,
@@ -59,7 +73,7 @@ async function openServer() {
 /** Between the two: hands every byte on, until somebody does it harm. */
 async function openRelay(to) {
   const pairs = new Set();               // { page, server, isDead }
-  const relay = { isGone: false, holdsBack: false };
+  const relay = { isGone: false, holdsBack: false, tellsNobody: false };
   const listening = net.createServer(page => {
     page.on('error', () => {});
     // The Wi-Fi is gone: nobody answers, and nobody says so.
@@ -82,7 +96,8 @@ async function openRelay(to) {
       pairs.delete(pair);
       if (!pair.isDead) page.end(Buffer.concat(kept));
     });
-    page.on('close', () => server.destroy());
+    // Out of the Wi-Fi a phone can end a connection as it likes: the server does not hear of it.
+    page.on('close', () => relay.tellsNobody || server.destroy());
   });
   await new Promise(done => listening.listen(0, AT, done));
   return Object.assign(relay, {
@@ -179,7 +194,9 @@ async function tryIt(t, { name, lasts_s, silent_s, begin = () => {}, harm = () =
     longest_ms = Math.max(longest_ms, performance.now() - heardAt);
     heardAt = performance.now();
   }
-  const page = eventTopics(openPage({ of: path => `http://${AT}:${relay.port}/${path}` }));
+  const { subscribe, sayWho } = openPage({ of: path => `http://${AT}:${relay.port}/${path}` });
+  const page = eventTopics(subscribe);
+  sayWho('page');
   const end = page.watchLightShow(number => {
     noteSilence();
     heard.push(number);
@@ -192,11 +209,37 @@ async function tryIt(t, { name, lasts_s, silent_s, begin = () => {}, harm = () =
   console.log(`${name}: ${heard.length} heard of ${server.number()}, nothing for ${(longest_ms / 1000).toFixed(1)} s at most`);
   assert.ok(longest_ms < 1000 * silent_s, `it heard nothing for ${longest_ms} ms`);
   assert.ok(heard.every((number, i) => i === 0 || number >= heard[i - 1]), 'nothing goes back');
+  assert.deepEqual(server.gone, [], 'nobody takes it for gone');
+  assert.ok(server.silent_s('page') < 12, `nothing was heard of it for ${server.silent_s('page')} s`);
   after(server);
   end();
   await eventually('the server knows that nobody listens any more', () => server.viewers() === 0, 5000);
 }
 
+async function leaveForGood(t) {
+  const server = await openServer(), relay = await openRelay(server.port);
+  t.after(() => {
+    server.rest();
+    server.stop();
+    relay.close();
+  });
+  const { subscribe, sayWho } = openPage({ of: path => `http://${AT}:${relay.port}/${path}` });
+  t.after(subscribe('light_show', () => {}));
+  sayWho('phone');
+  await pause(5000);
+  Object.assign(relay, { isGone: true, tellsNobody: true });
+  relay.silence();
+  const leftAt = performance.now();
+  await eventually('it is gone', () => server.gone.length, 40000);
+  const after_s = (performance.now() - leftAt) / 1000;
+  console.log(`a phone that has left is noticed after ${after_s.toFixed(1)} s`);
+  assert.ok(after_s > 25 && after_s < 34, `after ${after_s} s`);
+  assert.equal(server.viewers(), 0, 'nothing is sent to it any more');
+}
+
 test('whatever happens on the way, the page hears again soon, and what is new', { concurrency: true, timeout: 120000 }, async t => {
-  await Promise.all(CASES.map(one => t.test(one.name, inner => tryIt(inner, one))));
+  await Promise.all([
+    ...CASES.map(one => t.test(one.name, inner => tryIt(inner, one))),
+    t.test('a phone leaves the Wi-Fi and nobody says so: the server finds out', leaveForGood),
+  ]);
 });

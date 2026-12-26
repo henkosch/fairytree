@@ -17,7 +17,7 @@ async function fileAt(address, signal) {
 
 /** `change(path, body, patience)` sends something that answers with the state of the tree; `ofTree(path)` is the address of
  * something about it. */
-export const lightShowRequests = ({ change, ofTree, watchLightShow }) => ({
+export const lightShowRequests = ({ change, ofTree, watchLightShow, sayWho }) => ({
   list: async () => (await ask(of('light-shows'), 15000)).body.shows,
   /** One that is on already goes on from there: see `jump`. */
   play: (id, from_s = 0) => change('light-shows/play', { id, from_s }, MADE_MS),
@@ -35,12 +35,9 @@ export const lightShowRequests = ({ change, ofTree, watchLightShow }) => ({
   },
   /** see(message, made_s): the moment at which it was said, on the clock of the server. */
   watch: watchLightShow,
+  /** From now on this page is one of the devices, `id`: see sayWho() of event-channel.js. */
+  take: sayWho,
   announce: async how => (await post(of('light-shows/listener'), how)).body,
-  /** Also when the page goes away. */
-  leave(id) {
-    const headers = { 'Content-Type': 'application/json' }, body = JSON.stringify({ id, over: true });
-    fetch(of('light-shows/listener'), { method: 'POST', headers, body, keepalive: true }).catch(() => {});
-  },
   set: listeners => post(of('light-shows/listeners'), { listeners }),
   measure: async () => (await post(of('light-shows/measure'), {})).body,
 });

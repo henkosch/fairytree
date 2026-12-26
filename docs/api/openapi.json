@@ -3395,6 +3395,93 @@
         }
       }
     },
+    "/api/stream/here": {
+      "post": {
+        "operationId": "sayHere",
+        "tags": ["Live pictures"],
+        "summary": "Says that a page is still there",
+        "description": "For a page that has said in `GET /api/stream` who it is. It answers so what comes to it there, every four seconds or so. It is gone if it has not answered for 30 seconds, or has had no connection for ten.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["who"],
+                "properties": {
+                  "who": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{1,40}$",
+                    "description": "The name it has given there."
+                  },
+                  "over": { "type": "boolean", "description": "`true`: it goes, and that counts at once." }
+                }
+              },
+              "example": { "who": "b2d1" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The server knows, and says what time it is.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TimesHere" } } }
+          },
+          "400": {
+            "description": "It has other characters than letters, digits, `-` and `_`, or more than 40; or it is missing. (`who is no name`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "who is no name" }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "429": {
+            "description": "There are 64 already. (`too many`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "too many" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stream": {
       "get": {
         "operationId": "watch",
@@ -3430,6 +3517,13 @@
             "in": "query",
             "description": "Only the newest messages, as a whole answer. It counts if it is there at all, whatever its value.",
             "schema": { "type": "string" }
+          },
+          {
+            "name": "who",
+            "in": "query",
+            "description": "Who asks, by a name that nobody else has. Only needed if somebody must know whether this page is still there; then it also has to answer: `POST /api/stream/here`.",
+            "schema": { "type": "string", "pattern": "^[\\w-]{1,40}$" },
+            "example": "b2d1"
           }
         ],
         "responses": {
@@ -3438,7 +3532,7 @@
             "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } }
           },
           "400": {
-            "description": "`fps is 1 to 30`: It is not. `what is one or more of pictures, heard, sound, light_show`: It is something else, or missing.",
+            "description": "`fps is 1 to 30`: It is not. `what is one or more of pictures, heard, sound, light_show`: It is something else, or missing. `who is no name`: It has other characters than letters, digits, `-` and `_`, or more than 40.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -3446,7 +3540,8 @@
                   "fps is 1 to 30": { "value": { "error": "fps is 1 to 30" } },
                   "what is one or more of pictures, heard, sound, light_show": {
                     "value": { "error": "what is one or more of pictures, heard, sound, light_show" }
-                  }
+                  },
+                  "who is no name": { "value": { "error": "who is no name" } }
                 }
               }
             }
@@ -3964,7 +4059,7 @@
         "operationId": "listenToLightShows",
         "tags": ["Light shows"],
         "summary": "A device says that it plays the music of light shows",
-        "description": "Every few seconds, for as long as it does; whoever has said nothing for 12 seconds is gone. The answer says what time it is on the server, so the device can work out how far its own clock is from that. What it has to do it gets from `/api/stream` (`light_show`).",
+        "description": "Once, and again whenever something of it has changed. It is in the list for as long as it is there: that it says by way of `GET /api/stream`, with its `id` as `who`. There it also gets what it has to do (`light_show`).",
         "parameters": [
           {
             "name": "tree",
@@ -4008,8 +4103,7 @@
                     "type": "integer",
                     "minimum": 0,
                     "description": "The number of the last change from elsewhere that it has taken over (`wanted` in the stream). Until then that counts, not what the device says."
-                  },
-                  "over": { "type": "boolean", "description": "`true`: it does not play any more." }
+                  }
                 }
               },
               "example": { "id": "kitchen", "name": "Kitchen", "ready": null, "delay_s": 0.12, "volume": 1, "seen": 0 }
@@ -4018,20 +4112,8 @@
         },
         "responses": {
           "200": {
-            "description": "When the request came, and when this answer went, in seconds on the clock of the server.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["received_s", "sent_s"],
-                  "properties": {
-                    "received_s": { "type": "number", "description": "When the request came." },
-                    "sent_s": { "type": "number", "description": "When this answer went." }
-                  }
-                },
-                "example": { "received_s": 2114.501, "sent_s": 2114.5012 }
-              }
-            }
+            "description": "It is in the list. And what time it is on the server.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TimesHere" } } }
           },
           "400": {
             "description": "`id`: it is no name. `name`: it is no name, or too long. `delay_s`: it is no number in this range. `volume`: it is no number in this range.",
@@ -6506,6 +6588,16 @@
             "description": "Why they do not, although it sends: somebody chose a show, they flash and nothing may, the lights are off, a page tries code on the tree, a measuring pattern is on, another show is there for a moment, or a light show plays."
           }
         }
+      },
+      "TimesHere": {
+        "type": "object",
+        "description": "What time it was on the clock of the server, in seconds. Whoever knows when it asked, and when it got the answer, knows how far its own clock is from that.",
+        "required": ["received_s", "sent_s"],
+        "properties": {
+          "received_s": { "type": "number", "description": "When the request came." },
+          "sent_s": { "type": "number", "description": "When this answer went." }
+        },
+        "examples": [{ "received_s": 2114.501, "sent_s": 2114.5012 }]
       },
       "LiveSession": {
         "type": "object",

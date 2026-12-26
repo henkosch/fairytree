@@ -36,8 +36,9 @@ const FORGOTTEN_MS = 600000;
  * draw(show, layout)   makes the pictures (docs/architecture/player-api.md)
  * find, codeOf     the catalogue, and the text of an own effect
  * mayFlash()       whether anything may flash
+ * presence         which pages are there (lib/presence.js)
  */
-export function openLightShows({ store, version, plays, draw, find, codeOf, mayFlash, clock = now }) {
+export function openLightShows({ store, version, plays, draw, find, codeOf, mayFlash, presence, clock = now }) {
   /** What plays, or is just being made ready, or null:
    *   id, name, seconds, song   of the show; the song as { key, seconds }, or null
    *   phase                     'making' its pictures, 'loading' the song, 'playing', or 'paused'
@@ -50,7 +51,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   let isClosed = false;
   let forgotten = null;                  // the timer of one that is paused
 
-  const listeners = openListeners({ changed: () => tell(), clock });
+  const listeners = openListeners({ changed: () => tell(), presence, clock });
   const inJson = () => new TextEncoder().encode(JSON.stringify({ show: forPages(), ...listeners.state() }));
   const messageNow = () => messageOf({ kind: KINDS.lightShow, made_s: clock(), bytes: inJson() });
   const topic = openTopic({ newest: messageNow });
@@ -274,7 +275,6 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     topic,
     listeners: {
       hear: listeners.hear,
-      leave: listeners.leave,
       set: listeners.set,
       measure() {
         need(!current, 409, 'playing');

@@ -10,6 +10,7 @@ import { flashWatcher, pictureOf as asColours } from '../effects/engine/flashing
 import { drawLightShow } from '../player/drawing/light-show.js';
 import { openEditorPictures } from '../player/string/editor-pictures.js';
 import { Interrupted, finishedPictures, finishedStrip } from '../server/light-shows/finished.js';
+import { openPresence } from '../server/lib/presence.js';
 import { openListeners } from '../server/light-shows/listeners.js';
 import { openLightShowOnTree } from '../server/light-shows/on-tree.js';
 import { isName, readProject } from '../server/light-shows/project.js';
@@ -380,5 +381,29 @@ test('the devices with the music: who is there, and what somebody else has set f
   assert.deepEqual(settings().map(([id]) => id), ['b'], 'the other has said nothing for long');
   pass(15);
   assert.throws(() => listeners.measure(), /nobody listens/);
+  listeners.close();
+});
+
+test('a show does not wait for the song of a device that is not heard of, though it stays in the list for longer', t => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let time = 10;
+  const clock = () => time, presence = openPresence({ clock });
+  const listeners = openListeners({ changed: () => {}, clock, presence });
+  function pass(seconds) {
+    for (let i = 0; i < seconds; i++) {
+      time++;
+      t.mock.timers.tick(1000);
+    }
+  }
+  presence.connect('phone', () => {});
+  listeners.hear({ id: 'phone', name: 'Phone' });
+  pass(12);
+  assert.equal(listeners.areReady('song'), false);
+  pass(1);
+  assert.deepEqual([listeners.areReady('song'), listeners.count()], [true, 1]);
+  presence.hear('phone');
+  assert.equal(listeners.areReady('song'), false);
+  presence.leave('phone');
+  assert.equal(listeners.count(), 0);
   listeners.close();
 });

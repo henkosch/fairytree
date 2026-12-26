@@ -6,8 +6,9 @@ import path from 'node:path';
 import test, { before } from 'node:test';
 import { without3D } from './help/graphics.js';
 import { DATA, start } from './help/run-server.js';
-import { pause } from './help/wait.js';
+import { eventually, pause } from './help/wait.js';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
+import { KINDS, jsonIn, openMessages } from '../shared/event-messages.js';
 
 const HOW = { timeout: 170000, skip: !hasChrome && 'there is no Chrome here' };
 const SECONDS = 60;
@@ -48,6 +49,16 @@ async function press(page, text) {
 }
 const has = text => `document.querySelector('#toolBox')?.textContent.includes(${JSON.stringify(text)})`;
 const RECEIVER = "(await import('/frontend/panels/light-shows/receiver.js')).receiverHere()";
+/** Opens the light shows in it, and switches it to playing the music. */
+async function playHere(page) {
+  await page.wait(`!!document.querySelector('#places button:nth-child(2)')`);
+  await page.run(`document.querySelector('#places button:nth-child(2)').click()`);
+  await page.wait(has('To one song'));
+  await page.run(`[...document.querySelectorAll('#toolBox .choice')].find(one => one.textContent.includes('To one song')).click()`);
+  await page.wait(has('Evening'));
+  await press(page, 'Play the music here');
+  await page.wait(has('Ready.'));
+}
 /** When the song began there, on a clock that all pages of a computer share. */
 const beginning = `(async () => {
   const at = ${RECEIVER}.beginning();
@@ -60,13 +71,7 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   for (const name of ['One', 'Two']) {
     const page = await openPage('', how);
     pages.push(page);
-    await page.wait(`!!document.querySelector('#places button:nth-child(2)')`);
-    await page.run(`document.querySelector('#places button:nth-child(2)').click()`);
-    await page.wait(has('To one song'));
-    await page.run(`[...document.querySelectorAll('#toolBox .choice')].find(one => one.textContent.includes('To one song')).click()`);
-    await page.wait(has('Evening'));
-    await press(page, 'Play the music here');
-    await page.wait(has('Ready.'));
+    await playHere(page);
     await page.run(`(async () => ${RECEIVER}.call('${name}'))()`);
   }
   const [one, two] = pages;
@@ -89,6 +94,8 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
     fromLights.push(Math.abs(first - lights));
     await pause(1000);
   }
+  const most_ms = values => (1000 * Math.max(...values)).toFixed(1);
+  console.log(`in 18 s the pages are ${most_ms(apart)} ms apart at most, and ${most_ms(fromLights)} ms from the lights`);
   assert.ok(Math.max(...apart) < 0.02, `apart: ${apart.map(value => value.toFixed(4))}`);
   assert.ok(Math.max(...fromLights) < 0.02, `from the lights: ${fromLights.map(value => value.toFixed(4))}`);
 
@@ -142,3 +149,50 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   await press(one, 'Do not play it here any more');
   await two.wait(`(async () => ${RECEIVER}.now.home.listeners.length === 1)()`);
 }, { home: home.url }));
+
+/** Follows who is in the list of devices, as any page hears it: { counts, end }, `counts` being how many, each time. */
+function followDevices() {
+  const ending = new AbortController(), counts = [];
+  (async () => {
+    // The server ends an answer after a minute.
+    while (!ending.signal.aborted) {
+      const { body } = await fetch(`${home.url}api/stream?what=light_show`, { signal: ending.signal });
+      const take = openMessages();
+      for await (const piece of body) {
+        for (const { kind, bytes } of take(piece)) if (kind === KINDS.lightShow) counts.push(jsonIn(bytes).listeners.length);
+      }
+    }
+  })().catch(() => {});
+  return { counts, end: () => ending.abort() };
+}
+/** How many there are just now. */
+async function listed() {
+  const answer = await fetch(`${home.url}api/stream?what=light_show&one`);
+  const [, { bytes }] = openMessages()(new Uint8Array(await answer.arrayBuffer()));
+  return jsonIn(bytes).listeners.length;
+}
+/** Notes in a page how late its timers are, one after the other. */
+const TICKS = `window.ticks = [];
+  const tick = () => {
+    window.ticks.push(performance.now());
+    setTimeout(tick, 1000);
+  };
+  tick();`;
+
+test('a page that nobody looks at stays in the list of devices, however slow its timers are', { ...HOW, timeout: 280000 }, () => withChrome(async openPage => {
+  await eventually('the pages of the other test are gone', async () => (await listed()) === 0, 15000);
+  const page = await openPage('', { width: 420, height: 900, before: TICKS });
+  await playHere(page);
+  const devices = followDevices();
+  const inFront = await openPage('about:blank');
+  await pause(150000);
+  devices.end();
+  const slowest_s = await page.run('Math.max(...window.ticks.slice(1).map((at, i) => at - window.ticks[i])) / 1000');
+  console.log(`its timers came up to ${slowest_s.toFixed(0)} s late; it was in the list ${devices.counts.filter(Boolean).length} times of ${devices.counts.length}`);
+  assert.equal(await page.run('document.hidden'), true);
+  assert.ok(slowest_s > 30, 'its timers are slow');
+  assert.ok(devices.counts.length > 0 && devices.counts.every(count => count === 1), `${devices.counts}`);
+  await inFront.close();
+  await page.close();
+  await eventually('a page that is closed leaves the list', async () => (await listed()) === 0, 15000);
+}, { home: home.url, forgetsSoon: true }));

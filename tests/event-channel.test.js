@@ -12,13 +12,19 @@ const settled = async () => {
   for (let i = 0; i < 20; i++) await null;
 };
 /** A server whose answers are written by the test. `asked` are the requests: { address, say(...messages), end(), isOver }.
- * `status()` is that of the next one, null for one that never comes: all connections of the browser are taken. */
+ * `status()` is that of the next one, null for one that never comes: all connections of the browser are taken. `said` is
+ * what the page has said of itself; on the clock of this server it is a hundred seconds later. */
 function server(t) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   let time = 1000;
   t.mock.method(performance, 'now', () => time);
-  const now = { asked: [], status: () => 200 };
-  t.mock.method(globalThis, 'fetch', (address, { signal }) => {
+  const now = { asked: [], said: [], status: () => 200 };
+  const channel = openEventChannel({ of: path => path });
+  t.mock.method(globalThis, 'fetch', (address, { signal, body }) => {
+    if (address === 'stream/here') {
+      now.said.push({ at_s: time / 1000, ...JSON.parse(body) });
+      return Promise.resolve(Response.json({ received_s: time / 1000 + 100, sent_s: time / 1000 + 100 }));
+    }
     const pieces = [];
     let wake = () => {};
     const request = {
@@ -48,7 +54,7 @@ function server(t) {
     return Promise.resolve({ status, ok: status === 200, body: { getReader: () => ({ read }) } });
   });
   return Object.assign(now, {
-    subscribe: openEventChannel({ of: path => path }),
+    ...channel,
     open: () => now.asked.filter(one => !one.isOver),
     async pass(ms) {
       for (let i = 0; i < ms; i += 10) {
@@ -299,4 +305,48 @@ test('after a slow time there are as many again, although every answer lasts les
   await goOn(now, 200);
   assert.match(now.asked.at(-1).address, /fps=30$/);
   assert.equal(now.open().length, 1);
+});
+
+test('a page that says who it is answers what comes, without a timer, and hears what time it is there', async t => {
+  const now = server(t);
+  now.subscribe('pictures', () => {});
+  await now.pass(50);
+  now.asked[0].say(ALIVE);
+  await now.pass(20);
+  assert.deepEqual(now.said, [], 'nobody has asked');
+
+  const times = [];
+  const leave = now.sayWho('kitchen', one => times.push(one));
+  await now.pass(50);
+  assert.equal(now.asked[1].address, 'stream?what=pictures&who=kitchen&fps=30');
+  now.asked[1].say(ALIVE);
+  await now.pass(20);
+  assert.deepEqual([now.said.length, now.said[0].who, now.open().length], [1, 'kitchen', 1]);
+  const [{ sent_s, received_s, answered_s, got_s }] = times;
+  assert.deepEqual([received_s - sent_s, answered_s - got_s], [100, 100]);
+  // Many pictures are no reason to say it more often.
+  for (let i = 0; i < 80; i++) {
+    now.asked[1].say(picture(i));
+    await now.pass(50);
+  }
+  assert.equal(now.said.length, 2);
+  // Who hears nothing says nothing.
+  await now.pass(9000);
+  assert.equal(now.said.length, 2);
+
+  leave();
+  assert.deepEqual([now.said.at(-1).who, now.said.at(-1).over], ['kitchen', true]);
+  await now.pass(50);
+  assert.equal(now.asked.at(-1).address, 'stream?what=pictures&fps=30');
+  now.asked.at(-1).say(ALIVE);
+  await now.pass(20);
+  assert.equal(now.said.length, 3);
+});
+
+test('it also says so where only single messages get through', async t => {
+  const now = server(t);
+  now.subscribe('sound', () => {});
+  now.sayWho('phone');
+  await now.pass(6000);
+  assert.deepEqual(now.asked.slice(0, 2).map(({ address }) => address), ['stream?what=sound&who=phone&fps=30', 'stream?what=sound&who=phone&one']);
 });

@@ -66,6 +66,7 @@ export function openHome(dataFolder, { version, plays, player }) {
 
   const lightShows = openLightShows({
     store, version, plays, draw: player.drawLightShow, find, codeOf: own.effects.code, mayFlash: flashingRule.allowed,
+    presence: channel.presence,
   });
 
   /** Each layout once: two trees that are not set up yet are the same. */
@@ -251,7 +252,7 @@ export function openHome(dataFolder, { version, plays, player }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
-    /** What a page gets by itself. `what` lists the names of topics, those in shared/event-messages.js; { fps, isOne } as
+    /** What a page gets by itself. `what` lists the names of topics, those in shared/event-messages.js; { fps, isOne, who } as
      * in lib/event-channel.js. */
     watch({ tree, what, ...how }) {
       const topics = {
@@ -262,6 +263,8 @@ export function openHome(dataFolder, { version, plays, player }) {
       };
       return channel.watch({ topics: what.map(name => topics[name]), ...how });
     },
+    /** Which pages are there (lib/presence.js). */
+    presence: channel.presence,
     /** Whoever watches has to ask again, and is asked for the password. */
     endWatching: channel.closeAll,
     fps: frameRate.fps,

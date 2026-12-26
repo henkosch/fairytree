@@ -4,8 +4,22 @@ import { USUAL_RATE } from '../../../shared/frame-rate.js';
 import { NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
 const ANY_TOPIC = Object.keys(TOPICS).join('|');
+/** What a page calls itself. It proves nothing. */
+const WHO = { type: 'string', pattern: '^[\\w-]{1,40}$', refusal: 'who is no name' };
 
 export const shared = [
+  {
+    $id: 'TimesHere',
+    type: 'object',
+    description: 'What time it was on the clock of the server, in seconds. Whoever knows when it asked, and when it got ' +
+      'the answer, knows how far its own clock is from that.',
+    required: ['received_s', 'sent_s'],
+    properties: {
+      received_s: { type: 'number', description: 'When the request came.' },
+      sent_s: { type: 'number', description: 'When this answer went.' },
+    },
+    examples: [{ received_s: 2114.501, sent_s: 2114.5012 }],
+  },
   {
     $id: 'LiveSession',
     type: 'object',
@@ -167,6 +181,31 @@ export const requests = {
       default: REFUSED,
     },
   },
+  'POST /api/stream/here': {
+    operationId: 'sayHere',
+    tags: ['Live pictures'],
+    summary: 'Says that a page is still there',
+    description: 'For a page that has said in `GET /api/stream` who it is. It answers so what comes to it there, every ' +
+      'four seconds or so. It is gone if it has not answered for 30 seconds, or has had no connection for ten.',
+    querystring: OF_TREE,
+    body: {
+      type: 'object',
+      required: ['who'],
+      properties: {
+        who: { ...WHO, description: 'The name it has given there.' },
+        over: { type: 'boolean', description: '`true`: it goes, and that counts at once.' },
+      },
+      examples: [{ who: 'b2d1' }],
+    },
+    response: {
+      200: { description: 'The server knows, and says what time it is.', $ref: 'TimesHere#' },
+      400: refused({ 'who is no name': 'It has other characters than letters, digits, `-` and `_`, or more than 40; or it is missing.' }),
+      401: NOT_SIGNED_IN,
+      404: UNKNOWN_TREE,
+      429: refused({ 'too many': 'There are 64 already.' }),
+      default: REFUSED,
+    },
+  },
   'GET /api/stream': {
     operationId: 'watch',
     tags: ['Live pictures'],
@@ -218,6 +257,12 @@ export const requests = {
           description: 'Only the newest messages, as a whole answer. It counts if it is there at all, whatever ' +
             'its value.',
         },
+        who: {
+          ...WHO,
+          description: 'Who asks, by a name that nobody else has. Only needed if somebody must know whether this page is ' +
+            'still there; then it also has to answer: `POST /api/stream/here`.',
+          examples: ['b2d1'],
+        },
       },
     },
     response: {
@@ -228,6 +273,7 @@ export const requests = {
       400: refused({
         'fps is 1 to 30': 'It is not.',
         'what is one or more of pictures, heard, sound, light_show': 'It is something else, or missing.',
+        'who is no name': 'It has other characters than letters, digits, `-` and `_`, or more than 40.',
       }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,

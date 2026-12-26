@@ -223,6 +223,10 @@ test('pictures to the lights, and from them', HOW, async () => {
   assert.equal((await ask('sendSound', { body: '{"listener":"another","over":true}' })).by, null);
   await ask('watch', { query: { what: 'pictures', fps: 99 }, status: 400 });
   await ask('watch', { query: { what: 'noise' }, status: 400 });
+  await ask('watch', { query: { what: 'heard', who: 'no name', one: '' }, status: 400 });
+  await ask('watch', { query: { what: 'heard', who: 'b2d1', one: '' } });
+  assert.ok((await ask('sayHere')).sent_s > 0);
+  await ask('sayHere', { fields: { who: '' }, status: 400 });
   // The one without an end begins at once.
   const reader = (await ask('watch', { query: { what: 'pictures', fps: 30 } })).getReader();
   const [first] = openMessages()((await reader.read()).value);
@@ -241,7 +245,7 @@ test('light shows', HOW, async () => {
   await ask('listenToLightShows', { fields: { delay_s: 99 }, status: 400 });
   await ask('setListeners');
   await ask('setListeners', { body: '{"listeners":[{"id":"kitchen","volume":2}]}', status: 400 });
-  await ask('listenToLightShows', { body: '{"id":"kitchen","over":true}' });
+  await ask('sayHere', { body: '{"who":"kitchen","over":true}' });
   const { light_show: now } = await ask('playLightShow');
   assert.deepEqual([now.id, now.phase], ['big-film', 'playing']);
   const reader = (await ask('watch', { query: { what: 'light_show' } })).getReader();

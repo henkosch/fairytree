@@ -49,6 +49,7 @@ const NO_SETTING = {
   password: 'left out: it stays as it is on each computer',
   'sign-out': 'about the browser',
   sound: 'what a page hears in a moment',
+  'stream/here': 'who is there just now',
   'live/begin': 'pictures of a moment',
   'live/pictures': 'pictures of a moment',
   'live/stop': 'pictures of a moment',
