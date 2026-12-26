@@ -289,7 +289,8 @@ test('a device gets the song, the time and the moment when it begins', HOW, asyn
       for (const { kind, bytes } of take(piece)) if (kind === KINDS.lightShow) messages.push(JSON.parse(Buffer.from(bytes)));
     }
   })().catch(() => {});
-  const { received_s, sent_s } = await home.post('light-shows/listener', { id: 'kitchen', name: 'Kitchen', delay_s: 0.1 });
+  await home.post('light-shows/listener', { id: 'kitchen', name: 'Kitchen', delay_s: 0.1 });
+  const { received_s, sent_s } = await home.post('stream/here', {});
   assert.ok(sent_s >= received_s && sent_s - received_s < 0.1);
 
   const playing = home.post('light-shows/play', { id: 'with-song' });
@@ -300,7 +301,7 @@ test('a device gets the song, the time and the moment when it begins', HOW, asyn
   await home.post('light-shows/listener', { id: 'kitchen', name: 'Kitchen', delay_s: 0.1, ready: show.song });
   assert.equal((await playing).status, 200);
   const begun = await eventually('it is told when', () => messages.find(one => one.show?.phase === 'playing'));
-  const in_s = begun.show.starts_s - (await home.post('light-shows/listener', { id: 'kitchen', name: 'Kitchen', delay_s: 0.1 })).sent_s;
+  const in_s = begun.show.starts_s - (await home.post('stream/here', {})).sent_s;
   assert.ok(in_s > 2 && in_s < 5, `in ${in_s} s`);
   assert.equal((await home.post('light-shows/measure', {})).error, 'playing');
   await home.post('light-shows/stop', {});

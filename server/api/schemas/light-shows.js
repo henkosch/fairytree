@@ -1,8 +1,8 @@
 /* Shows written to one song, and the devices that play the music. See index.js. */
-import { ALL, NEW_STATE, NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
+import { ALL, NEW_STATE, NOT_SIGNED_IN, OF_TREE, PAGE_ID, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
 const SHOW_ID = { type: 'string', minLength: 1, maxLength: 100, description: 'The name of its folder in `data/shows`.' };
-const LISTENER = { type: 'string', pattern: '^[\\w-]{1,40}$', description: 'A name of its own, by which the device is known.' };
+const LISTENER = { type: 'string', pattern: PAGE_ID, description: 'What the page calls itself (`who` in `GET /api/stream`).' };
 const DELAY = {
   type: 'number', minimum: -1, maximum: 5,
   description: 'So many seconds too late the sound comes out of its loudspeaker. It begins that much earlier.',
@@ -281,7 +281,7 @@ export const requests = {
       examples: [{ id: 'kitchen', name: 'Kitchen', ready: null, delay_s: 0.12, volume: 1, seen: 0 }],
     },
     response: {
-      200: { description: 'It is in the list. And what time it is on the server.', $ref: 'TimesHere#' },
+      200: { description: 'It is in the list.', $ref: 'Ok#' },
       400: refused({ id: 'it is no name.', name: 'it is no name, or too long.', delay_s: 'it is no number in this range.', volume: 'it is no number in this range.' }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,

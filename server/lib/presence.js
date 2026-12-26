@@ -11,8 +11,10 @@ import { need } from './http.js';
 
 /** So long a page may be without a connection. */
 const GRACE_S = 10;
-/** So long one with a connection may be silent; it answers every four seconds. */
+/** A page with a connection answers every four seconds. So long it may be silent until it is gone, */
 const SILENT_S = 30;
+/** and so long until nobody has to wait for it any more. */
+const ANSWERS_WITHIN_S = 12;
 const LOOK_MS = 1000;
 const MOST = 64;
 
@@ -64,8 +66,8 @@ export function openPresence({ clock = now } = {}) {
     },
     /** It says itself that it goes: that counts at once. */
     leave,
-    /** For how many seconds nothing was heard of it. */
-    silent_s: who => clock() - (here.get(who)?.heard_s ?? -Infinity),
+    /** Whether it answers just now: one that does not may be back in a moment, but there is no waiting for it. */
+    isAnswering: who => here.has(who) && clock() - here.get(who).heard_s <= ANSWERS_WITHIN_S,
     /** listen(tell): tell(who) when somebody is gone. Returns what ends it. */
     listen(tell) {
       listeners.add(tell);

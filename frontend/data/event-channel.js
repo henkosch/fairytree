@@ -37,6 +37,9 @@ const PATIENCE_MS = 5000; // for an answer with single messages
 const HERE_S = 3; // not more often it says that it is still there; something to answer comes every four seconds at least
 
 const seconds = () => performance.now() / 1000;
+const NOTHING = { topics: [], address: '' };
+/** What this page calls itself on the channel. crypto.randomUUID is only there over https. */
+const WHO = [...crypto.getRandomValues(new Uint8Array(9))].map(byte => byte.toString(36)).join('');
 
 /** How many messages a second the way can take. `watch()` is for a new answer: it returns note(made_s), told of each
  * message in it, which says whether the next answer has to be 'slower' or may be 'faster', or null. */
@@ -77,11 +80,13 @@ function openPace() {
  * subscribe(topic, hear, follow)   `topic` is a name in TOPICS. hear(message) gets its messages, { kind, made_s, bytes }
  *                   (shared/event-messages.js): first how things are, then what is new, and nothing old after it.
  *                   follow(isOpen) hears whether anything can come at all, whenever that is another answer than before.
- *                   Returns what ends both
- * sayWho(who, note)   from now on the server knows that `who` is here, for as long as somebody subscribes to anything.
- *                   note({ sent_s, received_s, answered_s, got_s }) says every few seconds what time it was there, for
- *                   whoever needs that: the first and the last on the clock of this page. Returns what ends it: then the
- *                   server knows at once */
+ *                   Either may be called before this returns. Returns what ends both
+ * who               what this page calls itself
+ * sayWho(note)      from now on the server knows that this page is here, for as long as anybody subscribes to anything and
+ *                   anybody needs this. note(times) says every few seconds what time it was there, as askTheTime() does.
+ *                   Returns what ends it: if nobody needs it any more, the server knows at once
+ * askTheTime()      what time it is there: { sent_s, received_s, answered_s, got_s }, the first and the last on the clock of
+ *                   this page. An error if nobody answers */
 export function openEventChannel({ of }) {
   const subscribers = new Map(); // topic -> those who want it: { hear, follow, knows }, the last being what follow() was told
   // Each of the two is the AbortController of an answer that is read (listen), or of questions one by one (askAgainAndAgain).
@@ -90,22 +95,31 @@ export function openEventChannel({ of }) {
   let renewAt = 0; // in seconds: then the next one is to be begun
   let isOneByOne = false;
   let comeInPieces = false; // they have, on this page: then they can
-  let asked = ''; // what was wanted when it was asked last
+  let asked = NOTHING; // what was wanted when it was asked last
+  let carried = new Map(); // topic -> its last message as { message, got_s }, or null; empty without a connection
   let timer = 0;
   let changing = 0;
   const pace = openPace();
-  let me = null; // { who, note, said_s }, if the page says who it is, and when it has last said so
+  const notes = new Set(); // of those who need the server to know that this page is here
+  let saidAt = -Infinity; // when it has said so last
 
-  /** What to ask for: the topics, and who asks. */
   function wanted() {
-    if (!subscribers.size) return '';
-    const topics = [...subscribers.keys()].sort().join();
-    return `what=${topics}${me ? `&who=${encodeURIComponent(me.who)}` : ''}`;
+    const topics = [...subscribers.keys()].sort();
+    return { topics, address: `stream?what=${topics.join()}${notes.size ? `&who=${WHO}` : ''}` };
   }
   /** A message without a topic belongs to the channel: all is well. */
   function tell(message) {
     const topic = Object.keys(TOPICS).find(name => TOPICS[name].includes(message.kind));
+    if (!topic) return;
     for (const { hear } of subscribers.get(topic) ?? []) hear(message);
+    carried.set(topic, { message, got_s: seconds() });
+  }
+  /** Whoever comes later hears at once how things are, as if it had been said just now. */
+  function tellNewcomer(topic, one) {
+    if (!carried.has(topic)) return;
+    tellWhetherOpen(true, [one]);
+    const last = carried.get(topic);
+    if (last) one.hear({ ...last.message, made_s: last.message.made_s + seconds() - last.got_s });
   }
   /** To those who do not know it yet. */
   function tellWhetherOpen(isOpen, ones = [...subscribers.values()].flatMap(all => [...all])) {
@@ -115,7 +129,7 @@ export function openEventChannel({ of }) {
     }
   }
   async function ask(path, signal) {
-    const answer = await fetch(of(`stream?${asked}&${path}`), { signal });
+    const answer = await fetch(of(`${asked.address}&${path}`), { signal });
     if (answer.status === 401) return signInAgain();
     if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
     return answer;
@@ -191,22 +205,25 @@ export function openEventChannel({ of }) {
   }
 
   // ---------------------------------------------------------------- who is here
+  async function askTheTime(body = {}) {
+    const sent_s = seconds();
+    const { body: { received_s, sent_s: answered_s } } = await post(of('stream/here'), body);
+    return { sent_s, received_s, answered_s, got_s: seconds() };
+  }
   /** In answer to what comes, not with a timer: see arrive(). And who hears nothing any more must not seem to be there. */
   async function sayHere() {
-    const sent_s = seconds();
-    if (!me || sent_s - me.said_s < HERE_S) return;
-    const { who, note } = me;
-    me.said_s = sent_s;
+    if (!notes.size || seconds() - saidAt < HERE_S) return;
+    saidAt = seconds();
     try {
-      const { body: { received_s, sent_s: answered_s } } = await post(of('stream/here'), { who });
-      note({ sent_s, received_s, answered_s, got_s: seconds() });
+      const times = await askTheTime({ who: WHO });
+      for (const note of notes) note(times);
     } catch (e) {
       /* there will be another one soon */
     }
   }
   /** Also when the page is just being closed. */
   function sayGoodbye() {
-    const headers = { 'Content-Type': 'application/json' }, body = JSON.stringify({ who: me.who, over: true });
+    const headers = { 'Content-Type': 'application/json' }, body = JSON.stringify({ who: WHO, over: true });
     fetch(of('stream/here'), { method: 'POST', headers, body, keepalive: true }).catch(() => {});
   }
 
@@ -225,6 +242,7 @@ export function openEventChannel({ of }) {
       way = mine;
       coming = null;
       renewAt = seconds() + RENEWED_S;
+      carried = new Map(asked.topics.map(topic => [topic, carried.get(topic) ?? null]));
       tellWhetherOpen(true);
     }
     // Before the server ends the answer; and whoever asks for one after the other sees whether the pieces come by now.
@@ -244,6 +262,7 @@ export function openEventChannel({ of }) {
       return;
     }
     pace.startOver();
+    carried.clear();
     tellWhetherOpen(false);
     timer = setTimeout(begin, isOneByOne ? 0 : AGAIN_MS);
   }
@@ -252,14 +271,15 @@ export function openEventChannel({ of }) {
     coming?.abort();
     way?.abort();
     coming = way = null;
-    asked = '';
+    asked = NOTHING;
+    carried.clear();
   }
   /** Another part of the page wants something, or does not any more. */
   function change() {
     clearTimeout(changing);
     changing = setTimeout(() => {
       if (!subscribers.size) end();
-      else if (wanted() !== asked) begin();
+      else if (wanted().address !== asked.address) begin();
     }, TOGETHER_MS);
   }
 
@@ -268,8 +288,8 @@ export function openEventChannel({ of }) {
       // A mistake in there does not end the connection for all the others.
       const mine = { hear: guarded(hear), follow: guarded(follow), knows: null };
       if (!subscribers.has(topic)) subscribers.set(topic, new Set());
-      else if (way) tellWhetherOpen(true, [mine]);
       subscribers.get(topic).add(mine);
+      tellNewcomer(topic, mine);
       change();
       return () => {
         const others = subscribers.get(topic);
@@ -278,16 +298,20 @@ export function openEventChannel({ of }) {
         change();
       };
     },
-    sayWho(who, note = () => {}) {
-      me = { who, note: guarded(note), said_s: -Infinity };
+    who: WHO,
+    sayWho(note = () => {}) {
+      const mine = guarded(note);
+      notes.add(mine);
+      saidAt = -Infinity;
       globalThis.addEventListener?.('pagehide', sayGoodbye);
       change();
       return () => {
+        if (!notes.delete(mine) || notes.size) return;
         sayGoodbye();
         globalThis.removeEventListener?.('pagehide', sayGoodbye);
-        me = null;
         change();
       };
     },
+    askTheTime: () => askTheTime(),
   };
 }

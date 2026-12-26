@@ -11,6 +11,7 @@ import { openFlashingRule, openFrameRate } from '../playback/brightness-flashing
 import { find } from '../shows/catalogue.js';
 import { migrateOldMusic } from './old-music-migration.js';
 import { openEventChannel } from '../lib/event-channel.js';
+import { need } from '../lib/http.js';
 import { openOwnShows } from '../shows/own-shows.js';
 import { openLightShows } from '../light-shows/light-shows.js';
 import { openJobs } from '../scan/scan-jobs.js';
@@ -255,6 +256,8 @@ export function openHome(dataFolder, { version, plays, player }) {
     /** What a page gets by itself. `what` lists the names of topics, those in shared/event-messages.js; { fps, isOne, who } as
      * in lib/event-channel.js. */
     watch({ tree, what, ...how }) {
+      // Only the computer that plays the lights listens to the devices.
+      need(plays || !what.includes('sound'), 409, 'no players');
       const topics = {
         pictures: tree.pictures,         // what covers the show on this tree
         heard: tree.heard,               // what its effect moves to

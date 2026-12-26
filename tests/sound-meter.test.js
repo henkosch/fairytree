@@ -179,12 +179,15 @@ function home(t) {
     },
     page({ isGone = false } = {}) {
       const heard = [];
+      let last = null;
       const messagesIn = openMessages();
       const res = Object.assign(new EventEmitter(), {
         write(message, done) {
           for (const { kind, bytes } of messagesIn(message)) {
-            if (kind === KINDS.sound && bytes.length > 2) heard.push(JSON.parse(Buffer.from(bytes).toString()));
-            if (kind === KINDS.sound) now.said++;
+            if (kind !== KINDS.sound) continue;
+            now.said++;
+            last = JSON.parse(Buffer.from(bytes).toString());
+            if (last.length) heard.push(last);
           }
           if (!isGone) queueMicrotask(done);
         },
@@ -192,7 +195,7 @@ function home(t) {
         destroy: () => res.emit('close'),
       });
       channel.watch({ topics: [sound] }).begin(res);
-      return { heard, leave: () => res.emit('close') };
+      return { heard, last: () => last, leave: () => res.emit('close') };
     },
   });
 }
@@ -215,6 +218,9 @@ test('devices are heard for the meter only while somebody looks, all of them, so
   const { length } = page.heard;
   await now.pass(1000);
   assert.ok(page.heard.length <= length + 1, 'nothing comes, nothing is sent');
+  const { said } = now;
+  await now.pass(3000);
+  assert.deepEqual([page.last(), now.said], [[], said], 'but once that nobody speaks any more');
   page.leave();
   assert.equal(now.open, false);
   assert.equal(now.microphones.devices().length, 2, 'who was heard is still known');

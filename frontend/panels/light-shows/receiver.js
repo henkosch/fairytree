@@ -21,8 +21,6 @@ const BEEP = 0.5;                        // as loud as music, not louder
 const NOTHING = { show: null, listeners: [], measuring: null };
 
 const seconds = () => performance.now() / 1000;
-/** crypto.randomUUID is only there over https. */
-const anyId = () => [...crypto.getRandomValues(new Uint8Array(9))].map(byte => byte.toString(36)).join('');
 /** What people see of this device first; they can call it something else. */
 function usualName() {
   const { userAgent } = navigator;
@@ -33,7 +31,7 @@ function usualName() {
 
 function openReceiver() {
   const kept = memory.get('lightShows');
-  const id = anyId();
+  let id = null;                         // what this page calls itself on the event channel
   let name = kept.name ?? usualName();
   let delay_s = kept.delay_s ?? 0;
   let volume = kept.volume ?? 1;
@@ -55,10 +53,8 @@ function openReceiver() {
   // ------------------------------------------------------------------ the server
   const state = () => ({ id, name, ready: song?.buffer ? song.key : null, delay_s, volume });
   async function tell() {
-    const sent_s = seconds();
     try {
-      const { received_s, sent_s: answered_s } = await requests.announce({ ...state(), seen });
-      serverClock.note({ sent_s, received_s, answered_s, got_s: seconds() });
+      await requests.announce({ ...state(), seen });
     } catch (e) {
       /* it is told again soon: see tellAgain */
     }
@@ -69,10 +65,17 @@ function openReceiver() {
     const isKnown = known !== null && known.wanted === null && Object.entries(state()).every(([key, value]) => known[key] === value);
     if (on && !isKnown) tell();
   }
-  /** What the clock says at first may have come a slow way. */
   async function askTheTime() {
+    try {
+      serverClock.note(await requests.askTheTime());
+    } catch (e) {
+      /* one answer less */
+    }
+  }
+  /** What the clock says at first may have come a slow way. */
+  async function askSeveralTimes() {
     for (let i = 0; i < FIRST_QUESTIONS && on; i++) {
-      await tell();
+      await askTheTime();
       await new Promise(done => setTimeout(done, SOON_MS));
     }
   }
@@ -91,6 +94,7 @@ function openReceiver() {
   /** As long as somebody wants it: the panel, or this device while it plays. */
   function watch(connection) {
     requests = connection.lightShows;
+    id = requests.who;
     if (!watchers++) unwatch = requests.watch(hear);
     return () => {
       if (--watchers) return;
@@ -170,14 +174,15 @@ function openReceiver() {
     };
     context.resume().catch(() => {});
     const end = watch(connection);
-    const leave = requests.take(id, times => {
+    const leave = requests.sayWho(times => {
       serverClock.note(times);
       tellAgain();
     });
     on = { context, audioClock, player: openSongPlayer(context), timer: setInterval(follow, FOLLOW_MS), leave, end };
     on.player.setVolume(volume);
     awake.start();
-    askTheTime();
+    tell();
+    askSeveralTimes();
     listeners.tell();
   }
   function stop() {
@@ -230,7 +235,7 @@ function openReceiver() {
       if (on) tell();
       listeners.tell();
     },
-    askTheTime: tell,
+    askTheTime,
     /** What the clock of the server is ahead of this page's; null while nobody knows. */
     ahead_s: () => serverClock.ahead_s(seconds()),
     /** At which second the light show is; null if there is none, or it has not begun yet. */

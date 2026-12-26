@@ -11,6 +11,7 @@ import { FIRST_TREE } from '../trees/home.js';
 import { Refused, need } from '../lib/http.js';
 import { homeAssistant } from './routes/home-assistant.js';
 import { lightShows } from './routes/light-shows.js';
+import { eventChannel } from './routes/event-channel.js';
 import { live } from './routes/live.js';
 import { music } from './routes/music.js';
 import { ownShows } from './routes/own-shows.js';
@@ -24,7 +25,7 @@ import { timetable } from './routes/timetable.js';
 import { trees } from './routes/trees.js';
 import { requests } from './schemas/index.js';
 
-const ABOUT_TREES = [service, playing, timetable, music, live, lightShows, ownShows, trees, setup, scan];
+const ABOUT_TREES = [service, playing, timetable, music, eventChannel, live, lightShows, ownShows, trees, setup, scan];
 /** They have nothing to do with the trees, or open the home anew themselves (trees/reloadable-home.js). */
 const APART = [security, homeAssistant, settingsFile];
 

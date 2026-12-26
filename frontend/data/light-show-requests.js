@@ -30,8 +30,9 @@ function stillRequests({ toChosen, look }) {
 }
 
 /** `change(path, body, patience)` sends something that answers with the state of the tree, and `look()` asks for it;
- * `ofTree(path)` is the address of something about it, `toChosen(path)` of something for the chosen ones. */
-export const lightShowRequests = ({ change, look, ofTree, toChosen, watchLightShow, sayWho }) => ({
+ * `ofTree(path)` is the address of something about it, `toChosen(path)` of something for the chosen ones. `presence` is
+ * what the event channel does for a page that plays the music: who, sayWho() and askTheTime(). */
+export const lightShowRequests = ({ change, look, ofTree, toChosen, watchLightShow, ...presence }) => ({
   list: async () => (await ask(of('light-shows'), 15000)).body.shows,
   /** One that is on already goes on from there: see `jump`. */
   play: (id, from_s = 0) => change('light-shows/play', { id, from_s }, MADE_MS),
@@ -51,9 +52,8 @@ export const lightShowRequests = ({ change, look, ofTree, toChosen, watchLightSh
   },
   /** see(message, made_s): the moment at which it was said, on the clock of the server. */
   watch: watchLightShow,
-  /** From now on this page is one of the devices, `id`: see sayWho() of event-channel.js. */
-  take: sayWho,
-  announce: async how => (await post(of('light-shows/listener'), how)).body,
+  ...presence,
+  announce: how => post(of('light-shows/listener'), how),
   set: listeners => post(of('light-shows/listeners'), { listeners }),
   measure: async () => (await post(of('light-shows/measure'), {})).body,
 });

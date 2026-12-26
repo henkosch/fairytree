@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
+import { openPresence } from '../server/lib/presence.js';
 import { openLightShows } from '../server/light-shows/light-shows.js';
 import { JUMPS_S, NEEDS_S } from '../server/light-shows/on-tree.js';
 import { find } from '../server/shows/catalogue.js';
@@ -62,7 +63,7 @@ function openHome(player, folder = path.join(ROOT, `${++homes}`), more = {}) {
     if (music) fs.writeFileSync(path.join(folder, 'shows', id, music), 'la la la');
   }
   const store = { pathOf: name => path.join(folder, name) };
-  const home = openLightShows({ store, version: '1', plays: true, draw: player.draw, find, codeOf: () => null, mayFlash: () => true, ...more });
+  const home = openLightShows({ store, version: '1', plays: true, draw: player.draw, find, codeOf: () => null, mayFlash: () => true, presence: openPresence(), ...more });
   return { home, folder };
 }
 const drawing = (player, effect) => eventually(`${effect} is drawn`, () => player.drawing?.effect === effect);
@@ -165,7 +166,7 @@ test('going to another place leaves a tree alone that has gone on to something e
 
 /** What the pages hear of the show. */
 function toldBy(home) {
-  const { bytes } = [...openMessages()(new Uint8Array(home.topic.newest()))][0];
+  const { bytes } = [...openMessages()(new Uint8Array(home.topic.ask()))][0];
   return JSON.parse(new TextDecoder().decode(bytes)).show;
 }
 test('somebody looks at pictures of a show: it stands there from the first one on, and is not read again for the next', HOW, async () => {

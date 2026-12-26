@@ -46,8 +46,8 @@ Whatever the server tells the pages by itself goes over this one channel *(2)*. 
 - **The rule:** whatever comes by itself is another topic here. There is no second way for events. What somebody does on the page is a plain request *(1)*.
 - **It knows nothing of what it carries.** The channel connects again, notices a connection that has silently died, and sends less on a slow way. What a message says is known only to whoever writes the topic and whoever reads it.
 - **It knows who is there.** A page can say on it who it is, and the server then knows whether that page is still there: a gap of ten seconds is none, a goodbye counts at once, and one that has died without a word is noticed after half a minute. Nobody builds a sign of life of their own. *(`server/lib/presence.js`)*
-- **How it is carried can be replaced.** Today it is an HTTP answer without an end, in pieces; [why](decisions.md#26-december-2026-one-event-channel-and-it-stays-http-streaming). Another way would change the two files named `event-channel.js`, the route that hands the answer over, and no screen.
-- **Not on it yet:** the state of the tree. The page still asks for it every 3 seconds *(1)*. It is meant to become a topic later.
+- **How it is carried can be replaced.** Today it is an HTTP answer without an end, in pieces; [why](decisions.md#26-december-2026-one-event-channel-and-it-stays-http-streaming). Another way would change the two files named `event-channel.js`, and in `server/api` the two routes, their description and how a connection is signed in. No topic and no screen would notice.
+- **Not on it yet:** the state of the tree. The page still asks for it every 3 seconds *(1)*. It is meant to become a topic later. Two panels ask again and again, too, while they are open: Home Assistant and the 3D scan.
 
 ### How the tree moves to music
 

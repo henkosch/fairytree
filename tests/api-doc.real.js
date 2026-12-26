@@ -225,7 +225,8 @@ test('pictures to the lights, and from them', HOW, async () => {
   await ask('watch', { query: { what: 'noise' }, status: 400 });
   await ask('watch', { query: { what: 'heard', who: 'no name', one: '' }, status: 400 });
   await ask('watch', { query: { what: 'heard', who: 'b2d1', one: '' } });
-  assert.ok((await ask('sayHere')).sent_s > 0);
+  const { received_s, sent_s } = await ask('sayHere');
+  assert.ok(received_s > 0 && sent_s >= received_s);
   await ask('sayHere', { fields: { who: '' }, status: 400 });
   // The one without an end begins at once.
   const reader = (await ask('watch', { query: { what: 'pictures', fps: 30 } })).getReader();
@@ -240,8 +241,7 @@ test('light shows', HOW, async () => {
   await ask('playLightShow', { fields: { id: 'nobody' }, status: 404 });
   assert.equal((await ask('playLightShow', { fields: { id: 'wrong' }, status: 422 })).place, 'scenes[0].effect');
   await ask('letDevicesBeep', { status: 409 });
-  const { received_s, sent_s } = await ask('listenToLightShows');
-  assert.ok(sent_s >= received_s);
+  await ask('listenToLightShows');
   await ask('listenToLightShows', { fields: { delay_s: 99 }, status: 400 });
   await ask('setListeners');
   await ask('setListeners', { body: '{"listeners":[{"id":"kitchen","volume":2}]}', status: 400 });
