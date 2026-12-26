@@ -3,12 +3,11 @@
  * page that was switched to it (listeners.js). All go by the clock of the server: they are told beforehand at which
  * moment the first picture is due, and begin the song by themselves.
  *
- *   project.js     reads the project
+ *   folders.js     finds and reads the shows
  *   finished.js    makes the pictures of it for a tree, and keeps them
  *   on-tree.js     plays them
- *   strip.js       makes one picture of all of them, for the list
+ *   strips.js      makes one picture of all of them, for the list
  */
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { now, sleep } from '../../shared/node/clock.js';
 import { log } from '../../shared/node/log.js';
@@ -16,15 +15,13 @@ import { KINDS, messageOf } from '../../shared/event-messages.js';
 import livingRoom from '../../shared/trees/living_room.js';
 import { openTopic } from '../lib/event-channel.js';
 import { Refused, need } from '../lib/http.js';
-import { stampsOf } from './films.js';
-import { Interrupted, finishedPictures, finishedStrip } from './finished.js';
+import { Interrupted, finishedPictures } from './finished.js';
+import { openFolders } from './folders.js';
 import { openListeners } from './listeners.js';
 import { JUMPS_S, NEEDS_S, STILL_S } from './on-tree.js';
-import { Mistake, isName, readProject } from './project.js';
+import { openStrips } from './strips.js';
 
 const FPS = 30;
-const FOLDER = 'shows', PROJECT = 'show.json';
-const LARGEST_PROJECT = 1e6;             // bytes
 /** The devices get so long to load the song. Who needs longer comes in later, at the right place. */
 const LOADS_S = 15;
 const LOOK_MS = 100;
@@ -53,9 +50,10 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
    *   isAwaited                 whether the devices had their time to load the song
    *   turn                      another number whenever somebody wants something else of it */
   let current = null;
-  let isClosed = false;
   let forgotten = null;                  // the timer of one that is paused
 
+  const { folderOf, read, list } = openFolders({ store, find, codeOf });
+  const strips = openStrips({ folderOf, read, version, draw, isInTheWay: () => current?.phase === 'making' });
   const listeners = openListeners({ changed: () => tell(), presence, clock });
   const inJson = () => new TextEncoder().encode(JSON.stringify({ show: forPages(), ...listeners.state() }));
   const messageNow = () => messageOf({ kind: KINDS.lightShow, made_s: clock(), bytes: inJson() });
@@ -67,44 +65,6 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     if (!current) return null;
     const { id, name, seconds, song, phase, starts_s, from_s, gets_song, trees } = current;
     return { id, name, seconds, song, phase, starts_s, from_s, gets_song, trees: trees.map(tree => tree.id) };
-  }
-
-  // ------------------------------------------------------------- the folders
-  const folderOf = id => path.join(store.pathOf(FOLDER), id);
-  async function read(id) {
-    need(isName(id), 404, 'unknown light show');
-    const file = path.join(folderOf(id), PROJECT);
-    let text;
-    try {
-      const { size } = await fs.stat(file);
-      if (size > LARGEST_PROJECT) throw new Mistake(PROJECT, 'this file is larger than 1 MB');
-      text = await fs.readFile(file, 'utf8');
-    } catch (e) {
-      throw e instanceof Refused ? e : new Refused(404, 'unknown light show');
-    }
-    const project = readProject(text, { id, find, codeOf });
-    // With the stamps it is another project whenever a film is another one.
-    const films = await stampsOf(project, folderOf(id));
-    return { project: { ...project, films }, song: project.music && await songOf(id, project.music) };
-  }
-  /** `key` is another one whenever the file is another one. */
-  async function songOf(id, music) {
-    try {
-      const { size, mtimeMs } = await fs.stat(path.join(folderOf(id), music));
-      return `${id}-${size.toString(36)}-${Math.round(mtimeMs).toString(36)}`;
-    } catch (e) {
-      throw new Mistake('music', `there is no file ${JSON.stringify(music)} beside show.json`);
-    }
-  }
-  /** One line of the list. A show with a mistake is there, too, and says what it is. */
-  async function listed(id) {
-    try {
-      const { project: { name, seconds, music } } = await read(id);
-      return { id, name, seconds, music: music !== null, mistake: null };
-    } catch (e) {
-      if (!(e instanceof Mistake)) return null;
-      return { id, name: { en: id }, seconds: null, music: false, mistake: e.more };
-    }
   }
 
   // ----------------------------------------------------------------- playing
@@ -264,34 +224,9 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     }
   }
 
-  // --------------------------------------------------------- one picture of it
-  /** For one that was not made yet its pictures are made now. A show that somebody wants to see goes before. */
-  async function makeStrip({ id, tree }) {
-    const { project } = await read(id), layout = tree.layout() ?? livingRoom;
-    const isFree = () => !isClosed && current?.phase !== 'making';
-    while (!isClosed && !isFree()) await sleep(LOOK_MS);
-    need(!isClosed, 409, 'changed meanwhile');
-    try {
-      return await finishedStrip(project, { folder: folderOf(id), treeId: tree.id, layout, version, draw, isFree });
-    } catch (e) {
-      if (e instanceof Interrupted) return makeStrip({ id, tree });
-      throw e;
-    }
-  }
-  let lastStrip = Promise.resolve();     // one after the other
-
   return {
-    /** All of them, by their names of folders. */
-    async list() {
-      const names = await fs.readdir(store.pathOf(FOLDER)).catch(() => []);
-      return (await Promise.all(names.filter(isName).sort().map(listed))).filter(Boolean);
-    },
-    /** The whole show as one picture, for that tree: the bytes of a PNG. */
-    strip(what) {
-      const mine = lastStrip.then(() => makeStrip(what));
-      lastStrip = mine.catch(() => {});
-      return mine;
-    },
+    list,
+    strip: strips.strip,
     /** Plays one on these trees, from a second of it on. Resolves when it is known when it begins: its pictures are made
      * by then. One that is on already goes on from there, or begins there. */
     async play({ id, from_s = 0, trees }) {
@@ -348,7 +283,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       },
     },
     close() {
-      isClosed = true;
+      strips.close();
       if (current) finish(current, 'closed');
       listeners.close();
     },

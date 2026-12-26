@@ -130,7 +130,7 @@ A file in `frontend/panels/` that exports `title` (a text key) and `open(box, { 
 
 ## Back and forward
 
-`frontend/shell/playback-buttons.js` has the two buttons beside the name of what plays, and `rotation-line.js` the line of the group that takes turns; `playback-history.js` is the list behind them, without a page, and `history-steps.js` says what a step in it is.
+`frontend/shell/playback-buttons.js` has the two buttons beside the name of what plays, and `rotation-line.js` the line of the group that takes turns; `playback-history.js` is the list behind them, without a page, `history-steps.js` says what a step in it is, and `light-show-steps.js` how light shows get among them.
 
 - One step is whatever was on the screen under one `key`: an effect however it is tuned, a recipe that is being written (by its name), a program from the editor (by its key; the steps of the tutorial are one). Turns of a group and what is chosen on another phone are steps, too, if this page showed them.
 - Fifty steps are kept in this tab. The browser's own "back" is about panels (`navigation.js`), not about this.

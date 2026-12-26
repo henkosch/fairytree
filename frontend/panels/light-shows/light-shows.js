@@ -1,41 +1,28 @@
 /* The light shows of the home, each with the picture of the whole show, in which one can go to any place (seek-bar.js);
- * whether this device plays their music (receiver.js), and all devices that do, with the delay and the volume of each.
- * Those can be measured with the microphone of this device (measuring.js); nobody has to.
+ * whether this device plays their music (receiver.js), and all devices that do (devices.js).
+ *
+ *   whole-pictures.js   gets the pictures of the whole shows
+ *   moving.js           what happens while somebody moves through one
  */
 import { USUAL_RATE } from '../../../shared/frame-rate.js';
 import { PROJECT } from '../../ui/addresses.js';
-import { addStyles, button, el, iconButton, nameInput, slider } from '../../ui/dom.js';
+import { addStyles, button, el, iconButton, nameInput } from '../../ui/dom.js';
 import { current } from '../../ui/i18n.js';
 import { spoken } from '../../ui/names.js';
 import { keyed, rebuild } from '../../ui/rebuild.js';
-import { listeningOn } from '../music/listening.js';
-import { whyNoMicrophone } from '../music/microphone.js';
-import { measureThem } from './measuring.js';
+import { openDevices } from './devices.js';
+import { CHANGED, openMoving } from './moving.js';
 import { receiverHere } from './receiver.js';
-import { openSampler } from './sampler.js';
 import { clockOf, openSeekBar } from './seek-bar.js';
+import { openWholePictures } from './whole-pictures.js';
 
 export const title = 'light_shows.title';
 export const oneTree = true;
 
 const PHASES = { making: 'light_shows.making', loading: 'light_shows.getting_song', playing: 'light_shows.playing', paused: 'light_shows.paused' };
-/** Somebody has chosen something else: nobody is told, for that is seen. */
-const CHANGED = 'changed meanwhile';
 const REFUSED = { measuring: 'light_shows.measuring_tree', 'no ffmpeg': 'light_shows.no_ffmpeg' };
-const NO_MICROPHONE = {
-  refused: 'music.refused', none: 'music.no_microphone', busy: 'music.microphone_busy', slow: 'music.microphone_slow',
-};
-/** In milliseconds. Below nothing: the loudspeaker is in time, but the lights are late. */
-const DELAYS = { min: -500, max: 2000, step: 5 };
-const VOLUMES = { min: 0, max: 100, step: 1 };
-const DRAG_MS = 150;                     // while a slider is dragged it is sent so often
 const SETTLES_MS = 600;
 const MOVES_MS = 100;                    // so often the line on a playing show goes on
-const SOON_MS = 700, AGAIN_MS = 3000;    // before it says that a picture takes a while, and before it asks once more
-const LOADS_MS = 120000;                 // the server goes on with it, so asking again is no loss
-const HEARS_MS = 1500;                   // until the news of a jump is here, too
-const SAME_S = 0.05;                     // a show stands at whole pictures
-const EACH_S = 4.5, BESIDES_S = 3;       // how long the beeping takes: for each device, and at both ends
 
 export function open(box, { connection, page, t }) {
   const styles = addStyles(new URL('./light-shows.css', import.meta.url).href);
@@ -46,8 +33,6 @@ export function open(box, { connection, page, t }) {
   let shows = null;                      // null until they are there
   let isMissing = false;
   let trouble = null;                    // [key, values] of what went wrong with the light show
-  let measuring = null;                  // while it listens: { ending }
-  let result = [];                       // [key, values] of what the measuring has found
   let drawn = '';
 
   async function look() {
@@ -58,52 +43,22 @@ export function open(box, { connection, page, t }) {
       isMissing = true;
     }
     draw();
-    if (shows) loadPictures();
+    if (shows) pictures.load(shows);
   }
 
-  // --------------------------------------------------- the pictures of whole shows
   const bars = new Map();                // by the id of the show: { seconds, bar, hear }
-  const addresses = new Map();           // of their pictures
-  let loading = null;                    // ends the request for one
   function barOf({ id, name, seconds }) {
     if (bars.get(id)?.seconds !== seconds) {
       const { hear, ...moves } = movesThrough(id);
       const bar = openSeekBar({ name: t('light_shows.position', { name: spoken(name) }), seconds, ...moves });
       keyed(`seek-${id}`, bar.range);
       bars.set(id, { seconds, bar, hear });
-      if (addresses.has(id)) bar.setPicture(addresses.get(id));
+      const picture = pictures.addressOf(id);
+      if (picture) bar.setPicture(picture);
     }
     return bars.get(id).bar;
   }
-  async function loadPicture(show) {
-    const bar = barOf(show), { id } = show;
-    loading = new AbortController();
-    const { signal } = loading, tooLong = setTimeout(() => loading.abort(), LOADS_MS);
-    const saying = setTimeout(() => !addresses.has(id) && bar.say(t('light_shows.drawing')), SOON_MS);
-    try {
-      const file = await lightShows.strip(id, signal);
-      if (!isOpen) return;
-      if (addresses.has(id)) URL.revokeObjectURL(addresses.get(id));
-      addresses.set(id, URL.createObjectURL(file));
-      bar.setPicture(addresses.get(id));
-    } catch (e) {
-      if (!isOpen) return;
-      if (e.refused) return bar.say('');
-      await new Promise(done => setTimeout(done, AGAIN_MS));
-      if (isOpen) return loadPicture(show);
-    } finally {
-      clearTimeout(tooLong);
-      clearTimeout(saying);
-    }
-  }
-  let round = 0;
-  /** One after the other: the server makes only one at a time anyway. */
-  async function loadPictures() {
-    const mine = ++round;
-    for (const show of shows.filter(({ mistake }) => !mistake)) {
-      if (isOpen && mine === round) await loadPicture(show);
-    }
-  }
+  const pictures = openWholePictures({ strip: lightShows.strip, barOf, drawing: t('light_shows.drawing') });
 
   // ------------------------------------------------------------------- the shows
   /** The one on this tree: what the server says at once, or else what it said last of the tree. */
@@ -123,66 +78,24 @@ export function open(box, { connection, page, t }) {
     if (now?.phase === 'playing' && before?.id === now.id && before.phase !== 'playing' && before.phase !== 'paused') look();
     before = now && { id: now.id, phase: now.phase };
   }
-  /** Whoever moves the line sees each place on the lights at once, and the show stands still there. One that was playing
-   * plays on from where the line is let go, and so does one that is just being made ready: that has no pictures yet.
-   * If somebody chooses something else meanwhile, that counts: until the line is moved the next time nothing is sent.
-   * For a seek bar: { pass, go }, and `hear()` is to be called whenever there is news. */
+  /** For a seek bar: what happens while somebody moves the line in it. */
   function movesThrough(id) {
     const itself = () => (onTree()?.id === id ? onTree() : null);
-    /** While somebody moves the line:
-     *   isPlaying, isComing   how the show was before; the second one: it has no pictures yet
-     *   playsOn               whether it plays when the line is let go
-     *   isSeen, isLost        whether the news had it on this tree, and then not any more */
-    let moving = null;
-    let moves = 0;
-    const sampler = openSampler({
-      async send(at_s) {
-        if (moving?.isLost) throw Object.assign(new Error(CHANGED), { refused: true, reason: CHANGED });
+    return openMoving({
+      itself,
+      async still(at_s) {
         // It must not get there before the show was told to play.
         if (starting.id === id && !itself()?.gets_song) await starting.isDone;
-        // One that is on its way when somebody chooses something else puts the show back on the tree once more: only the
-        // news says that somebody did, and a moment later nothing more comes.
         await lightShows.still(id, at_s);
       },
+      playOn: isPlaying => play({ id }, isPlaying ? lightShows.jump : lightShows.play),
       every_ms: () => 1000 / (page.state()?.fps ?? USUAL_RATE),
+      ended(why) {
+        trouble = null;
+        if (why) say(why);
+      },
+      draw: () => draw(true),
     });
-    function beginMoving() {
-      const show = itself(), isPlaying = show?.phase === 'playing', isComing = ['making', 'loading'].includes(show?.phase);
-      return { isPlaying, isComing, playsOn: isPlaying || isComing || !!show?.gets_song, isSeen: show !== null, isLost: false };
-    }
-    function hear() {
-      if (!moving) return;
-      if (itself()) moving.isSeen = true;
-      else moving.isLost ||= moving.isSeen;
-    }
-    function pass(at_s) {
-      moves++;
-      moving ??= beginMoving();
-      if (!moving.isComing) sampler.offer(at_s);
-    }
-    /** Resolves when the show is there: the line would jump back otherwise. */
-    async function go(at_s) {
-      const number = ++moves, mine = moving ??= beginMoving(), { isPlaying, playsOn } = mine;
-      if (!playsOn) sampler.offer(at_s);
-      const why = await sampler.finish();
-      trouble = null;
-      if (why) say(why);
-      if (mine.isLost && moving === mine) moving = null;
-      if (number !== moves) return;      // the line is moved once more
-      if (!why?.refused && !mine.isLost) {
-        if (playsOn) await play({ id }, isPlaying ? lightShows.jump : lightShows.play);
-        await hears(() => itself()?.phase === (playsOn ? 'playing' : 'paused') && Math.abs(itself().from_s - at_s) < SAME_S);
-      }
-      if (number !== moves) return;
-      moving = null;
-      draw(true);
-    }
-    return { pass, go, hear };
-  }
-  /** Waits for the news, but not for long: somebody else may have chosen something. */
-  async function hears(isTrue) {
-    const until = performance.now() + HEARS_MS;
-    while (isOpen && !isTrue() && performance.now() < until) await new Promise(done => setTimeout(done, MOVES_MS));
   }
   /** Why it was refused. Without an answer the state says how it goes on; and somebody else may have chosen something. */
   function say({ refused, reason, answer }) {
@@ -275,21 +188,10 @@ export function open(box, { connection, page, t }) {
     ];
   }
 
-  // ------------------------------------------------------------- all devices
-  const waiting = new Map();             // id -> what is to be set, while a slider is dragged
-  let timer = 0;
+  // ----------------------------------------------------------------- all of it
   let isDragging = false;                // nothing is drawn anew under somebody's finger
   let settling = 0;                      // nor before what was set has come back, or the slider would jump
   let isWaiting = false;                 // something is to be drawn afterwards
-  function send() {
-    timer = 0;
-    const changes = [...waiting].map(([id, change]) => ({ id, ...change }));
-    waiting.clear();
-    const { id: own } = receiver.now;
-    const others = changes.filter(({ id }) => id !== own);
-    for (const { id, ...change } of changes) if (id === own) receiver.set(change);
-    if (others.length) lightShows.set(others).catch(() => {});
-  }
   function settle() {
     clearTimeout(settling);
     settling = setTimeout(() => {
@@ -297,77 +199,7 @@ export function open(box, { connection, page, t }) {
       draw(isWaiting);
     }, SETTLES_MS);
   }
-  function set(id, change) {
-    waiting.set(id, { ...waiting.get(id), ...change });
-    timer ||= setTimeout(send, DRAG_MS);
-    settle();
-  }
-  function listenerRow({ id, name: its, delay_s, volume }) {
-    const title_ = id === receiver.now.id ? t('light_shows.this_one', { name: its }) : its;
-    const late = slider(
-      t('light_shows.delay'), DELAYS, Math.round(1000 * delay_s), ms => t('light_shows.delay_ms', { ms }),
-      ms => set(id, { delay_s: ms / 1000 }),
-    );
-    const loud = slider(
-      t('light_shows.volume'), VOLUMES, Math.round(100 * volume), percent => t('light_shows.volume_percent', { percent }),
-      percent => set(id, { volume: percent / 100 }),
-    );
-    for (const [what, control] of Object.entries({ late, loud })) keyed(`${what}-${id}`, control.querySelector('input'));
-    const row = el('li', { className: 'item listener' }, el('b', {}, title_), late, loud);
-    row.setAttribute('role', 'group');
-    row.setAttribute('aria-label', title_);
-    return row;
-  }
-  function devices({ home: { listeners } }) {
-    if (!listeners.length) return [];
-    return [
-      el('h3', {}, t('light_shows.devices')),
-      note('light_shows.devices_what'),
-      el('ul', { className: 'rows light-shows listeners' }, ...listeners.map(listenerRow)),
-      ...measuringPart(listeners),
-    ];
-  }
-
-  // --------------------------------------------------------------- measuring
-  async function measure(listeners) {
-    const names = ids => listeners.filter(({ id }) => ids.includes(id)).map(one => one.name).join(', ');
-    const ending = new AbortController();
-    measuring = { ending, seconds: Math.round(BESIDES_S + EACH_S * listeners.length) };
-    result = [];
-    draw(true);
-    try {
-      for (let i = 0; i < 5 && isOpen; i++) await receiver.askTheTime();
-      const { found, unheard } = await measureThem({
-        own: receiver.now.id,
-        microphone: listeningOn(page).now.microphone,
-        letThemBeep: lightShows.measure,
-        ahead_s: receiver.ahead_s,
-        signal: ending.signal,
-      });
-      if (found.length) await lightShows.set(found);
-      if (found.length) result.push(['light_shows.measured', { names: names(found.map(({ id }) => id)) }]);
-      if (unheard.length) result.push(['light_shows.unheard', { names: names(unheard) }]);
-    } catch (e) {
-      result = [[NO_MICROPHONE[e.why] ?? 'light_shows.failed']];
-    }
-    measuring = null;
-    draw(true);
-  }
-  function measuringPart(listeners) {
-    const why = whyNoMicrophone();
-    if (why) return [note(why === 'insecure' ? 'light_shows.insecure' : 'light_shows.old_browser')];
-    if (measuring) return [el('p', { className: 'says', role: 'status' }, t('light_shows.measuring', { seconds: measuring.seconds }))];
-    const start = keyed('measure', button(t('light_shows.measure'), () => measure(listeners)));
-    start.disabled = listeners.length < 2 || !!receiver.now.home.show;
-    return [
-      el('div', { className: 'row' }, start),
-      ...result.map(([key, values]) => el('p', { className: key === 'light_shows.measured' ? 'says' : 'line', role: 'status' }, t(key, values))),
-      note('light_shows.measure_what'),
-      listeners.length < 2 ? note('light_shows.measure_two') : null,
-    ];
-  }
-
-  // ----------------------------------------------------------------- all of it
+  const devices = openDevices({ connection, page, t, settle, draw: () => draw(true) });
   /** Where a show is only moves its line, many times a second while somebody moves through it: nothing is made anew. */
   const withoutPlace = (word, value) => (word === 'from_s' || word === 'starts_s' ? null : value);
   function draw(isChanged = false) {
@@ -385,7 +217,7 @@ export function open(box, { connection, page, t }) {
       el('p', { className: 'lead' }, t('light_shows.what')),
       ...list(),
       ...here(now),
-      ...devices(now),
+      ...devices.parts(),
     ]);
   }
   function hearNews() {
@@ -411,9 +243,8 @@ export function open(box, { connection, page, t }) {
     isOpen = false;
     clearTimeout(settling);
     clearInterval(moving);
-    loading?.abort();
-    for (const address of addresses.values()) URL.revokeObjectURL(address);
-    measuring?.ending.abort();
+    pictures.close();
+    devices.close();
     box.removeEventListener('pointerdown', press);
     for (const what of ['pointerup', 'pointercancel']) removeEventListener(what, letGo);
     ends.forEach(end => end());
