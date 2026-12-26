@@ -46,13 +46,12 @@ export function open(box, { connection, page, t }) {
     if (shows) pictures.load(shows);
   }
 
-  const bars = new Map();                // by the id of the show: { seconds, bar, hear }
+  const bars = new Map();                // by the id of the show: { seconds, bar }
   function barOf({ id, name, seconds }) {
     if (bars.get(id)?.seconds !== seconds) {
-      const { hear, ...moves } = movesThrough(id);
-      const bar = openSeekBar({ name: t('light_shows.position', { name: spoken(name) }), seconds, ...moves });
+      const bar = openSeekBar({ name: t('light_shows.position', { name: spoken(name) }), seconds, ...movesThrough(id) });
       keyed(`seek-${id}`, bar.range);
-      bars.set(id, { seconds, bar, hear });
+      bars.set(id, { seconds, bar });
       const picture = pictures.addressOf(id);
       if (picture) bar.setPicture(picture);
     }
@@ -83,12 +82,12 @@ export function open(box, { connection, page, t }) {
     const itself = () => (onTree()?.id === id ? onTree() : null);
     return openMoving({
       itself,
-      async still(at_s) {
+      async still(at_s, how) {
         // It must not get there before the show was told to play.
         if (starting.id === id && !itself()?.gets_song) await starting.isDone;
-        await lightShows.still(id, at_s);
+        await lightShows.still(id, at_s, how);
       },
-      playOn: isPlaying => play({ id }, isPlaying ? lightShows.jump : lightShows.play),
+      playOn: isPlaying => play({ id }, (show, at_s) => lightShows.jump(show, at_s, { isPlaying })),
       every_ms: () => 1000 / (page.state()?.fps ?? USUAL_RATE),
       ended(why) {
         trouble = null;
@@ -189,7 +188,7 @@ export function open(box, { connection, page, t }) {
   }
 
   // ----------------------------------------------------------------- all of it
-  let isDragging = false;                // nothing is drawn anew under somebody's finger
+  let dragging = null;                   // the pointer that moves something: nothing is drawn anew under somebody's finger
   let settling = 0;                      // nor before what was set has come back, or the slider would jump
   let isWaiting = false;                 // something is to be drawn afterwards
   function settle() {
@@ -204,7 +203,7 @@ export function open(box, { connection, page, t }) {
   const withoutPlace = (word, value) => (word === 'from_s' || word === 'starts_s' ? null : value);
   function draw(isChanged = false) {
     if (!isOpen) return;
-    if (isDragging || settling) {
+    if (dragging !== null || settling) {
       isWaiting ||= isChanged;
       return;
     }
@@ -220,25 +219,22 @@ export function open(box, { connection, page, t }) {
       ...devices.parts(),
     ]);
   }
-  function hearNews() {
-    for (const { hear } of bars.values()) hear();
-    draw();
-  }
-  function letGo() {
-    if (!isDragging) return;
-    isDragging = false;
+  /** Another finger may touch something else meanwhile. */
+  function letGo({ pointerId }) {
+    if (pointerId !== dragging) return;
+    dragging = null;
     settle();
   }
-  const press = ({ target }) => {
-    isDragging = !!target.closest('input[type=range], .strip');
-  };
+  function press({ pointerId, target }) {
+    if (target.closest('input[type=range], .strip')) dragging ??= pointerId;
+  }
   box.addEventListener('pointerdown', press);
   for (const what of ['pointerup', 'pointercancel']) addEventListener(what, letGo);
 
   draw();
   look();
   const following = setInterval(moveLines, MOVES_MS);
-  const ends = [receiver.watch(connection), receiver.listen(hearNews), page.listen(hearNews), styles.remove];
+  const ends = [receiver.watch(connection), receiver.listen(() => draw()), page.listen(() => draw()), styles.remove];
   return () => {
     isOpen = false;
     clearTimeout(settling);

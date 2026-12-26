@@ -1,5 +1,5 @@
 /* What the page asks about light shows: /api/light-shows. They belong to the home, not to one tree. */
-import { about, ask, post } from './ask.js';
+import { PATIENCE_MS, about, ask, post } from './ask.js';
 
 const of = about(null);
 /** The pictures of a new one have to be made first, and a small computer takes its time. */
@@ -17,13 +17,14 @@ async function fileAt(address, signal) {
   throw Object.assign(new Error(`${address}: ${answer.status}`), { refused: !passes });
 }
 
-/** One picture of a show on the lights: still(id, at_s). It answers without the state, for there may be many of them;
- * `look()` asks for that once, after the first one. */
+/** One picture of a show on the lights: still(id, at_s, { begins }). A show that is not on is only put on if it `begins`:
+ * then its pictures may have to be made first. It answers without the state, for there may be many of them; `look()` asks
+ * for that once, after the first one. */
 function stillRequests({ toChosen, look }) {
   let last = -Infinity;
-  return async (id, at_s) => {
+  return async (id, at_s, { begins = false } = {}) => {
     const isFirst = performance.now() - last > TOGETHER_MS;
-    await post(toChosen('light-shows/still'), { id, at_s }, MADE_MS);
+    await post(toChosen('light-shows/still'), { id, at_s, begins }, begins ? MADE_MS : PATIENCE_MS);
     last = performance.now();
     if (isFirst) look();
   };
@@ -33,10 +34,11 @@ function stillRequests({ toChosen, look }) {
  * `ofTree(path)` is the address of something about it, `toChosen(path)` of something for the chosen ones. */
 export const lightShowRequests = ({ change, look, ofTree, toChosen, watchLightShow, sayWho }) => ({
   list: async () => (await ask(of('light-shows'), 15000)).body.shows,
-  /** One that is on already goes on from there: see `jump`. */
+  /** Puts it on; one that is on already goes on from there. */
   play: (id, from_s = 0) => change('light-shows/play', { id, from_s }, MADE_MS),
-  /** The same for one that plays: that is done at once. */
-  jump: (id, from_s) => change('light-shows/play', { id, from_s }),
+  /** One that is on goes on from there; if somebody has chosen something else meanwhile, that counts. One that plays does
+   * so at once, for any other the pictures or the song may still be on their way. */
+  jump: (id, from_s, { isPlaying }) => change('light-shows/play', { id, from_s, begins: false }, isPlaying ? PATIENCE_MS : MADE_MS),
   /** It stands still where it is. */
   pause: () => change('light-shows/pause', {}),
   /** It stands still at that second: for whoever moves through it, picture after picture. */

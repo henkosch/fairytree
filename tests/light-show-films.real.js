@@ -10,8 +10,10 @@ import { drawLightShow } from '../player/drawing/light-show.js';
 import { ffmpeg } from '../server/lib/ffmpeg.js';
 import { filmColoursOf } from '../server/light-shows/films.js';
 import { finishedPictures } from '../server/light-shows/finished.js';
+import { openLightShows } from '../server/light-shows/light-shows.js';
 import { readProject } from '../server/light-shows/project.js';
 import { find } from '../server/shows/catalogue.js';
+import { pause } from './help/wait.js';
 
 const HOW = { timeout: 60000, skip: !!spawnSync(ffmpeg(), ['-version']).error && 'there is no ffmpeg here (FFMPEG names its place)' };
 const FOLDER = fs.mkdtempSync(path.join(os.tmpdir(), 'light-show-films-'));
@@ -142,6 +144,47 @@ test('the same files give the same bytes, another film other ones, and one that 
   makeFilm('show.mkv', { count: 60 }, (x, y, number) => (number % 6 < 3 ? WHITE : BLACK));
   assert.ok((await again()).flashes_at < 1);
   assert.equal(made.length, 3);
+});
+
+/** A home with a show that is one film, large enough that reading it takes seconds. `draws` counts how often its pictures
+ * were drawn. */
+function openHome() {
+  const shows = path.join(FOLDER, 'shows', 'large'), seconds = 60, drawn = { times: 0 };
+  fs.mkdirSync(shows, { recursive: true });
+  make('large.mkv', '-f', 'lavfi', '-i', `testsrc2=s=1920x1080:r=30:d=${seconds}`, '-c:v', 'libx264', '-preset', 'ultrafast');
+  fs.renameSync(path.join(FOLDER, 'large.mkv'), path.join(shows, 'large.mkv'));
+  fs.writeFileSync(path.join(shows, 'show.json'), JSON.stringify({ seconds, scenes: [{ at: 0, film: 'large.mkv' }] }));
+  const leds = [30], count = 30 * seconds, rgb = Buffer.alloc(3 * leds[0] * count).toString('base64');
+  const home = openLightShows({
+    store: { pathOf: name => path.join(FOLDER, name) }, version: '1', plays: true, find, codeOf: () => null, mayFlash: () => true,
+    async draw() {
+      drawn.times++;
+      return { leds, count, rgb, flashes_at: null };
+    },
+  });
+  const lightShow = { reserve: () => true, end() {}, inStep: moment => moment, soonest: () => 0, begin() {} };
+  return { home, drawn, trees: [{ id: '1', layout: () => layout, lightShow }] };
+}
+test('stopped and played again while the film is being read: it plays, and for nobody it is not read on', { ...HOW, timeout: 120000 }, async () => {
+  const { home, drawn, trees } = openHome(), read_ms = 500;
+  const first = home.play({ id: 'large', trees }), isGivenUp = assert.rejects(first, { status: 409 });
+  await pause(read_ms);
+  home.stop();
+  const second = home.play({ id: 'large', trees }), isGivenUpNext = assert.rejects(second, { status: 409 });
+  await pause(read_ms);
+  home.stop();
+  const stopped = performance.now();
+  await Promise.all([isGivenUp, isGivenUpNext]);
+  assert.ok(performance.now() - stopped < 500, 'nobody waits for it any more');
+  assert.equal(drawn.times, 0);
+
+  const third = home.play({ id: 'large', trees }), isGivenUpToo = assert.rejects(third, { status: 409 });
+  await pause(read_ms);
+  home.stop();
+  await home.play({ id: 'large', trees });
+  await isGivenUpToo;
+  assert.deepEqual([drawn.times, home.on(trees[0]).phase], [1, 'playing']);
+  home.close();
 });
 
 test('without ffmpeg it says so, and whoever is not waited for any more stops reading', HOW, async t => {

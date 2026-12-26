@@ -193,6 +193,11 @@ export const requests = {
       properties: {
         id: SHOW_ID,
         from_s: { type: 'number', minimum: 0, description: 'From this second of it on. Without it from the beginning.' },
+        begins: {
+          type: 'boolean',
+          description: '`false`: only if it is still on. If somebody has chosen something else meanwhile, the answer is ' +
+            '409 `changed meanwhile`. Without it the show is put on.',
+        },
       },
       examples: [{ id: 'big-film' }],
     },
@@ -224,8 +229,13 @@ export const requests = {
       properties: {
         id: SHOW_ID,
         at_s: { type: 'number', minimum: 0, description: 'The picture at this second of it.' },
+        begins: {
+          type: 'boolean',
+          description: '`true`: puts the show on if it is not. Say so with the first picture only. Without it a show that is ' +
+            'not on any more stays off, and the answer is 409 `changed meanwhile`: somebody has chosen something else.',
+        },
       },
-      examples: [{ id: 'big-film', at_s: 35.2 }],
+      examples: [{ id: 'big-film', at_s: 35.2, begins: true }],
     },
     response: {
       200: { description: 'It is on its way to the lights.', $ref: 'Ok#' },

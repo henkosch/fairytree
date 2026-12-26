@@ -143,6 +143,14 @@ test('a home that is closed makes nothing any more, so it is not in the way of t
   next.close();
 });
 
+test('a home that is closed while a show is read does not begin it', HOW, async () => {
+  const player = pretendPlayer(), { home } = openHome(player), trees = [pretendTree('1')];
+  const ways = [home.play({ id: 'sea', trees }), home.still({ id: 'sea', at_s: 1, begins: true, trees })];
+  home.close();
+  for (const way of ways) await assert.rejects(way, { status: 409, message: 'changed meanwhile' });
+  assert.deepEqual([player.drawn, trees[0].over], [[], null]);
+});
+
 test('going to another place leaves a tree alone that has gone on to something else', HOW, async () => {
   const player = pretendPlayer(), { home } = openHome(player), trees = [pretendTree('1'), pretendTree('2')];
   const plays = home.play({ id: 'sea', trees });
@@ -171,7 +179,7 @@ function toldBy(home) {
 test('somebody looks at pictures of a show: it stands there from the first one on, and is not read again for the next', HOW, async () => {
   const player = pretendPlayer(), { home, folder } = openHome(player), tree = pretendTree('1'), trees = [tree];
   // Two pages at once: it begins only once.
-  const both = [home.still({ id: 'aurora', at_s: 2, trees }), home.still({ id: 'aurora', at_s: 3, trees })];
+  const both = [home.still({ id: 'aurora', at_s: 2, begins: true, trees }), home.still({ id: 'aurora', at_s: 3, begins: true, trees })];
   await drawing(player, 'aurora');
   player.finish();
   await Promise.all(both);
@@ -187,14 +195,37 @@ test('somebody looks at pictures of a show: it stands there from the first one o
   });
   assert.match(song, /^aurora-/);
   await assert.rejects(home.still({ id: 'aurora', at_s: 5, trees }), { status: 400, message: 'at_s' });
-  await assert.rejects(home.still({ id: 'nobody', at_s: 0, trees }), { status: 404 });
+  await assert.rejects(home.still({ id: 'nobody', at_s: 0, begins: true, trees }), { status: 404 });
   assert.equal(home.on(tree).phase, 'paused', 'nothing of that is in its way');
+  home.close();
+});
+
+test('whoever only goes on with a show does not put it on again once somebody has chosen something else', HOW, async () => {
+  const player = pretendPlayer(), { home, folder } = openHome(player), tree = pretendTree('1'), trees = [tree, pretendTree('2')];
+  const isRefused = way => assert.rejects(way, { status: 409, message: 'changed meanwhile' });
+  await isRefused(home.still({ id: 'sea', at_s: 1, trees }));
+  await isRefused(home.play({ id: 'sea', from_s: 1, begins: false, trees }));
+  assert.deepEqual([player.drawn, tree.over], [[], null]);
+
+  const looks = home.still({ id: 'sea', at_s: 1, begins: true, trees: [tree] });
+  await drawing(player, 'sea');
+  player.finish();
+  await looks;
+  await home.still({ id: 'sea', at_s: 2, trees: [tree] });
+  await home.play({ id: 'sea', from_s: 2, begins: false, trees: [tree] });
+  // Something else is chosen while the show is just being read.
+  fs.writeFileSync(path.join(folder, 'shows', 'sea', 'show.json'), JSON.stringify({ seconds: 4, scenes: [{ at: 0, effect: 'sea' }] }));
+  const late = home.play({ id: 'sea', from_s: 3, begins: false, trees: [tree] });
+  tree.over('chosen');
+  await isRefused(late);
+  await isRefused(home.still({ id: 'sea', at_s: 3, trees: [tree] }));
+  assert.equal(home.on(tree), null);
   home.close();
 });
 
 test('it is played only when the devices have its song, and not at all if somebody moves on meanwhile', HOW, async () => {
   const player = pretendPlayer(), { home } = openHome(player), tree = pretendTree('1'), trees = [tree];
-  const looking = home.still({ id: 'aurora', at_s: 1, trees });
+  const looking = home.still({ id: 'aurora', at_s: 1, begins: true, trees });
   await drawing(player, 'aurora');
   home.listeners.hear({ id: 'slow', name: 'Slow' });
   player.finish();
@@ -241,7 +272,7 @@ test('one that is on its way to being played begins at the place that somebody l
   await Promise.all(plays);
   assert.deepEqual([tree.wentTo, home.on(tree).phase], [[['begin', 60]], 'playing']);
   // The other way round, too: whoever wants to play it does not get a picture that stands.
-  const looks = [home.still({ id: 'candles', at_s: 2, trees })];
+  const looks = [home.still({ id: 'candles', at_s: 2, begins: true, trees })];
   await drawing(player, 'candles');
   looks.push(home.play({ id: 'candles', from_s: 1, trees }));
   await settled();
@@ -260,7 +291,7 @@ test('one that stands at its very beginning shows its first picture after the da
   for (const [show, first] of beginnings) {
     const player = pretendPlayer(), { home, folder } = openHome(player), tree = pretendTree('1'), trees = [tree];
     fs.writeFileSync(path.join(folder, 'shows', 'sea', 'show.json'), JSON.stringify({ seconds: 5, ...show }));
-    const looks = home.still({ id: 'sea', at_s: 0, trees });
+    const looks = home.still({ id: 'sea', at_s: 0, begins: true, trees });
     await drawing(player, 'sea');
     player.finish();
     await looks;

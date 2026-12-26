@@ -312,6 +312,20 @@ test('whoever moves through a show sees each picture at once, without the dark b
   assert.ok(Math.abs(waiting(tree)(numberNow()) - 61 - 3 * (tree.time - goesOn)) <= 1);
   assert.deepEqual(tree.over, []);
 });
+test('a picture that stands is worked out once, not anew for every one of the pictures that are sent ahead', t => {
+  const tree = openTree(t), { lightShow } = tree, rgb = Buffer.from(LONG.rgb);
+  lightShow.reserve(() => {});
+  lightShow.begin({ ...LONG, rgb }, { moment: lightShow.inStep(lightShow.soonest()), first: 300, stands: true });
+  tree.pass(3);
+  const { mock } = t.mock.method(rgb, 'subarray');
+  for (let at = 303; at <= 330; at += 3) {
+    mock.resetCalls();
+    lightShow.goTo({ moment: tree.time + STILL_S, first: at, stands: true, isQuick: true });
+    assert.ok(mock.callCount() <= 5, `${mock.callCount()} times`);
+    tree.pass(0.033, 33);
+  }
+});
+
 test('one that is seen at once waits until nothing is left of the one before', t => {
   const tree = openTree(t), { lightShow } = tree;
   lightShow.reserve(() => {});

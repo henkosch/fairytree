@@ -73,14 +73,17 @@ export function openSeekBar({ name, seconds, pass, go }) {
     goThere();
   }
   strip.onpointerup = event => isTouching(event) && letGo();
-  strip.onpointercancel = event => {
+  function lose(event) {
     if (!isTouching(event)) return;
     if (touched.isMeant) return letGo();
     // The page is being scrolled instead: nothing was chosen.
     touched = null;
     chosen = null;
     draw();
-  };
+  }
+  strip.onpointercancel = lose;
+  // The strip was taken out of the page for a moment. Without this it would wait for the finger for ever.
+  strip.onlostpointercapture = lose;
   draw();
 
   return {

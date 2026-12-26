@@ -19,7 +19,7 @@ export function openBackAndForward(parts) {
     state: () => realTree.state,
     inStep: () => current.isInStep() && !realTree.all,
     hasLightShows: () => !!realTree.connection?.can.lightShows,
-    still: (id, at_s) => realTree.send(({ lightShows }) => lightShows.still(id, at_s)),
+    still: (id, at_s) => realTree.send(({ lightShows }) => lightShows.still(id, at_s, { begins: true })),
     layout: picture.layout,
     guest: () => screenOwner.guest,
     aside: () => screenOwner.aside,

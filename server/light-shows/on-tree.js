@@ -73,10 +73,15 @@ export function openLightShowOnTree({
     Float32Array.from(bytes, (value, k) => from[i][k] * (1 - share) + value * share));
   /** The same as bytes. */
   const rounded = strings => strings.map(values => Buffer.from(Uint8Array.from(values, Math.round)));
+  const stretchAt = number => playing.stretches.findLast(one => one.number <= number) ?? null;
+  /** Whether it is the same as the one before: the show stands, and nothing melts any more. */
+  function isTheSame(number) {
+    const stretch = stretchAt(number);
+    return !!stretch?.stands && number > stretch.begins + stretch.melts;
+  }
   /** Picture `number` for the player, for each string r, g, b of every LED. */
   function pictureAt(number) {
-    const { pictures: { leds, count, rgb }, stretches, size } = playing;
-    const stretch = stretches.findLast(one => one.number <= number);
+    const { pictures: { leds, count, rgb }, size } = playing, stretch = stretchAt(number);
     if (!stretch) return darkness();
     const own = Math.min(count - 1, stretch.stands ? stretch.first : stretch.first + number - stretch.number);
     const strings = stringsIn(rgb, own * size, leds);
@@ -100,7 +105,11 @@ export function openLightShowOnTree({
     if (upTo <= from) return;
     playing.next = upTo;
     if (isHidden) return;
-    const some = Array.from({ length: upTo - from }, (_, k) => rounded(pictureAt(from + k)));
+    const some = [];
+    for (let number = from; number < upTo; number++) {
+      const isKnown = some.length > 0 && isTheSame(number);
+      some.push(isKnown ? some.at(-1) : rounded(pictureAt(number)));
+    }
     const parts = playing.pictures.leds.map((leds, i) => ({
       leds, rgb: Buffer.concat(some.map(strings => strings[i])).toString('base64'),
     }));

@@ -176,6 +176,8 @@ test('measuring from a device that plays no music: it listens, and is not asked 
   assert.deepEqual(listeners.map(({ id }) => id), devices);
   assert.deepEqual([...new Set(order)], devices);
   assert.equal(typeof ahead_s, 'number', 'it knows what time it is on the server');
+  // Until then no show can be played.
+  await page.wait(`(async () => !${RECEIVER}.now.home.measuring)()`);
   noErrors(page);
 }, { home: home.url, microphone: path.join(DATA, 'shows', 'evening', 'song.wav') }));
 
@@ -273,6 +275,37 @@ test('a finger that only scrolls the page leaves the tree as it is, and one that
   await home.post('light-shows/stop', {});
 }, { home: home.url }));
 
+test('a second finger, or a panel that is drawn anew, does not make the line deaf', HOW, () => withChrome(async openPage => {
+  const page = await openPanel(openPage, { width: 420, height: 900, staysSeen: true, phone: true });
+  await page.wait("document.querySelector('.strip img')?.naturalWidth > 0");
+  await page.run("document.querySelector('.strip').scrollIntoView({ block: 'center' })");
+  await pause(500);
+  const { x, y, width, height } = await boxOf(page), at = share => [x + share * width, y + height / 2];
+  const meanwhile = {
+    'a second finger elsewhere': `for (const what of ['pointerdown', 'pointerup']) {
+      document.querySelector('#toolBox h3').dispatchEvent(new PointerEvent(what, { pointerId: 99, pointerType: 'touch', bubbles: true }));
+    }`,
+    'drawn anew': "(row => row.replaceWith(row))(document.querySelector('.strip').parentNode.parentNode)",
+    'the line is put in once more': "(strip => { const { parentNode: row } = strip; strip.remove(); row.append(strip); })(document.querySelector('.strip'))",
+    'nothing else': '',
+  };
+  for (const [what, happens] of Object.entries(meanwhile)) {
+    await page.touch('Start', ...at(0.3));
+    await page.touch('Move', ...at(0.4));
+    await eventually(`the line is followed: ${what}`, async () => (await lightShow())?.phase === 'paused');
+    await page.run(`(() => { ${happens} })()`);
+    await pause(900);
+    // It leaves the picture meanwhile.
+    await page.touch('Move', x + 0.6 * width, y + 150);
+    await page.touch('End');
+    await pause(700);
+    await home.post('light-shows/stop', {});
+    await eventually('it is over', async () => (await lightShow()) === null);
+    await page.wait(`(async () => await ${PHASE} === 'off')()`);
+  }
+  noErrors(page);
+}, { home: home.url }));
+
 test('two people: what somebody else chooses while one moves the line stays on the tree', HOW, () => withChrome(async openPage => {
   await home.post('show', { id: 'candles' });
   const one = await openPanel(openPage, WIDE), two = await openPage('', WIDE);
@@ -311,7 +344,8 @@ test('two people: what somebody else chooses while one moves the line stays on t
   await eventually('it is there', async () => (await lightShow())?.phase === 'paused');
   await touch('Released', 0.3);
   await home.post('light-shows/stop', {});
-  for (const page of [one, two]) noErrors(page);
+  noErrors(one, /409 .*light-shows\/still/); // the server says that something else was chosen
+  noErrors(two);
 }, { home: home.url }));
 
 test('Play on a show that somebody has looked at: it stands on the tree until the devices have the song', HOW, () => withChrome(async openPage => {

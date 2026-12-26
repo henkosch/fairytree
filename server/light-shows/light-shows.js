@@ -53,6 +53,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
    *   begun                     a promise: it plays, or stands
    *   turn                      another number whenever somebody wants something else of it */
   let current = null;
+  let isClosed = false;
   let forgotten = null;                  // the timer of one that is paused
 
   const folders = openFolders({ store, find, codeOf });
@@ -93,12 +94,12 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   function needCalm({ flashes_at }) {
     if (flashes_at !== null && !mayFlash()) throw new Refused(403, 'flashing', { at_s: flashes_at });
   }
-  /** Whatever interrupts one that is to be played gives way the next time. */
+  /** Whatever interrupts one that is to be played gives way the next time; but then it still has to be wanted. */
   async function picturesFor(project, how) {
     try {
       return await finishedPictures(project, how);
     } catch (e) {
-      if (e instanceof Interrupted) return picturesFor(project, how);
+      if (e instanceof Interrupted && how.isFree()) return picturesFor(project, how);
       throw e;
     }
   }
@@ -112,11 +113,8 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
         treeId: tree.id,
         layout: layoutOf(tree),
         version,
-        // Nobody may be interrupted for one that is not wanted any more.
-        draw: (...show) => {
-          goOn();
-          return draw(...show);
-        },
+        draw,
+        isFree: isWanted,
         making: () => log(`making the pictures of the light show ${id} for tree ${tree.id}`),
       }).finally(goOn);
       needCalm(made);
@@ -192,14 +190,19 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     mine.isAwaited = true;
     goTo(mine, { from_s });
   }
-  /** Whether that is on, or about to be. A tree that has gone on to something else is left alone, as long as another one
-   * of these plays it. */
-  const isOn = ({ id, trees }) => current?.id === id && trees.some(tree => current.trees.includes(tree)) &&
-    trees.every(tree => current.asked.includes(tree));
+  /** Whether that is on, or about to be, on one of these trees at least. */
+  const isStillOn = ({ id, trees }) => current?.id === id && trees.some(tree => current.trees.includes(tree));
+  /** Whether it is on, and only has to go on. A tree that has gone on to something else is left alone, as long as another
+   * one of these plays it. */
+  const isOn = ({ id, trees }) => isStillOn({ id, trees }) && trees.every(tree => current.asked.includes(tree));
+  /** Whoever only wants to go on with a show (`begins` is false) does not put it on again: if it is not on any more,
+   * somebody has chosen something else. */
+  const needOn = ({ id, begins, trees }) => need(begins || isStillOn({ id, trees }), 409, 'changed meanwhile');
   /** And nobody has changed it since. */
   const isUnchanged = ({ project, song }) => current.song === song && JSON.stringify(current.project) === JSON.stringify(project);
   /** Resolves when it has begun, or stands. Whatever was on before is over at once. */
   function putOn({ id, project, song, from_s, trees, stands }) {
+    need(!isClosed, 409, 'changed meanwhile');
     if (current) finish(current, 'chosen');
     const { name, seconds } = project;
     const mine = {
@@ -233,12 +236,13 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     song: folders.songFile,
     strip: strips.strip,
     /** Plays one on these trees, from a second of it on. Resolves when it is known when it begins: its pictures are made
-     * by then. One that is on already goes on from there, or begins there. */
-    async play({ id, from_s = 0, trees }) {
+     * by then. One that is on already goes on from there, or begins there; if it does not `begin`, only such a one does. */
+    async play({ id, from_s = 0, begins = true, trees }) {
       need(plays, 409, 'no players');
       const { project, song } = await folders.read(id);
       need(!listeners.isMeasuring(), 409, 'beeping');
       need(from_s < project.seconds, 400, 'from_s');
+      needOn({ id, begins, trees });
       if (!isOn({ id, trees }) || !isUnchanged({ project, song })) return putOn({ id, project, song, from_s, trees, stands: false });
       if (hasBegun(current)) return goOnFrom(current, from_s);
       Object.assign(current, { from_s, stands: false });
@@ -246,15 +250,17 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       return current.begun;
     },
     /** One picture of it on these trees, where it stands still then: for somebody who moves through it, many times a
-     * second. So one that is on is not read anew. */
-    async still({ id, at_s, trees }) {
+     * second. So one that is on is not read anew. One that is not on needs `begins`. */
+    async still({ id, at_s, begins = false, trees }) {
       need(plays, 409, 'no players');
+      needOn({ id, begins, trees });
       if (isOn({ id, trees })) return showStill(at_s);
       const { project, song } = await folders.read(id);
       need(!listeners.isMeasuring(), 409, 'beeping');
       need(at_s < project.seconds, 400, 'at_s');
       // Somebody else may have been quicker.
       if (isOn({ id, trees })) return showStill(at_s);
+      needOn({ id, begins, trees });
       return putOn({ id, project, song, from_s: at_s, trees, stands: true });
     },
     /** It stands still where it is. */
@@ -282,6 +288,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       },
     },
     close() {
+      isClosed = true;
       strips.close();
       if (current) finish(current, 'closed');
       listeners.close();

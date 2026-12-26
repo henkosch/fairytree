@@ -176,7 +176,7 @@ test('somebody moves through a show that is not on: the lights follow, it stands
   await pause(1500);
   for (const lamp of lamps) lamp.frames.length = 0;
   const began = performance.now();
-  assert.deepEqual(await home.post('light-shows/still', { id: 'long', at_s: 5 }), { status: 200, ok: true });
+  assert.deepEqual(await home.post('light-shows/still', { id: 'long', at_s: 5, begins: true }), { status: 200, ok: true });
   assert.equal((await lightShow()).phase, 'paused');
   assert.equal((await home.state()).show.id, 'candles', 'it goes on below');
   await eventually('the picture is there', () => lamps.every((lamp, i) => seenBy(lamp, 'long', i).at(-1) === 150));
@@ -274,7 +274,7 @@ test('if nothing may flash, one that flashes is not played, and one that plays e
   assert.equal(await lightShow(), null);
   const { status, error, at_s } = await home.post('light-shows/play', { id: 'flashes' });
   assert.deepEqual([status, error, at_s >= 0], [403, 'flashing', true]);
-  const still = await home.post('light-shows/still', { id: 'flashes', at_s: 1 });
+  const still = await home.post('light-shows/still', { id: 'flashes', at_s: 1, begins: true });
   assert.deepEqual([still.status, still.error, still.at_s], [403, 'flashing', at_s]);
   await home.post('lights', { flashing: true });
 });

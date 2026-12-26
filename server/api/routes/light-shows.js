@@ -13,13 +13,13 @@ export async function lightShows(app, { home, state }) {
     const png = await home.lightShows.strip({ id, tree });
     return reply.type('image/png').header('Cache-Control', 'no-store').send(png);
   });
-  app.post('/light-shows/play', async ({ body: { id, from_s }, tree, targets }) => {
-    await home.lightShows.play({ id, from_s, trees: targets });
+  app.post('/light-shows/play', async ({ body: { id, from_s, begins }, tree, targets }) => {
+    await home.lightShows.play({ id, from_s, begins, trees: targets });
     return state(tree);
   });
   /** Comes many times a second while somebody moves through a show, so it answers without the state. */
-  app.post('/light-shows/still', async ({ body: { id, at_s }, targets }) => {
-    await home.lightShows.still({ id, at_s, trees: targets });
+  app.post('/light-shows/still', async ({ body: { id, at_s, begins }, targets }) => {
+    await home.lightShows.still({ id, at_s, begins, trees: targets });
     return { ok: true };
   });
   app.post('/light-shows/pause', async ({ tree }) => {

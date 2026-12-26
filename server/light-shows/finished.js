@@ -19,7 +19,7 @@ const FOLDER = 'finished';
  * as much memory. */
 const MOST_BYTES = 60e6;
 const LINE_END = 10;
-/** By their files: { key, pictures, isShared }, a promise of them, and whether somebody else waits for them, too. */
+/** By their files: { key, pictures, wantedBy }, a promise of them, and isFree() of everybody who waits for them. */
 const beingMade = new Map();
 
 /** Another show had to be made at once, and this one was given up for it. */
@@ -73,7 +73,8 @@ async function aboutIt({ name, music, filmStamps, ...seen }, { folder, treeId, l
  *   folder, treeId   of the show, and whose they are
  *   layout, version  where the LEDs of that tree are, and which program this is
  *   draw(show, layout)   the player's (docs/architecture/player-api.md)
- *   isFree()         false if something more urgent is being drawn: then this one is Interrupted, unless it is shared
+ *   isFree()         false if nobody waits for them any more, or something more urgent is being drawn: then this one is
+ *                    Interrupted, unless somebody else waits for it, too
  *   making()         is called if they have to be made, for that takes a while
  * Resolves to { key, leds, count, rgb, flashes_at }. A Mistake if an effect makes one, or Interrupted.
  */
@@ -85,18 +86,18 @@ export async function finishedPictures(project, how) {
   // Whoever stops a show and starts it again waits for the same pictures.
   const underWay = beingMade.get(file);
   if (underWay?.key === key) {
-    underWay.isShared = true;
+    underWay.wantedBy.push(isFree);
     try {
       return await underWay.pictures;
     } catch (e) {
-      if (!(e instanceof Interrupted)) throw e;
+      if (!(e instanceof Interrupted) || !isFree()) throw e;
       return finishedPictures(project, how);
     }
   }
   making();
-  const mine = { key, isShared: false };
+  const mine = { key, wantedBy: [isFree] };
   const goOn = () => {
-    if (!mine.isShared && !isFree()) throw new Interrupted();
+    if (!mine.wantedBy.some(isFreeNow => isFreeNow())) throw new Interrupted();
   };
   mine.pictures = make(seen, { key, file, folder: how.folder, song, layout, draw, goOn });
   beingMade.set(file, mine);
