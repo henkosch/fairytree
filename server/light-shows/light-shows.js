@@ -8,10 +8,9 @@
  *   on-tree.js     plays them
  *   strips.js      makes one picture of all of them, for the list
  */
-import path from 'node:path';
 import { now, sleep } from '../../shared/node/clock.js';
 import { log } from '../../shared/node/log.js';
-import { KINDS, messageOf } from '../../shared/event-messages.js';
+import { KINDS, jsonBytes, messageOf } from '../../shared/event-messages.js';
 import livingRoom from '../../shared/trees/living_room.js';
 import { openTopic } from '../lib/event-channel.js';
 import { Refused, need } from '../lib/http.js';
@@ -37,26 +36,30 @@ const FORGOTTEN_MS = 600000;
  * presence         which pages are there (lib/presence.js)
  */
 export function openLightShows({ store, version, plays, draw, find, codeOf, mayFlash, presence, clock = now }) {
-  /** What plays, or is just being made ready, or null:
-   *   id, name, seconds, song   of the show; the song as { key, seconds }, or null
-   *   phase                     'making' its pictures, 'loading' the song, 'playing', or 'paused'
-   *   starts_s, from_s          the moment of the first picture, and which second of the show that is; whoever goes to
-   *                             another place changes both. While it is paused, null and where it stands
-   *   gets_song                 while it is paused: the devices are loading the song, and then it plays
+  /** What plays, or is just being made ready, or null. How it goes from one phase to the next:
+   *
+   *   phase     on the lights          then
+   *   making    what was on before     loading; playing, if it has no song; paused, if somebody only looks (`stands`)
+   *   loading   what was on before     playing, when the devices have the song or had their time
+   *   playing   the show               paused, by whoever stops it or moves through it
+   *   paused    one picture of it      playing, when somebody wants that. If the devices had no time for the song yet
+   *                                    (`isAwaited`) they get it first, and it `gets_song` meanwhile
+   *
+   *   id, name, seconds, song   of the show; the song by its key, or null
+   *   starts_s, from_s          while it plays: the moment of the first picture, and which second of the show that is.
+   *                             Before that, null and where it is to begin; while it is paused, null and where it stands
    *   trees, asked              those that play it, and those it was started for: some may have gone on to something else
    *   project                   as it was read when it was started
-   *   begins, hasBegun          a promise: it has begun; and whether it has
-   *   stands                    whether it is to stand still when it begins: somebody only looks at a picture of it
-   *   isAwaited                 whether the devices had their time to load the song
+   *   begun                     a promise: it plays, or stands
    *   turn                      another number whenever somebody wants something else of it */
   let current = null;
   let forgotten = null;                  // the timer of one that is paused
 
-  const { folderOf, read, list } = openFolders({ store, find, codeOf });
-  const strips = openStrips({ folderOf, read, version, draw, isInTheWay: () => current?.phase === 'making' });
+  const folders = openFolders({ store, find, codeOf });
+  const strips = openStrips({ folders, version, draw, isInTheWay: () => current?.phase === 'making' });
   const listeners = openListeners({ changed: () => tell(), presence, clock });
-  const inJson = () => new TextEncoder().encode(JSON.stringify({ show: forPages(), ...listeners.state() }));
-  const messageNow = () => messageOf({ kind: KINDS.lightShow, made_s: clock(), bytes: inJson() });
+  const state = () => ({ show: forPages(), ...listeners.state() });
+  const messageNow = () => messageOf({ kind: KINDS.lightShow, made_s: clock(), bytes: jsonBytes(state()) });
   const topic = openTopic({ newest: messageNow });
   function tell() {
     if (topic.count()) topic.offer(messageNow());
@@ -68,6 +71,8 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   }
 
   // ----------------------------------------------------------------- playing
+  const layoutOf = tree => tree.layout() ?? livingRoom;
+  const hasBegun = ({ phase }) => phase === 'playing' || phase === 'paused';
   function finish(mine, why) {
     if (current !== mine) return;
     current = null;
@@ -103,9 +108,9 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     const pictures = new Map();
     for (const tree of [...mine.trees]) {
       const made = await picturesFor(project, {
-        folder: folderOf(id),
+        folder: folders.folderOf(id),
         treeId: tree.id,
-        layout: tree.layout() ?? livingRoom,
+        layout: layoutOf(tree),
         version,
         // Nobody may be interrupted for one that is not wanted any more.
         draw: (...show) => {
@@ -127,7 +132,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     // Somebody may have forbidden flashing, or measured the tree, while the song was loaded.
     for (const [tree, { leds, flashes_at }] of pictures) {
       needCalm({ flashes_at });
-      const now_leds = (tree.layout() ?? livingRoom).strings.map(({ points }) => points.length);
+      const now_leds = layoutOf(tree).strings.map(({ points }) => points.length);
       need(String(leds) === String(now_leds), 409, 'changed meanwhile');
     }
     return pictures;
@@ -155,7 +160,6 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       lightShow.begin(pictures.get(tree), { moment: tree === one ? moment : lightShow.inStep(moment), first: from, stands });
     }
     log(`light show ${mine.id}${stands ? ', standing still' : ''}`);
-    mine.hasBegun = true;
     tellPlace(mine, { moment, first, stands });
   }
   /** From `moment` on it plays from picture `first` on, or stands still there. */
@@ -200,18 +204,18 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     const { name, seconds } = project;
     const mine = {
       id, name, seconds, song, phase: 'making', starts_s: null, from_s,
-      gets_song: false, trees: [...trees], asked: trees, project, hasBegun: false, stands, isAwaited: false, turn: 0,
+      gets_song: false, trees: [...trees], asked: trees, project, stands, isAwaited: false, turn: 0,
     };
     current = mine;
-    mine.begins = start(mine, { id, project });
-    return mine.begins;
+    mine.begun = start(mine, { id, project });
+    return mine.begun;
   }
   /** Another picture of the one that is on. One that is just being made ready begins there. */
   function showStill(at_s) {
     need(at_s < current.seconds, 400, 'at_s');
-    if (current.hasBegun) return goTo(current, { from_s: at_s, stands: true, isQuick: true });
+    if (hasBegun(current)) return goTo(current, { from_s: at_s, stands: true, isQuick: true });
     current.from_s = at_s;
-    return current.begins;
+    return current.begun;
   }
   async function start(mine, { id, project }) {
     try {
@@ -225,27 +229,28 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   }
 
   return {
-    list,
+    list: folders.list,
+    song: folders.songFile,
     strip: strips.strip,
     /** Plays one on these trees, from a second of it on. Resolves when it is known when it begins: its pictures are made
      * by then. One that is on already goes on from there, or begins there. */
     async play({ id, from_s = 0, trees }) {
       need(plays, 409, 'no players');
-      const { project, song } = await read(id);
+      const { project, song } = await folders.read(id);
       need(!listeners.isMeasuring(), 409, 'beeping');
       need(from_s < project.seconds, 400, 'from_s');
       if (!isOn({ id, trees }) || !isUnchanged({ project, song })) return putOn({ id, project, song, from_s, trees, stands: false });
-      if (current.hasBegun) return goOnFrom(current, from_s);
+      if (hasBegun(current)) return goOnFrom(current, from_s);
       Object.assign(current, { from_s, stands: false });
       tell();
-      return current.begins;
+      return current.begun;
     },
     /** One picture of it on these trees, where it stands still then: for somebody who moves through it, many times a
      * second. So one that is on is not read anew. */
     async still({ id, at_s, trees }) {
       need(plays, 409, 'no players');
       if (isOn({ id, trees })) return showStill(at_s);
-      const { project, song } = await read(id);
+      const { project, song } = await folders.read(id);
       need(!listeners.isMeasuring(), 409, 'beeping');
       need(at_s < project.seconds, 400, 'at_s');
       // Somebody else may have been quicker.
@@ -254,17 +259,11 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     },
     /** It stands still where it is. */
     pause() {
-      if (!current?.hasBegun) return;
+      if (!current || !hasBegun(current)) return;
       goTo(current, { from_s: placeOf(current, clock() + JUMPS_S), stands: true });
     },
     stop() {
       if (current) finish(current, 'stopped');
-    },
-    /** The file of the song of a show. */
-    async song(id) {
-      const { project: { music } } = await read(id);
-      need(music, 404, 'no music');
-      return path.join(folderOf(id), music);
     },
     /** What plays on a tree, for its state: { id, name, phase, seconds, at_s }, or null. */
     on(tree) {

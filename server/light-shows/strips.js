@@ -8,19 +8,19 @@ import { Interrupted, finishedStrip } from './finished.js';
 
 const LOOK_MS = 100;
 
-/** `folderOf` and `read` are those of folders.js, `version` and `draw` as in light-shows.js; `isInTheWay()` says whether
+/** `folders` is folders.js, `version` and `draw` as in light-shows.js; `isInTheWay()` says whether
  * the pictures of a show are being made that somebody wants to see. */
-export function openStrips({ folderOf, read, version, draw, isInTheWay }) {
+export function openStrips({ folders, version, draw, isInTheWay }) {
   let isClosed = false;
   let last = Promise.resolve();          // one after the other
   /** For one that was not made yet its pictures are made now. A show that somebody wants to see goes before. */
   async function makeStrip({ id, tree }) {
-    const { project } = await read(id), layout = tree.layout() ?? livingRoom;
+    const { project } = await folders.read(id), layout = tree.layout() ?? livingRoom;
     const isFree = () => !isClosed && !isInTheWay();
     while (!isClosed && !isFree()) await sleep(LOOK_MS);
     need(!isClosed, 409, 'changed meanwhile');
     try {
-      return await finishedStrip(project, { folder: folderOf(id), treeId: tree.id, layout, version, draw, isFree });
+      return await finishedStrip(project, { folder: folders.folderOf(id), treeId: tree.id, layout, version, draw, isFree });
     } catch (e) {
       if (e instanceof Interrupted) return makeStrip({ id, tree });
       throw e;

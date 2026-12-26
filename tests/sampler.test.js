@@ -1,8 +1,8 @@
-/* Whoever moves a line sends where it is, but not every step of it (frontend/panels/light-shows/sampler.js). With a
+/* Whoever moves a line sends where it is, but not every step of it (frontend/data/sampler.js). With a
  * clock that the test moves on. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openSampler } from '../frontend/panels/light-shows/sampler.js';
+import { openSampler } from '../frontend/data/sampler.js';
 
 /** A network that takes `takes_ms` for each, and what arrived there: [when, value]. `troubles` has an error for each
  * that fails, one after the other. */

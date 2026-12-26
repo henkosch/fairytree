@@ -52,6 +52,12 @@ export function openFolders({ store, find, codeOf }) {
   return {
     folderOf,
     read,
+    /** The file of the song of a show. */
+    async songFile(id) {
+      const { project: { music } } = await read(id);
+      need(music, 404, 'no music');
+      return path.join(folderOf(id), music);
+    },
     /** All of them, by their names of folders. */
     async list() {
       const names = await fs.readdir(store.pathOf(FOLDER)).catch(() => []);

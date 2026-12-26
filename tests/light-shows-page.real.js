@@ -161,6 +161,24 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   await two.wait(`(async () => ${RECEIVER}.now.home.listeners.length === 1)()`);
 }, { home: home.url }));
 
+test('measuring from a device that plays no music: it listens, and is not asked to beep itself', HOW, () => withChrome(async openPage => {
+  await othersAreGone();
+  const devices = ['kitchen', 'hall'];
+  for (const id of devices) await home.post('light-shows/listener', { id, name: id });
+  const page = await openPanel(openPage, WIDE);
+  await page.wait(has('kitchen'));
+  await press(page, 'Measure delay and volume');
+  await page.wait(`(async () => !!${RECEIVER}.now.home.measuring)()`);
+  const { listeners, measuring: { order }, ahead_s } = await page.run(`(async () => {
+    const receiver = ${RECEIVER};
+    return { ...receiver.now.home, ahead_s: receiver.ahead_s() };
+  })()`);
+  assert.deepEqual(listeners.map(({ id }) => id), devices);
+  assert.deepEqual([...new Set(order)], devices);
+  assert.equal(typeof ahead_s, 'number', 'it knows what time it is on the server');
+  noErrors(page);
+}, { home: home.url, microphone: path.join(DATA, 'shows', 'evening', 'song.wav') }));
+
 const lineOf = page => page.run("parseFloat(document.querySelector('.strip i').style.left)");
 /** When a page asked for each picture, in ms, since the last time. */
 const askedBy = page => page.run(`(() => {

@@ -3,7 +3,7 @@
  * ready: that has no pictures yet.
  * If somebody chooses something else meanwhile, that counts: until the line is moved the next time nothing is sent.
  */
-import { openSampler } from './sampler.js';
+import { openSampler } from '../../data/sampler.js';
 
 /** Somebody has chosen something else: nobody is told, for that is seen. */
 export const CHANGED = 'changed meanwhile';

@@ -9,6 +9,7 @@ import { placesOf } from '../effects/engine/draw.js';
 import { flashWatcher, pictureOf as asColours } from '../effects/engine/flashing.js';
 import { drawLightShow } from '../player/drawing/light-show.js';
 import { openEditorPictures } from '../player/string/editor-pictures.js';
+import { hashOfFilms } from '../server/light-shows/films.js';
 import { Interrupted, finishedPictures, finishedStrip } from '../server/light-shows/finished.js';
 import { openPresence } from '../server/lib/presence.js';
 import { openListeners } from '../server/light-shows/listeners.js';
@@ -163,6 +164,24 @@ test('finished pictures are kept, and made anew only when something in them has 
   assert.equal(made, 7, 'who asks twice gets the same');
   assert.equal(here, there);
   assert.deepEqual(fs.readdirSync(path.dirname(file)).sort(), ['tree-1.pictures', 'tree-2.pictures']);
+});
+
+test('a film is read once for the key of its pictures, and what is in it counts, not when it was copied', async () => {
+  const [folder, copy] = ['films', 'copied'].map(name => path.join(ROOT, name)), project = { scenes: [{ film: 'eye.mkv' }] };
+  function write(where, text, second) {
+    const file = path.join(where, 'eye.mkv');
+    fs.mkdirSync(where, { recursive: true });
+    fs.writeFileSync(file, text);
+    fs.utimesSync(file, second, second);
+  }
+  write(folder, 'one', 1000);
+  const hash = await hashOfFilms(project, folder);
+  write(folder, 'two', 1000);
+  assert.equal(await hashOfFilms(project, folder), hash, 'the same size and time: it was not read');
+  write(folder, 'two', 2000);
+  assert.notEqual(await hashOfFilms(project, folder), hash);
+  write(copy, 'one', 3000);
+  assert.equal(await hashOfFilms(project, copy), hash);
 });
 
 /** Intervals that go on when the test says so. Those of Node 22 go on by themselves after they were cleared while they

@@ -1,5 +1,9 @@
 /* A light show among the steps that one can go back to (playback-buttons.js). It lies over what plays, and is a step all
  * the same: of what goes on under it nobody sees anything. Going back to one it stands still, so no music begins.
+ *
+ * What the tree says comes every few seconds here (connection.js), so some of this is guessed: which show is about to
+ * be on (`awaited`, TOLD_MS), and how far it is by now (`told_ms` in history-steps.js). The panel hears of a light
+ * show at once, by the event channel. When the state of the tree comes that way, too, the guessing can go.
  */
 import { isLightShow, leftNow, lightShowStep, stepOf } from './history-steps.js';
 import { isOnLights } from './title.js';

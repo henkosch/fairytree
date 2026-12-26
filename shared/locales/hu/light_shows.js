@@ -20,7 +20,7 @@ export default {
   nobody: 'Még egy készülék sem játssza a zenét. Lent kapcsolhatod be, ezen vagy másikon.',
   flashes: 'Ez a műsor villog ennél a résznél: {at}, a villogás pedig ebben az otthonban le van tiltva (Beállítások).',
   failed: 'Nem sikerült elindítani. Próbáld újra.',
-  no_ffmpeg: 'Film is van benne, vagy az egyik effektje a zenére mozog. Ehhez a fát vezérlő számítógépen kell az ffmpeg nevű program.',
+  no_ffmpeg: 'Film van benne, vagy valamelyik effektje a zenére mozog. Ehhez a fát vezérlő számítógépre az ffmpeg nevű program is kell.',
   measuring_tree: 'A fát éppen bemérik.',
 
   here: 'Zene ezen a készüléken',

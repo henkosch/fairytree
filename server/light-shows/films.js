@@ -44,13 +44,22 @@ async function filesOf({ scenes }, folder) {
 /** Which files they are now: { name: stamp }. */
 export const filmStampsOf = async (project, folder) =>
   Object.fromEntries((await filesOf(project, folder)).map(({ film, stamp }) => [film, stamp]));
+/** By their files: { stamp, hash }. Reading a large one takes seconds, and its hash is needed whenever somebody plays the
+ * show. The hash itself goes by what is in the file: a copy of the folder has other times, and its pictures are still good. */
+const known = new Map();
+async function hashOfFile({ file, stamp }) {
+  if (known.get(file)?.stamp === stamp) return known.get(file).hash;
+  const reading = createHash('sha256');
+  for await (const chunk of createReadStream(file)) reading.update(chunk);
+  const hash = reading.digest('hex');
+  known.set(file, { stamp, hash });
+  return hash;
+}
 /** One word for all that is in them, and for how they are read. */
 export async function hashOfFilms(project, folder) {
-  const hash = createHash('sha256').update(RESIZED);
-  for (const { file } of await filesOf(project, folder)) {
-    for await (const chunk of createReadStream(file)) hash.update(chunk);
-  }
-  return hash.digest('hex');
+  const all = createHash('sha256').update(RESIZED);
+  for (const one of await filesOf(project, folder)) all.update(await hashOfFile(one));
+  return all.digest('hex');
 }
 
 /** Where the LEDs of a layout find their colour in a picture: for each the four pixels around its place, by their first

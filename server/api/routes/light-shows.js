@@ -43,5 +43,9 @@ export async function lightShows(app, { home, state }) {
     home.lightShows.listeners.set(listeners);
     return { ok: true };
   });
-  app.post('/light-shows/measure', async () => home.lightShows.listeners.measure());
+  app.post('/light-shows/measure', async () => {
+    const received_s = now();
+    const beeping = home.lightShows.listeners.measure();
+    return { ...beeping, received_s, sent_s: now() };
+  });
 }

@@ -103,14 +103,16 @@ export const shared = [
     $id: 'Beeping',
     type: 'object',
     description: 'Who beeps when, so that somebody can hear how late and how loud each of them is.',
-    required: ['id', 'starts_s', 'turn_s', 'order'],
+    required: ['id', 'starts_s', 'turn_s', 'order', 'received_s', 'sent_s'],
     properties: {
       id: { type: 'string', description: 'Another one each time.' },
       starts_s: { type: 'number', description: 'The moment of the first beep, in seconds on the clock of the server.' },
       turn_s: { type: 'number', description: 'So long after each one comes the next.' },
       order: { type: 'array', description: 'The devices, in the order in which they beep. Each comes three times.', items: LISTENER },
+      received_s: { type: 'number', description: 'When the question came, in seconds on the clock of the server.' },
+      sent_s: { type: 'number', description: 'When the answer went: so whoever asks knows what time it is there.' },
     },
-    examples: [{ id: 'b2d1', starts_s: 2114.5, turn_s: 1.5, order: ['kitchen', 'phone', 'kitchen', 'phone', 'kitchen', 'phone'] }],
+    examples: [{ id: 'b2d1', starts_s: 2114.5, turn_s: 1.5, order: ['kitchen', 'phone', 'kitchen', 'phone', 'kitchen', 'phone'], received_s: 2112.4, sent_s: 2112.5 }],
   },
 ];
 

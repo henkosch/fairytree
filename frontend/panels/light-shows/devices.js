@@ -1,6 +1,7 @@
 /* The devices that play the music of the light shows, each with its delay and its volume. They can be set by hand, or
  * measured with the microphone of this device (measuring.js); nobody has to.
  */
+import { openSampler } from '../../data/sampler.js';
 import { button, el, slider } from '../../ui/dom.js';
 import { keyed } from '../../ui/rebuild.js';
 import { listeningOn } from '../music/listening.js';
@@ -24,20 +25,20 @@ export function openDevices({ connection: { lightShows }, page, t, settle, draw 
   const note = key => el('p', { className: 'note' }, t(key));
 
   // ------------------------------------------------------------- setting them
-  const waiting = new Map();             // id -> what is to be set, while a slider is dragged
-  let timer = 0;
-  function send() {
-    timer = 0;
-    const changes = [...waiting].map(([id, change]) => ({ id, ...change }));
-    waiting.clear();
-    const { id: own } = receiver.now;
-    const others = changes.filter(({ id }) => id !== own);
-    for (const { id, ...change } of changes) if (id === own) receiver.set(change);
-    if (others.length) lightShows.set(others).catch(() => {});
-  }
+  let waiting = new Map();               // id -> what is to be set and was not sent yet, while a slider is dragged
+  const sampler = openSampler({
+    every_ms: () => DRAG_MS,
+    async send(changes) {
+      waiting = new Map();
+      const { id: own } = receiver.now;
+      if (changes.has(own)) receiver.set(changes.get(own));
+      const others = [...changes].filter(([id]) => id !== own).map(([id, change]) => ({ id, ...change }));
+      if (others.length) await lightShows.set(others).catch(() => {});
+    },
+  });
   function set(id, change) {
-    waiting.set(id, { ...waiting.get(id), ...change });
-    timer ||= setTimeout(send, DRAG_MS);
+    waiting = new Map(waiting).set(id, { ...waiting.get(id), ...change });
+    sampler.offer(waiting);
     settle();
   }
   function listenerRow({ id, name, delay_s, volume }) {
@@ -58,7 +59,6 @@ export function openDevices({ connection: { lightShows }, page, t, settle, draw 
   }
 
   // ----------------------------------------------------------- measuring them
-  let isOpen = true;
   let measuring = null;                  // while it listens: { ending, seconds }
   let result = [];                       // [key, values] of what the measuring has found
   async function measure(listeners) {
@@ -68,11 +68,10 @@ export function openDevices({ connection: { lightShows }, page, t, settle, draw 
     result = [];
     draw();
     try {
-      for (let i = 0; i < 5 && isOpen; i++) await receiver.tell();
       const { found, unheard } = await measureThem({
         own: receiver.now.id,
         microphone: listeningOn(page).now.microphone,
-        letThemBeep: lightShows.measure,
+        letThemBeep: () => receiver.haveThemBeep(lightShows),
         ahead_s: receiver.ahead_s,
         signal: ending.signal,
       });
@@ -111,7 +110,6 @@ export function openDevices({ connection: { lightShows }, page, t, settle, draw 
       ];
     },
     close() {
-      isOpen = false;
       measuring?.ending.abort();
     },
   };

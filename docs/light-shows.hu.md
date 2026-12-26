@@ -16,7 +16,7 @@ Műsoronként egy mappa, az [adatmappa](install.hu.md#frissítés-mentés-és-a-
 
 Szerkesztő még nincs hozzá az oldalon. A fájl elég egyszerű ahhoz, hogy egy MI megírja: add oda neki [a formátum leírását](contracts/light-shows.md), [az effektek listáját](contracts/effects-list.md) (mindkettő angolul van) és a zene fontos pillanatait, és mondd el, mit szeretnél látni. Nézd meg, mondd meg, mi legyen másképp, és próbálja újra. Ha a program saját mappája is megvan a gépeden, az MI ott maga is ellenőrizheti a munkáját, és képen meg is nézheti.
 
-**Saját filmek.** Egy jelenet effekt helyett filmet is mutathat: olyan képeket, amelyeket te rajzoltál, vagy egy program, akár egy MI készített. A film úgy tekeredik a fa köré, mint papír egy oszlopra, és a közepe néz a szoba felé. Elég a kicsi, 64 x 96 képpontos, nagy és egyszerű formákkal. Közönséges videó is jó, de pár száz fényen nem sok ismerhető fel belőle. A filmekhez és a zenére mozgó effektekhez a számítógépen kell az [ffmpeg](install.hu.md). [Amit még tudni érdemes](contracts/light-shows.md#a-film-of-your-own) (angolul)
+**Saját filmek.** Egy jelenet effekt helyett filmet is mutathat: olyan képeket, amelyeket te rajzoltál, vagy egy program, akár egy MI készített. A film úgy tekeredik a fa köré, mint egy oszlop köré csavart papír, és a közepe a szoba felé néz. Elég egy kis méretű, 64 x 96 képpontos film, nagy és egyszerű formákkal. Közönséges videó is jó, de pár száz fényen nem sok ismerhető fel belőle. A filmekhez és a zenére mozgó effektekhez a fát vezérlő számítógépre kell az [ffmpeg](install.hu.md). [Amit még tudni érdemes](contracts/light-shows.md#a-film-of-your-own) (angolul)
 
 Csak olyan zenét használj, amelyet szabad. A saját nappalidban ez senkire sem tartozik, de az interneten egy róla készült videó már igen.
 
@@ -24,13 +24,13 @@ Csak olyan zenét használj, amelyet szabad. A saját nappalidban ez senkire sem
 
 A **Saját effektjeim → Egy zenére írva** oldal sorolja fel az összes műsort, mindegyiket az egész műsor képével: balról jobbra telik az idő, lentről felfelé látszik a fa. Első alkalommal ennek el kell készülnie a te fádhoz, és ez egy-két percig is eltarthat. Ha módosítod a műsort, vagy újra beméred a fát, megint elkészül. Ha hiba van a fájlban, a lista megmutatja, hol.
 
-A kép melletti gomb indítja és szünetelteti a műsort. Lejátszás közben egy fehér vonal halad végig a képen. Húzd odébb, vagy érintsd meg a képet bárhol, és a fa rögtön azt mutatja, ahol éppen jársz. A zene közben hallgat; amikor elengeded, a fa is, a zene is onnan folytatja, minden készüléken.
+A kép melletti gomb indítja és szünetelteti a műsort. Lejátszás közben egy fehér vonal halad végig a képen. Húzd odébb, vagy érintsd meg a képet bárhol, és a fa rögtön azt a pillanatot mutatja, ahol éppen jársz. A zene közben elnémul; amikor elengeded a vonalat, a fa is, a zene is onnan folytatja, minden készüléken.
 
 Ugyanezt olyan műsorral is megteheted, amelyik éppen nem megy: a fa azt a pillanatot mutatja, ahol a vonalat hagytad, és vár. A lejátszás gombbal onnan folytatódik, a **Leállítás** gombbal visszakapod, ami előtte ment. Ha egyiket sem nyomod meg, tíz perc múlva magától visszajön.
 
 A műsor elfedi, ami éppen megy, utána pedig a fa azt folytatja. Ha közben bármi mást választasz, a műsor véget ér. Ha egy csoport effektjei váltják egymást, a váltakozás addig vár.
 
-A futó effekt neve melletti **‹** és **›** a fényműsorokat is ismeri: a **‹** ahhoz visz vissza, ami a műsor előtt ment. Ha ezekkel lépsz vissza egy műsorhoz, az ott áll meg a fán, ahol abbahagytad, így nem szólal meg váratlanul a zene; a képe melletti gombbal indíthatod el.
+A futó effekt neve melletti **‹** és **›** a fényműsorokat is ismeri: a **‹** ahhoz visz vissza, ami a műsor előtt ment. Ha ezekkel lépsz vissza egy műsorhoz, az ott várakozik a fán, ahol abbahagytad, így nem szólal meg váratlanul a zene; a képe melletti gombbal indíthatod el.
 
 Ha letiltottad a villogó effekteket, a villogó műsor nem indul el, és az oldal megírja, hányadik másodpercben villogna.
 

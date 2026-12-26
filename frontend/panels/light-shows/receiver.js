@@ -54,11 +54,16 @@ function openReceiver() {
 
   // ------------------------------------------------------------------ the server
   const state = () => ({ id, name, ready: song?.buffer ? song.key : null, delay_s, volume });
-  async function tell() {
+  /** Asks the server something whose answer says what time it was there, too. */
+  async function askAndNoteTheTime(question) {
     const sent_s = seconds();
+    const answer = await question();
+    serverClock.note({ sent_s, received_s: answer.received_s, answered_s: answer.sent_s, got_s: seconds() });
+    return answer;
+  }
+  async function tell() {
     try {
-      const { received_s, sent_s: answered_s } = await requests.announce({ ...state(), seen });
-      serverClock.note({ sent_s, received_s, answered_s, got_s: seconds() });
+      await askAndNoteTheTime(() => requests.announce({ ...state(), seen }));
     } catch (e) {
       /* it is told again soon: see tellAgain */
     }
@@ -230,7 +235,9 @@ function openReceiver() {
       if (on) tell();
       listeners.tell();
     },
-    tell,
+    /** All devices beep, one after the other: resolves to who does when. This one only listens, so it does not say that it
+     * is a device, and still knows what time it is there. */
+    haveThemBeep: ({ measure }) => askAndNoteTheTime(measure),
     /** What the clock of the server is ahead of this page's; null while nobody knows. */
     ahead_s: () => serverClock.ahead_s(seconds()),
     /** At which second the light show is; null if there is none, or it has not begun yet. */
