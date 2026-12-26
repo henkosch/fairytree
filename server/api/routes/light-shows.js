@@ -32,11 +32,11 @@ export async function lightShows(app, { home, state }) {
   });
 
   // ------------------------------------------------ the devices with the music
-  /** How it is, and in return what time it is here: from many of these a page knows how far its clock is from ours. */
+  /** How it is, and in return what time it is here: from many of these a page knows how far its clock is from ours. That
+   * it is still there it says by way of the event channel (lib/presence.js). */
   app.post('/light-shows/listener', async ({ body }) => {
-    const received_s = now(), { listeners } = home.lightShows;
-    if (body.over) listeners.leave(body.id);
-    else listeners.hear(body);
+    const received_s = now();
+    home.lightShows.listeners.hear(body);
     return { received_s, sent_s: now() };
   });
   app.post('/light-shows/listeners', async ({ body: { listeners } }) => {

@@ -15,7 +15,6 @@ import { openServerClock } from './server-clock.js';
 import { openSongPlayer } from './song-player.js';
 
 const FOLLOW_MS = 200;
-const TELL_MS = 4000;                    // so often it says that it is still there
 const FIRST_QUESTIONS = 8, SOON_MS = 120;        // what time it is there: several at the beginning
 const AGAIN_MS = 3000;                   // before a song is asked for once more
 const BEEP = 0.5;                        // as loud as music, not louder
@@ -44,7 +43,7 @@ function openReceiver() {
   let ahead_then_s = 0;                  // and by that how far its clock is ahead of ours, more or less
   let watchers = 0;
   let unwatch = null;
-  let on = null;                         // while it plays the music: { context, audioClock, player, timers }
+  let on = null;                         // while it plays the music: { context, audioClock, player, timer, leave, end }
   let song = null;                       // the one it has, or is getting: { key, buffer, trouble, asked_s }
   let beeped = '';                       // the beeping it has taken part in
   const serverClock = openServerClock();
@@ -54,15 +53,21 @@ function openReceiver() {
   const keep = () => memory.set({ lightShows: { name, delay_s, volume } });
 
   // ------------------------------------------------------------------ the server
+  const state = () => ({ id, name, ready: song?.buffer ? song.key : null, delay_s, volume });
   async function tell() {
-    const ready = song?.buffer ? song.key : null;
     const sent_s = seconds();
     try {
-      const { received_s, sent_s: answered_s } = await requests.announce({ id, name, ready, delay_s, volume, seen });
+      const { received_s, sent_s: answered_s } = await requests.announce({ ...state(), seen });
       serverClock.note({ sent_s, received_s, answered_s, got_s: seconds() });
     } catch (e) {
-      /* it is asked again soon */
+      /* it is told again soon: see tellAgain */
     }
+  }
+  /** If the server does not know how it is: that got lost on the way, or the server was started again. */
+  function tellAgain() {
+    const known = home.listeners.find(one => one.id === id) ?? null;
+    const isKnown = known !== null && known.wanted === null && Object.entries(state()).every(([key, value]) => known[key] === value);
+    if (on && !isKnown) tell();
   }
   /** What the clock says at first may have come a slow way. */
   async function askTheTime() {
@@ -78,8 +83,8 @@ function openReceiver() {
     if (wanted && wanted.number !== seen) {
       seen = wanted.number;
       change(wanted);
-      if (on) tell();
     }
+    tellAgain();
     if (on) follow();
     listeners.tell();
   }
@@ -165,8 +170,11 @@ function openReceiver() {
     };
     context.resume().catch(() => {});
     const end = watch(connection);
-    const timers = [setInterval(follow, FOLLOW_MS), setInterval(tell, TELL_MS)];
-    on = { context, audioClock, player: openSongPlayer(context), timers, end };
+    const leave = requests.take(id, times => {
+      serverClock.note(times);
+      tellAgain();
+    });
+    on = { context, audioClock, player: openSongPlayer(context), timer: setInterval(follow, FOLLOW_MS), leave, end };
     on.player.setVolume(volume);
     awake.start();
     askTheTime();
@@ -174,19 +182,17 @@ function openReceiver() {
   }
   function stop() {
     if (!on) return;
-    const { context, timers, end } = on;
+    const { context, timer, leave, end } = on;
     on = song = null;
-    timers.forEach(clearInterval);
+    clearInterval(timer);
     context.onstatechange = null;
     context.close().catch(() => {});
     awake.stop();
     playLikeAFilm(false);
-    requests.leave(id);
+    leave();
     end();
     listeners.tell();
   }
-  // Else it would be waited for until it has been silent for long. It says that it is there again if it comes back.
-  addEventListener('pagehide', () => on && requests.leave(id));
   function change(next) {
     const isShifted = delay_s !== next.delay_s;
     ({ delay_s, volume } = next);

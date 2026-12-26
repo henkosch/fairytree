@@ -43,7 +43,7 @@ export const STILL_S = 0.05;
 /**
  * show             what is on (playback/current-show.js)
  * showPictures(), endPictures()   put pictures on the lights ahead of their time, and take them away
- * tellPages(what)  what covers the show, for the pages that are open: { parts } or { end } (inputs/picture-stream.js)
+ * tellPages(what)  what covers the show, for the pages that are open: { parts } or { end } (inputs/tree-topics.js)
  * mayFlash(), isMeasuring(id), isCovered(), gently()   as for editor-pictures.js
  */
 export function openLightShowOnTree({

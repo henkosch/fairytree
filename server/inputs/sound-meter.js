@@ -6,8 +6,8 @@
  * Devices are heard for it only while a page shows the meter. Nothing is kept.
  */
 import { now } from '../../shared/node/clock.js';
-import { KINDS, messageOf } from '../../shared/messages.js';
-import { openTopic } from '../lib/message-stream.js';
+import { KINDS, jsonBytes, messageOf } from '../../shared/event-messages.js';
+import { openTopic } from '../lib/event-channel.js';
 
 /** Messages a second: a bar that jumps needs no more. */
 const RATE = 20;
@@ -16,9 +16,7 @@ const ASKED_S = 5;                       // a page that asks for one after the o
 
 export function openSoundTopic({ microphones, clock = now }) {
   const heard = new Map();               // since the last message, by its id: { device, bands }, the strongest of each
-  const soundOf = devices => (
-    messageOf({ kind: KINDS.sound, made_s: clock(), bytes: new TextEncoder().encode(JSON.stringify(devices)) })
-  );
+  const soundOf = devices => messageOf({ kind: KINDS.sound, made_s: clock(), bytes: jsonBytes(devices) });
   let latest = null, latestAt = -Infinity;           // the last message, and when that was
   let stopListening = null, timer = null;
   let askedAt = -Infinity;

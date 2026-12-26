@@ -260,9 +260,8 @@ export const requests = {
     operationId: 'listenToLightShows',
     tags: ['Light shows'],
     summary: 'A device says that it plays the music of light shows',
-    description: 'Every few seconds, for as long as it does; whoever has said nothing for 12 seconds is gone. The answer says ' +
-      'what time it is on the server, so the device can work out how far its own clock is from that. What it has to ' +
-      'do it gets from `/api/stream` (`light_show`).',
+    description: 'Once, and again whenever something of it has changed. It is in the list for as long as it is there: that it ' +
+      'says by way of `GET /api/stream`, with its `id` as `who`. There it also gets what it has to do (`light_show`).',
     querystring: OF_TREE,
     body: {
       type: 'object',
@@ -278,22 +277,11 @@ export const requests = {
           description: 'The number of the last change from elsewhere that it has taken over (`wanted` in the stream).'
             + ' Until then that counts, not what the device says.',
         },
-        over: { type: 'boolean', description: '`true`: it does not play any more.' },
       },
       examples: [{ id: 'kitchen', name: 'Kitchen', ready: null, delay_s: 0.12, volume: 1, seen: 0 }],
     },
     response: {
-      200: {
-        description: 'When the request came, and when this answer went, in seconds on the clock of the server.',
-        content: json({
-          type: 'object', required: ['received_s', 'sent_s'],
-          properties: {
-            received_s: { type: 'number', description: 'When the request came.' },
-            sent_s: { type: 'number', description: 'When this answer went.' },
-          },
-          examples: [{ received_s: 2114.501, sent_s: 2114.5012 }],
-        }),
-      },
+      200: { description: 'It is in the list. And what time it is on the server.', $ref: 'TimesHere#' },
       400: refused({ id: 'it is no name.', name: 'it is no name, or too long.', delay_s: 'it is no number in this range.', volume: 'it is no number in this range.' }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,

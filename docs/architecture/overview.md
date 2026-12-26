@@ -21,7 +21,7 @@ A **call** waits for the answer. A **message** is sent, and nobody waits.
 | # | From → to | Kind | What goes over it | Described in |
 |---|---|---|---|---|
 | 1 | Frontend → Server | call | HTTP and JSON: `POST` for what somebody does, `GET /api/state` for the whole state every 3 seconds | [Server API](../contracts/http.md), [all requests (OpenAPI)](../api/openapi.json); `npm run api-docs` shows them in Swagger UI |
-| 2 | Server ⇢ Frontend | message | The picture on the tree, for the 3D tree, while another program plays; what the tree hears; and the values of the microphone's meter. An HTTP answer without an end, in pieces | [What comes by itself](../contracts/http.md#what-comes-by-itself) |
+| 2 | Server ⇢ Frontend | message | **[The event channel](#the-event-channel):** whatever comes to the page by itself | [What comes by itself](../contracts/http.md#what-comes-by-itself) |
 | 3 | Frontend ⇢ Server | message | Pictures of an effect that is tried in the editor; and what the phone's microphone hears: values, never sound | [Live pictures](../contracts/code.md) |
 | 4 | Home Assistant ⇄ Server | message | MQTT: orders in, state out | [MQTT topics](../contracts/mqtt.md) |
 | 5 | Server ⇄ Data folder | call | JSON files and own effects | [Files](../contracts/data.md) |
@@ -31,6 +31,23 @@ A **call** waits for the answer. A **message** is sent, and nobody waits.
 | 9 | Player ⇢ Server | message | Events: a string is gone, has a new address, an effect has failed, or would flash | **[Player API](player-api.md#events)** |
 | 10 | Supervisor ⇄ processes of the strings | message | Messages between processes. One process for each string, so one fault does not stop the others | [Inside the player](../contracts/player.md) |
 | 11 | Player ⇢ Strings of lights | message | The pictures, in the maker's language. "Are you there?" is the only call | [Drivers](../contracts/driver.md) |
+
+### The event channel
+
+Whatever the server tells the pages by itself goes over this one channel *(2)*. A page names the topics it wants, and gets of each how things are, and then what is new.
+
+| Topic | What comes | Who needs it |
+|---|---|---|
+| `pictures` | the pictures on the tree that no page can draw itself: those of another light program or of a light show | the 3D tree |
+| `heard` | what the effect on the tree moves to | the 3D tree |
+| `sound` | how strong the sound is at each microphone device | the meters |
+| `light_show` | which light show plays, from when on, or where it stands while somebody moves through it; and which devices play its music | the player of light shows, and the line on their pictures |
+
+- **The rule:** whatever comes by itself is another topic here. There is no second way for events. What somebody does on the page is a plain request *(1)*.
+- **It knows nothing of what it carries.** The channel connects again, notices a connection that has silently died, and sends less on a slow way. What a message says is known only to whoever writes the topic and whoever reads it.
+- **It knows who is there.** A page can say on it who it is, and the server then knows whether that page is still there: a gap of ten seconds is none, a goodbye counts at once, and one that has died without a word is noticed after half a minute. Nobody builds a sign of life of their own. *(`server/lib/presence.js`)*
+- **How it is carried can be replaced.** Today it is an HTTP answer without an end, in pieces; [why](decisions.md#26-december-2026-one-event-channel-and-it-stays-http-streaming). Another way would change the two files named `event-channel.js`, the route that hands the answer over, and no screen.
+- **Not on it yet:** the state of the tree. The page still asks for it every 3 seconds *(1)*. It is meant to become a topic later.
 
 ### How the tree moves to music
 

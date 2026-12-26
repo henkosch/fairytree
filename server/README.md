@@ -16,7 +16,7 @@ Decides what plays and when, keeps all settings in the data folder, and answers 
 | `storage` | the data folder: files that are whole at every moment, and saving again what could not be saved. Agreed in [data.md](../docs/contracts/data.md) | `store.js` |
 | `backup` | all settings as one file: saving it, checking one, and going back to it. Agreed in [settings-file.md](../docs/contracts/settings-file.md) | `settings-restore.js` |
 | `home-assistant` | the connection to Home Assistant, and to other programs by MQTT. The client for that is in `mqtt`. Agreed in [mqtt.md](../docs/contracts/mqtt.md) | `link.js` |
-| `lib` | tools that know nothing of trees: answering by HTTP, listening at a UDP port, a queue, ffmpeg | |
+| `lib` | tools that know nothing of trees: answering by HTTP, the event channel to the pages, and who is there, listening at a UDP port, a queue, ffmpeg. Agreed in [http.md](../docs/contracts/http.md#what-comes-by-itself) | `event-channel.js` |
 
 Beside `main.js`: `packages.js` looks whether the packages the server needs are there, and `missing-packages.js` is what happens if they are not.
 

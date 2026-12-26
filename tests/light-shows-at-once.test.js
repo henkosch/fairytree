@@ -9,7 +9,7 @@ import test, { after } from 'node:test';
 import { openLightShows } from '../server/light-shows/light-shows.js';
 import { JUMPS_S, NEEDS_S } from '../server/light-shows/on-tree.js';
 import { find } from '../server/shows/catalogue.js';
-import { openMessages } from '../shared/messages.js';
+import { openMessages } from '../shared/event-messages.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { eventually, settled } from './help/wait.js';
 

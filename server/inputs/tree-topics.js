@@ -1,11 +1,11 @@
-/* What the pages that are open cannot know by themselves of what the lights show, by way of
- * lib/message-stream.js: the pictures of another light program that cover the show, each as it was
- * handed to the player (trees/tree.js); and what a microphone hears, for the effects that move to
- * sound (tree-sound.js). Without a page nothing is made of it.
+/* What the pages that are open cannot know by themselves of what the lights show, as two topics of
+ * the event channel (lib/event-channel.js): the pictures of another light program that cover the
+ * show, each as it was handed to the player (trees/tree.js); and what a microphone hears, for the
+ * effects that move to sound (tree-sound.js). Without a page nothing is made of it.
  */
 import { now } from '../../shared/node/clock.js';
-import { KINDS, messageOf } from '../../shared/messages.js';
-import { openTopic } from '../lib/message-stream.js';
+import { KINDS, jsonBytes, messageOf } from '../../shared/event-messages.js';
+import { openTopic } from '../lib/event-channel.js';
 
 const LOST_END_S = 1.5;                  // so slowly pictures fade whose end nobody saw
 
@@ -15,7 +15,9 @@ export function openPictureTopic({ clock = now } = {}) {
   const pictureOf = ({ parts, made_s }) => messageOf({
     kind: KINDS.picture, made_s, bytes: Buffer.concat(parts.map(({ rgb }) => Buffer.from(rgb, 'base64'))),
   });
-  const endOf = how => messageOf({ kind: KINDS.end, made_s: clock(), ...how });
+  const endOf = ({ rest_s, fade_s }) => messageOf({
+    kind: KINDS.end, made_s: clock(), bytes: new Uint8Array(Float32Array.of(rest_s, fade_s).buffer),
+  });
   const topic = openTopic({
     // Without a picture the page is told so: it may still show the last one of before, from another connection or
     // another server, and the end of that got lost.
@@ -40,9 +42,7 @@ export function openHeardTopic({ clock = now } = {}) {
   let lately = [];
   let toldAt = -Infinity, beat = null;   // when the last message was made, and the number of the last beat in it
 
-  const messageNow = () => messageOf({
-    kind: KINDS.heard, made_s: clock(), bytes: new TextEncoder().encode(JSON.stringify(lately)),
-  });
+  const messageNow = () => messageOf({ kind: KINDS.heard, made_s: clock(), bytes: jsonBytes(lately) });
   const topic = openTopic({ newest: () => (lately.at(-1)?.at > clock() - TOLD_S ? messageNow() : null) });
   return {
     ...topic,

@@ -12,9 +12,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { now, sleep } from '../../shared/node/clock.js';
 import { log } from '../../shared/node/log.js';
-import { KINDS, messageOf } from '../../shared/messages.js';
+import { KINDS, messageOf } from '../../shared/event-messages.js';
 import livingRoom from '../../shared/trees/living_room.js';
-import { openTopic } from '../lib/message-stream.js';
+import { openTopic } from '../lib/event-channel.js';
 import { Refused, need } from '../lib/http.js';
 import { stampsOf } from './films.js';
 import { Interrupted, finishedPictures, finishedStrip } from './finished.js';
@@ -37,8 +37,9 @@ const FORGOTTEN_MS = 600000;
  * draw(show, layout)   makes the pictures (docs/architecture/player-api.md)
  * find, codeOf     the catalogue, and the text of an own effect
  * mayFlash()       whether anything may flash
+ * presence         which pages are there (lib/presence.js)
  */
-export function openLightShows({ store, version, plays, draw, find, codeOf, mayFlash, clock = now }) {
+export function openLightShows({ store, version, plays, draw, find, codeOf, mayFlash, presence, clock = now }) {
   /** What plays, or is just being made ready, or null:
    *   id, name, seconds, song   of the show; the song as { key, seconds }, or null
    *   phase                     'making' its pictures, 'loading' the song, 'playing', or 'paused'
@@ -55,7 +56,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   let isClosed = false;
   let forgotten = null;                  // the timer of one that is paused
 
-  const listeners = openListeners({ changed: () => tell(), clock });
+  const listeners = openListeners({ changed: () => tell(), presence, clock });
   const inJson = () => new TextEncoder().encode(JSON.stringify({ show: forPages(), ...listeners.state() }));
   const messageNow = () => messageOf({ kind: KINDS.lightShow, made_s: clock(), bytes: inJson() });
   const topic = openTopic({ newest: messageNow });
@@ -336,11 +337,10 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       const { id, name, phase, seconds } = current;
       return { id, name, phase, seconds, at_s: placeOf(current) };
     },
-    /** For the pages that play the music, or show who does (lib/message-stream.js). */
+    /** For the pages that play the music, or show who does (lib/event-channel.js). */
     topic,
     listeners: {
       hear: listeners.hear,
-      leave: listeners.leave,
       set: listeners.set,
       measure() {
         need(!current, 409, 'playing');

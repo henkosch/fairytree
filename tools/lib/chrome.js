@@ -31,6 +31,8 @@ const QUIET = [
   '--disable-default-apps',
 ];
 
+const FORGETS_SOON = '--enable-features=IntensiveWakeUpThrottling:grace_period_seconds/10';
+
 export const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** Asks until the answer is truthy, and returns it. */
 async function waitFor(what, ask, { every_ms, longest_s }) {
@@ -56,13 +58,15 @@ function stop(why) {
 /** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
  * counted from `home`, that of a server. Our own is started with `env` (see whereItIs).
  * `microphone` is a sound file that Chrome pretends to hear, over and over again;
- * 'refused' means that the person says no to it. */
-export async function withChrome(work, { home = process.env.TREE_URL, env = process.env, microphone } = {}) {
+ * 'refused' means that the person says no to it. `forgetsSoon`: after ten seconds, and not five minutes, Chrome lets the
+ * timers of a page that nobody looks at wait for up to a minute. */
+export async function withChrome(work, { home = process.env.TREE_URL, env = process.env, microphone, forgetsSoon = false } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-'));
   const started = [];
   try {
     const base = home || (await startServer(path.join(folder, 'data'), started, env));
-    const port = await startChrome(started, hearing(microphone));
+    const more = [...hearing(microphone), ...(forgetsSoon ? [FORGETS_SOON] : [])];
+    const port = await startChrome(started, more);
     await work((address, how) => openPage(port, new URL(address, base).href, how));
   } finally {
     for (const child of started) child.kill();

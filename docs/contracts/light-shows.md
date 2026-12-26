@@ -113,7 +113,7 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 
 Everything goes by the clock of the server, in seconds. A page that is switched to playing the music (`frontend/panels/light-shows/receiver.js`) does this:
 
-1. It says every 4 s that it is there: `POST /api/light-shows/listener`, with a name for itself, the song that it has loaded (`ready`), its delay and its volume. Who says nothing for 12 s is gone, and so is who says `over`. The answer says when the question came and when it went, so the page knows what time it is on the server. The quickest answers count (`server-clock.js`).
+1. It says how it is: `POST /api/light-shows/listener`, with a name for itself, the song that it has loaded (`ready`), its delay and its volume; at first, when one of them is new, and when the list does not have it like that. That it is still there it says to [the event channel](http.md#what-comes-by-itself), with its `id` as `who`. Whoever is gone there is gone from the list. Both answers say when the question came and when the answer went, so the page knows what time it is on the server: at first it asks eight times in a row, then every 4 s or so. The quickest answers count (`server-clock.js`).
 2. It listens to `light_show` of `GET /api/stream`. Each message is all there is to know, as JSON:
 
 ```json
@@ -127,7 +127,7 @@ Everything goes by the clock of the server, in seconds. A page that is switched 
 }
 ```
 
-3. `phase` is `making` while the pictures are made, `loading` while the devices get the song (15 s at most) and nothing of the show is seen yet, then `playing`, and `paused` while it stands still at second `from_s`: `starts_s` is `null` then, and the loudspeakers are silent. While somebody moves through it, `from_s` changes many times a second. As soon as the page hears of a `song` that it does not have, it loads it: `GET /api/light-shows/song?id=two-winters`, by the id of the show. Another file has another word in `song`.
+3. `phase` is `making` while the pictures are made, `loading` while the devices get the song (15 s at most; one that has not been heard of for 12 s is not waited for) and nothing of the show is seen yet, then `playing`, and `paused` while it stands still at second `from_s`: `starts_s` is `null` then, and the loudspeakers are silent. While somebody moves through it, `from_s` changes many times a second. As soon as the page hears of a `song` that it does not have, it loads it: `GET /api/light-shows/song?id=two-winters`, by the id of the show. Another file has another word in `song`.
 4. At `starts_s` the lights show the picture of second `from_s`, and the loudspeaker is to sound second `from_s` of the song. So the page begins `delay_s` earlier. Whoever comes later comes in at the right place. When somebody goes to another place both numbers change, and that holds from the new `starts_s` on.
 5. Every 200 ms it compares where the song is with where it should be. Up to 50 ms it makes up for by playing 0.2% slower or faster, which nobody hears; beyond that it jumps.
 

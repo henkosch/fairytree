@@ -8,6 +8,7 @@ import { without3D } from './help/graphics.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
+import { KINDS, jsonIn, openMessages } from '../shared/event-messages.js';
 
 const HOW = { timeout: 170000, skip: !hasChrome && 'there is no Chrome here' };
 const SECONDS = 60;
@@ -48,6 +49,11 @@ async function press(page, text) {
 }
 const has = text => `document.querySelector('#toolBox')?.textContent.includes(${JSON.stringify(text)})`;
 const RECEIVER = "(await import('/frontend/panels/light-shows/receiver.js')).receiverHere()";
+/** Switches it to playing the music. */
+async function playHere(page) {
+  await press(page, 'Play the music here');
+  await page.wait(has('Ready.'));
+}
 /** When the song began there, on a clock that all pages of a computer share. */
 const beginning = `(async () => {
   const at = ${RECEIVER}.beginning();
@@ -78,8 +84,7 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   for (const name of ['One', 'Two']) {
     const page = await openPanel(openPage, how);
     pages.push(page);
-    await press(page, 'Play the music here');
-    await page.wait(has('Ready.'));
+    await playHere(page);
     await page.run(`(async () => ${RECEIVER}.call('${name}'))()`);
   }
   const [one, two] = pages;
@@ -102,6 +107,8 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
     fromLights.push(Math.abs(first - lights));
     await pause(1000);
   }
+  const most_ms = values => (1000 * Math.max(...values)).toFixed(1);
+  console.log(`in 18 s the pages are ${most_ms(apart)} ms apart at most, and ${most_ms(fromLights)} ms from the lights`);
   assert.ok(Math.max(...apart) < 0.02, `apart: ${apart.map(value => value.toFixed(4))}`);
   assert.ok(Math.max(...fromLights) < 0.02, `from the lights: ${fromLights.map(value => value.toFixed(4))}`);
 
@@ -173,8 +180,7 @@ test('whoever moves the line on a show that is not on has the tree show each pla
   await home.post('lights', { fps: 10 });
   const one = await openPanel(openPage, WIDE), two = await openPanel(openPage, WIDE);
   for (const page of [one, two]) await page.wait("document.querySelector('.strip img')?.naturalWidth > 0");
-  // The pages of the test before may still count as devices with the music.
-  await two.wait(`(async () => ${RECEIVER}.now.home.listeners.length === 0)()`);
+  await othersAreGone();
   await askedBy(one);
   const box = await boxOf(one), touch = (what, share) => one.mouse(what, box.x + share * box.width, box.y + 20);
   await touch('Pressed', 0.2);
@@ -298,8 +304,7 @@ test('Play on a show that somebody has looked at: it stands on the tree until th
   await touch('Released', 0.5);
   await one.wait(has('Paused'));
   // This one never gets there.
-  const slow = more => home.post('light-shows/listener', { id: 'slow', name: 'Slow', ...more });
-  await slow();
+  await home.post('light-shows/listener', { id: 'slow', name: 'Slow' });
   await press(one, 'Play “Evening”');
   for (const page of [one, two]) await page.wait(has('The devices are loading the song'));
   assert.equal((await lightShow()).phase, 'paused');
@@ -310,9 +315,58 @@ test('Play on a show that somebody has looked at: it stands on the tree until th
   await touch('Moved', 0.7);
   await touch('Released', 0.7);
   await two.wait(`${has('The devices are loading the song')} && (async () => Math.abs(await ${PLACE} - 0.7 * ${SECONDS}) < 0.1)()`);
-  await slow({ over: true });
+  await home.post('stream/here', { who: 'slow', over: true });
   await two.wait(`(async () => await ${PHASE} === 'playing' && await ${PLACE} >= 0.7 * ${SECONDS})()`);
   await home.post('light-shows/stop', {});
   noErrors(one, /409 .*light-shows\/play/);  // the one that was given up
   noErrors(two);
 }, { home: home.url }));
+
+/** Follows who is in the list of devices, as any page hears it: { counts, end }, `counts` being how many, each time. */
+function followDevices() {
+  const ending = new AbortController(), counts = [];
+  (async () => {
+    // The server ends an answer after a minute.
+    while (!ending.signal.aborted) {
+      const { body } = await fetch(`${home.url}api/stream?what=light_show`, { signal: ending.signal });
+      const take = openMessages();
+      for await (const piece of body) {
+        for (const { kind, bytes } of take(piece)) if (kind === KINDS.lightShow) counts.push(jsonIn(bytes).listeners.length);
+      }
+    }
+  })().catch(() => {});
+  return { counts, end: () => ending.abort() };
+}
+/** How many there are just now. */
+async function listed() {
+  const answer = await fetch(`${home.url}api/stream?what=light_show&one`);
+  const [, { bytes }] = openMessages()(new Uint8Array(await answer.arrayBuffer()));
+  return jsonIn(bytes).listeners.length;
+}
+/** The pages of the test before may still count as devices with the music. */
+const othersAreGone = () => eventually('the pages of the other test are gone', async () => (await listed()) === 0, 15000);
+/** Notes in a page how late its timers are, one after the other. */
+const TICKS = `window.ticks = [];
+  const tick = () => {
+    window.ticks.push(performance.now());
+    setTimeout(tick, 1000);
+  };
+  tick();`;
+
+test('a page that nobody looks at stays in the list of devices, however slow its timers are', { ...HOW, timeout: 280000 }, () => withChrome(async openPage => {
+  await othersAreGone();
+  const page = await openPanel(openPage, { width: 420, height: 900, before: TICKS });
+  await playHere(page);
+  const devices = followDevices();
+  const inFront = await openPage('about:blank');
+  await pause(150000);
+  devices.end();
+  const slowest_s = await page.run('Math.max(...window.ticks.slice(1).map((at, i) => at - window.ticks[i])) / 1000');
+  console.log(`its timers came up to ${slowest_s.toFixed(0)} s late; it was in the list ${devices.counts.filter(Boolean).length} times of ${devices.counts.length}`);
+  assert.equal(await page.run('document.hidden'), true);
+  assert.ok(slowest_s > 30, 'its timers are slow');
+  assert.ok(devices.counts.length > 0 && devices.counts.every(count => count === 1), `${devices.counts}`);
+  await inFront.close();
+  await page.close();
+  await eventually('a page that is closed leaves the list', async () => (await listed()) === 0, 15000);
+}, { home: home.url, forgetsSoon: true }));
