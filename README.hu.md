@@ -141,7 +141,7 @@ Telefonon koppints a képre, hogy nagyban lásd. Részletesen: **[Architektúra]
 | [A fa lámpaként a Home Assistantban](docs/home-assistant.hu.md) | Csatlakoztatás, példa automatizmusok, MQTT |
 | [Biztonság](docs/security.hu.md) | Jelszó, távoli elérés |
 | [Illesztőprogram írása](docs/drivers.md) | Új füzértípus támogatása (angolul) |
-| [Útiterv](docs/roadmap.hu.md) | Ami ezután jön |
+| [Útiterv](https://github.com/users/henkosch/projects/3/views/2) | Ami ezután jön, a GitHubon (angolul) |
 | [Felépítés](docs/architecture.md) | A kód szerkezete (angolul) |
 | [Webes API](docs/api/openapi.json) | Az oldal összes kérése, saját szkriptekhez (angolul); az `npm run api-docs` Swagger UI-ban mutatja meg |
 

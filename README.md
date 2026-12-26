@@ -141,7 +141,7 @@ On a phone, tap the picture to see it large. In detail: **[Architecture](docs/ar
 | [The tree as a light in Home Assistant](docs/home-assistant.md) | Connecting it, example automations, MQTT |
 | [Security](docs/security.md) | Password, access from outside |
 | [Writing a driver](docs/drivers.md) | Support for another kind of lights |
-| [Roadmap](docs/roadmap.md) | What comes next |
+| [Roadmap](https://github.com/users/henkosch/projects/3/views/2) | What comes next, on GitHub |
 | [Architecture](docs/architecture.md) | How the code is organised |
 | [Web API](docs/api/openapi.json) | Every request the page makes, for scripts of your own; `npm run api-docs` shows it with Swagger UI |
 
