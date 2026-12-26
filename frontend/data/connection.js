@@ -54,12 +54,13 @@
 import { setOwn } from '../../effects/engine/catalogue/catalogue.js';
 import { guarded } from './announcer.js';
 import { PATIENCE_MS, about, ask, post } from './ask.js';
+import { openEventChannel } from './event-channel.js';
+import { eventTopics } from './event-topics.js';
 import { inBrowser } from './in-browser.js';
 import { openLastState } from './last-state.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
 import { lightShowRequests } from './light-show-requests.js';
-import { LOST, OPEN, openPageStream } from './page-stream.js';
 import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
@@ -120,9 +121,6 @@ function newestOnly(send) {
   };
 }
 
-const heardIn = ({ bytes, made_s }) => ({ pieces: JSON.parse(new TextDecoder().decode(bytes)), made_s });
-const devicesIn = ({ bytes }) => (bytes ? JSON.parse(new TextDecoder().decode(bytes)) : []);
-
 function onServer(first, { tree, all = false, signal }) {
   const of = about(tree);
   const more = tree ? '&all' : '?all';
@@ -148,7 +146,7 @@ function onServer(first, { tree, all = false, signal }) {
     // Home Assistant has asked already who it is, and here is no other way in.
     password: first.home_assistant !== 'only',
   };
-  const watchStream = openPageStream({ of });
+  const { watchLightShow, ...events } = eventTopics(openEventChannel({ of }));
   let tell = () => {};
   const said = openLastState(first);
   let answers = true;
@@ -305,11 +303,8 @@ function onServer(first, { tree, all = false, signal }) {
     layout: async () => (await ask(of('layout'))).body,
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
-    // Without a connection the last picture stays: the next one says how things are.
-    watchPictures: see => watchStream('pictures', message => message !== LOST && see(message)),
-    watchHeard: see => watchStream('heard', message => message !== LOST && message !== OPEN && see(heardIn(message))),
-    watchSound: see => watchStream('sound', message => see(message === LOST ? null : devicesIn(message))),
-    lightShows: lightShowRequests({ change, ofTree: of, watchStream }),
+    ...events,
+    lightShows: lightShowRequests({ change, ofTree: of, watchLightShow }),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await post(of('mqtt'), settings)).body,

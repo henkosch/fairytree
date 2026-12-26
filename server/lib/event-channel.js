@@ -1,22 +1,22 @@
-/* What a page wants to have as soon as it happens, many times a second: what is on the
- * lights (inputs/picture-stream.js), and what the microphones hear (inputs/sound-meter.js). It is one
- * answer that goes on and on, in pieces, whatever a page wants, for a browser has only six
- * connections to a server (docs/contracts/http.md, "What comes by itself").
+/* The event channel: the one way by which something goes from the server to the pages by itself
+ * (docs/contracts/http.md, "What comes by itself"). Its other end is frontend/data/event-channel.js.
+ * What a topic says is up to whoever opens it (openTopic); here a message is only some bytes.
  *
- * Of each topic only the newest message counts. A page that is slow gets fewer of them and
- * never an old one. A page that cannot get them piece by piece asks for the newest again and
- * again.
+ * It is one answer that goes on and on, in pieces, whatever a page wants, for a browser has
+ * only six connections to a server. Of each topic only the newest message counts. A page that is
+ * slow gets fewer of them and never an old one. A page that cannot get them piece by piece asks
+ * for the newest again and again.
  */
 import { now } from '../../shared/node/clock.js';
 import { USUAL_RATE } from '../../shared/frame-rate.js';
-import { KINDS, messageOf } from '../../shared/messages.js';
+import { KINDS, messageOf } from '../../shared/event-messages.js';
 import { Refused } from './http.js';
 
 const MOST_VIEWERS = 32;                 // answers at a time, in the whole home
 const EARLY_S = 0.005;                   // they do not come evenly: so much too early is on time
 const ALIVE_MS = 4000;                   // so often something comes in any case, and the page knows that all is well
 /** Nobody learns that a phone has gone out of the Wi-Fi, least of all through a proxy. So an answer ends after a while,
- * and a page that is still there has begun the next one before (frontend/data/page-stream.js). */
+ * and a page that is still there has begun the next one before (frontend/data/event-channel.js). */
 const LONGEST_S = 60;
 const LEAVES_MS = 2000;                  // so long the last pieces may take
 
@@ -97,7 +97,7 @@ function openViewer({ topics, fps, clock, send, over }) {
   };
 }
 
-export function openMessageStreams({ clock = now } = {}) {
+export function openEventChannel({ clock = now } = {}) {
   const viewers = new Map();             // the answer to each page -> its viewer
   const close = res => {
     viewers.get(res)?.close();

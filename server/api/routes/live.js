@@ -5,9 +5,9 @@ import { Refused, need } from '../../lib/http.js';
 /** Pictures for the tree are a second of 5000 LEDs at most. */
 const LARGEST = 0.45e6;
 
-/** An answer without an end is written by whoever has something to say. Always bytes: a proxy such as that of Home
- * Assistant hands each piece on at once, but would keep texts back to make them smaller (should_compress in
- * homeassistant/components/hassio/http.py). */
+/** An answer without an end is written by whoever has something to say (lib/event-channel.js). It is bytes: the proxy of
+ * Home Assistant hands each piece of them on at once, where it would make most texts smaller and so keep them back
+ * (should_compress in homeassistant/components/hassio/http.py). */
 function sendInPieces(reply, { begin }) {
   reply.hijack();
   if (reply.raw.destroyed) return;

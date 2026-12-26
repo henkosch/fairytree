@@ -14,8 +14,8 @@ import { song } from '../tools/lib/made-up-song.js';
 import { now } from '../shared/node/clock.js';
 import { drawer, strings as places } from '../effects/engine/draw.js';
 import { EFFECTS } from '../effects/index.js';
-import { openPageStream } from '../frontend/data/page-stream.js';
-import { KINDS, openMessages } from '../shared/messages.js';
+import { openEventChannel } from '../frontend/data/event-channel.js';
+import { KINDS, openMessages } from '../shared/event-messages.js';
 import { openSender } from './help/ddp-sender.js';
 import { freePorts } from './help/fake-govee.js';
 import { without3D } from './help/graphics.js';
@@ -95,7 +95,8 @@ test('whoever asks gets the pictures as long as they cover the show, and then th
   }
   await home.post('show', { id: 'velvet' });
   await eventually('the end', () => heard.at(-1).kind === KINDS.end, 3000);
-  const { rest_s, fade_s } = heard.at(-1);
+  const { bytes } = heard.at(-1);
+  const [rest_s, fade_s] = [0, 4].map(at => new DataView(bytes.buffer, bytes.byteOffset).getFloat32(at, true));
   assert.ok(rest_s >= 0 && rest_s < 1 && fade_s >= 1, `${rest_s} ${fade_s}`);
   const one = new Uint8Array(await (await fetch(`${home.url}api/stream?what=pictures&one`)).arrayBuffer());
   assert.deepEqual(openMessages()(one).map(({ kind }) => kind), [KINDS.alive, KINDS.end]);
@@ -295,8 +296,8 @@ test('on a slow way there are fewer pictures, and none of them is old', HOW, asy
   const way = await openNarrowWay(14000);
   t.after(way.close);
   const seen = [];
-  const watch = openPageStream({ of: what => `${way.url}api/${what}` });
-  const stop = watch('pictures', ({ made_s }) => made_s && seen.push({ made_s, late: now() - made_s }));
+  const subscribe = openEventChannel({ of: what => `${way.url}api/${what}` });
+  const stop = subscribe('pictures', ({ made_s }) => seen.push({ made_s, late: now() - made_s }));
   t.after(stop);
   await pause(25000);
   const late = seen.filter(({ made_s }) => made_s > now() - 8).map(one => one.late).sort((a, b) => a - b);

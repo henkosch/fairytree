@@ -6,7 +6,7 @@ import test, { after, before } from 'node:test';
 import { made } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
-import { KINDS, openMessages } from '../shared/messages.js';
+import { KINDS, openMessages } from '../shared/event-messages.js';
 
 const HOW = { timeout: 120000 };
 const lamps = [made(1), made(2)];

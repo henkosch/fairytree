@@ -1,6 +1,9 @@
 /* Pictures from a page to the lights, and from the lights to a page. See index.js. */
+import { TOPICS } from '../../../shared/event-messages.js';
 import { USUAL_RATE } from '../../../shared/frame-rate.js';
 import { NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
+
+const ANY_TOPIC = Object.keys(TOPICS).join('|');
 
 export const shared = [
   {
@@ -169,8 +172,9 @@ export const requests = {
     tags: ['Live pictures'],
     summary: 'Gets what happens on the lights and at the microphones, as it happens',
     description: '`pictures` are those of other light programs or of a light show that cover the show, as the lights get ' +
-      'them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the microphone devices in the home say, whichever tree is meant. `light_show` is which light show plays, and which devices play its music. Ask for both at once: a ' +
-      'browser has only six connections to a server.\n\n' +
+      'them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the ' +
+      'microphone devices in the home say, whichever tree is meant. `light_show` is which light show plays, and which ' +
+      'devices play its music. Ask for all you want at once: a browser has only six connections to a server.\n\n' +
       '**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and ' +
       'at least every four seconds. Whoever wants more begins the next one before that. So "Try it out" waits for a ' +
       'minute, but with `one`.\n\n' +
@@ -196,9 +200,9 @@ export const requests = {
         ...TREE,
         what: {
           type: 'string',
-          pattern: '^(pictures|heard|sound|light_show)(,(pictures|heard|sound|light_show))*$',
+          pattern: `^(${ANY_TOPIC})(,(${ANY_TOPIC}))*$`,
           description: 'What is wanted, one of them or several.',
-          refusal: 'what is one or more of pictures, heard, sound, light_show',
+          refusal: `what is one or more of ${Object.keys(TOPICS).join(', ')}`,
           examples: ['pictures', 'heard,sound'],
         },
         fps: {

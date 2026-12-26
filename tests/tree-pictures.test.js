@@ -1,20 +1,21 @@
 /* What covers the show on the real tree, on its way to the 3D tree of the page: the
- * messages, the server's side, and when the page asks for them. With a made-up clock; through
- * a real server and a browser: tree-pictures.real.js.
+ * messages, the server's end of the event channel, and when the page asks for them. With a
+ * made-up clock; through a real server and a browser: tree-pictures.real.js. The page's end:
+ * event-channel.test.js.
  */
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { openMessageStreams, openTopic } from '../server/lib/message-stream.js';
-import { openPictureTopic } from '../server/inputs/picture-stream.js';
+import { openEventChannel, openTopic } from '../server/lib/event-channel.js';
+import { openHeardTopic, openPictureTopic } from '../server/inputs/tree-topics.js';
 import { announcer } from '../frontend/data/announcer.js';
-import { KINDS, messageOf, openMessages } from '../shared/messages.js';
+import { KINDS, jsonBytes, jsonIn, messageOf, openMessages } from '../shared/event-messages.js';
 
 test('messages are read as they were written, however they are cut up', () => {
   const sent = [
     { kind: KINDS.alive, made_s: 1.5 },
     { kind: KINDS.picture, made_s: 2.25, bytes: Uint8Array.of(1, 2, 3, 4, 5, 6) },
-    { kind: KINDS.end, made_s: 3, rest_s: 0.5, fade_s: 1.5 },
+    { kind: KINDS.sound, made_s: 3, bytes: jsonBytes([{ id: 'one', bands: [1, 2] }]) },
   ];
   const bytes = Buffer.concat(sent.map(messageOf));
   for (const size of [1, 7, 16, 23, bytes.length]) {
@@ -23,7 +24,21 @@ test('messages are read as they were written, however they are cut up', () => {
     for (let at = 0; at < bytes.length; at += size) read.push(...messagesIn(bytes.subarray(at, at + size)));
     assert.deepEqual(read, [{ ...sent[0], bytes: new Uint8Array(0) }, sent[1], sent[2]]);
   }
+  assert.deepEqual(jsonIn(openMessages()(bytes)[2].bytes), [{ id: 'one', bands: [1, 2] }]);
   assert.throws(() => openMessages()(Buffer.from('<!DOCTYPE html><html>')), /no messages/);
+});
+
+test('byte for byte they are those of version 1.1.0: a page that is open for long meets a newer server', () => {
+  const pictures = openPictureTopic({ clock: () => 2.5 }), heard = openHeardTopic({ clock: () => 2.5 });
+  const hex = topic => Buffer.from(topic.newest()).toString('hex');
+  const AT = '0000000000000440'; // 2.5
+  assert.equal(hex(pictures), `0200000008000000${AT}000000000000c03f`, 'it rests 0 s, and fades in 1.5');
+  pictures.hear({ parts: [{ rgb: Buffer.of(1, 2, 3).toString('base64') }, { rgb: Buffer.of(4, 5, 6).toString('base64') }] });
+  assert.equal(hex(pictures), `0100000006000000${AT}010203040506`);
+  heard.hear([{ at: 2.5 }]);
+  assert.equal(hex(heard), `040000000c000000${AT}${Buffer.from('[{"at":2.5}]').toString('hex')}`);
+  assert.equal(Buffer.from(messageOf({ kind: KINDS.alive, made_s: 2.5 })).toString('hex'), `0000000000000000${AT}`);
+  assert.deepEqual([KINDS.sound, KINDS.lightShow], [3, 5]);
 });
 
 /** The server's side on a clock of its own, and pages that take a message only when they are told to. */
@@ -32,10 +47,10 @@ function server(t) {
   const now = { time: 100 };
   const clock = () => now.time;
   const pictures = openPictureTopic({ clock });
-  const streams = openMessageStreams({ clock });
+  const channel = openEventChannel({ clock });
   return {
     pictures,
-    streams,
+    channel,
     show: value => pictures.hear({ parts: [{ rgb: Buffer.of(value, 0, 0).toString('base64') }, { rgb: Buffer.of(0, value, 0).toString('base64') }] }),
     pass(ms) {
       for (let i = 0; i < ms; i++) {
@@ -57,7 +72,7 @@ function server(t) {
         end: () => res.emit('close'),
         destroy: () => res.emit('close'),
       });
-      streams.watch({ topics, ...how }).begin(res);
+      channel.watch({ topics, ...how }).begin(res);
       return { heard, res, take: () => taken.shift()?.(), pictures: () => heard.filter(({ kind }) => kind === KINDS.picture).map(({ bytes }) => bytes[0]) };
     },
   };
@@ -120,37 +135,37 @@ test('of what a slow page cannot take the newest of each topic is kept, and none
 
 test('an answer ends within a minute, for nobody knows whether the page is still there', async t => {
   for (const isQuick of [true, false]) {
-    const { pictures, streams, show, pass, page } = server(t);
+    const { pictures, channel, show, pass, page } = server(t);
     page({ isQuick });
     show(1);
     pass(50000);
     assert.equal(pictures.count(), 1);
     pass(10000);
-    assert.deepEqual([pictures.count(), streams.count()], [0, 0]);
+    assert.deepEqual([pictures.count(), channel.count()], [0, 0]);
     t.mock.timers.reset();
   }
 });
 
 test('when all answers are ended, as for a restore of settings, nothing that waited comes after the end', t => {
-  const { streams, show, pass, page } = server(t);
+  const { channel, show, pass, page } = server(t);
   const slow = page({ isQuick: false });
   show(1);
-  streams.closeAll();
+  channel.closeAll();
   slow.take();                         // only now the network has taken the first piece
   pass(5000);
   assert.deepEqual(slow.heard.map(({ kind }) => kind), [KINDS.alive]);
-  assert.equal(streams.count(), 0);
+  assert.equal(channel.count(), 0);
 });
 
 test('one by one is possible, and there is a limit to the pages', t => {
-  const { pictures, streams, show, page } = server(t);
-  const kindsNow = () => openMessages()(streams.watch({ topics: [pictures], isOne: true })).map(({ kind }) => kind);
+  const { pictures, channel, show, page } = server(t);
+  const kindsNow = () => openMessages()(channel.watch({ topics: [pictures], isOne: true })).map(({ kind }) => kind);
   assert.deepEqual(kindsNow(), [KINDS.alive, KINDS.end]);
   show(5);
   assert.deepEqual(kindsNow(), [KINDS.alive, KINDS.picture]);
   for (let i = 0; i < 32; i++) page();
   assert.throws(() => page(), { status: 429 });
-  streams.closeAll();
+  channel.closeAll();
   assert.equal(pictures.count(), 0);
 });
 

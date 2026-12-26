@@ -10,7 +10,7 @@ import { isReal, sameLights } from '../../shared/same-lights.js';
 import { openFlashingRule, openFrameRate } from '../playback/brightness-flashing-frame-rate.js';
 import { find } from '../shows/catalogue.js';
 import { migrateOldMusic } from './old-music-migration.js';
-import { openMessageStreams } from '../lib/message-stream.js';
+import { openEventChannel } from '../lib/event-channel.js';
 import { openOwnShows } from '../shows/own-shows.js';
 import { openLightShows } from '../light-shows/light-shows.js';
 import { openJobs } from '../scan/scan-jobs.js';
@@ -56,7 +56,7 @@ export function openHome(dataFolder, { version, plays, player }) {
   const stringsOf = new Map(), marksOf = new Map();
   const treeOf = id => trees.find(tree => tree.id === id);
   const jobs = openJobs(), microphones = openMicrophoneDevices(), sound = openSoundTopic({ microphones });
-  const streams = openMessageStreams();
+  const channel = openEventChannel();
 
   stringsOf.set(FIRST_TREE, openStrings(store));
   for (const { id } of list.all()) {
@@ -195,7 +195,7 @@ export function openHome(dataFolder, { version, plays, player }) {
     lightShows.close();
     own.close();
     jobs.close();
-    streams.closeAll();
+    channel.closeAll();
     sound.close();
   }
 
@@ -251,7 +251,8 @@ export function openHome(dataFolder, { version, plays, player }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
-    /** What a page gets by itself. `what` lists the names of topics; { fps, isOne } as in lib/message-stream.js. */
+    /** What a page gets by itself. `what` lists the names of topics, those in shared/event-messages.js; { fps, isOne } as
+     * in lib/event-channel.js. */
     watch({ tree, what, ...how }) {
       const topics = {
         pictures: tree.pictures,         // what covers the show on this tree
@@ -259,10 +260,10 @@ export function openHome(dataFolder, { version, plays, player }) {
         sound,                           // what the microphone devices say
         light_show: lightShows.topic,    // which one plays, and which devices play its music
       };
-      return streams.watch({ topics: what.map(name => topics[name]), ...how });
+      return channel.watch({ topics: what.map(name => topics[name]), ...how });
     },
     /** Whoever watches has to ask again, and is asked for the password. */
-    endWatching: streams.closeAll,
+    endWatching: channel.closeAll,
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */
     setFps(fps) {

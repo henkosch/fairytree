@@ -1,6 +1,5 @@
 /* What the page asks about light shows: /api/light-shows. They belong to the home, not to one tree. */
 import { about, ask, post } from './ask.js';
-import { LOST, OPEN } from './page-stream.js';
 
 const of = about(null);
 /** The pictures of a new one have to be made first, and a small computer takes its time. */
@@ -18,7 +17,7 @@ async function fileAt(address, signal) {
 
 /** `change(path, body, patience)` sends something that answers with the state of the tree; `ofTree(path)` is the address of
  * something about it. */
-export const lightShowRequests = ({ change, ofTree, watchStream }) => ({
+export const lightShowRequests = ({ change, ofTree, watchLightShow }) => ({
   list: async () => (await ask(of('light-shows'), 15000)).body.shows,
   /** One that is on already goes on from there: see `jump`. */
   play: (id, from_s = 0) => change('light-shows/play', { id, from_s }, MADE_MS),
@@ -35,9 +34,7 @@ export const lightShowRequests = ({ change, ofTree, watchStream }) => ({
     return (await fileAt(of(`light-shows/song?id=${encodeURIComponent(id)}`), AbortSignal.timeout(LOADED_MS))).arrayBuffer();
   },
   /** see(message, made_s): the moment at which it was said, on the clock of the server. */
-  watch: see => watchStream('light_show', message => {
-    if (message !== LOST && message !== OPEN) see(JSON.parse(new TextDecoder().decode(message.bytes)), message.made_s);
-  }),
+  watch: watchLightShow,
   announce: async how => (await post(of('light-shows/listener'), how)).body,
   /** Also when the page goes away. */
   leave(id) {

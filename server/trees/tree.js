@@ -30,7 +30,7 @@ import { openFlashChecks } from '../playback/flash-checks.js';
 import { Refused } from '../lib/http.js';
 import { openEditorPictures } from '../inputs/editor-pictures.js';
 import { openMoments } from '../playback/moment.js';
-import { openHeardTopic, openPictureTopic } from '../inputs/picture-stream.js';
+import { openHeardTopic, openPictureTopic } from '../inputs/tree-topics.js';
 import { openScheduler } from '../playback/scheduler.js';
 import { openExternalPictures, portFor } from '../inputs/external-pictures.js';
 import { openScan } from '../scan/scan.js';
@@ -334,7 +334,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       },
     },
 
-    /** What covers the show on the lights, as a topic for the pages (lib/message-stream.js). */
+    /** What covers the show on the lights, as a topic for the pages (lib/event-channel.js). */
     pictures: pictureTopic,
     /** Whether other light programs may send pictures: { on, port, resume } (inputs/external-pictures.js). */
     setReceived(settings) {

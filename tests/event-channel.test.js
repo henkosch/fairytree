@@ -1,11 +1,12 @@
-/* What comes to the page by itself comes in one answer, whatever parts of the page want of
- * it (frontend/data/page-stream.js). The server is made up here, and so is the clock; for real:
- * tree-pictures.real.js.
+/* The page's end of the event channel (frontend/data/event-channel.js): one answer for whatever parts of the page want
+ * something, and what becomes of it on a bad way. The server is made up here, and so is the clock. With real connections
+ * that fail: event-channel.real.js. The other end: tree-pictures.test.js.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openPageStream } from '../frontend/data/page-stream.js';
-import { KINDS, messageOf } from '../shared/messages.js';
+import { openEventChannel } from '../frontend/data/event-channel.js';
+import { eventTopics } from '../frontend/data/event-topics.js';
+import { KINDS, jsonBytes, messageOf } from '../shared/event-messages.js';
 
 const settled = async () => {
   for (let i = 0; i < 20; i++) await null;
@@ -47,7 +48,7 @@ function server(t) {
     return Promise.resolve({ status, ok: status === 200, body: { getReader: () => ({ read }) } });
   });
   return Object.assign(now, {
-    watch: openPageStream({ of: path => path }),
+    subscribe: openEventChannel({ of: path => path }),
     open: () => now.asked.filter(one => !one.isOver),
     async pass(ms) {
       for (let i = 0; i < ms; i += 10) {
@@ -61,13 +62,12 @@ function server(t) {
 const ALIVE = { kind: KINDS.alive };
 const picture = value => ({ kind: KINDS.picture, bytes: Uint8Array.of(value) });
 const sound = value => ({ kind: KINDS.sound, bytes: Uint8Array.of(value) });
-const valueOf = message => ({ isLost: 'lost', isOpen: 'open' })[Object.keys(message)[0]] ?? message.bytes[0];
-const valuesOf = seen => seen.map(valueOf);
+const valuesOf = seen => seen.map(message => message.bytes[0]);
 
 test('pictures and sound come in one answer, and none pushes the other aside', async t => {
   const now = server(t);
   const seen = { pictures: [], sound: [] };
-  const ends = ['pictures', 'sound'].map(topic => now.watch(topic, message => seen[topic].push(message)));
+  const ends = ['pictures', 'sound'].map(topic => now.subscribe(topic, message => seen[topic].push(message)));
   await now.pass(50);
   assert.deepEqual(now.asked.map(({ address }) => address), ['stream?what=pictures,sound&fps=30']);
   for (let i = 0; i < 10; i++) {
@@ -83,24 +83,26 @@ test('pictures and sound come in one answer, and none pushes the other aside', a
 test('who wants something more gets it, and the answer before goes on until the next one is there', async t => {
   const now = server(t);
   const seen = [];
-  now.watch('pictures', message => seen.push(message));
+  now.subscribe('pictures', message => seen.push(message));
   await now.pass(50);
   now.asked[0].say(ALIVE, picture(1));
   await now.pass(20);
-  const end = now.watch('sound', () => {});
+  const heard = [];
+  const end = now.subscribe('sound', () => {}, isOpen => heard.push(isOpen));
   await now.pass(50);
   assert.equal(now.asked[1].address, 'stream?what=pictures,sound&fps=30');
   now.asked[0].say(picture(2));
   await now.pass(20);
-  assert.equal(now.open().length, 2);
+  assert.deepEqual([now.open().length, heard], [2, []]);
   now.asked[1].say(ALIVE, picture(3));
   await now.pass(20);
   assert.deepEqual([now.open().length, now.asked[0].isOver, valuesOf(seen)], [1, true, [1, 2, 3]]);
+  assert.deepEqual(heard, [true]);
   // A second one for the same needs nothing new, and hears that there is a connection.
   const late = [];
-  const endOther = now.watch('sound', message => late.push(message));
+  const endOther = now.subscribe('sound', () => {}, isOpen => late.push(isOpen));
   await now.pass(50);
-  assert.deepEqual([now.asked.length, valuesOf(late)], [2, ['open']]);
+  assert.deepEqual([now.asked.length, late], [2, [true]]);
   end();
   await now.pass(50);
   assert.equal(now.asked.length, 2);
@@ -112,7 +114,7 @@ test('who wants something more gets it, and the answer before goes on until the 
 test('before the server ends an answer the page has the next one, and nobody notices', async t => {
   const now = server(t);
   const seen = [];
-  now.watch('sound', message => seen.push(message));
+  now.subscribe('sound', message => seen.push(message), isOpen => seen.push(isOpen));
   await now.pass(50);
   for (let i = 0; i < 100; i++) {
     for (const one of now.open()) one.say(ALIVE);
@@ -120,31 +122,122 @@ test('before the server ends an answer the page has the next one, and nobody not
   }
   assert.equal(now.asked.length, 3);
   assert.equal(now.open().length, 1);
-  assert.deepEqual(valuesOf(seen), []);
+  assert.deepEqual(seen, [true]);
 });
 
 test('whoever is refused hears that there is no connection, and it is tried again quietly', async t => {
   const now = server(t);
   now.status = () => 429;
   const seen = [];
-  now.watch('sound', message => seen.push(message));
-  await now.pass(100);
-  assert.deepEqual(valuesOf(seen), ['lost']);
+  now.subscribe('sound', ({ bytes }) => seen.push(bytes[0]), isOpen => seen.push(isOpen));
+  await now.pass(5000);
+  assert.deepEqual([now.asked.length, seen], [5, [false]]);
   now.status = () => 200;
   await now.pass(1200);
   now.asked.at(-1).say(ALIVE, sound(7));
   await now.pass(20);
-  assert.equal(valuesOf(seen).at(-1), 7);
+  assert.deepEqual(seen, [false, true, 7]);
 });
 
 test('so does whoever gets no connection at all, for other tabs have them all', async t => {
   const now = server(t);
   now.status = () => null;
   const seen = [];
-  now.watch('sound', message => seen.push(message));
+  now.subscribe('sound', () => {}, isOpen => seen.push(isOpen));
   await now.pass(4200);
-  assert.deepEqual(valuesOf(seen), ['lost']);
+  assert.deepEqual(seen, [false]);
   assert.ok(now.open().length <= 1);
+});
+
+const MINUTE_MS = 60000;
+test('in a page that nobody looks at timers come once a minute, and still it hears everything', async t => {
+  const now = server(t);
+  const seen = [];
+  now.subscribe('light_show', () => seen.push(performance.now()), isOpen => assert.ok(isOpen));
+  await now.pass(50);
+  now.asked[0].say(ALIVE);
+  await now.pass(950);
+  // Never early, but as late as the next full minute.
+  const { setTimeout: soon } = globalThis;
+  globalThis.setTimeout = (act, ms) => soon(act, MINUTE_MS * Math.ceil((performance.now() + ms) / MINUTE_MS) - performance.now());
+  t.after(() => (globalThis.setTimeout = soon));
+  const began = new Map();
+  for (let s = 0; s < 300; s++) {
+    for (const one of now.open()) {
+      if (!began.has(one)) began.set(one, s);
+      // As the server does it: something at the beginning, then every four seconds, and after a minute the end.
+      const age = s - began.get(one);
+      if (age >= 56) one.end();
+      else if (age % 4 === 0) one.say(ALIVE, { kind: KINDS.lightShow, bytes: Uint8Array.of(s) });
+    }
+    await now.pass(1000);
+  }
+  const gaps = seen.slice(1).map((at, i) => at - seen[i]);
+  assert.ok(seen.length > 70, `${seen.length}`);
+  assert.ok(Math.max(...gaps) <= 5000, `nothing for ${Math.max(...gaps)} ms`);
+  assert.ok(now.asked.length <= 9, `${now.asked.length} answers in five minutes`);
+});
+
+test('if the next answer fails to begin, the one before goes on, and it is tried again in time', async t => {
+  const now = server(t);
+  const seen = [];
+  now.subscribe('sound', () => {}, isOpen => seen.push(isOpen));
+  await now.pass(50);
+  await goOn(now, 39);
+  now.status = () => 429;
+  await goOn(now, 6);
+  const tries = now.asked.length - 1;
+  assert.ok(tries >= 3 && tries <= 6, `${tries} tries in five seconds`);
+  now.status = () => 200;
+  await goOn(now, 5);
+  assert.deepEqual([now.open().length, now.asked[0].isOver, seen], [1, true, [true]]);
+});
+
+test('a mistake of one part of the page is no trouble of the connection, nor of another part', async t => {
+  const now = server(t);
+  t.mock.method(console, 'error', () => {});
+  const seen = [];
+  now.subscribe('sound', () => {
+    throw new Error('a meter without a place');
+  });
+  now.subscribe('sound', message => seen.push(message));
+  await now.pass(50);
+  now.asked[0].say(ALIVE, sound(1));
+  await now.pass(20);
+  now.asked[0].say(sound(2));
+  await now.pass(5000);
+  assert.deepEqual([valuesOf(seen), now.asked.length, console.error.mock.callCount()], [[1, 2], 1, 2]);
+});
+
+test('each topic says to the page what it has to say, and the devices also when nothing can come', async t => {
+  const now = server(t);
+  const seen = { pictures: [], heard: [], sound: [], shows: [] };
+  const topics = eventTopics(now.subscribe);
+  const ends = [
+    topics.watchPictures(what => seen.pictures.push(what)),
+    topics.watchHeard(what => seen.heard.push(what)),
+    topics.watchSound(what => seen.sound.push(what)),
+    topics.watchLightShow((what, made_s) => seen.shows.push({ what, made_s })),
+  ];
+  await now.pass(50);
+  const at = performance.now() / 1000;
+  now.asked[0].say(ALIVE, picture(9), { kind: KINDS.end, bytes: new Uint8Array(Float32Array.of(0.5, 2).buffer) },
+    { kind: KINDS.heard, bytes: jsonBytes([{ at: 1 }]) }, { kind: KINDS.sound, bytes: jsonBytes([{ id: 'one' }]) },
+    { kind: KINDS.lightShow, bytes: jsonBytes({ show: null }) });
+  await now.pass(50);
+  assert.deepEqual(seen, {
+    pictures: [{ bytes: Uint8Array.of(9) }, { rest_s: 0.5, fade_s: 2 }],
+    heard: [{ pieces: [{ at: 1 }], made_s: at }],
+    sound: [[], [{ id: 'one' }]],
+    shows: [{ what: { show: null }, made_s: at }],
+  });
+  now.status = () => 500;
+  now.asked[0].end();
+  await now.pass(50);
+  assert.equal(seen.sound.at(-1), null);
+  for (const end of ends) end();
+  await now.pass(5000);
+  assert.deepEqual([now.asked.length, now.open().length], [1, 0]);
 });
 
 /** The server goes on for so long; `delay_s(address)` is how old the messages are that come of that request. */
@@ -157,7 +250,7 @@ async function goOn(now, seconds, delay_s = () => 0) {
 
 test('a hiccup when an answer is renewed does not end the pieces for good', async t => {
   const now = server(t);
-  now.watch('sound', () => {});
+  now.subscribe('sound', () => {});
   await now.pass(50);
   await goOn(now, 39);
   now.status = () => null;
@@ -184,7 +277,7 @@ test('whoever asks for one after the other sees now and then whether the pieces 
     return Promise.resolve({ status: 200, ok: true, arrayBuffer: async () => Uint8Array.from(bytes).buffer });
   });
   const seen = [];
-  now.watch('sound', message => seen.push(message));
+  now.subscribe('sound', message => seen.push(message));
   await now.pass(6000);
   assert.ok(now.asked.filter(isSingle).length > 1);
   assert.equal(valuesOf(seen).at(-1), 1);
@@ -198,7 +291,7 @@ test('whoever asks for one after the other sees now and then whether the pieces 
 
 test('after a slow time there are as many again, although every answer lasts less than a minute', async t => {
   const now = server(t);
-  now.watch('pictures', () => {});
+  now.subscribe('pictures', () => {});
   await now.pass(50);
   let more = 0;
   await goOn(now, 4, () => (more += 0.4));

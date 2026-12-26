@@ -12,9 +12,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { now, sleep } from '../../shared/node/clock.js';
 import { log } from '../../shared/node/log.js';
-import { KINDS, messageOf } from '../../shared/messages.js';
+import { KINDS, messageOf } from '../../shared/event-messages.js';
 import livingRoom from '../../shared/trees/living_room.js';
-import { openTopic } from '../lib/message-stream.js';
+import { openTopic } from '../lib/event-channel.js';
 import { Refused, need } from '../lib/http.js';
 import { Interrupted, finishedPictures, finishedStrip } from './finished.js';
 import { openListeners } from './listeners.js';
@@ -270,7 +270,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     },
     /** What plays on a tree, for its state: { id, name, phase }, or null. */
     on: tree => (current?.trees.some(({ id }) => id === tree.id) ? { id: current.id, name: current.name, phase: current.phase } : null),
-    /** For the pages that play the music, or show who does (lib/message-stream.js). */
+    /** For the pages that play the music, or show who does (lib/event-channel.js). */
     topic,
     listeners: {
       hear: listeners.hear,
