@@ -78,7 +78,7 @@ export function openLightShowSteps({ on, past, failed, isMoment, noteShow }) {
     },
     /** Puts a light show on the tree where it was left. Resolves to whether it is there now; null if something else was
      * chosen meanwhile. */
-    async standStill(step) {
+    async showStill(step) {
       const isLatest = on.choosing();
       const guest = on.guest();
       const mine = { key: step.key, until: Infinity };

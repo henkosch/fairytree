@@ -8,7 +8,7 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { drawLightShow } from '../player/drawing/light-show.js';
 import { ffmpeg } from '../server/lib/ffmpeg.js';
-import { filmsOf } from '../server/light-shows/films.js';
+import { filmColoursOf } from '../server/light-shows/films.js';
 import { finishedPictures } from '../server/light-shows/finished.js';
 import { readProject } from '../server/light-shows/project.js';
 import { find } from '../server/shows/catalogue.js';
@@ -40,7 +40,7 @@ function at(right, height) {
 const treeOf = (...points) => ({ trunk: [0, 0], strings: [{ points }] });
 /** The colours on that layout: for each picture of the scene those of its LEDs. */
 async function seen(film, layout, { seconds = 1 / 30, second = 0 } = {}) {
-  const [rgb] = await filmsOf({ seconds, scenes: [{ film, at: 0, melt_s: 0, second }] }, { folder: FOLDER, layout, goOn() {} });
+  const [rgb] = await filmColoursOf({ seconds, scenes: [{ film, at: 0, melt_s: 0, second }] }, { folder: FOLDER, layout, goOn() {} });
   const bytes = [...Buffer.from(rgb, 'base64')], leds = layout.strings[0].points.length;
   const colours = Array.from({ length: bytes.length / 3 }, (_, i) => bytes.slice(3 * i, 3 * i + 3));
   return Array.from({ length: colours.length / leds }, (_, k) => colours.slice(k * leds, (k + 1) * leds));
@@ -148,7 +148,7 @@ test('without ffmpeg it says so, and whoever is not waited for any more stops re
   makeFilm('good.mkv', { count: 60 }, marks);
   const project = read({ at: 0, film: 'good.mkv' }), other = { ...how, treeId: '2' };
   let asked = 0;
-  await assert.rejects(filmsOf(project, { ...other, goOn: () => {
+  await assert.rejects(filmColoursOf(project, { ...other, goOn: () => {
     if (++asked === 3) throw new Error('nobody waits');
   } }), /nobody waits/);
   assert.equal(asked, 3);

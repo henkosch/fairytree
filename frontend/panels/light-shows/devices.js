@@ -68,7 +68,7 @@ export function openDevices({ connection: { lightShows }, page, t, settle, draw 
     result = [];
     draw();
     try {
-      for (let i = 0; i < 5 && isOpen; i++) await receiver.askTheTime();
+      for (let i = 0; i < 5 && isOpen; i++) await receiver.tell();
       const { found, unheard } = await measureThem({
         own: receiver.now.id,
         microphone: listeningOn(page).now.microphone,

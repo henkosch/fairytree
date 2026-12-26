@@ -331,7 +331,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
         if (isFree) live.end('chosen');
         return isFree;
       },
-      soonest: () => Math.max(lightShow.soonest(), live.gone()),
+      soonest: () => Math.max(lightShow.soonest(), live.goneAt()),
       begin(...how) {
         moments.makeWay();
         scheduler.pauseTurns('light show', true);

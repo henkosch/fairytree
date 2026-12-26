@@ -170,7 +170,7 @@ function openReceiver() {
     };
     context.resume().catch(() => {});
     const end = watch(connection);
-    const leave = requests.take(id, times => {
+    const leave = requests.sayWho(id, times => {
       serverClock.note(times);
       tellAgain();
     });
@@ -230,7 +230,7 @@ function openReceiver() {
       if (on) tell();
       listeners.tell();
     },
-    askTheTime: tell,
+    tell,
     /** What the clock of the server is ahead of this page's; null while nobody knows. */
     ahead_s: () => serverClock.ahead_s(seconds()),
     /** At which second the light show is; null if there is none, or it has not begun yet. */

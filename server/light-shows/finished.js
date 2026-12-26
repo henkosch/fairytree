@@ -9,7 +9,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { log } from '../../shared/node/log.js';
-import { contentsOf, filmsOf } from './films.js';
+import { filmColoursOf, hashOfFilms } from './films.js';
 import { Mistake } from './project.js';
 import { SILENT_BEFORE_S, hearSilence, hearSong } from './song.js';
 import { stripPng } from './strip.js';
@@ -63,9 +63,9 @@ async function soundsOf({ scenes, seconds }, song) {
 const soundOf = ({ sound, at }) => sound && { name: sound, offset_s: sound === 'silence' ? SILENT_BEFORE_S - at : 0 };
 
 /** What decides how it looks, as `key`, and where it is kept: `place` is the name of its files without their ending. */
-async function aboutIt({ name, music, films, ...seen }, { folder, treeId, layout, version }) {
+async function aboutIt({ name, music, filmStamps, ...seen }, { folder, treeId, layout, version }) {
   const song = music && path.join(folder, music), isSongSeen = seen.scenes.some(({ sound }) => sound === 'music');
-  const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '', await contentsOf(seen, folder));
+  const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '', await hashOfFilms(seen, folder));
   return { seen, song, key, place: path.join(folder, FOLDER, `tree-${treeId}`) };
 }
 /**
@@ -119,7 +119,7 @@ export async function finishedStrip(project, how) {
 async function make(seen, { key, file, folder, song, layout, draw, goOn }) {
   const leds = layout.strings.reduce((sum, { points }) => sum + points.length, 0);
   if (3 * leds * 30 * seen.seconds > MOST_BYTES) throw new Mistake('seconds', `with ${leds} LEDs the show is too long`);
-  const sounds = await soundsOf(seen, song), films = await filmsOf(seen, { folder, layout, goOn });
+  const sounds = await soundsOf(seen, song), films = await filmColoursOf(seen, { folder, layout, goOn });
   const show = { ...seen, sounds, scenes: seen.scenes.map((scene, i) => ({ ...scene, sound: soundOf(scene), pictures: films[i] })) };
   goOn();
   const { problem = null, scene, rgb, ...made } = await draw(show, layout);

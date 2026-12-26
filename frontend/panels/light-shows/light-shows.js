@@ -70,7 +70,7 @@ export function open(box, { connection, page, t }) {
   }
   let before = null;                     // { id, phase } of the one that was on
   /** The line goes along, back to the beginning when a show is over. */
-  function move() {
+  function moveLines() {
     const now = onTree(), at_s = receiver.position_s();
     if (now && at_s !== null) bars.get(now.id)?.bar.show(at_s);
     if (before && before.id !== now?.id) bars.get(before.id)?.bar.show(0);
@@ -92,13 +92,13 @@ export function open(box, { connection, page, t }) {
       every_ms: () => 1000 / (page.state()?.fps ?? USUAL_RATE),
       ended(why) {
         trouble = null;
-        if (why) say(why);
+        if (why) sayWhyNot(why);
       },
       draw: () => draw(true),
     });
   }
   /** Why it was refused. Without an answer the state says how it goes on; and somebody else may have chosen something. */
-  function say({ refused, reason, answer }) {
+  function sayWhyNot({ refused, reason, answer }) {
     if (!refused || reason === CHANGED) return;
     if (reason === 'flashing') trouble = ['light_shows.flashes', { at: clockOf(answer.at_s) }];
     else trouble = [REFUSED[reason] ?? 'light_shows.failed'];
@@ -114,7 +114,7 @@ export function open(box, { connection, page, t }) {
   async function play({ id }, ask = lightShows.play) {
     trouble = null;
     draw(true);
-    starting = { id, isDone: ask(id, bars.get(id).bar.at_s()).catch(say) };
+    starting = { id, isDone: ask(id, bars.get(id).bar.at_s()).catch(sayWhyNot) };
     await starting.isDone;
     draw(true);
   }
@@ -237,12 +237,12 @@ export function open(box, { connection, page, t }) {
 
   draw();
   look();
-  const moving = setInterval(move, MOVES_MS);
+  const following = setInterval(moveLines, MOVES_MS);
   const ends = [receiver.watch(connection), receiver.listen(hearNews), page.listen(hearNews), styles.remove];
   return () => {
     isOpen = false;
     clearTimeout(settling);
-    clearInterval(moving);
+    clearInterval(following);
     pictures.close();
     devices.close();
     box.removeEventListener('pointerdown', press);

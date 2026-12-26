@@ -137,16 +137,16 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     return phase === 'playing' ? Math.min(seconds, from_s + Math.max(0, moment - starts_s)) : from_s;
   }
   /** The number of the picture at a second of it. */
-  const pictureAt = ({ seconds }, second) => Math.min(Math.round(second * FPS), Math.round(seconds * FPS) - 1);
+  const numberAt = ({ seconds }, second) => Math.min(Math.round(second * FPS), Math.round(seconds * FPS) - 1);
   /** The number of the picture that is seen while it stands at `first`. A show that comes out of the dark is dark at its
    * very beginning, and a dark tree looks like a fault: there it is the first picture after the opening. */
   function standingAt(mine, first) {
     if (first > 0) return first;
     const { opening_s, scenes: [{ melt_s }] } = mine.project;
-    return pictureAt(mine, Math.max(opening_s, melt_s));
+    return numberAt(mine, Math.max(opening_s, melt_s));
   }
   function begin(mine, pictures) {
-    const { stands, trees } = mine, [one] = trees, first = pictureAt(mine, mine.from_s);
+    const { stands, trees } = mine, [one] = trees, first = numberAt(mine, mine.from_s);
     const soonest = stands ? Math.max(...trees.map(({ lightShow }) => lightShow.soonest())) : clock() + NEEDS_S;
     const moment = one.lightShow.inStep(soonest), from = stands ? standingAt(mine, first) : first;
     for (const tree of trees) {
@@ -170,7 +170,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
    * it, and there is more to come. */
   function goTo(mine, { from_s, stands = false, isQuick = false, gets_song = false }) {
     mine.turn++;
-    const first = pictureAt(mine, from_s), moment = clock() + (isQuick ? STILL_S : JUMPS_S);
+    const first = numberAt(mine, from_s), moment = clock() + (isQuick ? STILL_S : JUMPS_S);
     const how = { moment, first: stands ? standingAt(mine, first) : first, stands, isQuick };
     const [begins] = mine.trees.map(({ lightShow }) => lightShow.goTo(how));
     tellPlace(mine, { moment: begins, first, stands, gets_song });
@@ -207,7 +207,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     return mine.begins;
   }
   /** Another picture of the one that is on. One that is just being made ready begins there. */
-  function look(at_s) {
+  function showStill(at_s) {
     need(at_s < current.seconds, 400, 'at_s');
     if (current.hasBegun) return goTo(current, { from_s: at_s, stands: true, isQuick: true });
     current.from_s = at_s;
@@ -244,12 +244,12 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
      * second. So one that is on is not read anew. */
     async still({ id, at_s, trees }) {
       need(plays, 409, 'no players');
-      if (isOn({ id, trees })) return look(at_s);
+      if (isOn({ id, trees })) return showStill(at_s);
       const { project, song } = await read(id);
       need(!listeners.isMeasuring(), 409, 'beeping');
       need(at_s < project.seconds, 400, 'at_s');
       // Somebody else may have been quicker.
-      if (isOn({ id, trees })) return look(at_s);
+      if (isOn({ id, trees })) return showStill(at_s);
       return putOn({ id, project, song, from_s: at_s, trees, stands: true });
     },
     /** It stands still where it is. */

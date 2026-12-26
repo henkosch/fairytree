@@ -94,7 +94,7 @@ export function openPlaybackButtons(on, run = replay) {
   // ------------------------------------------------------------- playing a step
   /** Resolves to whether it plays now; null if something else was chosen meanwhile. */
   async function play(step) {
-    if (isLightShow(step)) return lightShows.standStill(step);
+    if (isLightShow(step)) return lightShows.showStill(step);
     if (isProgram(step)) return playProgram(step);
     if (step.id === NEW) {
       const draft = drafts().find(one => one.recipe.name === step.params.recipe?.name);

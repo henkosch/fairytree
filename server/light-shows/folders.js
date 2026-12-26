@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Refused, need } from '../lib/http.js';
-import { stampsOf } from './films.js';
+import { filmStampsOf } from './films.js';
 import { Mistake, isName, readProject } from './project.js';
 
 const FOLDER = 'shows', PROJECT = 'show.json';
@@ -27,8 +27,8 @@ export function openFolders({ store, find, codeOf }) {
     }
     const project = readProject(text, { id, find, codeOf });
     // With the stamps it is another project whenever a film is another one.
-    const films = await stampsOf(project, folderOf(id));
-    return { project: { ...project, films }, song: project.music && await songOf(id, project.music) };
+    const filmStamps = await filmStampsOf(project, folderOf(id));
+    return { project: { ...project, filmStamps }, song: project.music && await songOf(id, project.music) };
   }
   /** `key` is another one whenever the file is another one. */
   async function songOf(id, music) {

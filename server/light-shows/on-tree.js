@@ -54,10 +54,10 @@ export function openLightShowOnTree({
    *   pictures           { leds, count, rgb }; null until it is known when it begins
    *   start, next        when picture 0 for the player is due, and the next one to be sent
    *   lead               so many of them are dark, before the first one of the show
-   *   parts              what the pictures for the player are, from the one with `number` on: those of the show from
+   *   stretches          what the pictures for the player are, from the one with `number` on: those of the show from
    *                      `first` on, or, if it `stands`, only that one. They melt out of `before`, the bytes of what
-   *                      was seen until then, or null, within `melts` pictures from `begins` on. Before the first part
-   *                      it is dark
+   *                      was seen until then, or null, within `melts` pictures from `begins` on. Before the first
+   *                      stretch it is dark
    *   shown              the number of the last one that the pages got */
   let playing = null;
   let isHidden = false;                  // something lies over it for a moment
@@ -75,12 +75,13 @@ export function openLightShowOnTree({
   const rounded = strings => strings.map(values => Buffer.from(Uint8Array.from(values, Math.round)));
   /** Picture `number` for the player, for each string r, g, b of every LED. */
   function pictureAt(number) {
-    const { pictures: { leds, count, rgb }, parts, size } = playing, part = parts.findLast(one => one.number <= number);
-    if (!part) return darkness();
-    const own = Math.min(count - 1, part.stands ? part.first : part.first + number - part.number);
+    const { pictures: { leds, count, rgb }, stretches, size } = playing;
+    const stretch = stretches.findLast(one => one.number <= number);
+    if (!stretch) return darkness();
+    const own = Math.min(count - 1, stretch.stands ? stretch.first : stretch.first + number - stretch.number);
     const strings = stringsIn(rgb, own * size, leds);
-    const since = number - part.begins;
-    return part.before && since < part.melts ? mixed(part.before, strings, since / part.melts) : strings;
+    const since = number - stretch.begins;
+    return stretch.before && since < stretch.melts ? mixed(stretch.before, strings, since / stretch.melts) : strings;
   }
   /** Whoever begins in the middle comes out of the dark; a show that is seen from its beginning says itself how it comes. */
   function beginning(first, stands) {
@@ -88,7 +89,7 @@ export function openLightShowOnTree({
     return { number: lead, first, stands, before: lead > 0 && first > 0 ? darkness() : null, begins: lead, melts: RISES_S * FPS };
   }
   function total() {
-    const { number, first, stands } = playing.parts.at(-1);
+    const { number, first, stands } = playing.stretches.at(-1);
     return stands ? Infinity : number + playing.pictures.count - first;
   }
   const dueNow = () => Math.floor((clock() - playing.start) * FPS + 1e-6);
@@ -178,7 +179,7 @@ export function openLightShowOnTree({
     begin(pictures, { moment, first = 0, stands = false }) {
       const size = 3 * pictures.leds.reduce((sum, count) => sum + count, 0), lead = stands ? 0 : DARK;
       Object.assign(playing, { pictures, size, lead, start: moment - lead / FPS, next: 0, shown: null });
-      playing.parts = [beginning(first, stands)];
+      playing.stretches = [beginning(first, stands)];
       if (show.get().id === null) gently();
       timers = [setInterval(send, SEND_MS), setInterval(tellOpenPages, PAGE_MS)];
       followMoment();
@@ -187,16 +188,16 @@ export function openLightShowOnTree({
     /** From `moment` on it goes on with picture `first`, or stands still there. Returns that moment as it is for the
      * lights: a show that has not begun yet begins there. `isQuick`: somebody moves through it, and there is more to come. */
     goTo({ moment, first, stands = false, isQuick = false }) {
-      const { start, lead, parts } = playing, number = Math.max(lead, Math.ceil((moment - start) * FPS - 1e-6));
+      const { start, lead, stretches } = playing, number = Math.max(lead, Math.ceil((moment - start) * FPS - 1e-6));
       if (number === lead) {
-        playing.parts = [beginning(first, stands)];
+        playing.stretches = [beginning(first, stands)];
       } else {
         const usual_s = isQuick ? QUICK_S : MELTS_S, melts = (mayFlash() ? usual_s : CALM_MELTS_S) * FPS;
         // Whoever moves through it has waited long enough: the very first picture is already on the way to the new place.
         const begins = isQuick ? number - 1 : number;
         // Of what is over by now nobody needs anything; `before` holds what is still to be seen of it.
-        const kept = parts.filter((one, i) => one.number < number && !(parts[i + 1]?.number <= dueNow()));
-        playing.parts = [...kept, { number, first, stands, before: pictureAt(begins), begins, melts }];
+        const kept = stretches.filter((one, i) => one.number < number && !(stretches[i + 1]?.number <= dueNow()));
+        playing.stretches = [...kept, { number, first, stands, before: pictureAt(begins), begins, melts }];
       }
       playing.next = Math.min(playing.next, number);
       send();

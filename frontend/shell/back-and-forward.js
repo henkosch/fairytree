@@ -54,10 +54,8 @@ export function openBackAndForward(parts) {
       if (what === 'restricted' && screenOwner.guest?.passing) playing.again(0);
     },
     note: playing.note,
-    /** The page is drawn anew whenever the tree has said something. */
-    draw() {
-      playing.follow();
-      playing.draw();
-    },
+    /** The tree has said something: that may be a new step. */
+    follow: playing.follow,
+    draw: playing.draw,
   };
 }

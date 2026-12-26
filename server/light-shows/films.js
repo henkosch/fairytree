@@ -42,10 +42,10 @@ async function filesOf({ scenes }, folder) {
   return [...files.values()];
 }
 /** Which files they are now: { name: stamp }. */
-export const stampsOf = async (project, folder) =>
+export const filmStampsOf = async (project, folder) =>
   Object.fromEntries((await filesOf(project, folder)).map(({ film, stamp }) => [film, stamp]));
 /** One word for all that is in them, and for how they are read. */
-export async function contentsOf(project, folder) {
+export async function hashOfFilms(project, folder) {
   const hash = createHash('sha256').update(RESIZED);
   for (const { file } of await filesOf(project, folder)) {
     for await (const chunk of createReadStream(file)) hash.update(chunk);
@@ -132,15 +132,15 @@ async function coloursIn(file, { first, count, wrap, goOn, scene }) {
 
 /** For each scene of a project the colours of its film on this layout, r, g, b of each LED, picture after picture, in
  * base64; null for a scene without one. */
-export async function filmsOf({ scenes, seconds }, { folder, layout, goOn }) {
+export async function filmColoursOf({ scenes, seconds }, { folder, layout, goOn }) {
   if (!scenes.some(({ film }) => film)) return scenes.map(() => null);
-  const wrap = wrapOf(layout), films = [];
+  const wrap = wrapOf(layout), colours = [];
   for (const [i, { film, at, second }] of scenes.entries()) {
     const next = scenes[i + 1] ?? { at: seconds, melt_s: 0 }, lasts_s = Math.min(seconds, next.at + next.melt_s) - at;
     const rgb = film && await coloursIn(path.join(folder, film), {
       first: Math.round(second * FPS), count: Math.ceil(lasts_s * FPS) + 1, wrap, goOn, scene: `scenes[${i}]`,
     });
-    films.push(rgb && rgb.toString('base64'));
+    colours.push(rgb && rgb.toString('base64'));
   }
-  return films;
+  return colours;
 }

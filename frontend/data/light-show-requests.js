@@ -51,8 +51,8 @@ export const lightShowRequests = ({ change, look, ofTree, toChosen, watchLightSh
   },
   /** see(message, made_s): the moment at which it was said, on the clock of the server. */
   watch: watchLightShow,
-  /** From now on this page is one of the devices, `id`: see sayWho() of event-channel.js. */
-  take: sayWho,
+  /** sayWho(id, note): from now on this page is one of the devices. See event-channel.js. */
+  sayWho,
   announce: async how => (await post(of('light-shows/listener'), how)).body,
   set: listeners => post(of('light-shows/listeners'), { listeners }),
   measure: async () => (await post(of('light-shows/measure'), {})).body,

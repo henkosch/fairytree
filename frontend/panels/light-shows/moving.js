@@ -7,12 +7,12 @@ import { openSampler } from './sampler.js';
 
 /** Somebody has chosen something else: nobody is told, for that is seen. */
 export const CHANGED = 'changed meanwhile';
-const LOOK_MS = 100, HEARS_MS = 1500;    // until the news of a jump is here, too
+const LOOK_MS = 100, NEWS_MS = 1500;     // until the news of a jump is here, too
 const SAME_S = 0.05;                     // a show stands at whole pictures
 
 /** Waits for the news, but not for long: somebody else may have chosen something. */
-async function hears(isTrue) {
-  const until = performance.now() + HEARS_MS;
+async function waitForNews(isTrue) {
+  const until = performance.now() + NEWS_MS;
   while (!isTrue() && performance.now() < until) await new Promise(done => setTimeout(done, LOOK_MS));
 }
 
@@ -66,7 +66,7 @@ export function openMoving({ itself, still, playOn, every_ms, ended, draw }) {
       if (number !== moves) return;      // the line is moved once more
       if (!why?.refused && !mine.isLost) {
         if (playsOn) await playOn(isPlaying);
-        await hears(() => itself()?.phase === (playsOn ? 'playing' : 'paused') && Math.abs(itself().from_s - at_s) < SAME_S);
+        await waitForNews(() => itself()?.phase === (playsOn ? 'playing' : 'paused') && Math.abs(itself().from_s - at_s) < SAME_S);
       }
       if (number !== moves) return;
       moving = null;

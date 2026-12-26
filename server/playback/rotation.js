@@ -16,7 +16,7 @@ export function openRotation({ show, book, isPlayable, clock }) {
   const recent = [];
   let endsAt = 0;                        // of the show that is on
   const covering = new Set();            // what covers it just now: until all of that is gone its turn stands still
-  let pausedAt = null;                   // since when it does
+  let pausedAt = null;                   // since when its turn stands still, or null
   function note() {
     const { id } = show.get();
     if (!id || id === recent.at(-1)) return;
