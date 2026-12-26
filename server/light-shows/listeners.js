@@ -5,7 +5,7 @@
  *
  * To measure them they beep one after the other, each when it is its turn.
  */
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { now } from '../../shared/node/clock.js';
 import { need } from '../lib/http.js';
 
@@ -21,7 +21,8 @@ const settingsIn = one => (one ? { delay_s: one.delay_s, volume: one.volume } : 
 export function openListeners({ changed, clock = now }) {
   /** By their ids: { id, name, ready, delay_s, volume, wanted: { number, delay_s, volume } or null, heard }. */
   const listeners = new Map();
-  let count = 0;                       // counts what was set from elsewhere
+  /** Counts what was set from elsewhere. A page that was there before a restart must not know the next number already. */
+  let count = randomInt(2 ** 40);
   let measuring = null;                  // { id, starts_s, turn_s, order }
   let timer = null, isOver = null;
 
@@ -57,10 +58,10 @@ export function openListeners({ changed, clock = now }) {
     areReady: song => [...listeners.values()].every(({ ready }) => ready === song),
     /** Sets the delay or the volume of some, or both: [{ id, delay_s, volume }]. Who is not there any more is left out. */
     set(changes) {
-      for (const { id, ...change } of changes) {
-        const listener = listeners.get(id);
+      for (const change of changes) {
+        const listener = listeners.get(change.id);
         if (!listener) continue;
-        Object.assign(listener, change);
+        Object.assign(listener, settingsIn({ ...listener, ...change }));
         listener.wanted = { number: ++count, ...settingsIn(listener) };
       }
       changed();

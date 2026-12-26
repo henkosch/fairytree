@@ -13,7 +13,7 @@ Műsoronként egy mappa, az [adatmappa](install.hu.md#frissítés-mentés-és-a-
 - a `show.json`, egy kis szövegfájl arról, hogy mikortól melyik effekt látszik,
 - és a zene, lehetőleg mp3-ban.
 
-Szerkesztő még nincs hozzá az oldalon. A fájl elég egyszerű ahhoz, hogy egy MI megírja: add oda neki [a formátum leírását](contracts/light-shows.md) (angolul van) és a zene fontos pillanatait, és mondd el, mit szeretnél látni. Nézd meg, mondd meg, mi legyen másképp, és próbálja újra. Ha a program saját mappája is megvan a gépeden, az MI ott maga is ellenőrizheti a munkáját, és képen meg is nézheti.
+Szerkesztő még nincs hozzá az oldalon. A fájl elég egyszerű ahhoz, hogy egy MI megírja: add oda neki [a formátum leírását](contracts/light-shows.md), [az effektek listáját](contracts/effects-list.md) (mindkettő angolul van) és a zene fontos pillanatait, és mondd el, mit szeretnél látni. Nézd meg, mondd meg, mi legyen másképp, és próbálja újra. Ha a program saját mappája is megvan a gépeden, az MI ott maga is ellenőrizheti a munkáját, és képen meg is nézheti.
 
 Csak olyan zenét használj, amelyet szabad. A saját nappalidban ez senkire sem tartozik, de az interneten egy róla készült videó már igen.
 

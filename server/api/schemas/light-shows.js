@@ -1,7 +1,7 @@
 /* Shows written to one song, and the devices that play the music. See index.js. */
 import { ALL, NEW_STATE, NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
-const SHOW_ID = { type: 'string', pattern: '^[A-Za-z0-9][\\w-]{0,59}$', description: 'The name of its folder in `data/shows`.' };
+const SHOW_ID = { type: 'string', minLength: 1, maxLength: 100, description: 'The name of its folder in `data/shows`.' };
 const LISTENER = { type: 'string', pattern: '^[\\w-]{1,40}$', description: 'A name of its own, by which the device is known.' };
 const DELAY = {
   type: 'number', minimum: -1, maximum: 5,

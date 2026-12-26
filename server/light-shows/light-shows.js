@@ -18,11 +18,10 @@ import { Refused, need } from '../lib/http.js';
 import { finishedPictures } from './finished.js';
 import { openListeners } from './listeners.js';
 import { NEEDS_S } from './on-tree.js';
-import { Mistake, readProject } from './project.js';
+import { Mistake, isName, readProject } from './project.js';
 
 const FPS = 30;
 const FOLDER = 'shows', PROJECT = 'show.json';
-const ID = /^[a-z0-9][\w-]{0,59}$/i;
 const LARGEST_PROJECT = 1e6;             // bytes
 /** The devices get so long to load the song. Who needs longer comes in later, at the right place. */
 const LOADS_S = 15;
@@ -59,12 +58,12 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   // ------------------------------------------------------------- the folders
   const folderOf = id => path.join(store.pathOf(FOLDER), id);
   async function read(id) {
-    need(ID.test(id), 404, 'unknown light show');
+    need(isName(id), 404, 'unknown light show');
     const file = path.join(folderOf(id), PROJECT);
     let text;
     try {
       const { size } = await fs.stat(file);
-      need(size <= LARGEST_PROJECT, 422, 'too large');
+      if (size > LARGEST_PROJECT) throw new Mistake(PROJECT, 'this file is larger than 1 MB');
       text = await fs.readFile(file, 'utf8');
     } catch (e) {
       throw e instanceof Refused ? e : new Refused(404, 'unknown light show');
@@ -120,8 +119,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       const made = await finishedPictures(project, {
         folder: folderOf(id), treeId: tree.id, layout: tree.layout() ?? livingRoom, version, draw,
         making: () => log(`making the pictures of the light show ${id} for tree ${tree.id}`),
-      });
-      goOn();
+      }).finally(goOn);
       needCalm(made);
       pictures.set(tree, made);
     }
@@ -155,14 +153,14 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     /** All of them, by their names of folders. */
     async list() {
       const names = await fs.readdir(store.pathOf(FOLDER)).catch(() => []);
-      return (await Promise.all(names.filter(name => ID.test(name)).sort().map(listed))).filter(Boolean);
+      return (await Promise.all(names.filter(isName).sort().map(listed))).filter(Boolean);
     },
     /** Plays one on these trees, from a second of it on. Resolves when it is known when it begins: its pictures are made
      * by then. */
     async play({ id, from_s = 0, trees }) {
       need(plays, 409, 'no players');
-      need(!listeners.isMeasuring(), 409, 'beeping');
       const { project, song } = await read(id);
+      need(!listeners.isMeasuring(), 409, 'beeping');
       need(from_s < project.seconds, 400, 'from_s');
       if (current) finish(current, 'chosen');
       const mine = {

@@ -9,13 +9,15 @@ import { drawLightShow } from '../player/drawing/light-show.js';
 import { finishedPictures } from '../server/light-shows/finished.js';
 import { openListeners } from '../server/light-shows/listeners.js';
 import { openLightShowOnTree } from '../server/light-shows/on-tree.js';
-import { readProject } from '../server/light-shows/project.js';
+import { isName, readProject } from '../server/light-shows/project.js';
 import { find } from '../server/shows/catalogue.js';
+import { effectsList } from '../tools/lib/effects-list.js';
 import { treeOf } from '../tools/lib/measure.js';
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'light-shows-'));
 after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
 
+const documentOf = name => fs.readFileSync(path.join(import.meta.dirname, '..', 'docs', 'contracts', name), 'utf8').replaceAll('\r\n', '\n');
 const read = show => readProject(typeof show === 'string' ? show : JSON.stringify(show), { id: 'evening', find, codeOf: () => null });
 const good = { seconds: 10, scenes: [{ at: 0, effect: 'aurora' }, { at: 5, effect: 'sea' }] };
 /** The good one with other scenes, or another word. */
@@ -31,6 +33,8 @@ test('a mistake is said with its place', () => {
     [{ ...good, seconds: 5000 }, 'seconds'],
     [{ ...good, music: '../song.mp3' }, 'music'],
     [{ ...good, music: 'song.exe' }, 'music'],
+    [{ ...good, music: '.mp3' }, 'music'],
+    [{ ...good, music: 'C:song.mp3' }, 'music'],
     [{ ...good, name: { fr: 'Soir' } }, 'name.fr'],
     [{ ...good, opening_s: -1 }, 'opening_s'],
     [{ ...good, scenes: {} }, 'scenes'],
@@ -54,6 +58,17 @@ test('a mistake is said with its place', () => {
       return true;
     }, `${JSON.stringify(show)} is taken for good`);
   }
+});
+
+test('the example of the document is a good one, and its list of effects is that of the program', () => {
+  const [, example] = /```json\n([^]*?)```/.exec(documentOf('light-shows.md'));
+  assert.equal(read(example).scenes.length, 4);
+  assert.equal(documentOf('effects-list.md'), effectsList(), '`npm run effects-list` writes it anew');
+});
+
+test('songs and folders may have names as people give them', () => {
+  for (const music of ['Csendes éj.mp3', 'Rock ’n’ roll, live & loud.MP3', '01 - Tél (2026).flac']) assert.equal(read({ ...good, music }).music, music);
+  for (const name of ['..', '.', '', 'a/b', 'a\\b', 'a\nb', '.finished']) assert.equal(isName(name), false, name);
 });
 
 test('what may be left out is there afterwards', () => {
@@ -116,6 +131,10 @@ test('finished pictures are kept, and made anew only when something in them has 
   fs.truncateSync(file, 900);
   await again({ version: '2', layout: treeOf('1x50'), treeId: '2' });
   assert.equal(made, 6, 'one that is not whole is of no use');
+  const [here, there] = await Promise.all([again({ version: '3' }), again({ version: '3' })]);
+  assert.equal(made, 7, 'who asks twice gets the same');
+  assert.equal(here, there);
+  assert.deepEqual(fs.readdirSync(path.dirname(file)).sort(), ['tree-1.pictures', 'tree-2.pictures']);
 });
 
 /** A tree with a clock that the test moves on, and what it is told. */
@@ -204,6 +223,8 @@ test('the devices with the music: who is there, and what somebody else has set f
   const { number } = listeners.state().listeners[0].wanted;
   listeners.hear({ id: 'a', name: 'A', delay_s: 0.3, volume: 0.4, seen: number });
   assert.deepEqual(settings()[0], ['a', 0.3, 0.4], 'and now it was set there again');
+  listeners.set([{ id: 'a', heard: 1e9, name: 'nobody' }]);
+  assert.equal(listeners.state().listeners[0].name, 'A', 'nothing else can be set');
 
   const { order, starts_s, turn_s } = listeners.measure();
   assert.deepEqual(order, ['a', 'b', 'a', 'b', 'a', 'b']);

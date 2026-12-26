@@ -3579,7 +3579,7 @@
             "in": "query",
             "required": true,
             "description": "The name of its folder in `data/shows`.",
-            "schema": { "type": "string", "pattern": "^[A-Za-z0-9][\\w-]{0,59}$" }
+            "schema": { "type": "string", "minLength": 1, "maxLength": 100 }
           }
         ],
         "responses": {
@@ -3661,7 +3661,8 @@
                 "properties": {
                   "id": {
                     "type": "string",
-                    "pattern": "^[A-Za-z0-9][\\w-]{0,59}$",
+                    "minLength": 1,
+                    "maxLength": 100,
                     "description": "The name of its folder in `data/shows`."
                   },
                   "from_s": {
@@ -6418,7 +6419,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9][\\w-]{0,59}$",
+            "minLength": 1,
+            "maxLength": 100,
             "description": "The name of its folder in `data/shows`."
           },
           "name": {
@@ -6475,7 +6477,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9][\\w-]{0,59}$",
+            "minLength": 1,
+            "maxLength": 100,
             "description": "The name of its folder in `data/shows`."
           },
           "name": {

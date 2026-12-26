@@ -1,6 +1,7 @@
 /* The microphone of the phone or the computer that has the page open. What it hears
  * goes to one function of this page and nowhere else.
  */
+import { listenUntil } from '../../ui/audio-session.js';
 
 /** Why it cannot be used at all here, or null. A browser gives it only to pages that came over https, or from this very
  * computer; to others it does not even say that there is one. */
@@ -91,6 +92,7 @@ export async function openMicrophone({ wanted, start, lost, signal }) {
   const ending = new AbortController();
   signal.addEventListener('abort', () => ending.abort(signal.reason), { once: true });
   let patience = 0;
+  listenUntil(ending.signal);
   try {
     const { stream, isMissing } = await soundFrom(wanted);
     const letGo = () => letGoOf(stream);

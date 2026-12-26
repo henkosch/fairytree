@@ -5,7 +5,7 @@
  * The file is a line of JSON, { key, leds, count, flashes_at }, and then r, g, b of every LED, string after string,
  * picture after picture, 30 for each second.
  */
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { log } from '../../shared/node/log.js';
@@ -13,9 +13,12 @@ import { Mistake } from './project.js';
 import { SILENT_BEFORE_S, hearSilence, hearSong } from './song.js';
 
 const FOLDER = 'finished';
-/** No show may need more: 20 minutes with 1000 LEDs do. */
-const MOST_BYTES = 120e6;
+/** No show may need more: 20 minutes with 550 LEDs do, or 11 with 1000. While it is made the computer needs four times
+ * as much memory. */
+const MOST_BYTES = 60e6;
 const LINE_END = 10;
+/** By their files: { key, pictures }, a promise of them. */
+const beingMade = new Map();
 
 const hashOf = (...parts) => parts.reduce((hash, part) => hash.update(part), createHash('sha256')).digest('hex');
 
@@ -32,7 +35,7 @@ async function read(file) {
 }
 /** If the disk is full the show plays all the same, and is made again the next time. */
 async function keep(file, { rgb, ...head }) {
-  const beside = `${file}.new`;
+  const beside = `${file}.${randomUUID()}.new`;
   try {
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(beside, [JSON.stringify(head), '\n', rgb].map(part => Buffer.from(part)));
@@ -68,7 +71,19 @@ export async function finishedPictures(project, { folder, treeId, layout, versio
   const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '');
   const kept = await read(file);
   if (kept?.key === key) return kept;
+  // Whoever stops a show and starts it again waits for the same pictures.
+  const underWay = beingMade.get(file);
+  if (underWay?.key === key) return underWay.pictures;
   making();
+  const pictures = make(seen, { key, file, song, layout, draw });
+  beingMade.set(file, { key, pictures });
+  try {
+    return await pictures;
+  } finally {
+    if (beingMade.get(file)?.pictures === pictures) beingMade.delete(file);
+  }
+}
+async function make(seen, { key, file, song, layout, draw }) {
   const leds = layout.strings.reduce((sum, { points }) => sum + points.length, 0);
   if (3 * leds * 30 * seen.seconds > MOST_BYTES) throw new Mistake('seconds', `with ${leds} LEDs the show is too long`);
   const sounds = await soundsOf(seen, song);

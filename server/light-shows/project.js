@@ -8,7 +8,9 @@ import { Refused } from '../lib/http.js';
 
 export const LONGEST_S = 1200;
 const MOST_SCENES = 500, LONGEST_FADE_S = 30, LONGEST_LEAD_IN_S = 86400;
-const MUSIC = /^\w[\w .()-]*\.(mp3|m4a|wav|flac|ogg)$/i;
+const MUSIC = /\.(mp3|m4a|wav|flac|ogg)$/i;
+/** The name of a folder or a file on any system, and nothing that leads out of its folder. */
+const NAME = /^[^\\/:*?"<>|.\p{C}][^\\/:*?"<>|\p{C}]{0,99}$/u;
 /** What a scene can hear: the song, the made-up rhythm of an effect without a microphone, or a silent room. */
 const SOUNDS = ['music', 'rhythm', 'silence'];
 const LANGUAGES = ['en', 'hu', 'de'];
@@ -22,6 +24,7 @@ export class Mistake extends Refused {
     super(422, 'mistake', { place, what });
   }
 }
+export const isName = text => NAME.test(text);
 const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
 const quoted = value => JSON.stringify(value).slice(0, 80);
 
@@ -45,8 +48,12 @@ function nameOf(value, usual) {
   return Object.fromEntries(tidied);
 }
 function musicOf(value) {
-  if (value === null || (typeof value === 'string' && MUSIC.test(value))) return value;
-  throw new Mistake('music', 'this has to be the name of a file beside show.json: mp3, m4a, wav, flac or ogg');
+  if (value === null) return null;
+  if (typeof value !== 'string' || !isName(value)) {
+    throw new Mistake('music', `this has to be the name of a file beside show.json, without a folder, not ${quoted(value)}`);
+  }
+  if (!MUSIC.test(value)) throw new Mistake('music', `the song has to be an mp3, m4a, wav, flac or ogg file, not ${quoted(value)}`);
+  return value;
 }
 
 /** The settings of a scene, as the effect can use them. What is out of range is put at its end, as everywhere. */

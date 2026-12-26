@@ -1,5 +1,5 @@
-/* Hears how late and how loud the loudspeakers are: every device that plays the music beeps when it is its turn, and the microphone of
- * this one listens. How long the sound takes from the microphone to the page nobody knows, but it is the same for all of
+/* Hears how late and how loud the loudspeakers are: every device that plays the music beeps when it is its turn, and the
+ * microphone of this one listens. How long the sound takes from the microphone to the page nobody knows, but it is the same for all of
  * them. So the quickest one counts as in time, and the others are so much later than that.
  *
  * The louder ones are turned down until they are as loud as the quietest, where the microphone is. This device itself is
@@ -65,6 +65,7 @@ export function resultOf({ recording, rate, starts_s, turn_s, order, own = '' })
 }
 
 const until = (moment_s, signal) => new Promise((resolve, reject) => {
+  if (signal.aborted) reject(signal.reason);
   const timer = setTimeout(resolve, 1000 * moment_s - performance.now());
   signal.addEventListener('abort', () => {
     clearTimeout(timer);
@@ -75,6 +76,7 @@ const until = (moment_s, signal) => new Promise((resolve, reject) => {
  * the server is ahead of ours. Resolves as resultOf does, or is an error with `why`, as from the microphone. */
 export async function measureThem({ own, microphone, letThemBeep, ahead_s, signal }) {
   const ending = new AbortController();
+  signal.throwIfAborted();
   signal.addEventListener('abort', () => ending.abort(signal.reason), { once: true });
   let recording = null, rate = 0;
   try {

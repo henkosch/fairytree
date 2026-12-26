@@ -4,7 +4,7 @@ A light show is written to one song: which effect is seen from which moment on. 
 
 ## The folder of a show
 
-`data/shows/NAME/`, NAME being letters, digits, `-` and `_`, 60 at most:
+`data/shows/NAME/`. NAME may have spaces and accents, but not begin with a dot, and none of `\\ / : * ? " < > |`; 100 characters at most. The same holds for the song.
 
 | File | What it is |
 |---|---|
@@ -25,7 +25,7 @@ The folder is read anew whenever somebody asks, so nothing has to be started aga
   "ending_s": 2,
   "scenes": [
     { "at": 0, "effect": "fairy", "second": 1.5 },
-    { "at": 12.4, "melt_s": 0.8, "effect": "aurora", "second": 60, "settings": { "speed": 0.5 } },
+    { "at": 12.4, "melt_s": 0.8, "effect": "aurora", "second": 60, "settings": { "low": [0, 60, 200] } },
     { "at": 25.07, "effect": "bass_drop_music", "sound": "music" },
     { "at": 40, "melt_s": 1, "effect": null }
   ]
@@ -37,18 +37,18 @@ The folder is read anew whenever somebody asks, so nothing has to be started aga
 | `name` | a text, or one for each language: `en`, `hu`, `de`. Without it the name of the folder |
 | `music` | the name of the song's file. Without it, or `null`: a show without music |
 | `seconds` | how long the show is, 1 to 1200. A song that is longer is faded out there |
-| `opening_s`, `ending_s` | so long it comes out of the dark at the beginning (0), and goes back into it at the end (1) |
+| `opening_s`, `ending_s` | 0 to 30: so long it comes out of the dark at the beginning (0), and goes back into it at the end (1) |
 | `scenes` | the scenes in their order, 1 to 500 of them |
 
 And of each scene:
 
 | Word | What it says |
 |---|---|
-| `at` | the second of the show, and of the song, at which it begins. The first one begins at 0, each later than the one before |
-| `effect` | the id of an effect, a recipe, a profile, or an own effect (`own-NAME`); `null` for the dark. The ids of ours are the names in `effects/index.js` |
-| `melt_s` | so long the scene before melts into this one, from `at` on. 0, if it is left out: a cut |
-| `second` | which second of the effect is seen at `at`. 0 if it is left out: an effect looks somehow there, but its best moment may be another one |
-| `settings` | settings of the effect, as under *Colours and tempo*: numbers, and colours as `[255, 150, 30]`. What is left out is as usual. What is out of range is put at its end |
+| `at` | the second of the show, and of the song, at which it begins. The first one begins at 0, each later than the one before, and before the end of the show |
+| `effect` | the id of an effect, a recipe, a profile, or an own effect (`own-NAME`); `null` for the dark. Ours are in [the list of effects](effects-list.md) |
+| `melt_s` | 0 to 30, and no longer than the scene itself: so long the scene before melts into this one, from `at` on. 0, if it is left out: a cut |
+| `second` | 0 to 86400: which second of the effect is seen at `at`. 0 if it is left out: an effect looks somehow there, but its best moment may be another one |
+| `settings` | settings of the effect, as under *Colours and tempo*: numbers, and colours as `[255, 150, 30]`. What is left out is as usual. A number may be from a quarter of the usual value to three times that, and what is below 1 seldom more than 1; what is out of range is put at its end. The names are in [the list of effects](effects-list.md) |
 | `sound` | only for effects that move to sound: `"music"`, they hear the song at this very place; `"rhythm"`, the made-up one they have without a microphone; `"silence"`. Without it the song, if there is one |
 
 Seconds may have as many decimals as you like; pictures come 30 times a second, so a scene begins at the nearest one.
@@ -58,7 +58,7 @@ Seconds may have as many decimals as you like; pictures come 30 times a second, 
 ## Writing one, also with an AI
 
 1. Know the song: at which seconds something happens in it. A program that shows its wave says that, and so does ffmpeg.
-2. Look for effects: `npm run sheet -- NAME` draws one into a picture file, `--from` and `--at` say from which second on. That second is what `second` needs.
+2. Look for effects in [the list](effects-list.md): it says what one sees and what can be set. `npm run sheet -- NAME` draws one into a picture file, `--from` and `--at` say from which second on. That second is what `second` needs.
 3. Write `show.json`.
 4. `npm run light-show -- FOLDER` says what is wrong with it, or whether it flashes, and draws the whole show into one picture: the time from left to right, the tree from the bottom to the top, a red mark where a scene begins.
 5. Look at it on the tree, with the song. Say what to change, and go on with 3.
@@ -67,9 +67,9 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 
 ## The finished pictures
 
-- 30 for each second, r, g, b of every LED, string after string, before a line of JSON: `{ key, flashes_at, leds, count }`. 400 LEDs and three minutes are 6.5 MB; more than 120 MB are refused.
+- 30 for each second, r, g, b of every LED, string after string, before a line of JSON: `{ key, flashes_at, leds, count }`. 400 LEDs and three minutes are 6.5 MB; more than 60 MB are refused: that is 20 minutes with 550 LEDs, or 11 with 1000. While they are made the computer needs about four times as much memory.
 - The same project gives the same bytes on the same tree, always (`player/drawing/light-show.js`).
-- They are made when they are needed for the first time, and once more when anything is another one that can be seen in them: the scenes, the song if an effect hears it, an own effect, the layout, the version of the program. `key` says it.
+- They are made when they are needed for the first time, and once more when anything is another one that can be seen in them: the scenes, the song if an effect hears it, an own effect, the layout, the version of the program. `key` says it. Only one show is made at a time; who asks for the same one again waits for the same pictures.
 - An effect that moves to sound gets the song through the same ear as from a microphone, `effects/engine/hearing/page-ear.js`. For that `ffmpeg` has to be there.
 - The whole show is looked at for flashing, by the rule for everything else. If nothing may flash, one that flashes is not played at all, and one that plays ends when somebody forbids flashing.
 
@@ -86,7 +86,7 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 
 Everything goes by the clock of the server, in seconds. A page that is switched to playing the music (`frontend/panels/light-shows/receiver.js`) does this:
 
-1. It says every 4 s that it is there: `POST /api/light-shows/listener`, with a name for itself, the song that it has loaded (`ready`), its delay and its volume. Who says nothing for 12 s is gone. The answer says when the question came and when it went, so the page knows what time it is on the server. The quickest answers count (`server-clock.js`).
+1. It says every 4 s that it is there: `POST /api/light-shows/listener`, with a name for itself, the song that it has loaded (`ready`), its delay and its volume. Who says nothing for 12 s is gone, and so is who says `over`. The answer says when the question came and when it went, so the page knows what time it is on the server. The quickest answers count (`server-clock.js`).
 2. It listens to `light_show` of `GET /api/stream`. Each message is all there is to know, as JSON:
 
 ```json
@@ -104,7 +104,7 @@ Everything goes by the clock of the server, in seconds. A page that is switched 
 4. At `starts_s` the lights show the picture of second `from_s`, and the loudspeaker is to sound second `from_s` of the song. So the page begins `delay_s` earlier. Whoever comes later comes in at the right place.
 5. Every 200 ms it compares where the song is with where it should be. Up to 50 ms it makes up for by playing 0.2% slower or faster, which nobody hears; beyond that it jumps.
 
-`wanted` is a delay and a volume that somebody else has set: the device takes it over, keeps it, and says its `number` back as `seen`.
+`wanted` is a delay and a volume that somebody else has set: the device takes it over, keeps it, and says its `number` back as `seen`. The numbers begin anywhere, so after a restart of the server none comes twice.
 
 ## Measuring delay and volume
 

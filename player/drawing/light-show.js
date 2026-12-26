@@ -14,11 +14,16 @@ const FPS = 30;
 const TOGETHER = 15;                     // pictures drawn at once
 const WORK_MS = 8;                       // so long it works before anything else gets its turn
 const pause = () => new Promise(resolve => setTimeout(resolve, 1));
+let newest = null;                       // whose turn it is
 
-/** Returns a function to be awaited after each bit of work. */
+/** Returns a function to be awaited after each bit of work. It throws once another show is asked for: nobody waits for
+ * this one any more. */
 function openRests() {
+  const mine = {};
   let since = performance.now();
+  newest = mine;
   return async () => {
+    if (newest !== mine) throw new Error('another light show was asked for');
     if (performance.now() - since < WORK_MS) return;
     await pause();
     since = performance.now();
@@ -71,7 +76,7 @@ async function flashesAt(all, { size, count, leds, places, rest }) {
  *
  * Resolves to { leds, count, rgb, flashes_at }: how many LEDs each string has, how many pictures there are, r, g, b of
  * every LED, string after string, picture after picture, in base64, and the second in which it flashes, or null;
- * or to { problem, scene }: which scene made what mistake.
+ * or to { problem, scene }: which scene made what mistake. Only one is made at a time: another one ends it with a problem.
  */
 export async function drawLightShow({ seconds, opening_s, ending_s, scenes, sounds }, onLayout) {
   const layout = usable(onLayout), places = placesOf(layout), leds = places.map(string => string.length);

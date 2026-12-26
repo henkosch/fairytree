@@ -7,6 +7,7 @@
  */
 import { announcer } from '../../data/announcer.js';
 import { memory } from '../../data/storage.js';
+import { playLikeAFilm } from '../../ui/audio-session.js';
 import { openStayAwake } from '../../ui/stay-awake.js';
 import { openAudioClock } from './audio-clock.js';
 import { beep } from './beeps.js';
@@ -120,10 +121,11 @@ function openReceiver() {
     if (context.state === 'running') audioClock.look();
     else if (!document.hidden) context.resume().catch(() => {});
     if (show && needsSong(show)) load(show);
+    const isDue = show?.phase === 'playing' && song?.key === show.song && !!song.buffer;
+    if (!isDue) player.stop();
     if (serverClock.ahead_s(seconds()) === null || context.state !== 'running') return;
     takePartInBeeping();
-    const isDue = show?.phase === 'playing' && song?.key === show.song && !!song.buffer;
-    if (!isDue) return player.stop();
+    if (!isDue) return;
     const { starts_s, from_s, seconds: long } = show;
     player.follow({ buffer: song.buffer, from_s, seconds: long }, timeOf(starts_s - from_s));
   }
@@ -152,8 +154,7 @@ function openReceiver() {
   /** Only when somebody presses something: browsers let a page make a sound only then. */
   function start(connection) {
     if (on) return;
-    // On an iPhone it plays also while the phone is set to silent, like a film does.
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    playLikeAFilm(true);
     const context = new AudioContext({ latencyHint: 'playback' });
     const audioClock = openAudioClock(context);
     context.onstatechange = () => {
@@ -177,10 +178,13 @@ function openReceiver() {
     context.onstatechange = null;
     context.close().catch(() => {});
     awake.stop();
-    requests.announce({ id, over: true }).catch(() => {});
+    playLikeAFilm(false);
+    requests.leave(id);
     end();
     listeners.tell();
   }
+  // Else it would be waited for until it has been silent for long. It says that it is there again if it comes back.
+  addEventListener('pagehide', () => on && requests.leave(id));
   function change(next) {
     const isShifted = delay_s !== next.delay_s;
     ({ delay_s, volume } = next);

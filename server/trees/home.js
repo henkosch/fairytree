@@ -251,11 +251,16 @@ export function openHome(dataFolder, { version, plays, player }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
-    /** What a page gets by itself: `what` lists 'pictures', what covers the show on this tree, 'heard', what its effect
-     * moves to, 'sound', what the microphone devices say, and 'light_show', which light show plays and who plays its music; { fps, isOne } as in lib/message-stream.js. */
-    watch: ({ tree, what, ...how }) => (
-      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, heard: tree.heard, sound, light_show: lightShows.topic })[name]), ...how })
-    ),
+    /** What a page gets by itself. `what` lists the names of topics; { fps, isOne } as in lib/message-stream.js. */
+    watch({ tree, what, ...how }) {
+      const topics = {
+        pictures: tree.pictures,         // what covers the show on this tree
+        heard: tree.heard,               // what its effect moves to
+        sound,                           // what the microphone devices say
+        light_show: lightShows.topic,    // which one plays, and which devices play its music
+      };
+      return streams.watch({ topics: what.map(name => topics[name]), ...how });
+    },
     /** Whoever watches has to ask again, and is asked for the password. */
     endWatching: streams.closeAll,
     fps: frameRate.fps,

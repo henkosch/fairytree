@@ -13,7 +13,7 @@ A folder for each show, in the folder `shows` of the [data folder](install.md#up
 - `show.json`, a small text file that says which effect is seen from when on, and
 - the song, best as an mp3.
 
-There is no editor for it on the page yet. The file is simple enough for an AI to write: give it [the description of the format](contracts/light-shows.md), the song's moments that matter to you, and tell it what you would like to see. Look at the result, say what should be different, and let it try again. If you have the program's own folder on your computer, the AI can check its work there itself, and look at it as a picture.
+There is no editor for it on the page yet. The file is simple enough for an AI to write: give it [the description of the format](contracts/light-shows.md), [the list of effects](contracts/effects-list.md) and the song's moments that matter to you, and tell it what you would like to see. Look at the result, say what should be different, and let it try again. If you have the program's own folder on your computer, the AI can check its work there itself, and look at it as a picture.
 
 Only use music that you may use. In your own living room that is nobody's business, but a film of it on the internet is.
 

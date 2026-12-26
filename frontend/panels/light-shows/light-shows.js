@@ -23,6 +23,7 @@ const NO_MICROPHONE = {
 const DELAYS = { min: -500, max: 2000, step: 5 };
 const VOLUMES = { min: 0, max: 100, step: 1 };
 const DRAG_MS = 150;                     // while a slider is dragged it is sent so often
+const SETTLES_MS = 600;
 const EACH_S = 4.5, BESIDES_S = 3;       // how long the beeping takes: for each device, and at both ends
 
 const clockOf = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -125,6 +126,8 @@ export function open(box, { connection, page, t }) {
   const waiting = new Map();             // id -> what is to be set, while a slider is dragged
   let timer = 0;
   let isDragging = false;                // nothing is drawn anew under somebody's finger
+  let settling = 0;                      // nor before what was set has come back, or the slider would jump
+  let isWaiting = false;                 // something is to be drawn afterwards
   function send() {
     timer = 0;
     const changes = [...waiting].map(([id, change]) => ({ id, ...change }));
@@ -134,9 +137,17 @@ export function open(box, { connection, page, t }) {
     for (const { id, ...change } of changes) if (id === own) receiver.set(change);
     if (others.length) lightShows.set(others).catch(() => {});
   }
+  function settle() {
+    clearTimeout(settling);
+    settling = setTimeout(() => {
+      settling = 0;
+      draw(isWaiting);
+    }, SETTLES_MS);
+  }
   function set(id, change) {
     waiting.set(id, { ...waiting.get(id), ...change });
     timer ||= setTimeout(send, DRAG_MS);
+    settle();
   }
   function listenerRow({ id, name: its, delay_s, volume }) {
     const title_ = id === receiver.now.id ? t('light_shows.this_one', { name: its }) : its;
@@ -205,7 +216,12 @@ export function open(box, { connection, page, t }) {
 
   // ----------------------------------------------------------------- all of it
   function draw(isChanged = false) {
-    if (!isOpen || isDragging) return;
+    if (!isOpen) return;
+    if (isDragging || settling) {
+      isWaiting ||= isChanged;
+      return;
+    }
+    isWaiting = false;
     const { now } = receiver;
     const key = JSON.stringify([now, onTree(), shows, isMissing]);
     if (!isChanged && key === drawn) return;
@@ -220,8 +236,7 @@ export function open(box, { connection, page, t }) {
   function letGo() {
     if (!isDragging) return;
     isDragging = false;
-    // What is on its way comes back first, or the slider would jump.
-    setTimeout(draw, 2 * DRAG_MS);
+    settle();
   }
   const press = ({ target }) => {
     isDragging = target.matches('input[type=range]');
@@ -234,6 +249,7 @@ export function open(box, { connection, page, t }) {
   const ends = [receiver.watch(connection), receiver.listen(() => draw()), page.listen(() => draw()), styles.remove];
   return () => {
     isOpen = false;
+    clearTimeout(settling);
     measuring?.ending.abort();
     box.removeEventListener('pointerdown', press);
     for (const what of ['pointerup', 'pointercancel']) removeEventListener(what, letGo);

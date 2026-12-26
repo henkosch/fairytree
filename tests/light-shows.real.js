@@ -80,7 +80,7 @@ test('the list has all of them, and says what is wrong with one', HOW, async () 
   ]);
   assert.equal((await home.post('light-shows/play', { id: 'with-mistake' })).place, 'scenes[0].effect');
   assert.equal((await home.post('light-shows/play', { id: 'nothing' })).status, 404);
-  assert.equal((await home.post('light-shows/play', { id: '..' })).status, 400);
+  assert.equal((await home.post('light-shows/play', { id: '..' })).status, 404);
   assert.equal(await lightShow(), null);
 });
 

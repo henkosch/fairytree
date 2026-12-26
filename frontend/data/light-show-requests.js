@@ -23,6 +23,11 @@ export const lightShowRequests = ({ change, watchStream }) => ({
     if (message !== LOST && message !== OPEN) see(JSON.parse(new TextDecoder().decode(message.bytes)));
   }),
   announce: async how => (await post(of('light-shows/listener'), how)).body,
+  /** Also when the page goes away. */
+  leave(id) {
+    const headers = { 'Content-Type': 'application/json' }, body = JSON.stringify({ id, over: true });
+    fetch(of('light-shows/listener'), { method: 'POST', headers, body, keepalive: true }).catch(() => {});
+  },
   set: listeners => post(of('light-shows/listeners'), { listeners }),
   measure: async () => (await post(of('light-shows/measure'), {})).body,
 });
