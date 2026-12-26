@@ -4,7 +4,7 @@ What is new for those who use it. The newest version is on top.
 
 ## Unreleased
 
-- **Light shows to a song.** A show says which effect is seen from which moment of the music on. The tree plays it picture by picture, always the same, and any number of phones, tablets and computers play the song together. The page shows every show as one picture, with a button to play and pause, and a line that you can move to any place in it. For wireless loudspeakers, which are late, each device has a delay and a volume of its own; you can set them by hand, or have the page measure them with beeps. A show is a small text file, simple enough for an AI to write. So far this was tried with made-up lights only. [How it is done](docs/light-shows.md)
+- **Light shows to a song.** A show says which effect is seen from which moment of the music on. The tree plays it picture by picture, always the same, and any number of phones, tablets and computers play the song together. The page shows every show as one picture, with a button to play and pause, and a line that you can move to any place in it. For wireless loudspeakers, which are late, each device has a delay and a volume of its own; you can set them by hand, or have the page measure them with beeps. A show is a small text file, simple enough for an AI to write. So far this was tried with made-up lights only. The arrows back and forward count a light show as one step, and a group whose effects take turns waits until it is over. [How it is done](docs/light-shows.md)
 
 ## 1.1.0 (25 December 2026)
 

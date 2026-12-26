@@ -23,7 +23,9 @@ Only use music that you may use. In your own living room that is nobody's busine
 
 The button beside the picture starts a show, and lets it stand still. A white line goes across the picture while it plays: move it, or touch the picture anywhere, and the tree and the music go on from there, on all devices. You can also choose the place before you start it. A show that has stood still for ten minutes is over.
 
-It covers what is on, and afterwards the tree goes on with that. Whatever you choose meanwhile ends the show.
+It covers what is on, and afterwards the tree goes on with that. Whatever you choose meanwhile ends the show. A group whose effects take turns waits until then.
+
+The arrows **‹** and **›** beside the name of what plays know light shows, too: **‹** leads back to what was on before the show. If you come back to a show with them, it stands still where you left it, so no music starts by surprise; the button beside its picture plays it.
 
 If you chose never to play flashing effects, a show that flashes is not played, and the page says at which second it would.
 

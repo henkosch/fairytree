@@ -23,7 +23,9 @@ A **Saját effektjeim → Egy zenére írva** oldal sorolja fel az összes műso
 
 A kép melletti gomb indítja és szünetelteti a műsort. Lejátszás közben egy fehér vonal halad végig a képen: húzd odébb, vagy érintsd meg a képet bárhol, és a fa is, a zene is onnan folytatja, minden készüléken. A helyet indítás előtt is kiválaszthatod. A tíz percig szüneteltetett műsor véget ér.
 
-A műsor elfedi, ami éppen megy, utána pedig a fa azt folytatja. Ha közben bármi mást választasz, a műsor véget ér.
+A műsor elfedi, ami éppen megy, utána pedig a fa azt folytatja. Ha közben bármi mást választasz, a műsor véget ér. Ha egy csoport effektjei váltják egymást, a váltakozás addig vár.
+
+A futó effekt neve melletti **‹** és **›** a fényműsorokat is ismeri: a **‹** ahhoz visz vissza, ami a műsor előtt ment. Ha ezekkel lépsz vissza egy műsorhoz, az ott áll meg a fán, ahol abbahagytad, így nem szólal meg váratlanul a zene; a képe melletti gombbal indíthatod el.
 
 Ha letiltottad a villogó effekteket, a villogó műsor nem indul el, és az oldal megírja, hányadik másodpercben villogna.
 
