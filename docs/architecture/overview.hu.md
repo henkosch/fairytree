@@ -45,6 +45,7 @@ Amit a szerver magától mond az oldalaknak, az mind ezen az egy csatornán megy
 
 - **A szabály:** ami magától érkezik, az itt egy újabb téma. Az eseményeknek nincs második útja. Amit valaki az oldalon csinál, az sima kérés *(1)*.
 - **Nem tudja, mit visz.** A csatorna újracsatlakozik, észreveszi, ha egy kapcsolat csendben meghalt, és lassú hálózaton kevesebbet küld. Hogy mit jelent egy üzenet, azt csak az tudja, aki a témát írja, és aki olvassa.
+- **Tudja, ki van jelen.** Az oldal megmondhatja rajta, hogy ki ő, és a szerver onnantól tudja, ott van-e még: tíz másodperc kihagyás nem számít, az elköszönés azonnal, azt pedig, aki szó nélkül tűnt el, fél perc után veszi észre. Külön életjelet senki nem ír magának. *(`server/lib/presence.js`)*
 - **A szállítás módja cserélhető.** Ma egy végtelen HTTP-válasz, darabokban; hogy [miért](decisions.md#26-december-2026-one-event-channel-and-it-stays-http-streaming), az angolul olvasható. Egy másik megoldás a két `event-channel.js` fájlt és a választ átadó útvonalat érintené, képernyőt egyet sem.
 - **Még nincs rajta:** a fa állapota. Azt az oldal ma is 3 másodpercenként kérdezi le *(1)*. A terv szerint később ebből is téma lesz.
 
