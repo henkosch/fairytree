@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { before } from 'node:test';
+import { without3D } from './help/graphics.js';
 import { DATA, start } from './help/run-server.js';
 import { pause } from './help/wait.js';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
@@ -101,7 +102,8 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   await press(one, 'Stop');
   for (const page of pages) {
     await page.wait(`(async () => (await ${beginning}) === null)()`);
-    assert.deepEqual(page.errors, []);
+    // Without a graphics card there is no tree in 3D, and everything else works.
+    assert.deepEqual(page.errors.filter(error => !(without3D && /3D|WebGL/.test(error))), []);
   }
   await press(one, 'Do not play it here any more');
   await two.wait(`(async () => ${RECEIVER}.now.home.listeners.length === 1)()`);
