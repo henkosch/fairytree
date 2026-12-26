@@ -177,14 +177,17 @@ test('stopped and played again while the film is being read: it plays, and for n
   home.stop();
   const stopped = performance.now();
   await Promise.all([isGivenUp, isGivenUpNext]);
-  assert.ok(performance.now() - stopped < 500, 'nobody waits for it any more');
+  const givingUp_ms = performance.now() - stopped;
   assert.equal(drawn.times, 0);
 
   const third = home.play({ id: 'large', trees }), isGivenUpToo = assert.rejects(third, { status: 409 });
   await pause(read_ms);
   home.stop();
+  const again = performance.now();
   await home.play({ id: 'large', trees });
   await isGivenUpToo;
+  const reading_ms = performance.now() - again;
+  assert.ok(givingUp_ms < reading_ms / 2, `for nobody it was read for ${givingUp_ms} ms more, and to its end that takes ${reading_ms} ms`);
   assert.deepEqual([drawn.times, home.on(trees[0]).phase], [1, 'playing']);
   home.close();
 });
