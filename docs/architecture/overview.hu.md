@@ -21,7 +21,7 @@
 | # | Honnan → hova | Fajta | Mi megy rajta? | Leírás |
 |---|---|---|---|---|
 | 1 | Frontend → Szerver | hívás | HTTP és JSON: `POST` a műveletek, `GET /api/state` a teljes állapot 3 másodpercenként | [Szerver API](../contracts/http.md), [minden kérés (OpenAPI)](../api/openapi.json); az `npm run api-docs` Swagger UI-ban mutatja |
-| 2 | Szerver ⇢ Frontend | üzenet | A fán lévő kép a 3D fának, ha más program vezérli; amit a fa hall; és a mikrofonjelző értékei. Végtelen HTTP-válasz, darabokban | [Ami magától érkezik](../contracts/http.md#what-comes-by-itself) |
+| 2 | Szerver ⇢ Frontend | üzenet | **[Az eseménycsatorna](#az-eseménycsatorna):** minden, ami magától érkezik az oldalra | [Ami magától érkezik](../contracts/http.md#what-comes-by-itself) |
 | 3 | Frontend ⇢ Szerver | üzenet | A szerkesztőben próbált effekt képei; és amit a telefon mikrofonja hall: értékek, hang soha | [Élő képek](../contracts/code.md) |
 | 4 | Home Assistant ⇄ Szerver | üzenet | MQTT: parancsok be, állapot ki | [MQTT-témák](../contracts/mqtt.md) |
 | 5 | Szerver ⇄ Adatmappa | hívás | JSON-fájlok és a saját effektek | [Fájlok](../contracts/data.md) |
@@ -31,6 +31,22 @@
 | 9 | Lejátszó ⇢ Szerver | üzenet | Események: a füzér eltűnt, új címe van, elromlott egy effekt, vagy villogna | **[Lejátszó API](player-api.hu.md#események)** |
 | 10 | Felügyelő ⇄ füzérek folyamatai | üzenet | Folyamatok közötti üzenetek. Füzérenként egy folyamat, hogy egy hiba ne állítsa meg a többit | [Lejátszó belül](../contracts/player.md) |
 | 11 | Lejátszó ⇢ Fényfüzérek | üzenet | A képek, a gyártó nyelvén. Az „élsz még?” kérdés az egyetlen hívás | [Meghajtók](../contracts/driver.md) |
+
+### Az eseménycsatorna
+
+Amit a szerver magától mond az oldalaknak, az mind ezen az egy csatornán megy *(2)*. Az oldal megnevezi, melyik témák érdeklik, és mindegyikről megkapja, mi a helyzet, utána pedig azt, ami új.
+
+| Téma | Mi érkezik? | Kinek kell? |
+|---|---|---|
+| `pictures` | a fa képei, ha az oldal maga nem tudja megrajzolni őket: egy másik fényprogramé vagy egy fényműsoré | a 3D fának |
+| `heard` | amire a fán lévő effekt mozog | a 3D fának |
+| `sound` | milyen erős a hang az egyes mikrofonos eszközöknél | a mikrofonjelzőknek |
+| `light_show` | melyik fényműsor megy, mikortól, és mely eszközökön szól a zenéje | a fényműsorok lejátszójának |
+
+- **A szabály:** ami magától érkezik, az itt egy újabb téma. Az eseményeknek nincs második útja. Amit valaki az oldalon csinál, az sima kérés *(1)*.
+- **Nem tudja, mit visz.** A csatorna újracsatlakozik, észreveszi, ha egy kapcsolat csendben meghalt, és lassú hálózaton kevesebbet küld. Hogy mit jelent egy üzenet, azt csak az tudja, aki a témát írja, és aki olvassa.
+- **A szállítás módja cserélhető.** Ma egy végtelen HTTP-válasz, darabokban; hogy [miért](decisions.md#26-december-2026-one-event-channel-and-it-stays-http-streaming), az angolul olvasható. Egy másik megoldás a két `event-channel.js` fájlt és a választ átadó útvonalat érintené, képernyőt egyet sem.
+- **Még nincs rajta:** a fa állapota. Azt az oldal ma is 3 másodpercenként kérdezi le *(1)*. A terv szerint később ebből is téma lesz.
 
 ### Így mozdul a fa a zenére
 
