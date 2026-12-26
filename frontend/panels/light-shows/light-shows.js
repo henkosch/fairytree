@@ -1,5 +1,6 @@
-/* The light shows of the home, each with the picture of the whole show, in which one can go to any place (seek-bar.js); whether this device plays their music (receiver.js), and all devices that do, with the
- * delay and the volume of each. Those can be measured with the microphone of this device (measuring.js); nobody has to.
+/* The light shows of the home, each with the picture of the whole show, in which one can go to any place (seek-bar.js);
+ * whether this device plays their music (receiver.js), and all devices that do, with the delay and the volume of each.
+ * Those can be measured with the microphone of this device (measuring.js); nobody has to.
  */
 import { USUAL_RATE } from '../../../shared/frame-rate.js';
 import { PROJECT } from '../../ui/addresses.js';
@@ -18,6 +19,8 @@ export const title = 'light_shows.title';
 export const oneTree = true;
 
 const PHASES = { making: 'light_shows.making', loading: 'light_shows.getting_song', playing: 'light_shows.playing', paused: 'light_shows.paused' };
+/** Somebody has chosen something else: nobody is told, for that is seen. */
+const CHANGED = 'changed meanwhile';
 const REFUSED = { measuring: 'light_shows.measuring_tree', 'no ffmpeg': 'light_shows.no_ffmpeg' };
 const NO_MICROPHONE = {
   refused: 'music.refused', none: 'music.no_microphone', busy: 'music.microphone_busy', slow: 'music.microphone_slow',
@@ -59,14 +62,15 @@ export function open(box, { connection, page, t }) {
   }
 
   // --------------------------------------------------- the pictures of whole shows
-  const bars = new Map();                // by the id of the show: { seconds, bar }
+  const bars = new Map();                // by the id of the show: { seconds, bar, hear }
   const addresses = new Map();           // of their pictures
   let loading = null;                    // ends the request for one
   function barOf({ id, name, seconds }) {
     if (bars.get(id)?.seconds !== seconds) {
-      const bar = openSeekBar({ name: t('light_shows.position', { name: spoken(name) }), seconds, ...movesThrough(id) });
+      const { hear, ...moves } = movesThrough(id);
+      const bar = openSeekBar({ name: t('light_shows.position', { name: spoken(name) }), seconds, ...moves });
       keyed(`seek-${id}`, bar.range);
-      bars.set(id, { seconds, bar });
+      bars.set(id, { seconds, bar, hear });
       if (addresses.has(id)) bar.setPicture(addresses.get(id));
     }
     return bars.get(id).bar;
@@ -121,43 +125,59 @@ export function open(box, { connection, page, t }) {
   }
   /** Whoever moves the line sees each place on the lights at once, and the show stands still there. One that was playing
    * plays on from where the line is let go, and so does one that is just being made ready: that has no pictures yet.
-   * For a seek bar: { pass, go }. */
+   * If somebody chooses something else meanwhile, that counts: until the line is moved the next time nothing is sent.
+   * For a seek bar: { pass, go }, and `hear()` is to be called whenever there is news. */
   function movesThrough(id) {
-    const phaseNow = () => (onTree()?.id === id ? onTree().phase : 'off');
+    const itself = () => (onTree()?.id === id ? onTree() : null);
+    /** While somebody moves the line:
+     *   isPlaying, isComing   how the show was before; the second one: it has no pictures yet
+     *   playsOn               whether it plays when the line is let go
+     *   isSeen, isLost        whether the news had it on this tree, and then not any more */
+    let moving = null;
+    let moves = 0;
     const sampler = openSampler({
       async send(at_s) {
-        if (starting.id === id) await starting.isDone;
+        if (moving?.isLost) throw Object.assign(new Error(CHANGED), { refused: true, reason: CHANGED });
+        // It must not get there before the show was told to play.
+        if (starting.id === id && !itself()?.gets_song) await starting.isDone;
+        // One that is on its way when somebody chooses something else puts the show back on the tree once more: only the
+        // news says that somebody did, and a moment later nothing more comes.
         await lightShows.still(id, at_s);
       },
       every_ms: () => 1000 / (page.state()?.fps ?? USUAL_RATE),
     });
-    let was = null;                      // its phase before somebody began to move the line; null while nobody does
-    let moves = 0;
-    const isComing = () => was === 'making' || was === 'loading';
+    function beginMoving() {
+      const show = itself(), isPlaying = show?.phase === 'playing', isComing = ['making', 'loading'].includes(show?.phase);
+      return { isPlaying, isComing, playsOn: isPlaying || isComing || !!show?.gets_song, isSeen: show !== null, isLost: false };
+    }
+    function hear() {
+      if (!moving) return;
+      if (itself()) moving.isSeen = true;
+      else moving.isLost ||= moving.isSeen;
+    }
     function pass(at_s) {
       moves++;
-      was ??= phaseNow();
-      if (!isComing()) sampler.offer(at_s);
+      moving ??= beginMoving();
+      if (!moving.isComing) sampler.offer(at_s);
     }
     /** Resolves when the show is there: the line would jump back otherwise. */
     async function go(at_s) {
-      const mine = ++moves;
-      was ??= phaseNow();
-      const playsOn = was === 'playing' || isComing();
+      const number = ++moves, mine = moving ??= beginMoving(), { isPlaying, playsOn } = mine;
       if (!playsOn) sampler.offer(at_s);
       const why = await sampler.finish();
       trouble = null;
       if (why) say(why);
-      if (mine !== moves) return;        // the line is moved once more
-      if (!why?.refused) {
-        if (playsOn) await play({ id }, was === 'playing' ? lightShows.jump : lightShows.play);
-        await hears(() => phaseNow() === (playsOn ? 'playing' : 'paused') && Math.abs(onTree().from_s - at_s) < SAME_S);
+      if (mine.isLost && moving === mine) moving = null;
+      if (number !== moves) return;      // the line is moved once more
+      if (!why?.refused && !mine.isLost) {
+        if (playsOn) await play({ id }, isPlaying ? lightShows.jump : lightShows.play);
+        await hears(() => itself()?.phase === (playsOn ? 'playing' : 'paused') && Math.abs(itself().from_s - at_s) < SAME_S);
       }
-      if (mine !== moves) return;
-      was = null;
+      if (number !== moves) return;
+      moving = null;
       draw(true);
     }
-    return { pass, go };
+    return { pass, go, hear };
   }
   /** Waits for the news, but not for long: somebody else may have chosen something. */
   async function hears(isTrue) {
@@ -166,7 +186,7 @@ export function open(box, { connection, page, t }) {
   }
   /** Why it was refused. Without an answer the state says how it goes on; and somebody else may have chosen something. */
   function say({ refused, reason, answer }) {
-    if (!refused || reason === 'changed meanwhile') return;
+    if (!refused || reason === CHANGED) return;
     if (reason === 'flashing') trouble = ['light_shows.flashes', { at: clockOf(answer.at_s) }];
     else trouble = [REFUSED[reason] ?? 'light_shows.failed'];
     if (reason === 'mistake') look();
@@ -199,6 +219,8 @@ export function open(box, { connection, page, t }) {
     if (isBusy) control.setAttribute('aria-disabled', true);
     return keyed(`play-${id}`, control);
   }
+  /** Whoever has pressed Play on a show that stands wants to know why it still does. */
+  const wordOf = ({ phase, gets_song }) => (gets_song ? 'loading' : phase);
   function showRow(show) {
     const { id, name, music, mistake } = show, now = onTree(), isOn = now?.id === id;
     if (mistake) {
@@ -211,9 +233,9 @@ export function open(box, { connection, page, t }) {
     const row = el(
       'li', { className: 'item light-show' },
       el('b', {}, spoken(name)), time,
-      el('div', { className: 'track' }, mainButton(show, isOn ? now.phase : null), strip),
+      el('div', { className: 'track' }, mainButton(show, isOn ? wordOf(now) : null), strip),
       music ? null : el('span', { className: 'silent' }, t('light_shows.no_music')),
-      isOn ? el('span', { role: 'status' }, t(PHASES[now.phase])) : null,
+      isOn ? el('span', { role: 'status' }, t(PHASES[wordOf(now)])) : null,
       isOn ? keyed(`stop-${id}`, button(t('light_shows.stop'), stop, 'plain')) : null,
     );
     row.dataset.plays = isOn;
@@ -366,6 +388,10 @@ export function open(box, { connection, page, t }) {
       ...devices(now),
     ]);
   }
+  function hearNews() {
+    for (const { hear } of bars.values()) hear();
+    draw();
+  }
   function letGo() {
     if (!isDragging) return;
     isDragging = false;
@@ -380,7 +406,7 @@ export function open(box, { connection, page, t }) {
   draw();
   look();
   const moving = setInterval(move, MOVES_MS);
-  const ends = [receiver.watch(connection), receiver.listen(() => draw()), page.listen(() => draw()), styles.remove];
+  const ends = [receiver.watch(connection), receiver.listen(hearNews), page.listen(hearNews), styles.remove];
   return () => {
     isOpen = false;
     clearTimeout(settling);

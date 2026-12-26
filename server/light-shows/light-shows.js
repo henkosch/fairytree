@@ -43,6 +43,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
    *   phase                     'making' its pictures, 'loading' the song, 'playing', or 'paused'
    *   starts_s, from_s          the moment of the first picture, and which second of the show that is; whoever goes to
    *                             another place changes both. While it is paused, null and where it stands
+   *   gets_song                 while it is paused: the devices are loading the song, and then it plays
    *   trees, asked              those that play it, and those it was started for: some may have gone on to something else
    *   project                   as it was read when it was started
    *   begins, hasBegun          a promise: it has begun; and whether it has
@@ -62,8 +63,8 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   }
   function forPages() {
     if (!current) return null;
-    const { id, name, seconds, song, phase, starts_s, from_s, trees } = current;
-    return { id, name, seconds, song, phase, starts_s, from_s, trees: trees.map(tree => tree.id) };
+    const { id, name, seconds, song, phase, starts_s, from_s, gets_song, trees } = current;
+    return { id, name, seconds, song, phase, starts_s, from_s, gets_song, trees: trees.map(tree => tree.id) };
   }
 
   // ------------------------------------------------------------- the folders
@@ -169,43 +170,50 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   }
   /** The number of the picture at a second of it. */
   const pictureAt = ({ seconds }, second) => Math.min(Math.round(second * FPS), Math.round(seconds * FPS) - 1);
+  /** The number of the picture that is seen while it stands at `first`. A show that comes out of the dark is dark at its
+   * very beginning, and a dark tree looks like a fault: there it is the first picture after the opening. */
+  function standingAt(mine, first) {
+    if (first > 0) return first;
+    const { opening_s, scenes: [{ melt_s }] } = mine.project;
+    return pictureAt(mine, Math.max(opening_s, melt_s));
+  }
   function begin(mine, pictures) {
     const { stands, trees } = mine, [one] = trees, first = pictureAt(mine, mine.from_s);
     const soonest = stands ? Math.max(...trees.map(({ lightShow }) => lightShow.soonest())) : clock() + NEEDS_S;
-    const moment = one.lightShow.inStep(soonest);
+    const moment = one.lightShow.inStep(soonest), from = stands ? standingAt(mine, first) : first;
     for (const tree of trees) {
       const { lightShow } = tree;
       // Each is in step with its own lights: that is less than a picture apart.
-      lightShow.begin(pictures.get(tree), { moment: tree === one ? moment : lightShow.inStep(moment), first, stands });
+      lightShow.begin(pictures.get(tree), { moment: tree === one ? moment : lightShow.inStep(moment), first: from, stands });
     }
     log(`light show ${mine.id}${stands ? ', standing still' : ''}`);
     mine.hasBegun = true;
     tellPlace(mine, { moment, first, stands });
   }
   /** From `moment` on it plays from picture `first` on, or stands still there. */
-  function tellPlace(mine, { moment, first, stands }) {
+  function tellPlace(mine, { moment, first, stands, gets_song = false }) {
     clearTimeout(forgotten);
     if (stands) forgotten = setTimeout(() => finish(mine, 'forgotten'), FORGOTTEN_MS);
-    Object.assign(mine, { phase: stands ? 'paused' : 'playing', starts_s: stands ? null : moment, from_s: first / FPS });
+    Object.assign(mine, { phase: stands ? 'paused' : 'playing', starts_s: stands ? null : moment, from_s: first / FPS, gets_song });
     tell();
   }
 
   /** All its trees and all devices go on from this second of it, or stand still there. `isQuick`: somebody moves through
    * it, and there is more to come. */
-  function goTo(mine, { from_s, stands = false, isQuick = false }) {
+  function goTo(mine, { from_s, stands = false, isQuick = false, gets_song = false }) {
     mine.turn++;
-    const first = pictureAt(mine, from_s), how = { moment: clock() + (isQuick ? STILL_S : JUMPS_S), first, stands, isQuick };
-    const [moment] = mine.trees.map(({ lightShow }) => lightShow.goTo(how));
-    tellPlace(mine, { moment, first, stands });
+    const first = pictureAt(mine, from_s), moment = clock() + (isQuick ? STILL_S : JUMPS_S);
+    const how = { moment, first: stands ? standingAt(mine, first) : first, stands, isQuick };
+    const [begins] = mine.trees.map(({ lightShow }) => lightShow.goTo(how));
+    tellPlace(mine, { moment: begins, first, stands, gets_song });
   }
   /** It plays from this second of it on. If somebody has only looked at pictures of it so far, the devices get their time
-   * to load the song now, and meanwhile the lights stand still. */
+   * to load the song now. Meanwhile it stands there and is paused as before: whoever goes by the phase must not think
+   * that it is over. */
   async function goOnFrom(mine, from_s) {
-    const turn = ++mine.turn, isWanted = () => current === mine && mine.turn === turn;
     if (mine.song && !mine.isAwaited && !listeners.areReady(mine.song)) {
-      clearTimeout(forgotten);
-      Object.assign(mine, { phase: 'loading', from_s });
-      tell();
+      goTo(mine, { from_s, stands: true, gets_song: true });
+      const { turn } = mine, isWanted = () => current === mine && mine.turn === turn;
       await allReady(isWanted, mine.song);
       need(isWanted(), 409, 'changed meanwhile');
     }
@@ -224,7 +232,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     const { name, seconds } = project;
     const mine = {
       id, name, seconds, song, phase: 'making', starts_s: null, from_s,
-      trees: [...trees], asked: trees, project, hasBegun: false, stands, isAwaited: false, turn: 0,
+      gets_song: false, trees: [...trees], asked: trees, project, hasBegun: false, stands, isAwaited: false, turn: 0,
     };
     current = mine;
     mine.begins = start(mine, { id, project });

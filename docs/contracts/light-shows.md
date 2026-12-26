@@ -82,10 +82,12 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 - **It lies over what is on**, as a [moment](player.md#for-a-moment) does, and changes nothing of it: afterwards the same is seen again. Nothing is kept of a light show, so after a restart it is over, too.
 - **Whoever plays it from another place, or lets it stand still,** does so for all trees and all devices: `POST /api/light-shows/play` with another `from_s`, or `pause`. It happens 0.4 s later, so that everybody hears of it in time. The players get the pictures from that moment on anew, and these take the place of the ones they have already; within 0.4 s the old picture melts into the new one, or within 1.5 s if nothing may flash. A tree that has gone on to something else is left alone. If somebody has changed the show or its song meanwhile, or wants it on a tree that does not play it, `play` begins it anew instead. While it is still being made ready, the new place is where it begins. After ten minutes of standing still it is over.
 - **Whoever moves through it sees every place at once:** `POST /api/light-shows/still` puts one picture on the lights, and the show stands there, paused.
-  - A show that has begun goes there within 0.1 s and melts for 0.1 s; if nothing may flash it melts for 1.5 s all the same, however many places come one after the other. It is not read from the disk for this, so what somebody has changed in it is seen when it is played the next time.
+  - A show that has begun is there within 0.1 s, in two steps; if nothing may flash it melts for 1.5 s all the same, however many places come one after the other. It is not read from the disk for this, so what somebody has changed in it is seen when it is played the next time.
   - One that is not on begins standing: its pictures are made if need be, nobody waits for the devices with the music, and it is not dark before. What was on fades into the picture within a second. Another light show, or code from the editor, has to fade away completely first, which takes one to three seconds. When it is over what was on is seen again, as always.
   - One that is just being made ready to be played begins at that place, and plays.
-  - `play` goes on from there. If the devices had no time for the song yet they get it now, 15 s at most, and meanwhile the picture stays; `phase` is `loading`. Whoever goes somewhere else in between ends that: `play` is answered with 409 `changed meanwhile`.
+  - Where a show stands at second 0 the lights show the first picture after its opening (after `opening_s`, or the `melt_s` of the first scene), for a tree that has gone dark looks like a fault. Its place stays 0, and from there it is played out of the dark as always.
+  - `play` goes on from there. If the devices had no time for the song yet they get it now, 15 s at most. Meanwhile the show stands on the lights, so `phase` stays `paused`; `gets_song` tells the pages why it does not play yet. Whoever goes somewhere else in between ends that: `play` is answered with 409 `changed meanwhile`.
+  - Whatever somebody else chooses meanwhile stays: as soon as the page hears that the show is not on any more it sends nothing until the line is moved anew. One request may be on its way just then, and puts the show back.
 - **The page** sends the newest place, one request at a time and no more a second than `fps` in the state, and the last one in any case (`frontend/panels/light-shows/sampler.js`). A show that was playing stands meanwhile, without music, and plays on from where the line is let go. A finger counts only when it has gone 6 pixels to the side, or is lifted: before that it may just want to scroll the page.
 - **Whoever chooses something ends it:** a show, a group, the timetable by hand, lights off or on, another light show, code tried from the editor, other lights or another layout. A brightness changes only the brightness. What the timetable begins, begins below.
 - **One in the home at a time**, on one tree or on all. When it is over on the last one, the music ends as well.
@@ -102,14 +104,14 @@ Everything goes by the clock of the server, in seconds. A page that is switched 
 {
   "show": {
     "id": "two-winters", "name": { "en": "Two winters" }, "seconds": 42.5, "song": "two-winters-3kq2-mfz1",
-    "phase": "playing", "starts_s": 2114.5, "from_s": 0, "trees": ["1"]
+    "phase": "playing", "starts_s": 2114.5, "from_s": 0, "gets_song": false, "trees": ["1"]
   },
   "listeners": [{ "id": "kitchen", "name": "Kitchen", "ready": "two-winters-3kq2-mfz1", "delay_s": 0.18, "volume": 0.6, "wanted": null }],
   "measuring": null
 }
 ```
 
-3. `phase` is `making` while the pictures are made, `loading` while the devices get the song (15 s at most), then `playing`, and `paused` while it stands still at second `from_s`: `starts_s` is `null` then, and the loudspeakers are silent. While somebody moves through it, `from_s` changes many times a second. As soon as the page hears of a `song` that it does not have, it loads it: `GET /api/light-shows/song?id=two-winters`, by the id of the show. Another file has another word in `song`.
+3. `phase` is `making` while the pictures are made, `loading` while the devices get the song (15 s at most) and nothing of the show is seen yet, then `playing`, and `paused` while it stands still at second `from_s`: `starts_s` is `null` then, and the loudspeakers are silent. While somebody moves through it, `from_s` changes many times a second. As soon as the page hears of a `song` that it does not have, it loads it: `GET /api/light-shows/song?id=two-winters`, by the id of the show. Another file has another word in `song`.
 4. At `starts_s` the lights show the picture of second `from_s`, and the loudspeaker is to sound second `from_s` of the song. So the page begins `delay_s` earlier. Whoever comes later comes in at the right place. When somebody goes to another place both numbers change, and that holds from the new `starts_s` on.
 5. Every 200 ms it compares where the song is with where it should be. Up to 50 ms it makes up for by playing 0.2% slower or faster, which nobody hears; beyond that it jumps.
 

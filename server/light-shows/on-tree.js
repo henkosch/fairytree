@@ -27,7 +27,7 @@ const GONE_S = 0.6;                      // after a fade, until every player has
 /** Whoever begins in the middle does not fall into a bright picture. */
 const RISES_S = 1;
 const MELTS_S = 0.4;                     // from one place to another
-const QUICK_S = 0.1;                     // the same while somebody moves through the show, picture after picture
+const QUICK_S = 2 / FPS;                 // the same while somebody moves through the show, picture after picture
 /** And if nothing may flash: then not even a jump from the dark into bright light looks like it, nor many of them. */
 const CALM_MELTS_S = 1.5;
 
@@ -35,8 +35,10 @@ const CALM_MELTS_S = 1.5;
 export const NEEDS_S = DARK_S + AHEAD_S + SOON_S + CALM_S + FADE_S;
 /** And so long before it goes on from another place: the devices with the music have to hear of it, too. */
 export const JUMPS_S = 0.4;
-/** While somebody moves through it nobody plays music, so it may be sooner: only the lights have to hear of it. */
-export const STILL_S = 0.1;
+/** While somebody moves through it nobody plays music, so it may be sooner: only the lights have to hear of it. A string
+ * makes each picture one picture ahead, so this leaves a slow computer 17 ms or more to bring it there; what comes later
+ * than that is seen a picture later. */
+export const STILL_S = 0.05;
 
 /**
  * show             what is on (playback/current-show.js)
@@ -54,7 +56,8 @@ export function openLightShowOnTree({
    *   lead               so many of them are dark, before the first one of the show
    *   parts              what the pictures for the player are, from the one with `number` on: those of the show from
    *                      `first` on, or, if it `stands`, only that one. They melt out of `before`, the bytes of what
-   *                      was seen until then, or null, within `melts` pictures. Before the first part it is dark
+   *                      was seen until then, or null, within `melts` pictures from `begins` on. Before the first part
+   *                      it is dark
    *   shown              the number of the last one that the pages got */
   let playing = null;
   let isHidden = false;                  // something lies over it for a moment
@@ -74,14 +77,15 @@ export function openLightShowOnTree({
   function pictureAt(number) {
     const { pictures: { leds, count, rgb }, parts, size } = playing, part = parts.findLast(one => one.number <= number);
     if (!part) return darkness();
-    const since = number - part.number, own = Math.min(count - 1, part.stands ? part.first : part.first + since);
+    const own = Math.min(count - 1, part.stands ? part.first : part.first + number - part.number);
     const strings = stringsIn(rgb, own * size, leds);
+    const since = number - part.begins;
     return part.before && since < part.melts ? mixed(part.before, strings, since / part.melts) : strings;
   }
   /** Whoever begins in the middle comes out of the dark; a show that is seen from its beginning says itself how it comes. */
   function beginning(first, stands) {
     const { lead } = playing;
-    return { number: lead, first, stands, before: lead > 0 && first > 0 ? darkness() : null, melts: RISES_S * FPS };
+    return { number: lead, first, stands, before: lead > 0 && first > 0 ? darkness() : null, begins: lead, melts: RISES_S * FPS };
   }
   function total() {
     const { number, first, stands } = playing.parts.at(-1);
@@ -187,11 +191,12 @@ export function openLightShowOnTree({
       if (number === lead) {
         playing.parts = [beginning(first, stands)];
       } else {
-        const usual_s = isQuick ? QUICK_S : MELTS_S;
-        const seen = pictureAt(number), melts = (mayFlash() ? usual_s : CALM_MELTS_S) * FPS;
-        // Of what is over by now nobody needs anything; `seen` holds what is still to be seen of it.
+        const usual_s = isQuick ? QUICK_S : MELTS_S, melts = (mayFlash() ? usual_s : CALM_MELTS_S) * FPS;
+        // Whoever moves through it has waited long enough: the very first picture is already on the way to the new place.
+        const begins = isQuick ? number - 1 : number;
+        // Of what is over by now nobody needs anything; `before` holds what is still to be seen of it.
         const kept = parts.filter((one, i) => one.number < number && !(parts[i + 1]?.number <= dueNow()));
-        playing.parts = [...kept, { number, first, stands, before: seen, melts }];
+        playing.parts = [...kept, { number, first, stands, before: pictureAt(begins), begins, melts }];
       }
       playing.next = Math.min(playing.next, number);
       send();

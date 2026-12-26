@@ -92,7 +92,7 @@ test('one that is played already is not made twice, and may be told meanwhile wh
   const strip = home.strip({ id: 'sea', tree });
   await drawing(player, 'sea');
   const plays = [home.play({ id: 'sea', trees }), home.play({ id: 'sea', from_s: 2, trees })];
-  await settled();
+  await eventually('it is told', () => toldBy(home)?.from_s === 2);
   player.finish();
   await Promise.all([strip, ...plays]);
   assert.deepEqual(player.drawn, ['sea']);
@@ -154,7 +154,9 @@ test('somebody looks at pictures of a show: it stands there from the first one o
   assert.deepEqual(tree.wentTo.at(-1), ['is seen', 120]);
   assert.equal(home.on(tree).phase, 'paused');
   const { song, ...show } = toldBy(home);
-  assert.deepEqual(show, { id: 'aurora', name: { en: 'aurora' }, seconds: 5, phase: 'paused', starts_s: null, from_s: 4, trees: ['1'] });
+  assert.deepEqual(show, {
+    id: 'aurora', name: { en: 'aurora' }, seconds: 5, phase: 'paused', starts_s: null, from_s: 4, gets_song: false, trees: ['1'],
+  });
   assert.match(song, /^aurora-/);
   await assert.rejects(home.still({ id: 'aurora', at_s: 5, trees }), { status: 400, message: 'at_s' });
   await assert.rejects(home.still({ id: 'nobody', at_s: 0, trees }), { status: 404 });
@@ -171,18 +173,28 @@ test('it is played only when the devices have its song, and not at all if somebo
   await looking;
   assert.equal(home.on(tree).phase, 'paused', 'nobody waits for a song to see a picture');
 
+  // Meanwhile it stands on the lights as before, and nobody is told that it is not on.
+  const how = () => {
+    const { phase, from_s, gets_song } = toldBy(home);
+    assert.equal(home.on(tree).phase, phase);
+    return { phase, from_s, gets_song };
+  };
   const first = home.play({ id: 'aurora', from_s: 1, trees }), isOver = assert.rejects(first, { status: 409 });
-  await eventually('it waits', () => home.on(tree).phase === 'loading');
+  await eventually('it waits', () => how().gets_song);
+  assert.deepEqual(how(), { phase: 'paused', from_s: 1, gets_song: true });
   await home.still({ id: 'aurora', at_s: 2, trees });
   await isOver;
-  assert.equal(home.on(tree).phase, 'paused');
+  assert.deepEqual(how(), { phase: 'paused', from_s: 2, gets_song: false });
   const second = home.play({ id: 'aurora', from_s: 2, trees }), isOverToo = assert.rejects(second, { status: 409 });
-  await eventually('it waits', () => home.on(tree).phase === 'loading');
+  await eventually('it waits', () => how().gets_song);
   const third = home.play({ id: 'aurora', from_s: 3, trees });
   await isOverToo;
   home.listeners.hear({ id: 'slow', name: 'Slow', ready: toldBy(home).song });
   await third;
-  assert.deepEqual(tree.wentTo, [['begins standing', 30], ['is seen', 60], ['goes', 90]]);
+  assert.deepEqual(how(), { phase: 'playing', from_s: 3, gets_song: false });
+  assert.deepEqual(tree.wentTo, [
+    ['begins standing', 30], ['stands', 30], ['is seen', 60], ['stands', 60], ['stands', 90], ['goes', 90],
+  ]);
 
   // They had their time now.
   home.listeners.hear({ id: 'slower', name: 'Slower' });
@@ -209,4 +221,26 @@ test('one that is on its way to being played begins at the place that somebody l
   await Promise.all(looks);
   assert.deepEqual([tree.wentTo.at(-1), home.on(tree).phase], [['begin', 30], 'playing']);
   home.close();
+});
+
+test('one that stands at its very beginning shows its first picture after the dark, and is played from the dark on', HOW, async () => {
+  const beginnings = [
+    [{ opening_s: 2, scenes: [{ at: 0, effect: 'sea' }] }, 60],
+    [{ scenes: [{ at: 0, melt_s: 1, effect: 'sea' }] }, 30],
+    [{ scenes: [{ at: 0, effect: 'sea' }] }, 0],
+  ];
+  for (const [show, first] of beginnings) {
+    const player = pretendPlayer(), { home, folder } = openHome(player), tree = pretendTree('1'), trees = [tree];
+    fs.writeFileSync(path.join(folder, 'shows', 'sea', 'show.json'), JSON.stringify({ seconds: 5, ...show }));
+    const looks = home.still({ id: 'sea', at_s: 0, trees });
+    await drawing(player, 'sea');
+    player.finish();
+    await looks;
+    assert.equal(toldBy(home).from_s, 0, 'its place is the beginning');
+    await home.still({ id: 'sea', at_s: 0.5, trees });
+    await home.still({ id: 'sea', at_s: 0, trees });
+    await home.play({ id: 'sea', trees });
+    assert.deepEqual(tree.wentTo, [['begins standing', first], ['is seen', 15], ['is seen', first], ['goes', 0]]);
+    home.close();
+  }
 });

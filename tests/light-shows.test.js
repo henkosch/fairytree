@@ -11,7 +11,7 @@ import { drawLightShow } from '../player/drawing/light-show.js';
 import { openEditorPictures } from '../player/string/editor-pictures.js';
 import { Interrupted, finishedPictures, finishedStrip } from '../server/light-shows/finished.js';
 import { openListeners } from '../server/light-shows/listeners.js';
-import { openLightShowOnTree } from '../server/light-shows/on-tree.js';
+import { STILL_S, openLightShowOnTree } from '../server/light-shows/on-tree.js';
 import { isName, readProject } from '../server/light-shows/project.js';
 import { stripOf } from '../server/light-shows/strip.js';
 import { find } from '../server/shows/catalogue.js';
@@ -257,10 +257,10 @@ test('whoever moves through a show sees each picture at once, without the dark b
   assert.equal(waiting(tree)(numberNow()), 31);
   // 30 places a second, each three pictures further, up to second 20.
   for (let at = 303; at <= 600; at += 3) {
-    lightShow.goTo({ moment: tree.time + 0.1, first: at, stands: true, isQuick: true });
+    lightShow.goTo({ moment: tree.time + STILL_S, first: at, stands: true, isQuick: true });
     tree.pass(0.033, 33);
     const seen = 10 * waiting(tree)(numberNow()) - 1, late_s = (at - seen) / 90;
-    assert.ok(late_s < 0.25, `${late_s} s late at ${at}`);
+    assert.ok(late_s < 0.2, `${late_s} s late at ${at}`);
   }
   tree.pass(0.3);
   assert.equal(waiting(tree)(numberNow()), 61, 'the last one is there soon');
@@ -278,7 +278,7 @@ test('one that is seen at once waits until nothing is left of the one before', t
   const moment = lightShow.soonest();
   assert.ok(moment - tree.time > 1.5 && moment - tree.time < 2, `in ${moment - tree.time} s`);
   lightShow.begin(LONG, { moment, first: 100, stands: true });
-  lightShow.goTo({ moment: tree.time + 0.1, first: 200, stands: true, isQuick: true });
+  lightShow.goTo({ moment: tree.time + STILL_S, first: 200, stands: true, isQuick: true });
   tree.pass(2);
   assert.equal(waiting(tree)(0), 21, 'it begins with the newest place');
 });
@@ -308,7 +308,7 @@ for (const each of [1, 2, 3, 5, 8, 15, 30]) {
     tree.pass(1);
     // Every 33 ms there is another place, and after `each` of them it is on the other side.
     for (let i = 0; i < 300; i++) {
-      lightShow.goTo({ moment: tree.time + 0.1, first: Math.floor(i / each) % 2 ? 10 + i : 500 + i, stands: true, isQuick: true });
+      lightShow.goTo({ moment: tree.time + STILL_S, first: Math.floor(i / each) % 2 ? 10 + i : 500 + i, stands: true, isQuick: true });
       tree.pass(0.033, 33);
     }
     tree.pass(3);
@@ -323,7 +323,7 @@ test('if nothing may flash, the lights follow slowly, also through dim pictures'
   lightShow.begin(LONG, { moment: lightShow.inStep(lightShow.soonest()), first: 0, stands: true });
   tree.pass(1);
   for (let i = 0; i < 150; i++) {
-    lightShow.goTo({ moment: tree.time + 0.1, first: 100 + (i % 9), stands: true, isQuick: true });
+    lightShow.goTo({ moment: tree.time + STILL_S, first: 100 + (i % 9), stands: true, isQuick: true });
     tree.pass(0.033, 33);
   }
   const { parts: [{ rgb }] } = tree.sent.at(-1);
