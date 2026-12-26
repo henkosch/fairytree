@@ -1,0 +1,117 @@
+# Light shows
+
+A light show is written to one song: which effect is seen from which moment on. What is written is a small text file; the program makes finished pictures of it for the tree one has, and plays them, picture by picture, with the song on any number of devices. For people: [light-shows.md](../light-shows.md).
+
+## The folder of a show
+
+`data/shows/NAME/`, NAME being letters, digits, `-` and `_`, 60 at most:
+
+| File | What it is |
+|---|---|
+| `show.json` | the project, as below |
+| the song | mp3, m4a, wav, flac or ogg, by the name that stands in the project. Every browser can play an mp3 |
+| `finished/tree-ID.pictures` | made by the program: the finished pictures for that tree. It can be deleted at any time |
+
+The folder is read anew whenever somebody asks, so nothing has to be started again after a change.
+
+## show.json
+
+```json
+{
+  "name": { "en": "Two winters", "hu": "Két tél" },
+  "music": "song.mp3",
+  "seconds": 42.5,
+  "opening_s": 1,
+  "ending_s": 2,
+  "scenes": [
+    { "at": 0, "effect": "fairy", "second": 1.5 },
+    { "at": 12.4, "melt_s": 0.8, "effect": "aurora", "second": 60, "settings": { "speed": 0.5 } },
+    { "at": 25.07, "effect": "bass_drop_music", "sound": "music" },
+    { "at": 40, "melt_s": 1, "effect": null }
+  ]
+}
+```
+
+| Word | What it says |
+|---|---|
+| `name` | a text, or one for each language: `en`, `hu`, `de`. Without it the name of the folder |
+| `music` | the name of the song's file. Without it, or `null`: a show without music |
+| `seconds` | how long the show is, 1 to 1200. A song that is longer is faded out there |
+| `opening_s`, `ending_s` | so long it comes out of the dark at the beginning (0), and goes back into it at the end (1) |
+| `scenes` | the scenes in their order, 1 to 500 of them |
+
+And of each scene:
+
+| Word | What it says |
+|---|---|
+| `at` | the second of the show, and of the song, at which it begins. The first one begins at 0, each later than the one before |
+| `effect` | the id of an effect, a recipe, a profile, or an own effect (`own-NAME`); `null` for the dark. The ids of ours are the names in `effects/index.js` |
+| `melt_s` | so long the scene before melts into this one, from `at` on. 0, if it is left out: a cut |
+| `second` | which second of the effect is seen at `at`. 0 if it is left out: an effect looks somehow there, but its best moment may be another one |
+| `settings` | settings of the effect, as under *Colours and tempo*: numbers, and colours as `[255, 150, 30]`. What is left out is as usual. What is out of range is put at its end |
+| `sound` | only for effects that move to sound: `"music"`, they hear the song at this very place; `"rhythm"`, the made-up one they have without a microphone; `"silence"`. Without it the song, if there is one |
+
+Seconds may have as many decimals as you like; pictures come 30 times a second, so a scene begins at the nearest one.
+
+**It is read strictly.** A word that nobody knows here is a mistake, and so is an effect that does not exist. The first one is said with its place, for example `scenes[2].at: it has to begin after the one before, which begins at 12.4` (`server/light-shows/project.js`).
+
+## Writing one, also with an AI
+
+1. Know the song: at which seconds something happens in it. A program that shows its wave says that, and so does ffmpeg.
+2. Look for effects: `npm run sheet -- NAME` draws one into a picture file, `--from` and `--at` say from which second on. That second is what `second` needs.
+3. Write `show.json`.
+4. `npm run light-show -- FOLDER` says what is wrong with it, or whether it flashes, and draws the whole show into one picture: the time from left to right, the tree from the bottom to the top, a red mark where a scene begins.
+5. Look at it on the tree, with the song. Say what to change, and go on with 3.
+
+Leave the effects room: a scene of less than two or three seconds hardly tells anything, except a cut on a beat.
+
+## The finished pictures
+
+- 30 for each second, r, g, b of every LED, string after string, before a line of JSON: `{ key, flashes_at, leds, count }`. 400 LEDs and three minutes are 6.5 MB; more than 120 MB are refused.
+- The same project gives the same bytes on the same tree, always (`player/drawing/light-show.js`).
+- They are made when they are needed for the first time, and once more when anything is another one that can be seen in them: the scenes, the song if an effect hears it, an own effect, the layout, the version of the program. `key` says it.
+- An effect that moves to sound gets the song through the same ear as from a microphone, `effects/engine/hearing/page-ear.js`. For that `ffmpeg` has to be there.
+- The whole show is looked at for flashing, by the rule for everything else. If nothing may flash, one that flashes is not played at all, and one that plays ends when somebody forbids flashing.
+
+## On the tree
+
+`server/light-shows/on-tree.js` hands them to the players as finished pictures ahead of their time ([player.md](player.md#on-the-real-tree)): each string has them a second before they are due, and all show the same one at the same moment, also one that was gone and comes back.
+
+- **It lies over what is on**, as a [moment](player.md#for-a-moment) does, and changes nothing of it: afterwards the same is seen again. Nothing is kept of a light show, so after a restart it is over, too.
+- **Whoever chooses something ends it:** a show, a group, the timetable by hand, lights off or on, another light show, code tried from the editor, other lights or another layout. A brightness changes only the brightness. What the timetable begins, begins below.
+- **One in the home at a time**, on one tree or on all. When it is over on the last one, the music ends as well.
+- Pictures of other light programs come back afterwards. While a pattern measures the tree none can be played.
+
+## What the devices are told
+
+Everything goes by the clock of the server, in seconds. A page that is switched to playing the music (`frontend/panels/light-shows/receiver.js`) does this:
+
+1. It says every 4 s that it is there: `POST /api/light-shows/listener`, with a name for itself, the song that it has loaded (`ready`), its delay and its volume. Who says nothing for 12 s is gone. The answer says when the question came and when it went, so the page knows what time it is on the server. The quickest answers count (`server-clock.js`).
+2. It listens to `light_show` of `GET /api/stream`. Each message is all there is to know, as JSON:
+
+```json
+{
+  "show": {
+    "id": "two-winters", "name": { "en": "Two winters" }, "seconds": 42.5, "song": "two-winters-3kq2-mfz1",
+    "phase": "playing", "starts_s": 2114.5, "from_s": 0, "trees": ["1"]
+  },
+  "listeners": [{ "id": "kitchen", "name": "Kitchen", "ready": "two-winters-3kq2-mfz1", "delay_s": 0.18, "volume": 0.6, "wanted": null }],
+  "measuring": null
+}
+```
+
+3. `phase` is `making` while the pictures are made, `loading` while the devices get the song (15 s at most), and then `playing`. As soon as the page hears of a `song` that it does not have, it loads it: `GET /api/light-shows/song?id=two-winters`, by the id of the show. Another file has another word in `song`.
+4. At `starts_s` the lights show the picture of second `from_s`, and the loudspeaker is to sound second `from_s` of the song. So the page begins `delay_s` earlier. Whoever comes later comes in at the right place.
+5. Every 200 ms it compares where the song is with where it should be. Up to 50 ms it makes up for by playing 0.2% slower or faster, which nobody hears; beyond that it jumps.
+
+`wanted` is a delay and a volume that somebody else has set: the device takes it over, keeps it, and says its `number` back as `seen`.
+
+## Measuring delay and volume
+
+Nobody has to. Loudspeakers on a wire are in step without it; those without one are 0.1 to 0.4 s late, some more, and no browser says how much.
+
+- Whoever wants it presses a button on a page that may use a microphone. `POST /api/light-shows/measure` has every device beep three times, one after the other, 1.5 s apart: a tone that rises from 1200 to 4800 Hz in 0.12 s, without its delay and always equally loud (`beeps.js`).
+- The page finds the beeps in what the microphone hears by comparing it with that tone. The first one that is nearly as loud as the loudest counts, since an echo comes later. With two of three that agree to within 10 ms the device was heard; otherwise it keeps what it has, and the page names it.
+- **Delay:** how long the sound takes through the microphone nobody knows, but it is the same for all. So the quickest device gets 0, and the others what they are later. That is why at least one should have a loudspeaker of its own or on a wire: if all are late, all are late together, and are to be set by hand against the lights.
+- **Volume:** the louder ones are turned down until all are as loud where the microphone is, but never to less than a quarter, or one weak telephone would silence the hi-fi. The device that listens is left out, for it stands right beside its own microphone.
+- The tests have made-up rooms with noise and echoes: there each delay is right to within 5 ms (`tests/light-show-music.test.js`). In a real room it was not tried yet.

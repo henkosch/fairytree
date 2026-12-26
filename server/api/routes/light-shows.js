@@ -26,8 +26,8 @@ export async function lightShows(app, { home, state }) {
     else listeners.hear(body);
     return { received_s, sent_s: now() };
   });
-  app.post('/light-shows/delays', async ({ body: { delays } }) => {
-    home.lightShows.listeners.setDelays(delays);
+  app.post('/light-shows/listeners', async ({ body: { listeners } }) => {
+    home.lightShows.listeners.set(listeners);
     return { ok: true };
   });
   app.post('/light-shows/measure', async () => home.lightShows.listeners.measure());

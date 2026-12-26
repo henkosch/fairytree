@@ -29,7 +29,12 @@ const PATIENCE_MS = 5000; // for an answer with single messages
 
 const seconds = () => performance.now() / 1000;
 /** Whose each kind of message is. */
-const TOPICS = { [KINDS.picture]: 'pictures', [KINDS.end]: 'pictures', [KINDS.sound]: 'sound', [KINDS.heard]: 'heard' };
+const TOPICS = {
+  [KINDS.picture]: 'pictures', [KINDS.end]: 'pictures', [KINDS.sound]: 'sound', [KINDS.heard]: 'heard',
+  [KINDS.lightShow]: 'light_show',
+};
+/** Of these another one comes at once, as long as there is something in them. */
+const IN_A_ROW = [KINDS.sound, KINDS.heard];
 /** Told in place of a message: for now nothing can come, whatever there is; and that it can, to whoever comes later than
  * others. */
 export const LOST = { isLost: true };
@@ -55,7 +60,7 @@ function openPaceWatch() {
 }
 
 /** `of(path)` is the whole address of a request, with the tree in it. Returns watch(topic, see): the topic is 'pictures',
- * 'heard' or 'sound', and see(message) gets its messages (shared/messages.js), pictures evenly and all in order, or LOST or
+ * 'heard', 'sound' or 'light_show', and see(message) gets its messages (shared/messages.js), pictures evenly and all in order, or LOST or
  * OPEN. That returns what ends it. */
 export function openPageStream({ of }) {
   const watchers = new Map(); // topic -> those that see it
@@ -162,7 +167,7 @@ export function openPageStream({ of }) {
       arrive(mine);
       const news = messages.filter(({ kind }) => kind !== KINDS.alive);
       for (const message of news) tell(TOPICS[message.kind], message);
-      return news.some(({ kind, bytes }) => kind === KINDS.picture || (kind !== KINDS.end && bytes.length > 2));
+      return news.some(({ kind, bytes }) => kind === KINDS.picture || (IN_A_ROW.includes(kind) && bytes.length > 2));
     }
     async function run() {
       while (!stopping.signal.aborted) {

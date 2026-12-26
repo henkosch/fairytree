@@ -10,6 +10,8 @@ export default {
   on_tree_now: 'Jetzt am Baum: {title}',
   tree_tries_code: 'Gerade probiert jemand am Baum Code aus',
   tree_plays_other: 'Gerade steuert ein anderes Programm den Baum ({from}).',
+  light_show_soon: 'Die Lichtshow „{name}“ beginnt gleich.',
+  light_show_plays: 'Der Baum spielt die Lichtshow „{name}“.',
   tree_follows_music: 'Der Baum bewegt sich zu dem, was ein anderes Telefon oder ein anderer Computer hört',
   microphone: 'Was das Mikrofon hört: zu seinen Einstellungen',
   tree_your_code: 'Dein Code läuft am echten Baum',

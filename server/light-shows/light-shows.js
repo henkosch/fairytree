@@ -109,6 +109,9 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     const until = clock() + LOADS_S;
     while (isWanted() && !listeners.areReady(key) && clock() < until) await sleep(LOOK_MS);
   }
+  function needCalm({ flashes_at }) {
+    if (flashes_at !== null && !mayFlash()) throw new Refused(403, 'flashing', { at_s: flashes_at });
+  }
   async function prepare(mine, { id, project }) {
     const isWanted = () => current === mine;
     const goOn = () => need(isWanted(), 409, 'changed meanwhile');
@@ -119,7 +122,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
         making: () => log(`making the pictures of the light show ${id} for tree ${tree.id}`),
       });
       goOn();
-      if (made.flashes_at !== null && !mayFlash()) throw new Refused(403, 'flashing', { at_s: made.flashes_at });
+      needCalm(made);
       pictures.set(tree, made);
     }
     if (mine.song) {
@@ -130,7 +133,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     }
     // Somebody may have forbidden flashing, or measured the tree, while the song was loaded.
     for (const [tree, { leds, flashes_at }] of pictures) {
-      need(flashes_at === null || mayFlash(), 403, 'flashing');
+      needCalm({ flashes_at });
       const now_leds = (tree.layout() ?? livingRoom).strings.map(({ points }) => points.length);
       need(String(leds) === String(now_leds), 409, 'changed meanwhile');
     }
@@ -191,7 +194,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     listeners: {
       hear: listeners.hear,
       leave: listeners.leave,
-      setDelays: listeners.setDelays,
+      set: listeners.set,
       measure() {
         need(!current, 409, 'playing');
         return listeners.measure();

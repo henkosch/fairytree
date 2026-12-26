@@ -85,8 +85,10 @@ function scenesOf(list, about) {
   }
   const scenes = list.map((scene, i) => sceneOf(scene, `scenes[${i}]`, about));
   if (scenes[0].at !== 0) throw new Mistake('scenes[0].at', 'the first scene has to begin at 0');
+  scenes.slice(1).forEach(({ at }, i) => {
+    if (at <= scenes[i].at) throw new Mistake(`scenes[${i + 1}].at`, `it has to begin after the one before, which begins at ${scenes[i].at}`);
+  });
   scenes.forEach(({ at, melt_s }, i) => {
-    if (i > 0 && at <= scenes[i - 1].at) throw new Mistake(`scenes[${i}].at`, `it has to begin after the one before, which begins at ${scenes[i - 1].at}`);
     const lasts_s = (scenes[i + 1]?.at ?? about.seconds) - at;
     if (lasts_s <= 0) throw new Mistake(`scenes[${i}].at`, `the show is over at ${about.seconds}`);
     if (melt_s > lasts_s) throw new Mistake(`scenes[${i}].melt_s`, `the scene is only ${Number(lasts_s.toFixed(3))} seconds long`);

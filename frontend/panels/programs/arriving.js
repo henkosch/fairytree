@@ -9,6 +9,7 @@ const WHY = {
   code: 'programs.code',
   measuring: 'programs.measuring',
   moment: 'programs.moment',
+  'light show': 'programs.light_show',
 };
 const TROUBLE = { 'port taken': 'programs.port_taken', flood: 'programs.flood', failed: 'programs.failed' };
 /** These last until the program stops for a moment, or somebody says otherwise. */

@@ -4,7 +4,7 @@
 
 This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Effects that move to music](#effects-that-move-to-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Effects that move to music](#effects-that-move-to-music) · [Other light programs](#other-light-programs) · [Light shows](#light-shows) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -237,6 +237,10 @@ With a phone this was tried by way of Home Assistant Link on a real tree. If som
 ## Other light programs
 
 LedFx, xLights and others can play on the tree, too. With LedFx the lights follow your music. Switch it on under **Settings → Other light programs**; the page there says what to enter in the other program. While pictures come from there they cover your effect, and when they stop, it comes back by itself. If somebody chooses an effect on the page meanwhile, that is what the tree shows. Step by step: [Other light programs](programs.md).
+
+## Light shows
+
+A light show is written to one song: every scene has its moment, and phones and computers play the music. **My effects → To one song** lists those you have, starts them, and lets this device play the music. How to make one, and what to do if a loudspeaker is late: [Light shows](light-shows.md).
 
 ## Sharing and video
 

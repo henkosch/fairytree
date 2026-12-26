@@ -5,16 +5,18 @@ import { find } from '../../effects/engine/catalogue/catalogue.js';
 import { NEW } from '../../effects/engine/catalogue/recipes.js';
 import { byId, label, turnInto } from '../ui/dom.js';
 import { t } from '../ui/i18n.js';
-import { titleOf, treeName } from '../ui/names.js';
+import { spoken, titleOf, treeName } from '../ui/names.js';
 import { nameOf } from './show.js';
+
+const ABOUT_LIGHT_SHOW = { making: 'ui.light_show_soon', loading: 'ui.light_show_soon', playing: 'ui.light_show_plays' };
 
 /** Whether there is a real tree, and it has said how it is: on the way to another one nobody has yet. */
 export const isKnown = realTree => !!realTree.state && realTree.plays();
 /** What the real tree shows, as far as that is a show. */
 export function shownOn(realTree) {
   if (!isKnown(realTree)) return null;
-  const { live, received, show } = realTree.state;
-  return live || received?.shown ? null : show.id;
+  const { live, received, light_show, show } = realTree.state;
+  return live || received?.shown || light_show?.phase === 'playing' ? null : show.id;
 }
 
 /** `codeOnTree()` says whether code written on this page is on the real tree: 'this' that is open, or that
@@ -30,6 +32,7 @@ export function openTitle({ view, realTree, picture, current, screenOwner, sound
     if (code) return t(code === 'this' && guest && !guest.passing ? 'ui.tree_shows_this' : 'ui.tree_your_code');
     if (isKnown(realTree) && state.live) return t('ui.tree_tries_code');
     if (isKnown(realTree) && state.received?.shown) return t('ui.tree_plays_other', { from: state.received.from });
+    if (isKnown(realTree) && state.light_show) return t(ABOUT_LIGHT_SHOW[state.light_show.phase], { name: spoken(state.light_show.name) });
     const shown = shownOn(realTree);
     if (isKnown(realTree) && (guest || shown !== current.show.id)) {
       return shown === null ? t('ui.tree_dark') : t('ui.on_tree_now', { title: titleOf(shown) });

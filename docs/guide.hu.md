@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület használatát mutatja be. Hogy mit tud a program, és mit nem, az röviden a [Mit tud a program?](features.hu.md) oldalon olvasható. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó effektek](#zenére-mozgó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó effektek](#zenére-mozgó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Fényműsorok](#fényműsorok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -237,6 +237,10 @@ Telefonnal, a Home Assistant Linken át, valódi fán már kipróbáltuk. Ha ná
 ## Más fényprogramok
 
 A LedFx, az xLights és más programok is vezérelhetik a fát. A LedFx-szel a zenére mozognak a fények. A **Beállítások → Más fényprogramok** oldalon kapcsolható be, és ott látod azt is, mit kell beírni a másik programba. Amíg onnan képek érkeznek, azok látszanak az effekted helyett, és ha leállnak, az effekt magától visszatér. Ha közben valaki az oldalon effektet választ, az kerül a fára. Lépésről lépésre: [Más fényprogramok](programs.hu.md).
+
+## Fényműsorok
+
+A fényműsort egy zenére írják: minden jelenetnek megvan a maga pillanata, a zene pedig telefonokon és számítógépeken szól. A **Saját effektjeim → Egy zenére írva** oldal felsorolja a meglévőket, ott indíthatók, és ott kapcsolható be, hogy ezen a készüléken is szóljon a zene. Hogyan készül egy ilyen, és mi a teendő, ha késik egy hangszóró: [Fényműsorok](light-shows.hu.md).
 
 ## Megosztás és videó
 

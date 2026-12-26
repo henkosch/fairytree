@@ -1,0 +1,46 @@
+# Light shows
+
+[Magyar változat](light-shows.hu.md)
+
+A light show is written to one song: every scene has its moment in the music. The tree plays it to within a thirtieth of a second, always the same, and phones, tablets and computers play the song, as many of them at once as you like.
+
+**How far this was tried:** with made-up strings, and with pages on one computer. With real phones, wireless loudspeakers and in a real room nobody has tried it yet. If you do, please [tell us how it went](https://github.com/henkosch/fairytree/issues/new/choose).
+
+## What you need
+
+A folder for each show, in the folder `shows` of the [data folder](install.md#updates-backups-and-your-files): its name is that of the show, and in it are
+
+- `show.json`, a small text file that says which effect is seen from when on, and
+- the song, best as an mp3.
+
+There is no editor for it on the page yet. The file is simple enough for an AI to write: give it [the description of the format](contracts/light-shows.md), the song's moments that matter to you, and tell it what you would like to see. Look at the result, say what should be different, and let it try again. If you have the program's own folder on your computer, the AI can check its work there itself, and look at it as a picture.
+
+Only use music that you may use. In your own living room that is nobody's business, but a film of it on the internet is.
+
+## Play it
+
+**My effects → To one song** lists all shows. **Play** starts one. The first time its pictures have to be made for your tree, and that can take a minute or two; they are made again if you change the show or measure the tree anew. If there is a mistake in the file, the list says where.
+
+It covers what is on, and afterwards the tree goes on with that. Whatever you choose meanwhile ends the show.
+
+If you chose never to play flashing effects, a show that flashes is not played, and the page says at which second it would.
+
+## The music
+
+On every device that is to play the music, open the same page and press **Play the music here**. Then start the show anywhere: they all begin together. One that comes later comes in at the right place.
+
+- Keep the page open and the screen on. A phone that goes dark falls silent, and over plain http the page cannot keep it on.
+- Bluetooth loudspeakers are connected to the phone or computer as usual.
+
+## If the loudspeakers are not together
+
+Loudspeakers on a wire are together by themselves. Wireless ones are often late, and then you hear an echo. For each device the page has two sliders, and you can set all of them from one place:
+
+- **Late by:** so much earlier the device begins. Move it until the echo is gone.
+- **Volume:** so that none drowns the others.
+
+Each device remembers both.
+
+**The page can measure both, too.** Lay a phone where you usually listen, turn the devices to their usual volume, and press **Measure delay and volume** there. They beep one after the other, and the phone listens. The quickest counts as on time, so at least one of them should play through a loudspeaker of its own or on a wire. For the microphone the page has to be open over https, as for [effects that move to music](guide.md#effects-that-move-to-music); without that the sliders remain.
+
+If all of them play equally late, there is no echo, but the music comes behind the lights: then give every one of them the same delay by hand.

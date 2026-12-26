@@ -50,7 +50,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/real-tree.js` | the real tree that the page is about: the connection to it, what it last said, the way to another tree of the home |
 | `shell/picture.js` | which tree the picture shows, and how it looks |
 | `shell/current-show.js` | what plays here: choosing, tuning and saving it, following the real tree. `shell/show.js` says what a show is, `shell/flash-guard.js` whether one may play where nothing may flash |
-| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because another light program plays on it |
+| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because another light program or a light show plays on it |
 | `shell/sound.js` | what the effect on the screen moves to, if it moves to sound: the microphone of this page, or what the real tree hears (`view.hear`) |
 | `shell/microphone-sign.js` | the button on the picture with the tiny meter: there while the tree follows a microphone device or this page listens, and it leads to the choice of the microphone |
 | `shell/screen-owner.js` | who has the screen instead of the current show |

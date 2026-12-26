@@ -1,0 +1,32 @@
+/* Shows written to a song: read only while that panel is open. */
+.tool .light-shows {
+  padding: 0;
+  list-style: none;
+}
+.light-show .row {
+  grid-column: 1/-1;
+  margin-top: 6px;
+}
+.light-show[data-plays='true'] {
+  border-color: var(--gold);
+}
+.light-show .wrong {
+  grid-column: 1/-1;
+  color: var(--warn);
+  overflow-wrap: anywhere;
+}
+.listener {
+  display: block;
+}
+.listener .slider {
+  margin: 6px 0 0;
+}
+.tool .listeners {
+  margin-bottom: 18px;
+}
+.tool .light-shows ~ .says {
+  margin: 12px 0;
+}
+.light-shows + .line {
+  color: var(--warn);
+}

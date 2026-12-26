@@ -24,4 +24,7 @@ export default {
   copied: 'Kopiert: „{name}“.',
   removed: 'Gelöscht: „{name}“.',
   removed_plays: 'Gelöscht: „{name}“. Der Effekt läuft weiter, bis du etwas anderes auswählst.',
+  shows: 'Lichtshows',
+  light_shows: 'Zu einem Lied',
+  light_shows_what: 'Der Baum spielt eine Show, die zu einem Lied geschrieben ist; die Musik kommt aus Handys und Computern.',
 };

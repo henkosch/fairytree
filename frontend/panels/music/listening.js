@@ -11,6 +11,7 @@ import { strengthsOfPage } from '../../../effects/engine/hearing/meter-scale.js'
 import { openLateness } from '../../../shared/lateness.js';
 import { announcer } from '../../data/announcer.js';
 import { memory } from '../../data/storage.js';
+import { openStayAwake } from '../../ui/stay-awake.js';
 import { openMeterFeed } from './meter-feed.js';
 import { openMicrophone } from './microphone.js';
 import { openSoundFeed } from './sound-feed.js';
@@ -38,7 +39,7 @@ function openListening(page) {
   let ending = null; // while it is on or asked for: `ending.abort()` lets go of the microphone
   let hearing = null;
   let feed = null; // to the real tree
-  let awake = null; // keeps the screen of a phone from going dark
+  const awake = openStayAwake(); // a phone that goes dark hears nothing any more
   const listeners = announcer();
 
   const keep = () => memory.set({ music: { sensitivity, microphone } });
@@ -89,8 +90,7 @@ function openListening(page) {
     ending.abort();
     ending = hearing = null;
     leaveTree();
-    awake?.release().catch(() => {});
-    awake = null;
+    awake.stop();
     phase = 'off';
     note = why;
     page.sound.listenWith(null);
@@ -119,22 +119,9 @@ function openListening(page) {
     }
     if (mine !== ending) return;
     phase = 'on';
-    stayAwake();
+    awake.start();
     listeners.tell();
   }
-  /** A phone that goes dark hears nothing any more. */
-  async function stayAwake() {
-    try {
-      const lock = await navigator.wakeLock.request('screen');
-      if (phase === 'on') awake = lock;
-      else lock.release();
-    } catch (e) {
-      /* then the person has to keep it on */
-    }
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (phase === 'on' && !document.hidden) stayAwake();
-  });
   addEventListener('pagehide', () => stop());
 
   return {

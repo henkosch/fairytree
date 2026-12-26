@@ -33,6 +33,9 @@
  *                      address, bands }]), whoever speaks (effects/engine/hearing/device-ear.js), or see(null) while
  *                      there is no
  *                      connection for it. Returns what ends it; there with a server
+ *   lightShows         shows written to a song: list(), play(id), stop(), song(id), the file; watch(see), what the server
+ *                      says of them and of the devices that play the music; and for those announce(how), set(listeners)
+ *                      and measure(), see api/light-shows; there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
  *                      api/settings-backup; or null
@@ -49,17 +52,20 @@
  */
 import { setOwn } from '../../effects/engine/catalogue/catalogue.js';
 import { guarded } from './announcer.js';
-import { about, ask, post } from './ask.js';
+import { PATIENCE_MS, about, ask, post } from './ask.js';
 import { inBrowser } from './in-browser.js';
 import { openLastState } from './last-state.js';
 import { ownShows } from './own-shows.js';
 import { liveRequests } from './live-requests.js';
+import { lightShowRequests } from './light-show-requests.js';
 import { LOST, OPEN, openPageStream } from './page-stream.js';
 import { scanRequests } from './scan-requests.js';
 
 const POLL_MS = 3000; // pause between two questions
 const AGAIN_MS = 1000; // until the next try without one
 const JUST_AFTER_MS = 200;
+/** What goes to all trees, if all of them are meant; the choice of a show does, too. */
+const TO_ALL = ['lights', 'moment', 'light-shows/play'];
 const ALL_ANEW_MS = 60000; // for other settings everywhere: all lights are asked, and some take their time
 
 /** Our own address, and those of forks: files on GitHub Pages have no server behind them. */
@@ -137,6 +143,7 @@ function onServer(first, { tree, all = false, signal }) {
     scan: true,
     timetable: true,
     clips: true,
+    lightShows: isPlayedHere,
     // Home Assistant has asked already who it is, and here is no other way in.
     password: first.home_assistant !== 'only',
   };
@@ -202,10 +209,10 @@ function onServer(first, { tree, all = false, signal }) {
   }
   /** Any other change. Resolves to the server's answer. That counts as the
    * newest: a question asked after it may have overtaken it on the way. */
-  async function change(path, body) {
+  async function change(path, body, patience = null) {
     const { turn } = said;
     try {
-      const answer = await post((['lights', 'moment'].includes(path) ? toAll : of)(path), body);
+      const answer = await post((TO_ALL.includes(path) ? toAll : of)(path), body, patience ?? PATIENCE_MS);
       hear(answer, said.nextNumber(), turn);
       return answer.body;
     } catch (e) {
@@ -301,6 +308,7 @@ function onServer(first, { tree, all = false, signal }) {
     watchPictures: see => watchStream('pictures', message => message !== LOST && see(message)),
     watchHeard: see => watchStream('heard', message => message !== LOST && message !== OPEN && see(heardIn(message))),
     watchSound: see => watchStream('sound', message => see(message === LOST ? null : devicesIn(message))),
+    lightShows: lightShowRequests({ change, watchStream }),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await post(of('mqtt'), settings)).body,

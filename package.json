@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "check": "node tools/check.js",
     "sheet": "node tools/sheet.js",
+    "light-show": "node tools/light-show.js",
     "record": "node tools/record.js",
     "clips": "node tools/record-clips.js",
     "banner": "node tools/banner.js",

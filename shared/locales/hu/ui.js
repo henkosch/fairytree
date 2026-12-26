@@ -10,6 +10,8 @@ export default {
   on_tree_now: 'A fán most: {title}',
   tree_tries_code: 'Valaki kódot próbál a fán',
   tree_plays_other: 'A fát most egy másik program vezérli ({from}).',
+  light_show_soon: 'Hamarosan kezdődik a(z) „{name}” fényműsor.',
+  light_show_plays: 'A fán a(z) „{name}” fényműsor megy.',
   tree_follows_music: 'A fa arra mozog, amit egy másik telefon vagy számítógép hall',
   microphone: 'Amit a mikrofon hall: a mikrofon beállításai',
   tree_your_code: 'A valódi fán a te kódod megy',

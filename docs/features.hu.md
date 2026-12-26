@@ -72,6 +72,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - A 3D-s fa azt is mutatja, amit a mikrofonos eszköz vagy egy másik fényprogram játszik a valódi fán.
 - A LedFx, az xLights és más fényprogramok DDP-n keresztül vezérelhetik a fát (*csak szimulálva*). Alapból ki van kapcsolva. [Így működik](programs.hu.md)
 - Ha a másik program leáll, magától visszatér az effekted.
+- **Fényműsorok:** a fa egy zenére írt műsort játszik, minden jelenetet a maga pillanatában, a zene pedig egyszerre szól telefonokon, tableteken és számítógépeken, akárhányon. Mindegyiknek lehet más a hangereje, és kezdhet korábban, mert a vezeték nélküli hangszórók késnek; ezt az oldal csippanásokkal be is tudja mérni. A műsor egy kis szövegfájl, amelyet egy MI is meg tud írni (*csak szimulálva*). [Így működik](light-shows.hu.md)
 
 ## Saját effekt programozás nélkül
 
@@ -197,7 +198,7 @@ Valódi füzéren csak a Goveet próbáltuk ki, két H80C4 füzérrel. A többi 
 - Nem lehet kézzel beállítani egyetlen égő színét, és a Home Assistantban sincs színválasztó a fához: a színek az effektekhez tartoznak.
 - RGBW égőket Art-Neten, DDP-n és E1.31-en, illetve a Raspberry Pi-re kötve nem tud vezérelni: ott minden égő csak pirosat, zöldet és kéket kap.
 - Olvasható szöveget, fényképet vagy videót nem tud megjeleníteni a fán.
-- Zenét nem játszik le, és nem lehet benne egy adott számhoz műsort rajzolni; az xLights ezt tudja, és a fán is le tudja játszani.
+- Nincs benne szerkesztő a zenére írt [fényműsorokhoz](light-shows.hu.md): ezek szövegfájlként készülnek. Az xLightsban van ilyen, és a fán is le tudja játszani.
 - Egy fa egyszerre csak egy mikrofont követ.
 - Az időzítés a hét napjait és az órát ismeri, a dátumot és a napnyugtát nem; a Home Assistant automatizmusai igen.
 - Egyetlen közös jelszava van, felhasználók és külön jogok nincsenek.

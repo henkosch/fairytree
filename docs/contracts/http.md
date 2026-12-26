@@ -51,11 +51,12 @@ The page asks for it every three seconds. What each field means is in the [descr
 
 ## What comes by itself
 
-Three things are worth showing only at the moment they happen. The page asks for them once, and they come piece by piece: `GET /api/stream?what=pictures,heard,sound`.
+Four things are worth showing only at the moment they happen. The page asks for them once, and they come piece by piece: `GET /api/stream?what=pictures,heard,sound,light_show`.
 
-- **`pictures`:** those of another light program can be drawn by nobody else. So the 3D tree gets them from the server, as the players of the tree do (`server/inputs/picture-stream.js`).
+- **`pictures`:** those of another light program can be drawn by nobody else, and those of a light show are finished already. So the 3D tree gets them from the server, as the players of the tree do (`server/inputs/picture-stream.js`).
 - **`heard`:** what the effect on the tree moves to, if it moves to sound and a microphone listens for it: the pieces the players get, too ([music.md](music.md#a-piece-of-sound)), 20 times a second and at once at a beat. The page draws. Each message has the last 0.2 s, more than is new: whoever is slow does not get all of them. An empty list says that nobody listens any more.
 - **`sound`:** what the microphone devices say, for [the meters](music.md#the-meter) (`server/inputs/sound-meter.js`), 20 times a second, `bands` being the 16 bytes of the packets, each the strongest since the last message. It is the home's, whatever tree is named. The port is opened for it, also if no tree follows a device, and closed when the last page has stopped looking; a page that asks for `one` after the other counts for five seconds. All rules of the [port](music.md#a-separate-microphone-device) hold, and nothing is kept but which devices were heard.
+- **`light_show`:** which light show plays and from when on, and which devices play its music, whenever something of that is new ([light-shows.md](light-shows.md#what-the-devices-are-told)). It is the home's, too.
 
 How it goes (`server/lib/message-stream.js`, `shared/messages.js`, `frontend/data/page-stream.js`):
 

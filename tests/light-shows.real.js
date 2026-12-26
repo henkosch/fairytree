@@ -85,7 +85,7 @@ test('the list has all of them, and says what is wrong with one', HOW, async () 
 });
 
 test('the lights get picture for picture what is in the file, both strings the same one, and then what was on', HOW, async () => {
-  const { show: before } = await home.state();
+  const { show: wasOn } = await home.state();
   for (const lamp of lamps) lamp.frames.length = 0;
   const { status, light_show } = await home.post('light-shows/play', { id: 'two-scenes' });
   assert.deepEqual([status, light_show], [200, { id: 'two-scenes', name: TWO_SCENES.name, phase: 'playing' }]);
@@ -115,7 +115,7 @@ test('the lights get picture for picture what is in the file, both strings the s
     return same ? Math.abs(same.at - at) : 0;
   });
   assert.ok(apart.toSorted((a, b) => a - b)[Math.floor(0.9 * apart.length)] < 40, 'the strings are in step');
-  assert.deepEqual((await home.state()).show, before);
+  assert.deepEqual((await home.state()).show, wasOn);
 });
 
 test('whatever somebody chooses ends it, and so does stopping', HOW, async () => {
@@ -171,11 +171,11 @@ test('a device gets the song, the time and the moment when it begins', HOW, asyn
   await home.post('light-shows/stop', {});
   await eventually('it is told that it is over', () => messages.at(-1).show === null);
 
-  await home.post('light-shows/delays', { delays: [{ id: 'kitchen', delay_s: 0.25 }] });
+  await home.post('light-shows/listeners', { listeners: [{ id: 'kitchen', delay_s: 0.25 }] });
   const [kitchen] = (await eventually('it is told its delay', () => messages.find(one => one.listeners[0]?.wanted))).listeners;
-  assert.deepEqual([kitchen.delay_s, kitchen.wanted.delay_s], [0.25, 0.25]);
+  assert.deepEqual([kitchen.delay_s, kitchen.wanted.delay_s, kitchen.volume], [0.25, 0.25, 1]);
   const beeping = await home.post('light-shows/measure', {});
-  assert.deepEqual(beeping.order, ['kitchen', 'kitchen']);
+  assert.deepEqual(beeping.order, ['kitchen', 'kitchen', 'kitchen']);
   await home.post('light-shows/listener', { id: 'kitchen', over: true });
   await eventually('it is gone', () => !messages.at(-1).listeners.length);
   leaving.abort();

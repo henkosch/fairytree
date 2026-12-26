@@ -1,0 +1,222 @@
+/* A light show from its text to its pictures: what is wrong in a show.json is said with its place, the pictures are the
+ * same every time, and they are made anew when something in them has changed. Then on a tree, with a clock of its own. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { after } from 'node:test';
+import { drawLightShow } from '../player/drawing/light-show.js';
+import { finishedPictures } from '../server/light-shows/finished.js';
+import { openListeners } from '../server/light-shows/listeners.js';
+import { openLightShowOnTree } from '../server/light-shows/on-tree.js';
+import { readProject } from '../server/light-shows/project.js';
+import { find } from '../server/shows/catalogue.js';
+import { treeOf } from '../tools/lib/measure.js';
+
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'light-shows-'));
+after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
+
+const read = show => readProject(typeof show === 'string' ? show : JSON.stringify(show), { id: 'evening', find, codeOf: () => null });
+const good = { seconds: 10, scenes: [{ at: 0, effect: 'aurora' }, { at: 5, effect: 'sea' }] };
+/** The good one with other scenes, or another word. */
+const scenes = (...list) => ({ ...good, scenes: list });
+const first = more => scenes({ at: 0, effect: 'aurora', ...more });
+
+test('a mistake is said with its place', () => {
+  const wrong = [
+    ['{ "seconds": 5, }', 'show.json'],
+    ['[]', 'show.json'],
+    [{ ...good, secnds: 5 }, 'secnds'],
+    [{ scenes: good.scenes }, 'seconds'],
+    [{ ...good, seconds: 5000 }, 'seconds'],
+    [{ ...good, music: '../song.mp3' }, 'music'],
+    [{ ...good, music: 'song.exe' }, 'music'],
+    [{ ...good, name: { fr: 'Soir' } }, 'name.fr'],
+    [{ ...good, opening_s: -1 }, 'opening_s'],
+    [{ ...good, scenes: {} }, 'scenes'],
+    [scenes(), 'scenes'],
+    [scenes({ at: 1, effect: 'sea' }), 'scenes[0].at'],
+    [first({ melt: 1 }), 'scenes[0].melt'],
+    [first({ melt_s: 11 }), 'scenes[0].melt_s'],
+    [first({ effect: 'no_such' }), 'scenes[0].effect'],
+    [first({ effect: 7 }), 'scenes[0].effect'],
+    [scenes({ at: 0 }), 'scenes[0].effect'],
+    [first({ sound: 'music' }), 'scenes[0].sound'],
+    [first({ sound: 'loud' }), 'scenes[0].sound'],
+    [first({ settings: { no_such: 1 } }), 'scenes[0].settings.no_such'],
+    [scenes(...good.scenes, { at: 5, effect: null }), 'scenes[2].at'],
+    [scenes(...good.scenes, { at: 10, effect: null }), 'scenes[2].at'],
+  ];
+  for (const [show, place] of wrong) {
+    assert.throws(() => read(show), ({ status, message, more }) => {
+      assert.deepEqual([status, message, more.place], [422, 'mistake', place], more.what);
+      assert.ok(more.what.length > 10);
+      return true;
+    }, `${JSON.stringify(show)} is taken for good`);
+  }
+});
+
+test('what may be left out is there afterwards', () => {
+  const { name, music, opening_s, ending_s, scenes: [scene, dark] } = read(scenes({ at: 0, effect: 'bass_drop_music' }, { at: 4, effect: null }));
+  assert.deepEqual([name, music, opening_s, ending_s], [{ en: 'evening' }, null, 0, 1]);
+  assert.deepEqual([scene.effect, scene.second, scene.melt_s, scene.sound], ['bass_drop_music', 0, 0, null]);
+  assert.deepEqual([dark.effect, dark.code, dark.sound], [null, null, null]);
+  const heard = read({ ...good, music: 'My song (1).mp3', scenes: [{ at: 0, effect: 'bass_drop_music' }, { at: 2, effect: 'bass_drop_music', sound: 'silence' }, { at: 4, effect: 'sea' }] });
+  assert.deepEqual(heard.scenes.map(({ sound }) => sound), ['music', 'silence', null]);
+  assert.deepEqual(read({ ...good, name: { hu: 'Este' } }).name, { hu: 'Este' });
+});
+
+const layout = treeOf('1x40');
+const SIZE = 3 * 40;
+const drawn = async (show, tree = layout) => {
+  const { rgb, ...more } = await drawLightShow({ ...show, sounds: {} }, tree);
+  return { ...more, rgb: Buffer.from(rgb, 'base64') };
+};
+const pictureOf = ({ rgb }, second) => rgb.subarray(Math.round(second * 30) * SIZE, (Math.round(second * 30) + 1) * SIZE);
+const light = bytes => bytes.reduce((a, b) => a + b, 0);
+
+test('the pictures: always the same bytes, cut or melted from one scene into the next', async () => {
+  const project = read({
+    seconds: 6, opening_s: 1, ending_s: 1,
+    scenes: [{ at: 0, effect: 'aurora', second: 10 }, { at: 2, melt_s: 1, effect: 'sea', second: 5 }, { at: 4, effect: null }, { at: 4.5, effect: 'sea', second: 50 }],
+  });
+  const one = await drawn(project), two = await drawn(project);
+  assert.ok(one.rgb.equals(two.rgb));
+  assert.deepEqual([one.leds, one.count, one.rgb.length], [[40], 180, 180 * SIZE]);
+  // A scene alone shows what it looks like by itself.
+  const alone = async (effect, second) => (await drawn(read({ seconds: 6, ending_s: 0, scenes: [{ at: 0, effect, second }] })));
+  const [aurora, sea] = [await alone('aurora', 10), await alone('sea', 5)];
+  assert.equal(light(pictureOf(one, 0)), 0);
+  assert.ok(pictureOf(one, 1.5).equals(pictureOf(aurora, 1.5)));
+  assert.ok(pictureOf(one, 3.5).equals(pictureOf(sea, 1.5)));
+  const [from, to, between] = [pictureOf(aurora, 2.5), pictureOf(sea, 0.5), pictureOf(one, 2.5)];
+  for (const [i, value] of between.entries()) assert.ok(Math.abs(value - (from[i] + to[i]) / 2) <= 1);
+  assert.equal(light(pictureOf(one, 4.2)), 0);
+  assert.ok(light(pictureOf(one, 5.9)) < light(pictureOf(one, 5)) / 3, 'it goes back into the dark');
+});
+
+test('finished pictures are kept, and made anew only when something in them has changed', async () => {
+  const folder = path.join(ROOT, 'kept');
+  fs.mkdirSync(folder);
+  let made = 0;
+  const how = { folder, treeId: '1', layout, version: '1', draw: drawLightShow, making: () => made++ };
+  const project = read(good), again = more => finishedPictures(project, { ...how, ...more });
+  const one = await again();
+  assert.ok((await again()).rgb.equals(one.rgb));
+  assert.equal(made, 1);
+  await finishedPictures({ ...project, name: { en: 'Another name' } }, how);
+  assert.equal(made, 1, 'the name is not to be seen');
+  await finishedPictures(read(first({ settings: {}, second: 1 })), how);
+  await again({ version: '2' });
+  await again({ version: '2', layout: treeOf('1x50') });
+  assert.equal(made, 4);
+  await again({ version: '2', layout: treeOf('1x50'), treeId: '2' });
+  assert.equal(made, 5, 'each tree has its own');
+  const file = path.join(folder, 'finished', 'tree-2.pictures');
+  fs.truncateSync(file, 900);
+  await again({ version: '2', layout: treeOf('1x50'), treeId: '2' });
+  assert.equal(made, 6, 'one that is not whole is of no use');
+});
+
+/** A tree with a clock that the test moves on, and what it is told. */
+function openTree(t, { shown = 'sea' } = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const tree = { time: 100, sent: [], ended: [], told: [], over: [], isMeasuring: false, covered: false, mayFlash: true, showChanges: [] };
+  const show = { get: () => ({ id: shown }), start: () => 40, onChange: then => tree.showChanges.push(then) };
+  tree.lightShow = openLightShowOnTree({
+    show, isMeasuring: () => tree.isMeasuring, mayFlash: () => tree.mayFlash, isCovered: () => tree.covered,
+    gently: change => change(), clock: () => tree.time,
+    showPictures: pictures => tree.sent.push(pictures), endPictures: how => tree.ended.push(how), tellPages: told => tree.told.push(told),
+  });
+  tree.pass = seconds => {
+    for (let ms = 0; ms < 1000 * seconds; ms += 50) {
+      tree.time += 0.05;
+      t.mock.timers.tick(50);
+    }
+  };
+  return tree;
+}
+const PICTURES = { leds: [2], count: 90, flashes_at: null, rgb: Buffer.from(Array.from({ length: 90 * 6 }, (_, i) => Math.floor(i / 6) + 1)) };
+
+test('on a tree: every picture once, in time, and it says when it is over', t => {
+  const tree = openTree(t), { lightShow } = tree;
+  assert.ok(lightShow.reserve(why => tree.over.push(why)));
+  const moment = lightShow.inStep(103.123);
+  assert.ok(moment >= 103.123 - 1e-9 && moment < 103.123 + 1 / 30 + 1e-9);
+  assert.ok(Math.abs((moment - 40) * 30 - Math.round((moment - 40) * 30)) < 1e-6, 'in step with the lights');
+  lightShow.begin(PICTURES, { moment, first: 0 });
+  assert.ok(lightShow.isOn());
+  tree.pass(8);
+  // What was sent, by the moment at which it is due.
+  const due = tree.sent.flatMap(({ start, from, parts: [{ rgb }] }) => {
+    const bytes = Buffer.from(rgb, 'base64');
+    return Array.from({ length: bytes.length / 6 }, (_, k) => ({ at: start + (from + k) / 30, value: bytes[6 * k] }));
+  });
+  const seen = due.filter(({ value }) => value > 0);
+  assert.deepEqual(seen.map(({ value }) => value), Array.from({ length: 90 }, (_, k) => k + 1));
+  seen.forEach(({ at }, k) => assert.ok(Math.abs(at - moment - k / 30) < 1e-6));
+  assert.deepEqual(tree.over, ['over']);
+  assert.equal(lightShow.isOn(), false);
+  assert.equal(tree.ended.length, 1);
+});
+
+test('it ends when nothing may flash any more, if it flashes, and whoever chose something is not told twice', t => {
+  const tree = openTree(t), { lightShow } = tree;
+  lightShow.reserve(why => tree.over.push(why));
+  lightShow.begin({ ...PICTURES, flashes_at: 1 }, { moment: lightShow.inStep(103), first: 0 });
+  tree.pass(4);
+  tree.mayFlash = false;
+  lightShow.calm();
+  assert.equal(lightShow.isOn(), false);
+  assert.equal(tree.over.length, 1);
+  lightShow.end('chosen');
+  assert.equal(tree.over.length, 1);
+  tree.isMeasuring = true;
+  assert.equal(lightShow.reserve(() => {}), false);
+});
+
+test('the devices with the music: who is there, and what somebody else has set for them', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let time = 10, changes = 0;
+  const listeners = openListeners({ changed: () => changes++, clock: () => time });
+  const pass = seconds => {
+    for (let i = 0; i < seconds; i++) {
+      time++;
+      t.mock.timers.tick(1000);
+    }
+  };
+  const settings = () => listeners.state().listeners.map(({ id, delay_s, volume }) => [id, delay_s, volume]);
+  assert.ok(listeners.areReady('song'));
+  listeners.hear({ id: 'a', name: 'A', delay_s: 0.1 });
+  listeners.hear({ id: 'b', name: 'B', ready: 'song' });
+  assert.equal(changes, 2);
+  listeners.hear({ id: 'b', name: 'B', ready: 'song' });
+  assert.equal(changes, 2, 'nothing new');
+  assert.equal(listeners.areReady('song'), false);
+  listeners.hear({ id: 'a', name: 'A', delay_s: 0.1, ready: 'song' });
+  assert.ok(listeners.areReady('song'));
+
+  listeners.set([{ id: 'a', volume: 0.5 }, { id: 'gone', delay_s: 1 }]);
+  assert.deepEqual(settings(), [['a', 0.1, 0.5], ['b', 0, 1]]);
+  // It says what it had before it heard of that.
+  listeners.hear({ id: 'a', name: 'A', delay_s: 0.1, volume: 1 });
+  assert.deepEqual(settings()[0], ['a', 0.1, 0.5]);
+  const { number } = listeners.state().listeners[0].wanted;
+  listeners.hear({ id: 'a', name: 'A', delay_s: 0.3, volume: 0.4, seen: number });
+  assert.deepEqual(settings()[0], ['a', 0.3, 0.4], 'and now it was set there again');
+
+  const { order, starts_s, turn_s } = listeners.measure();
+  assert.deepEqual(order, ['a', 'b', 'a', 'b', 'a', 'b']);
+  assert.throws(() => listeners.measure(), /busy/);
+  assert.ok(starts_s > time && turn_s > 1);
+  for (let i = 0; i < 12; i++) {
+    pass(1);
+    listeners.hear({ id: 'b', name: 'B' });
+  }
+  assert.equal(listeners.isMeasuring(), false);
+  pass(3);
+  assert.deepEqual(settings().map(([id]) => id), ['b'], 'the other has said nothing for long');
+  pass(15);
+  assert.throws(() => listeners.measure(), /nobody listens/);
+  listeners.close();
+});

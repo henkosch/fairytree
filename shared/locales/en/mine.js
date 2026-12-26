@@ -24,4 +24,7 @@ export default {
   copied: 'Copied: “{name}”.',
   removed: 'Deleted: “{name}”.',
   removed_plays: 'Deleted: “{name}”. It plays on until you choose something else.',
+  shows: 'Light shows',
+  light_shows: 'To one song',
+  light_shows_what: 'The tree plays a show written to one song, and phones and computers play the music.',
 };

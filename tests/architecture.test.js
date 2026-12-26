@@ -73,6 +73,7 @@ test('the document has a line for every part', () => {
     'server/home-assistant',
     'server/inputs',
     'server/lib',
+    'server/light-shows',
     'server/playback',
     'server/scan',
     'server/scan/worker',

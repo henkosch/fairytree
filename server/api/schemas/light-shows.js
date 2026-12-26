@@ -7,10 +7,18 @@ const DELAY = {
   type: 'number', minimum: -1, maximum: 5,
   description: 'So many seconds too late the sound comes out of its loudspeaker. It begins that much earlier.',
 };
+const VOLUME = {
+  type: 'number', minimum: 0, maximum: 1,
+  description: 'How loud it plays, 0 to 1 of what the device itself is set to.',
+};
 const NAME = {
   type: 'object',
   description: 'Its name in one or several languages.',
-  properties: { en: { type: 'string' }, hu: { type: 'string' }, de: { type: 'string' } },
+  properties: {
+    en: { type: 'string', description: 'In English.' },
+    hu: { type: 'string', description: 'In Hungarian.' },
+    de: { type: 'string', description: 'In German.' },
+  },
 };
 const json = schema => ({ 'application/json': { schema } });
 const UNKNOWN = refused({
@@ -38,7 +46,10 @@ export const shared = [
           {
             type: 'object',
             required: ['place', 'what'],
-            properties: { place: { type: 'string' }, what: { type: 'string' } },
+            properties: {
+              place: { type: 'string', description: 'Where it is.' },
+              what: { type: 'string', description: 'What is wrong there, in English.' },
+            },
           },
           { type: 'null' },
         ],
@@ -78,15 +89,15 @@ export const shared = [
   {
     $id: 'Beeping',
     type: 'object',
-    description: 'Who beeps when, so that somebody can hear how late each of them is.',
+    description: 'Who beeps when, so that somebody can hear how late and how loud each of them is.',
     required: ['id', 'starts_s', 'turn_s', 'order'],
     properties: {
-      id: { type: 'string' },
+      id: { type: 'string', description: 'Another one each time.' },
       starts_s: { type: 'number', description: 'The moment of the first beep, in seconds on the clock of the server.' },
       turn_s: { type: 'number', description: 'So long after each one comes the next.' },
-      order: { type: 'array', description: 'The devices, in the order in which they beep. Each comes twice.', items: LISTENER },
+      order: { type: 'array', description: 'The devices, in the order in which they beep. Each comes three times.', items: LISTENER },
     },
-    examples: [{ id: 'b2d1', starts_s: 2114.5, turn_s: 1.2, order: ['kitchen', 'phone', 'kitchen', 'phone'] }],
+    examples: [{ id: 'b2d1', starts_s: 2114.5, turn_s: 1.5, order: ['kitchen', 'phone', 'kitchen', 'phone', 'kitchen', 'phone'] }],
   },
 ];
 
@@ -101,7 +112,7 @@ export const requests = {
       200: {
         description: 'In the order of their folders.',
         content: json({
-          type: 'object', required: ['shows'], properties: { shows: { type: 'array', items: { $ref: 'LightShow#' } } },
+          type: 'object', required: ['shows'], properties: { shows: { type: 'array', description: 'All there are.', items: { $ref: 'LightShow#' } } },
         }),
       },
       401: NOT_SIGNED_IN,
@@ -116,7 +127,7 @@ export const requests = {
     querystring: { type: 'object', required: ['id'], properties: { ...TREE, id: SHOW_ID } },
     response: {
       200: {
-        description: 'The file as it is, or a part of it.',
+        description: 'The file as it is, or a part of it. The type is that of the file: an mp3 is `audio/mpeg`.',
         content: { 'audio/mpeg': { schema: { type: 'string', format: 'binary' } } },
       },
       400: refused({ id: 'It is missing, or no name of a folder.' }),
@@ -190,52 +201,57 @@ export const requests = {
         name: { type: 'string', minLength: 1, maxLength: 60, description: 'What people call it.' },
         ready: { type: ['string', 'null'], maxLength: 120, description: 'The key of the song that it has loaded, as the stream says it.' },
         delay_s: DELAY,
+        volume: VOLUME,
         seen: {
           type: 'integer', minimum: 0,
-          description: 'The number of the last change of its delay that it has taken over (`wanted` in the stream).',
+          description: 'The number of the last change from elsewhere that it has taken over (`wanted` in the stream).'
+            + ' Until then that counts, not what the device says.',
         },
         over: { type: 'boolean', description: '`true`: it does not play any more.' },
       },
-      examples: [{ id: 'kitchen', name: 'Kitchen', ready: null, delay_s: 0.12, seen: 0 }],
+      examples: [{ id: 'kitchen', name: 'Kitchen', ready: null, delay_s: 0.12, volume: 1, seen: 0 }],
     },
     response: {
       200: {
         description: 'When the request came, and when this answer went, in seconds on the clock of the server.',
         content: json({
           type: 'object', required: ['received_s', 'sent_s'],
-          properties: { received_s: { type: 'number' }, sent_s: { type: 'number' } },
+          properties: {
+            received_s: { type: 'number', description: 'When the request came.' },
+            sent_s: { type: 'number', description: 'When this answer went.' },
+          },
           examples: [{ received_s: 2114.501, sent_s: 2114.5012 }],
         }),
       },
-      400: refused({ id: 'it is no name.', name: 'it is no name, or too long.', delay_s: 'it is no number in this range.' }),
+      400: refused({ id: 'it is no name.', name: 'it is no name, or too long.', delay_s: 'it is no number in this range.', volume: 'it is no number in this range.' }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,
       429: refused({ 'too many': 'There are 32 already.' }),
       default: REFUSED,
     },
   },
-  'POST /api/light-shows/delays': {
-    operationId: 'setDelays',
+  'POST /api/light-shows/listeners': {
+    operationId: 'setListeners',
     tags: ['Light shows'],
-    summary: 'Sets how late the loudspeakers of some devices are',
-    description: 'Each of them takes it over and remembers it. A device that is not there any more is left out.',
+    summary: 'Sets how late the loudspeakers of some devices are, and how loud they play',
+    description: 'Each of them takes it over and remembers it. What is left out stays as it is. A device that is not there any more is left out.',
     querystring: OF_TREE,
     body: {
       type: 'object',
-      required: ['delays'],
+      required: ['listeners'],
       properties: {
-        delays: {
+        listeners: {
           type: 'array',
-          description: 'For each device its delay.',
+          description: 'For each device what changes.',
           maxItems: 32,
-          items: { type: 'object', required: ['id', 'delay_s'], properties: { id: LISTENER, delay_s: DELAY } },
+          items: { type: 'object', required: ['id'], properties: { id: LISTENER, delay_s: DELAY, volume: VOLUME } },
         },
       },
-      examples: [{ delays: [{ id: 'kitchen', delay_s: 0.18 }] }],
+      examples: [{ listeners: [{ id: 'kitchen', delay_s: 0.18, volume: 0.6 }] }],
     },
     response: {
       200: { description: 'They are told.', $ref: 'Ok#' },
-      400: refused({ delays: 'it is no such list.' }),
+      400: refused({ listeners: 'it is no such list.' }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,
       default: REFUSED,
@@ -245,8 +261,8 @@ export const requests = {
     operationId: 'letDevicesBeep',
     tags: ['Light shows'],
     summary: 'Has the devices beep one after the other',
-    description: 'Whoever asks listens with a microphone, works out how late each of them is, and sets that with ' +
-      '`/api/light-shows/delays`. The server itself hears nothing.',
+    description: 'Whoever asks listens with a microphone, works out how late and how loud each of them is, and sets ' +
+      'that with `/api/light-shows/listeners`. The server itself hears nothing.',
     querystring: OF_TREE,
     body: { type: 'object', examples: [{}] },
     response: {

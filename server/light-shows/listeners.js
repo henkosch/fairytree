@@ -1,8 +1,9 @@
 /* The devices that play the music of a light show: pages that somebody has switched to it (frontend/panels/light-shows/).
- * Each says every few seconds that it is still there, whether it has the song, and how much too late its loudspeaker is.
- * That delay belongs to the device and is kept there. Somebody else may set it, too: the one that has measured it.
+ * Each says every few seconds that it is still there, whether it has the song, how much too late its loudspeaker is, and
+ * how loud it plays. Both belong to the device and are kept there. Somebody else may set them, too: whoever has measured
+ * them, or stands where all of them are heard.
  *
- * To measure it they beep one after the other, each when it is its turn.
+ * To measure them they beep one after the other, each when it is its turn.
  */
 import { randomUUID } from 'node:crypto';
 import { now } from '../../shared/node/clock.js';
@@ -12,13 +13,15 @@ const SILENT_S = 12;                     // whoever has said nothing for so long
 const LOOK_MS = 2000;
 const MOST = 32;
 /** Beeping: when it begins, how long each has, and how often each comes. */
-const SOON_S = 2, TURN_S = 1.2, ROUNDS = 2;
+const SOON_S = 2, TURN_S = 1.5, ROUNDS = 3;
+
+const settingsIn = one => (one ? { delay_s: one.delay_s, volume: one.volume } : {});
 
 /** `changed()` is called when there is something new to tell. */
 export function openListeners({ changed, clock = now }) {
-  /** By their ids: { id, name, ready, delay_s, wanted: { number, delay_s } or null, heard }. */
+  /** By their ids: { id, name, ready, delay_s, volume, wanted: { number, delay_s, volume } or null, heard }. */
   const listeners = new Map();
-  let changes = 0;                       // counts the delays that were set from elsewhere
+  let count = 0;                       // counts what was set from elsewhere
   let measuring = null;                  // { id, starts_s, turn_s, order }
   let timer = null, isOver = null;
 
@@ -30,19 +33,19 @@ export function openListeners({ changed, clock = now }) {
     clearInterval(timer);
     timer = null;
   }
-  const told = ({ id, name, ready, delay_s, wanted }) => ({ id, name, ready, delay_s, wanted });
+  const told = ({ id, name, ready, delay_s, volume, wanted }) => ({ id, name, ready, delay_s, volume, wanted });
 
   return {
     /** For the pages. */
     state: () => ({ listeners: [...listeners.values()].map(told), measuring }),
     count: () => listeners.size,
     /** A device says how it is: `ready` is the key of the song that it has, or null, and `seen` the number of the last
-     * change of its delay it knows. */
-    hear({ id, name, ready = null, delay_s = 0, seen = 0 }) {
+     * change from elsewhere it knows. */
+    hear({ id, name, ready = null, delay_s = 0, volume = 1, seen = 0 }) {
       const before = listeners.get(id) ?? null;
       need(before || listeners.size < MOST, 429, 'too many');
-      const wanted = before?.wanted && before.wanted.number > seen ? before.wanted : null;
-      const next = { id, name, ready, delay_s: wanted?.delay_s ?? delay_s, wanted, heard: clock() };
+      const wanted = before?.wanted && before.wanted.number !== seen ? before.wanted : null;
+      const next = { id, name, ready, delay_s, volume, ...settingsIn(wanted), wanted, heard: clock() };
       listeners.set(id, next);
       timer ??= setInterval(look, LOOK_MS);
       if (!before || JSON.stringify(told(before)) !== JSON.stringify(told(next))) changed();
@@ -52,11 +55,13 @@ export function openListeners({ changed, clock = now }) {
     },
     /** Whether all of them have this song. */
     areReady: song => [...listeners.values()].every(({ ready }) => ready === song),
-    /** Sets the delays of some, [{ id, delay_s }]. Who is not there any more is left out. */
-    setDelays(delays) {
-      for (const { id, delay_s } of delays) {
+    /** Sets the delay or the volume of some, or both: [{ id, delay_s, volume }]. Who is not there any more is left out. */
+    set(changes) {
+      for (const { id, ...change } of changes) {
         const listener = listeners.get(id);
-        if (listener) Object.assign(listener, { delay_s, wanted: { number: ++changes, delay_s } });
+        if (!listener) continue;
+        Object.assign(listener, change);
+        listener.wanted = { number: ++count, ...settingsIn(listener) };
       }
       changed();
     },

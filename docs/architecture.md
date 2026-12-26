@@ -30,7 +30,7 @@ player    player/            watches over the strings; one process per string: u
 lights
 ```
 
-- Page and player draw with the same files, `effects/`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. An effect that moves to sound gets what a microphone hears as well: only these values go around, and while none listens everybody works out the same made-up rhythm ([music.md](contracts/music.md)). Only the pictures of another light program are finished ones; the pages that are open get them, too ([http.md](contracts/http.md#what-comes-by-itself)).
+- Page and player draw with the same files, `effects/`: the time goes in, a colour for each LED comes out. So everybody draws the same picture, and no pictures have to be sent. An effect that moves to sound gets what a microphone hears as well: only these values go around, and while none listens everybody works out the same made-up rhythm ([music.md](contracts/music.md)). Only the pictures of another light program and of a [light show](contracts/light-shows.md) are finished ones; the pages that are open get them, too ([http.md](contracts/http.md#what-comes-by-itself)).
 - The page has no build step. `frontend/`, `effects/` and `shared/` lie side by side in the browser as they do on the disk, so an import means the same file in both. The server gives out these three and nothing else (`server/api/guard.js`), with `frontend/index.html` at the address `/`; all addresses in the page are relative, so it also works below the address that Home Assistant gives it. GitHub Pages gets the same as the online demo (`tools/lib/site.js`).
 - Without a server the page runs alone, in the browser (the online demo). `frontend/data/connection.js` hides which of the two it is.
 - What may hang, or comes from strangers, runs in a process of its own: the player of a string, reading a video, an effect that did not come with the program. Only `player/drawing/effect-run.js` asks where an effect came from; the server never runs one of a stranger, it passes the text on.
@@ -95,9 +95,10 @@ The timetable and a group that takes turns begin at step 4, and so does an own e
 | `server/shows` | `server/lib`, `server/storage` |
 | `server/playback` | `server/lib`, `server/storage`, `server/shows` |
 | `server/inputs` | `server/lib` |
+| `server/light-shows` | `server/lib`, `server/inputs` |
 | `server/scan/worker` | `server/lib` |
 | `server/scan` | `server/lib`, `server/storage`, `server/playback` |
-| `server/trees` | `server/lib`, `server/storage`, `server/shows`, `server/playback`, `server/inputs`, `server/scan` |
+| `server/trees` | `server/lib`, `server/storage`, `server/shows`, `server/playback`, `server/inputs`, `server/light-shows`, `server/scan` |
 | `server/home-assistant` | `server/lib`, `server/storage`, `server/shows`, `server/playback`, `server/trees` |
 | `server/backup` | `server/lib`, `server/shows`, `server/playback`, `server/inputs`, `server/trees`, `server/home-assistant` |
 | `server/api` | `server/lib`, `server/storage`, `server/shows`, `server/playback`, `server/inputs`, `server/scan`, `server/trees`, `server/home-assistant`, `server/backup` |
@@ -151,6 +152,7 @@ What has a folder of its own is not here: the README of each part says what is i
 | effects that move to sound | the effects: `effects/music/`; what they get: `effects/engine/hearing/sound.js`, `rhythm.js`, `heard.js`; the ear: `sound-features.js`; the page: `frontend/panels/music/`, `frontend/shell/sound.js` | [music.md](contracts/music.md), [effects.md](contracts/effects.md#effect) |
 | whom a tree follows, a page or a microphone device | `server/inputs/tree-sound.js`; what a device says: `microphone-devices.js`; what is made of it: `effects/engine/hearing/device-ear.js`; the firmware: `packaging/voice-pe/` | [music.md](contracts/music.md#whom-a-tree-follows), for people: [music.md](music.md) |
 | what covers the show on the lights, on the page's 3D tree | `server/inputs/picture-stream.js`, `server/lib/message-stream.js`, `shared/messages.js`, `frontend/data/page-stream.js`, `frontend/shell/tree-pictures.js`; the fades, there as on the lights: `shared/covering.js` | [http.md](contracts/http.md#what-comes-by-itself) |
+| light shows to a song | what is written, and the pictures of it: `server/light-shows/project.js`, `finished.js`, `player/drawing/light-show.js`; on the lights: `server/light-shows/on-tree.js`; the music: `server/light-shows/listeners.js`, `frontend/panels/light-shows/`; the command: `tools/light-show.js` | [light-shows.md](contracts/light-shows.md) |
 | the meter of what a microphone hears | the scale: `effects/engine/hearing/meter-scale.js`; from the devices: `server/inputs/sound-meter.js`; the bars: `frontend/panels/music/bars.js`, `meter.js`, `device-rows.js`, `device-meters.js`; on the picture: `frontend/shell/microphone-sign.js`, `frontend/panels/music/sound-sign.js` | [music.md](contracts/music.md#the-meter) |
 | the landing page | `landing/`; its films and pictures: `tools/landing.js`; links to YouTube and the counter of visits: `tools/lib/online.js` | |
 
@@ -181,6 +183,7 @@ The most pictures a second, `fps`, went this way; look for it in each of these f
 | door | `player/index.js`: all that the server and the player say to each other |
 | book | the profiles, recipes and groups somebody made, and the rules for changing them (`effects/engine/catalogue/book.js`) |
 | moment | something that covers what is on for some seconds, and then goes away again (`server/playback/moment.js`) |
+| light show | a show written to one song, played as finished pictures (`server/light-shows/`). Only this is called so: a *show* is anything that can be put on the tree |
 | marks | which effects flash on this very tree (in the state); when a map is made by hand, the LEDs somebody pointed out |
 | run | what makes the pictures of an effect, wherever it came from: "these pictures, from here on, with these settings" (`player/drawing/effect-run.js`) |
 | sandbox | the walls around code nobody has to trust: it can do nothing but draw (`player/drawing/sandbox.js`; in the page it is the closed box, `frontend/sandbox/`) |

@@ -20,6 +20,7 @@ const TOOLS = [
   { id: 'programs', of: 'settings', needs: 'setup' },
   { id: 'password', of: 'settings', needs: 'password' },
   { id: 'backup', of: 'settings', needs: 'backup', texts: ['backup', 'setup'] },
+  { id: 'light-shows', of: 'mine', needs: 'lightShows', texts: ['light_shows', 'music'] },
   { id: 'lab', of: 'mine', texts: ['lab', 'mine'] },
   { id: 'code', of: 'mine', texts: ['code', 'lab'] },
 ];

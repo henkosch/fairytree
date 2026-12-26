@@ -136,6 +136,7 @@ On a phone, tap the picture to see it large. In detail: **[Architecture](docs/ar
 | [Installation](docs/install.md) | Home Assistant, Windows, Linux, Raspberry Pi, Mac, Docker |
 | [Measuring the tree](docs/scanning.md) | How to film, and what the messages mean |
 | [A separate microphone device](docs/music.md) | Following music without a phone: Home Assistant Voice PE, ESP32 with WLED |
+| [Light shows](docs/light-shows.md) | Shows written to one song, with the music on many devices |
 | [Other light programs](docs/programs.md) | LedFx (music) and xLights on your tree |
 | [Your own effects](docs/effects.md) | Recolouring, effect lab, effect editor, AI |
 | [The tree as a light in Home Assistant](docs/home-assistant.md) | Connecting it, example automations, MQTT |
