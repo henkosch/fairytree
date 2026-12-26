@@ -300,7 +300,8 @@ export function openScheduler({ store, show, book, lights, find, isMeasuring, wa
 
   return {
     tick, state, another, replace, gently, dimNow, switchOff,
-    /** While something covers the show for a moment, its turn stands still (moment.js). */
+    /** While something covers the show its turn stands still: pauseTurns(what, isPaused). That is a moment (moment.js)
+     * or a light show (light-shows/on-tree.js), or one over the other. */
     pauseTurns: rotation.pause,
 
     /** Somebody chose a show, or tuned the one that is on. It gets its full turn. Null is lights off.

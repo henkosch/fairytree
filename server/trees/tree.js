@@ -324,13 +324,17 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     lightShow: {
       ...lightShow,
       reserve(over) {
-        const isFree = lightShow.reserve(over);
+        const isFree = lightShow.reserve(why => {
+          scheduler.pauseTurns('light show', false);
+          over(why);
+        });
         if (isFree) live.end('chosen');
         return isFree;
       },
       soonest: () => Math.max(lightShow.soonest(), live.gone()),
       begin(...how) {
         moments.makeWay();
+        scheduler.pauseTurns('light show', true);
         lightShow.begin(...how);
       },
     },

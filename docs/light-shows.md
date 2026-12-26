@@ -28,7 +28,9 @@ The button beside the picture starts a show, and lets it stand still. A white li
 
 You can do the same with a show that is not playing: the tree shows the place where you leave the line, and waits. Press play to go on from there, or **Stop** to get back what was on. If you do neither, it comes back by itself after ten minutes.
 
-It covers what is on, and afterwards the tree goes on with that. Whatever you choose meanwhile ends the show.
+It covers what is on, and afterwards the tree goes on with that. Whatever you choose meanwhile ends the show. A group whose effects take turns waits until then.
+
+The arrows **‹** and **›** beside the name of what plays know light shows, too: **‹** leads back to what was on before the show. If you come back to a show with them, it stands still where you left it, so no music starts by surprise; the button beside its picture plays it.
 
 If you chose never to play flashing effects, a show that flashes is not played, and the page says at which second it would.
 

@@ -171,6 +171,10 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     }
     return pictures;
   }
+  /** At which second of it the lights are, or will be at that moment. */
+  function placeOf({ phase, from_s, starts_s, seconds }, moment = clock()) {
+    return phase === 'playing' ? Math.min(seconds, from_s + Math.max(0, moment - starts_s)) : from_s;
+  }
   /** The number of the picture at a second of it. */
   const pictureAt = ({ seconds }, second) => Math.min(Math.round(second * FPS), Math.round(seconds * FPS) - 1);
   /** The number of the picture that is seen while it stands at `first`. A show that comes out of the dark is dark at its
@@ -315,9 +319,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     /** It stands still where it is. */
     pause() {
       if (!current?.hasBegun) return;
-      const { phase, from_s, starts_s } = current;
-      const passed_s = phase === 'playing' ? Math.max(0, clock() + JUMPS_S - starts_s) : 0;
-      goTo(current, { from_s: from_s + passed_s, stands: true });
+      goTo(current, { from_s: placeOf(current, clock() + JUMPS_S), stands: true });
     },
     stop() {
       if (current) finish(current, 'stopped');
@@ -328,8 +330,12 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       need(music, 404, 'no music');
       return path.join(folderOf(id), music);
     },
-    /** What plays on a tree, for its state: { id, name, phase }, or null. */
-    on: tree => (current?.trees.some(({ id }) => id === tree.id) ? { id: current.id, name: current.name, phase: current.phase } : null),
+    /** What plays on a tree, for its state: { id, name, phase, seconds, at_s }, or null. */
+    on(tree) {
+      if (!current?.trees.some(({ id }) => id === tree.id)) return null;
+      const { id, name, phase, seconds } = current;
+      return { id, name, phase, seconds, at_s: placeOf(current) };
+    },
     /** For the pages that play the music, or show who does (lib/message-stream.js). */
     topic,
     listeners: {

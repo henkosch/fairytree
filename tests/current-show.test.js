@@ -179,6 +179,7 @@ test('a profile that is removed goes on as its effect, with the same settings', 
   page.follow({ show: { id: 'velvet', params: { turns: 3 } } });
   assert.equal(page.current.show.id, 'velvet');
   assert.deepEqual(page.current.show.params, { turns: 3 });
+  assert.deepEqual(page.heard.at(-1), ['plays', 'velvet', 'renewed'], 'nobody chose that');
 });
 
 test('a tool that borrows the screen covers what is chosen elsewhere, and gives it back', async () => {

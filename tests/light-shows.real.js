@@ -90,7 +90,7 @@ test('the lights get picture for picture what is in the file, both strings the s
   const { show: wasOn } = await home.state();
   for (const lamp of lamps) lamp.frames.length = 0;
   const { status, light_show } = await home.post('light-shows/play', { id: 'two-scenes' });
-  assert.deepEqual([status, light_show], [200, { id: 'two-scenes', name: TWO_SCENES.name, phase: 'playing' }]);
+  assert.deepEqual([status, light_show], [200, { id: 'two-scenes', name: TWO_SCENES.name, phase: 'playing', seconds: 5, at_s: 0 }]);
   await eventually('it is over', isOver);
   await pause(1500);
 
@@ -225,6 +225,34 @@ test('a film is seen on the lights, and another one once the file is another one
   fs.writeFileSync(path.join(folder('film'), 'one colour.mkv'), 'no film');
   const { status, place } = await home.post('light-shows/play', { id: 'film' });
   assert.deepEqual([status, place], [422, 'scenes[0].film']);
+});
+
+test('a group that takes turns stands still below it, and the timetable goes on', HOW, async () => {
+  const { groups: [{ id: group }] } = await home.state();
+  await home.post('favourite', { id: 'candles', on: true, group });
+  await home.post('favourite', { id: 'sea', on: true, group });
+  const { next_s: longest } = await home.post('rotate', { on: true, group });
+  const { next_s: left } = await home.post('light-shows/play', { id: 'long' });
+  assert.ok(left > 0 && left <= longest);
+  await pause(3000);
+  assert.equal((await home.state()).next_s, left);
+  // A moment comes and goes over it: the turn still stands.
+  await home.post('moment', { id: 'aurora', seconds: 1 });
+  await eventually('the moment is over', async () => (await home.state()).moment === null);
+  await pause(2000);
+  assert.equal((await home.state()).next_s, left);
+  await home.post('light-shows/stop', {});
+  await pause(3000);
+  assert.ok((await home.state()).next_s < left, 'it goes on');
+  await home.post('rotate', { on: false, group });
+
+  const slot = play => ({ slots: [{ id: 's-1', days: [1, 2, 3, 4, 5, 6, 7], start: '00:00', play, every_min: 0, brightness: 50 }] });
+  await home.post('light-shows/play', { id: 'long' });
+  const evening = await home.post('timetable', slot({ show: 'rings' }));
+  assert.deepEqual([evening.show.id, evening.brightness, evening.light_show?.id], ['rings', 50, 'long'], 'it begins below');
+  assert.equal((await home.post('timetable', slot(null))).light_show, null, 'but lights off are off');
+  await home.post('timetable', { slots: [] });
+  await home.post('lights', { on: true, brightness: 100 });
 });
 
 test('all of it as one picture, also while another one plays; one to be played goes before', HOW, async () => {

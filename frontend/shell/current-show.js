@@ -7,8 +7,9 @@
  *   news(what, { show, before, why })
  *   'chosen'      somebody chooses something here, or changes it; it may not play yet
  *   'plays'       something else plays, or the same with settings from elsewhere.
- *                 `why` is 'followed' when the real tree went before, and 'flashing'
- *                 when a change was taken back
+ *                 `why` is 'followed' when the real tree went before, 'renewed' when
+ *                 somebody has changed or removed what plays, and 'flashing' when a
+ *                 change was taken back
  *   'tuned'       somebody has changed its settings here
  *   'saved'       it goes on under another name
  *   'restricted'  nothing may flash from now on
@@ -108,12 +109,12 @@ export function openCurrentShow({ view, realTree, picture, news, say, screenOwne
     // The profile that plays was removed: its effect goes on, with the same settings.
     if (!show) {
       const { id } = here.effect;
-      if (find(id)) put(id, asShow(settings(here), find(id)), {});
+      if (find(id)) put(id, asShow(settings(here), find(id)), {}, 'renewed');
       return;
     }
     // Somebody changed the program of the effect that plays: it goes on as the new one.
-    if (show.effect !== here.effect) put(here.id, here.params, { at: view.seconds() });
-    else if (!same(show.params, here.base)) put(here.id, here.params, {});
+    if (show.effect !== here.effect) put(here.id, here.params, { at: view.seconds() }, 'renewed');
+    else if (!same(show.params, here.base)) put(here.id, here.params, {}, 'renewed');
   }
   /** Something else is on the real tree, or the same at another moment. */
   function catchUp({ id, params, seconds, fade_s: blend }) {
