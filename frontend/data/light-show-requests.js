@@ -7,6 +7,8 @@ const of = about(null);
 const MADE_MS = 600000;
 /** A song has many megabytes. */
 const LOADED_MS = 120000;
+/** Pictures that come closer together belong to one movement. */
+const TOGETHER_MS = 1000;
 
 async function fileAt(address, signal) {
   const answer = await fetch(address, { signal });
@@ -16,16 +18,30 @@ async function fileAt(address, signal) {
   throw Object.assign(new Error(`${address}: ${answer.status}`), { refused: !passes });
 }
 
-/** `change(path, body, patience)` sends something that answers with the state of the tree; `ofTree(path)` is the address of
- * something about it. */
-export const lightShowRequests = ({ change, ofTree, watchStream }) => ({
+/** One picture of a show on the lights: still(id, at_s). It answers without the state, for there may be many of them;
+ * `look()` asks for that once, after the first one. */
+function stillRequests({ toChosen, look }) {
+  let last = -Infinity;
+  return async (id, at_s) => {
+    const isFirst = performance.now() - last > TOGETHER_MS;
+    await post(toChosen('light-shows/still'), { id, at_s }, MADE_MS);
+    last = performance.now();
+    if (isFirst) look();
+  };
+}
+
+/** `change(path, body, patience)` sends something that answers with the state of the tree, and `look()` asks for it;
+ * `ofTree(path)` is the address of something about it, `toChosen(path)` of something for the chosen ones. */
+export const lightShowRequests = ({ change, look, ofTree, toChosen, watchStream }) => ({
   list: async () => (await ask(of('light-shows'), 15000)).body.shows,
   /** One that is on already goes on from there: see `jump`. */
   play: (id, from_s = 0) => change('light-shows/play', { id, from_s }, MADE_MS),
   /** The same for one that plays: that is done at once. */
   jump: (id, from_s) => change('light-shows/play', { id, from_s }),
-  /** It stands still where it is, or at that second. */
-  pause: (at_s = null) => change('light-shows/pause', at_s === null ? {} : { at_s }),
+  /** It stands still where it is. */
+  pause: () => change('light-shows/pause', {}),
+  /** It stands still at that second: for whoever moves through it, picture after picture. */
+  still: stillRequests({ toChosen, look }),
   /** The picture of the whole show on this tree. For a new one it takes as long as making its pictures. */
   async strip(id, signal) {
     return (await fileAt(ofTree(`light-shows/strip?id=${encodeURIComponent(id)}`), signal)).blob();

@@ -168,10 +168,10 @@ function openTree(t, { shown = 'sea' } = {}) {
     gently: change => change(), clock: () => tree.time,
     showPictures: pictures => tree.sent.push(pictures), endPictures: how => tree.ended.push(how), tellPages: told => tree.told.push(told),
   });
-  tree.pass = seconds => {
-    for (let ms = 0; ms < 1000 * seconds; ms += 50) {
-      tree.time += 0.05;
-      goOn(50);
+  tree.pass = (seconds, step_ms = 50) => {
+    for (let ms = 0; ms < 1000 * seconds; ms += step_ms) {
+      tree.time += step_ms / 1000;
+      goOn(step_ms);
     }
   };
   return tree;
@@ -209,12 +209,13 @@ function waiting({ sent }) {
   }
   return number => byNumber.get(number) ?? null;
 }
+/** Another value for every ten pictures: 1 at first, and 3 more each second. */
+const LONG = { leds: [2], count: 900, flashes_at: null, rgb: Buffer.from(Array.from({ length: 900 * 6 }, (_, i) => Math.floor(i / 60) + 1)) };
 test('somebody goes to another place in it, or lets it stand still: what the player has already is told anew', t => {
-  const tree = openTree(t), { lightShow } = tree, count = 900;
-  const long = { leds: [2], count, flashes_at: null, rgb: Buffer.from(Array.from({ length: count * 6 }, (_, i) => Math.floor(i / 60) + 1)) };
+  const tree = openTree(t), { lightShow } = tree;
   lightShow.reserve(why => tree.over.push(why));
   const moment = lightShow.inStep(103), start = moment - 1.2;
-  lightShow.begin(long, { moment, first: 0 });
+  lightShow.begin(LONG, { moment, first: 0 });
   tree.pass(5);
   const wanted = tree.time + 0.4, jump = lightShow.goTo({ moment: wanted, first: 600 });
   assert.ok(jump >= wanted - 1e-6 && jump < wanted + 1 / 30 + 1e-6);
@@ -245,27 +246,103 @@ test('before it has begun it is dark, wherever somebody goes', t => {
   assert.deepEqual([20, 36, 51, 71].map(waiting(tree)), [0, 0, 31, 81], 'it rises out of the dark');
 });
 
-test('if nothing may flash, going from the dark to a bright place and back does not look like it either', t => {
-  const tree = openTree(t), { lightShow } = tree, places = placesOf(layout), leds = [layout.strings[0].points.length];
+test('whoever moves through a show sees each picture at once, without the dark before it, and it can go on from there', t => {
+  const tree = openTree(t), { lightShow } = tree;
+  lightShow.reserve(why => tree.over.push(why));
+  const moment = lightShow.inStep(lightShow.soonest()), numberNow = () => Math.floor((tree.time - moment) * 30);
+  assert.ok(moment - tree.time < 0.2);
+  lightShow.begin(LONG, { moment, first: 300, stands: true });
+  assert.deepEqual([tree.sent.length, waiting(tree)(0)], [1, 31], 'it is told at once, and the first one is no dark one');
+  tree.pass(3);
+  assert.equal(waiting(tree)(numberNow()), 31);
+  // 30 places a second, each three pictures further, up to second 20.
+  for (let at = 303; at <= 600; at += 3) {
+    lightShow.goTo({ moment: tree.time + 0.1, first: at, stands: true, isQuick: true });
+    tree.pass(0.033, 33);
+    const seen = 10 * waiting(tree)(numberNow()) - 1, late_s = (at - seen) / 90;
+    assert.ok(late_s < 0.25, `${late_s} s late at ${at}`);
+  }
+  tree.pass(0.3);
+  assert.equal(waiting(tree)(numberNow()), 61, 'the last one is there soon');
+  const goesOn = lightShow.goTo({ moment: tree.time + 0.4, first: 600 });
+  tree.pass(2.4);
+  assert.ok(Math.abs(waiting(tree)(numberNow()) - 61 - 3 * (tree.time - goesOn)) <= 1);
+  assert.deepEqual(tree.over, []);
+});
+test('one that is seen at once waits until nothing is left of the one before', t => {
+  const tree = openTree(t), { lightShow } = tree;
+  lightShow.reserve(() => {});
+  lightShow.begin(PICTURES, { moment: lightShow.inStep(lightShow.soonest()), stands: true });
+  tree.pass(2);
+  lightShow.reserve(() => {});
+  const moment = lightShow.soonest();
+  assert.ok(moment - tree.time > 1.5 && moment - tree.time < 2, `in ${moment - tree.time} s`);
+  lightShow.begin(LONG, { moment, first: 100, stands: true });
+  lightShow.goTo({ moment: tree.time + 0.1, first: 200, stands: true, isQuick: true });
+  tree.pass(2);
+  assert.equal(waiting(tree)(0), 21, 'it begins with the newest place');
+});
+
+/** Everything that the player has at last, on as many LEDs as the layout has. */
+function worstFlashOf({ sent }, leds) {
+  const byNumber = new Map();
+  for (const { from, parts: [{ rgb }] } of sent) {
+    const bytes = Buffer.from(rgb, 'base64');
+    for (let k = 0; k < bytes.length / 3 / leds[0]; k++) byNumber.set(from + k, bytes.subarray(3 * k * leds[0], 3 * (k + 1) * leds[0]));
+  }
+  const watch = flashWatcher(placesOf(layout).slice(0, 1)), pictures = [...byNumber].sort(([a], [b]) => a - b);
+  return { count: pictures.length, worst: Math.max(...pictures.map(([number, bytes]) => watch(asColours(bytes, leds), number).score)) };
+}
+/** Half of it dark, half of it bright. */
+function darkAndBright() {
+  const leds = [layout.strings[0].points.length], count = 900, rgb = Buffer.alloc(count * 3 * leds[0]);
+  rgb.fill(255, rgb.length / 2);
+  return { leds, count, flashes_at: null, rgb };
+}
+for (const each of [1, 2, 3, 5, 8, 15, 30]) {
+  test(`if nothing may flash, moving wildly through a show does not look like it either, ${each} on each side`, t => {
+    const tree = openTree(t), { lightShow } = tree, pictures = darkAndBright();
+    tree.mayFlash = false;
+    lightShow.reserve(() => {});
+    lightShow.begin(pictures, { moment: lightShow.inStep(lightShow.soonest()), stands: true });
+    tree.pass(1);
+    // Every 33 ms there is another place, and after `each` of them it is on the other side.
+    for (let i = 0; i < 300; i++) {
+      lightShow.goTo({ moment: tree.time + 0.1, first: Math.floor(i / each) % 2 ? 10 + i : 500 + i, stands: true, isQuick: true });
+      tree.pass(0.033, 33);
+    }
+    tree.pass(3);
+    const { count, worst } = worstFlashOf(tree, pictures.leds);
+    assert.ok(count > 300 && worst < 1, `score ${worst}`);
+  });
+}
+test('if nothing may flash, the lights follow slowly, also through dim pictures', t => {
+  const tree = openTree(t), { lightShow } = tree;
   tree.mayFlash = false;
-  const count = 900, rgb = Buffer.alloc(count * 3 * leds[0]);
-  rgb.fill(200, rgb.length / 2);
+  lightShow.reserve(() => {});
+  lightShow.begin(LONG, { moment: lightShow.inStep(lightShow.soonest()), first: 0, stands: true });
+  tree.pass(1);
+  for (let i = 0; i < 150; i++) {
+    lightShow.goTo({ moment: tree.time + 0.1, first: 100 + (i % 9), stands: true, isQuick: true });
+    tree.pass(0.033, 33);
+  }
+  const { parts: [{ rgb }] } = tree.sent.at(-1);
+  assert.ok(Buffer.from(rgb, 'base64')[0] >= 10, 'they are nearly there while it still moves');
+});
+
+test('if nothing may flash, going from the dark to a bright place and back does not look like it either', t => {
+  const tree = openTree(t), { lightShow } = tree, pictures = darkAndBright();
+  tree.mayFlash = false;
   lightShow.reserve(() => {});
   const moment = lightShow.inStep(104);
-  lightShow.begin({ leds, count, flashes_at: null, rgb }, { moment, first: 0 });
+  lightShow.begin(pictures, { moment, first: 0 });
   tree.pass(6);
   for (let i = 0; i < 24; i++) {
     lightShow.goTo({ moment: tree.time + 0.4, first: i % 2 ? 0 : 500 });
     tree.pass(i < 12 ? 0.25 : 1);
   }
-  const byNumber = new Map();
-  for (const { from, parts: [{ rgb: text }] } of tree.sent) {
-    const bytes = Buffer.from(text, 'base64');
-    for (let k = 0; k < bytes.length / 3 / leds[0]; k++) byNumber.set(from + k, bytes.subarray(3 * k * leds[0], 3 * (k + 1) * leds[0]));
-  }
-  const watch = flashWatcher(places.slice(0, 1)), pictures = [...byNumber].sort(([a], [b]) => a - b);
-  const worst = Math.max(...pictures.map(([number, bytes]) => watch(asColours(bytes, leds), number).score));
-  assert.ok(pictures.length > 500 && worst < 1, `score ${worst}`);
+  const { count: seen, worst } = worstFlashOf(tree, pictures.leds);
+  assert.ok(seen > 500 && worst < 1, `score ${worst}`);
 });
 
 test('the player: pictures that come once more take the place of those that wait', () => {

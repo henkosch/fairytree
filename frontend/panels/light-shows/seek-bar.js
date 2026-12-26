@@ -5,13 +5,14 @@
 import { el } from '../../ui/dom.js';
 
 const SETTLES_MS = 250;                  // after the last key, before it goes there
+const SURE_PX = 6;                       // a finger that has gone so far to the side does not scroll the page
 const LAST_S = 0.1;                      // the very end is no place to go on from
 
 export const clockOf = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-/** `name` is what it is called, `seconds` how long the show is. `go(second)` is called when somebody has chosen another
- * place; until what it returns is done the line stays there. */
-export function openSeekBar({ name, seconds, go }) {
+/** `name` is what it is called, `seconds` how long the show is. `pass(second)` is called for each place on the way, and
+ * `go(second)` when somebody has chosen one; until what that returns is done the line stays there. */
+export function openSeekBar({ name, seconds, pass, go }) {
   const range = el('input', { type: 'range', min: 0, max: seconds, step: 'any', value: 0 });
   const picture = el('img', { alt: '', hidden: true, draggable: false });
   const words = el('p', { className: 'soon', hidden: true });
@@ -20,7 +21,8 @@ export function openSeekBar({ name, seconds, go }) {
   const time = el('span', { className: 'time' });
   let at_s = 0;
   let chosen = null;                     // the place somebody is just choosing
-  let isTouched = false;                 // by a finger, or the mouse
+  let touched = null;                    // by a finger, or the mouse: { pointer, x, isMeant }, where it began, and whether
+                                         // it does not just scroll the page
   let timer = 0;
 
   range.setAttribute('aria-label', name);
@@ -43,7 +45,8 @@ export function openSeekBar({ name, seconds, go }) {
     chosen = Math.min(seconds - LAST_S, Math.max(0, second));
     draw();
     clearTimeout(timer);
-    if (!isTouched) timer = setTimeout(goThere, SETTLES_MS);
+    if (!touched) timer = setTimeout(goThere, SETTLES_MS);
+    if (!touched || touched.isMeant) pass(chosen);
   }
   range.oninput = () => choose(Number(range.value));
 
@@ -52,22 +55,29 @@ export function openSeekBar({ name, seconds, go }) {
     choose((seconds * (clientX - left)) / width);
   }
   strip.onpointerdown = event => {
-    if (event.button) return;
+    if (event.button || touched) return;
     event.preventDefault();
-    isTouched = true;
+    touched = { pointer: event.pointerId, x: event.clientX, isMeant: event.pointerType === 'mouse' };
     strip.setPointerCapture(event.pointerId);
     range.focus({ preventScroll: true });
     follow(event);
   };
-  strip.onpointermove = event => isTouched && follow(event);
-  strip.onpointerup = () => {
-    if (!isTouched) return;
-    isTouched = false;
-    goThere();
+  const isTouching = ({ pointerId }) => touched?.pointer === pointerId;
+  strip.onpointermove = event => {
+    if (!isTouching(event)) return;
+    touched.isMeant ||= Math.abs(event.clientX - touched.x) >= SURE_PX;
+    follow(event);
   };
-  // The page is being scrolled instead: nothing was chosen.
-  strip.onpointercancel = () => {
-    isTouched = false;
+  function letGo() {
+    touched = null;
+    goThere();
+  }
+  strip.onpointerup = event => isTouching(event) && letGo();
+  strip.onpointercancel = event => {
+    if (!isTouching(event)) return;
+    if (touched.isMeant) return letGo();
+    // The page is being scrolled instead: nothing was chosen.
+    touched = null;
     chosen = null;
     draw();
   };

@@ -251,7 +251,9 @@ test('light shows', HOW, async () => {
   const { show } = JSON.parse(new TextDecoder().decode(told.bytes));
   await reader.cancel();
   assert.equal((await ask('pauseLightShow')).light_show.phase, 'paused');
-  await ask('pauseLightShow', { fields: { at_s: 999 }, status: 400 });
+  assert.deepEqual(await ask('showStill', { fields: { at_s: 1 } }), { ok: true });
+  await ask('showStill', { fields: { at_s: 999 }, status: 400 });
+  await ask('showStill', { fields: { id: 'nobody' }, status: 404 });
   assert.equal((await ask('playLightShow', { fields: { from_s: 2 } })).light_show.phase, 'playing');
   assert.match(await ask('getStrip', { query: { id: show.id } }), /PNG/);
   await ask('getStrip', { query: { id: 'nobody' }, status: 404 });

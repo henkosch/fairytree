@@ -193,7 +193,7 @@ const KEYS = {
 const SHIFT = 8; // Input.dispatchKeyEvent, `modifiers`
 
 /**
- * A page of so many pixels: { errors, run, wait, press, mouse, shot, close }. `errors` are those of its console so far.
+ * A page of so many pixels: { errors, run, wait, press, mouse, touch, shot, close }. `errors` are those of its console so far.
  * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own. `staysSeen`:
  * also behind another one it goes on as if somebody looked at it, like windows beside each other.
  */
@@ -243,6 +243,8 @@ async function openPage(port, address, how = {}) {
     },
     /** The mouse with its button held: `what` is 'Pressed', 'Moved' or 'Released', at that place of the window. */
     mouse: (what, x, y) => ask('Input.dispatchMouseEvent', { type: `mouse${what}`, x, y, button: 'left', buttons: 1, clickCount: 1 }),
+    /** A finger: `what` is 'Start', 'Move' or 'End', at that place of the window; the end is where it was last. */
+    touch: (what, x, y) => ask('Input.dispatchTouchEvent', { type: `touch${what}`, touchPoints: what === 'End' ? [] : [{ x, y }] }),
     /** `isSeeThrough`: where the page has no background, the picture has none either. */
     async shot(file, { isSeeThrough = false } = {}) {
       const nothing = { r: 0, g: 0, b: 0, a: 0 };

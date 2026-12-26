@@ -8,6 +8,7 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { openLightShows } from '../server/light-shows/light-shows.js';
 import { find } from '../server/shows/catalogue.js';
+import { openMessages } from '../shared/messages.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { eventually, settled } from './help/wait.js';
 
@@ -41,20 +42,23 @@ function pretendTree(id) {
     },
     end() {},
     inStep: moment => moment,
-    begin: (pictures, how) => tree.wentTo.push(['begin', how.first]),
-    goTo({ moment, first, stands }) {
-      tree.wentTo.push([stands ? 'stands' : 'goes', first]);
+    soonest: () => 0,
+    begin: (pictures, { first, stands }) => tree.wentTo.push([stands ? 'begins standing' : 'begin', first]),
+    goTo({ moment, first, stands, isQuick }) {
+      tree.wentTo.push([(stands && (isQuick ? 'is seen' : 'stands')) || 'goes', first]);
       return moment;
     },
   };
   return tree;
 }
 let homes = 0;
-/** A home with three shows of 5 s: their effects are their names. */
+/** A home with three shows of 5 s: their effects are their names. Only the last one has a song. */
 function openHome(player, folder = path.join(ROOT, `${++homes}`)) {
   for (const id of ['candles', 'sea', 'aurora']) {
+    const music = id === 'aurora' ? 'song.mp3' : null, show = { seconds: 5, music, scenes: [{ at: 0, effect: id }] };
     fs.mkdirSync(path.join(folder, 'shows', id), { recursive: true });
-    fs.writeFileSync(path.join(folder, 'shows', id, 'show.json'), JSON.stringify({ seconds: 5, scenes: [{ at: 0, effect: id }] }));
+    fs.writeFileSync(path.join(folder, 'shows', id, 'show.json'), JSON.stringify(show));
+    if (music) fs.writeFileSync(path.join(folder, 'shows', id, music), 'la la la');
   }
   const store = { pathOf: name => path.join(folder, name) };
   const home = openLightShows({ store, version: '1', plays: true, draw: player.draw, find, codeOf: () => null, mayFlash: () => true });
@@ -121,12 +125,88 @@ test('going to another place leaves a tree alone that has gone on to something e
   await plays;
   trees[1].over('chosen');
   await home.play({ id: 'sea', from_s: 1, trees });
-  home.pause({ at_s: 3 });
+  await home.still({ id: 'sea', at_s: 3, trees });
   await home.play({ id: 'sea', from_s: 3, trees });
-  assert.deepEqual(trees.map(({ wentTo }) => wentTo), [[['begin', 0], ['goes', 30], ['stands', 90], ['goes', 90]], [['begin', 0]]]);
+  assert.deepEqual(trees.map(({ wentTo }) => wentTo), [[['begin', 0], ['goes', 30], ['is seen', 90], ['goes', 90]], [['begin', 0]]]);
   // Whoever is at that other tree and wants the show there begins it anew.
   await home.play({ id: 'sea', trees: [trees[1]] });
   assert.deepEqual(trees[1].wentTo.at(-1), ['begin', 0]);
   assert.equal(home.on(trees[0]), null);
+  home.close();
+});
+
+/** What the pages hear of the show. */
+function toldBy(home) {
+  const { bytes } = [...openMessages()(new Uint8Array(home.topic.newest()))][0];
+  return JSON.parse(new TextDecoder().decode(bytes)).show;
+}
+test('somebody looks at pictures of a show: it stands there from the first one on, and is not read again for the next', HOW, async () => {
+  const player = pretendPlayer(), { home, folder } = openHome(player), tree = pretendTree('1'), trees = [tree];
+  // Two pages at once: it begins only once.
+  const both = [home.still({ id: 'aurora', at_s: 2, trees }), home.still({ id: 'aurora', at_s: 3, trees })];
+  await drawing(player, 'aurora');
+  player.finish();
+  await Promise.all(both);
+  assert.deepEqual(player.drawn, ['aurora']);
+  assert.deepEqual([tree.wentTo.length, tree.wentTo[0][0]], [1, 'begins standing']);
+  fs.renameSync(path.join(folder, 'shows', 'aurora'), path.join(folder, 'elsewhere'));
+  await home.still({ id: 'aurora', at_s: 4, trees });
+  assert.deepEqual(tree.wentTo.at(-1), ['is seen', 120]);
+  assert.equal(home.on(tree).phase, 'paused');
+  const { song, ...show } = toldBy(home);
+  assert.deepEqual(show, { id: 'aurora', name: { en: 'aurora' }, seconds: 5, phase: 'paused', starts_s: null, from_s: 4, trees: ['1'] });
+  assert.match(song, /^aurora-/);
+  await assert.rejects(home.still({ id: 'aurora', at_s: 5, trees }), { status: 400, message: 'at_s' });
+  await assert.rejects(home.still({ id: 'nobody', at_s: 0, trees }), { status: 404 });
+  assert.equal(home.on(tree).phase, 'paused', 'nothing of that is in its way');
+  home.close();
+});
+
+test('it is played only when the devices have its song, and not at all if somebody moves on meanwhile', HOW, async () => {
+  const player = pretendPlayer(), { home } = openHome(player), tree = pretendTree('1'), trees = [tree];
+  const looking = home.still({ id: 'aurora', at_s: 1, trees });
+  await drawing(player, 'aurora');
+  home.listeners.hear({ id: 'slow', name: 'Slow' });
+  player.finish();
+  await looking;
+  assert.equal(home.on(tree).phase, 'paused', 'nobody waits for a song to see a picture');
+
+  const first = home.play({ id: 'aurora', from_s: 1, trees }), isOver = assert.rejects(first, { status: 409 });
+  await eventually('it waits', () => home.on(tree).phase === 'loading');
+  await home.still({ id: 'aurora', at_s: 2, trees });
+  await isOver;
+  assert.equal(home.on(tree).phase, 'paused');
+  const second = home.play({ id: 'aurora', from_s: 2, trees }), isOverToo = assert.rejects(second, { status: 409 });
+  await eventually('it waits', () => home.on(tree).phase === 'loading');
+  const third = home.play({ id: 'aurora', from_s: 3, trees });
+  await isOverToo;
+  home.listeners.hear({ id: 'slow', name: 'Slow', ready: toldBy(home).song });
+  await third;
+  assert.deepEqual(tree.wentTo, [['begins standing', 30], ['is seen', 60], ['goes', 90]]);
+
+  // They had their time now.
+  home.listeners.hear({ id: 'slower', name: 'Slower' });
+  home.pause();
+  await home.play({ id: 'aurora', from_s: 4, trees });
+  assert.equal(home.on(tree).phase, 'playing');
+  home.close();
+});
+
+test('one that is on its way to being played begins at the place that somebody looks at, and plays', HOW, async () => {
+  const player = pretendPlayer(), { home } = openHome(player), tree = pretendTree('1'), trees = [tree];
+  const plays = [home.play({ id: 'sea', trees })];
+  await drawing(player, 'sea');
+  plays.push(home.still({ id: 'sea', at_s: 2, trees }));
+  player.finish();
+  await Promise.all(plays);
+  assert.deepEqual([tree.wentTo, home.on(tree).phase], [[['begin', 60]], 'playing']);
+  // The other way round, too: whoever wants to play it does not get a picture that stands.
+  const looks = [home.still({ id: 'candles', at_s: 2, trees })];
+  await drawing(player, 'candles');
+  looks.push(home.play({ id: 'candles', from_s: 1, trees }));
+  await settled();
+  player.finish();
+  await Promise.all(looks);
+  assert.deepEqual([tree.wentTo.at(-1), home.on(tree).phase], [['begin', 30], 'playing']);
   home.close();
 });

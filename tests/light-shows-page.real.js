@@ -1,12 +1,12 @@
 /* Pages as the devices that play the music of a light show, in a hidden and muted Chrome: two of them begin the song
- * together with the lights, and stay with each other. */
+ * together with the lights, and stay with each other. And whoever moves the line on a show sees each place on the tree. */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { before } from 'node:test';
 import { without3D } from './help/graphics.js';
 import { DATA, start } from './help/run-server.js';
-import { pause } from './help/wait.js';
+import { eventually, pause } from './help/wait.js';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 
 const HOW = { timeout: 170000, skip: !hasChrome && 'there is no Chrome here' };
@@ -54,17 +54,30 @@ const beginning = `(async () => {
   return at === null ? null : performance.timeOrigin / 1000 + at;
 })()`;
 
+const PLACE = `(async () => ${RECEIVER}.position_s())()`;
+const PHASE = `(async () => ${RECEIVER}.now.home.show?.phase ?? 'off')()`;
+/** Opens the panel with the light shows. */
+async function openPanel(openPage, how) {
+  const page = await openPage('', how);
+  await page.wait(`!!document.querySelector('#places button:nth-child(2)')`);
+  await page.run(`document.querySelector('#places button:nth-child(2)').click()`);
+  await page.wait(has('To one song'));
+  await page.run(`[...document.querySelectorAll('#toolBox .choice')].find(one => one.textContent.includes('To one song')).click()`);
+  await page.wait(has('Evening'));
+  return page;
+}
+/** The place of the picture of the show in the window. */
+const boxOf = page => page.run(`(() => {
+  const { x, y, width, height } = document.querySelector('.strip').getBoundingClientRect();
+  return { x, y, width, height };
+})()`);
+
 test('two pages play the song together, and with the lights', HOW, () => withChrome(async openPage => {
   const how = { width: 420, height: Number(process.env.HEIGHT ?? 900), staysSeen: true };
   const pages = [];
   for (const name of ['One', 'Two']) {
-    const page = await openPage('', how);
+    const page = await openPanel(openPage, how);
     pages.push(page);
-    await page.wait(`!!document.querySelector('#places button:nth-child(2)')`);
-    await page.run(`document.querySelector('#places button:nth-child(2)').click()`);
-    await page.wait(has('To one song'));
-    await page.run(`[...document.querySelectorAll('#toolBox .choice')].find(one => one.textContent.includes('To one song')).click()`);
-    await page.wait(has('Evening'));
     await press(page, 'Play the music here');
     await page.wait(has('Ready.'));
     await page.run(`(async () => ${RECEIVER}.call('${name}'))()`);
@@ -92,19 +105,17 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   assert.ok(Math.max(...apart) < 0.02, `apart: ${apart.map(value => value.toFixed(4))}`);
   assert.ok(Math.max(...fromLights) < 0.02, `from the lights: ${fromLights.map(value => value.toFixed(4))}`);
 
-  // A finger on the picture of the show: the lights and the music go on from there, on all pages.
-  const place = `(async () => ${RECEIVER}.position_s())()`;
-  const box = await one.run(`(() => {
-    const { x, y, width } = document.querySelector('.strip').getBoundingClientRect();
-    return { x, y, width };
-  })()`);
+  // Somebody moves the line: the lights stand still wherever it is, and the music is silent. It goes on from where it is
+  // let go, on all pages.
+  const place = PLACE, box = await boxOf(one);
   const touch = (what, share) => one.mouse(what, box.x + share * box.width, box.y + 20);
-  const placeBefore = await one.run(place);
   await touch('Pressed', 0.5);
+  await two.wait(`(async () => Math.abs(await ${place} - 30) < 0.5 && await ${PHASE} === 'paused')()`);
   await touch('Moved', 0.1);
-  assert.ok(await one.run(place) >= placeBefore, 'not before it is let go');
+  await two.wait(`(async () => Math.abs(await ${place} - 6) < 0.5 && await ${PHASE} === 'paused')()`);
+  for (const page of pages) assert.equal(await page.run(beginning), null, 'it is silent');
   await touch('Released', 0.1);
-  await two.wait(`(async () => { const at = await ${place}; return at > 5.9 && at < 12; })()`);
+  await two.wait(`(async () => { const at = await ${place}; return at > 5.9 && at < 12 && await ${PHASE} === 'playing'; })()`);
   await pause(1500);
   const [here, there] = await Promise.all(pages.map(page => page.run(beginning)));
   const { starts_s, from_s } = await one.run(`(async () => ${RECEIVER}.now.home.show)()`);
@@ -141,4 +152,95 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   }
   await press(one, 'Do not play it here any more');
   await two.wait(`(async () => ${RECEIVER}.now.home.listeners.length === 1)()`);
+}, { home: home.url }));
+
+const lineOf = page => page.run("parseFloat(document.querySelector('.strip i').style.left)");
+/** When a page asked for each picture, in ms, since the last time. */
+const askedBy = page => page.run(`(() => {
+  const all = performance.getEntriesByType('resource').filter(({ name }) => name.includes('light-shows/still')).map(one => one.startTime);
+  performance.clearResourceTimings();
+  return all;
+})()`);
+const lightShow = async () => (await home.state()).light_show;
+
+test('whoever moves the line on a show that is not on has the tree show each place, but no more a second than it takes', HOW, () => withChrome(async openPage => {
+  await home.post('show', { id: 'candles' });
+  await home.post('lights', { fps: 10 });
+  const how = { width: 420, height: 900, staysSeen: true };
+  const one = await openPanel(openPage, how), two = await openPanel(openPage, how);
+  for (const page of [one, two]) await page.wait("document.querySelector('.strip img')?.naturalWidth > 0");
+  // The pages of the test before may still count as devices with the music.
+  await two.wait(`(async () => ${RECEIVER}.now.home.listeners.length === 0)()`);
+  await askedBy(one);
+  const box = await boxOf(one), touch = (what, share) => one.mouse(what, box.x + share * box.width, box.y + 20);
+  await touch('Pressed', 0.2);
+  await two.wait(`(async () => await ${PHASE} === 'paused')()`);
+  await two.wait(has('Paused'));
+  await two.run("document.querySelector('.light-show').isOld = true");
+  await askedBy(one);
+  const lines = [], began = performance.now();
+  for (let i = 0; i <= 120; i++) {
+    await touch('Moved', 0.2 + i / 200);
+    if (i % 20 === 0) lines.push(await lineOf(two));
+    await pause(20);
+  }
+  const seconds = (performance.now() - began) / 1000;
+  await touch('Released', 0.8);
+  const asked = await askedBy(one);
+  assert.ok(asked.length > 5 && asked.length <= 10 * seconds + 2, `${asked.length} in ${seconds} s`);
+  assert.deepEqual(lines, lines.toSorted((a, b) => a - b), 'the line of the other page goes along');
+  assert.ok(new Set(lines).size > 3, String(lines));
+  await two.wait(`(async () => Math.abs(await ${PLACE} - 0.8 * ${SECONDS}) < 0.1)()`);
+  await pause(1000);
+  for (const page of [one, two]) assert.ok(Math.abs(await lineOf(page) - 80) < 0.2);
+  assert.ok(await two.run("document.querySelector('.light-show').isOld === true"), 'the other page made nothing anew');
+  assert.deepEqual([(await lightShow()).phase, (await home.state()).show.id], ['paused', 'candles']);
+  await one.wait(has('Paused'));
+  if (process.env.PICTURES) await one.shot(path.join(process.env.PICTURES, 'shows-looked-at.png'));
+
+  // With the keyboard, too.
+  await one.run("document.querySelector('.strip input').focus()");
+  await one.press('ArrowRight');
+  await two.wait(`(async () => await ${PLACE} > 0.801 * ${SECONDS})()`);
+  assert.equal(await one.run(PHASE), 'paused');
+  await press(one, 'Stop');
+  await two.wait(`(async () => await ${PHASE} === 'off')()`);
+  await pause(1000);
+  assert.equal(await lightShow(), null);
+  await home.post('lights', { fps: 30 });
+  for (const page of [one, two]) assert.deepEqual(page.errors.filter(error => !(without3D && /3D|WebGL/.test(error))), []);
+}, { home: home.url }));
+
+test('a finger that only scrolls the page leaves the tree as it is, and one that goes to the side does not', HOW, () => withChrome(async openPage => {
+  const page = await openPanel(openPage, { width: 390, height: 700, phone: true });
+  await page.wait("document.querySelector('.strip img')?.naturalWidth > 0");
+  await page.run("document.querySelector('.strip').scrollIntoView({ block: 'center' })");
+  await pause(500);
+  await askedBy(page);
+  const { x, y, width, height } = await boxOf(page), middle = [x + width / 2, y + height / 2];
+  await page.touch('Start', ...middle);
+  for (let i = 1; i <= 15; i++) {
+    await page.touch('Move', middle[0] + i / 5, middle[1] - 8 * i);
+    await pause(20);
+  }
+  await page.touch('End');
+  await pause(700);
+  assert.notEqual((await boxOf(page)).y, y, 'it has scrolled');
+  assert.deepEqual([await askedBy(page), await lightShow(), await lineOf(page)], [[], null, 0]);
+
+  const now = await boxOf(page), at = share => [now.x + share * now.width, now.y + now.height / 2];
+  await page.touch('Start', ...at(0.5));
+  await pause(300);
+  assert.equal(await lightShow(), null, 'nobody knows yet what it wants');
+  await page.touch('Move', ...at(0.6));
+  await eventually('it is on the tree', async () => (await lightShow())?.phase === 'paused');
+  await page.touch('Move', ...at(0.75));
+  await page.touch('End');
+  await page.wait(`(async () => Math.abs(await ${PLACE} - 0.75 * ${SECONDS}) < 0.2)()`);
+  // Just touching a place is enough.
+  await page.touch('Start', ...at(0.25));
+  await page.touch('End');
+  await page.wait(`(async () => Math.abs(await ${PLACE} - 0.25 * ${SECONDS}) < 0.2)()`);
+  if (process.env.PICTURES) await page.shot(path.join(process.env.PICTURES, 'shows-finger.png'));
+  await home.post('light-shows/stop', {});
 }, { home: home.url }));

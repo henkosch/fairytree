@@ -3,6 +3,11 @@
   padding: 0;
   list-style: none;
 }
+/* Only what is in it can be pressed: a finger on the strip would light up the whole card otherwise. */
+.light-show {
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
 .light-show .time {
   justify-self: end;
   font-variant-numeric: tabular-nums;

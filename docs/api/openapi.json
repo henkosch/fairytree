@@ -3837,6 +3837,130 @@
         }
       }
     },
+    "/api/light-shows/still": {
+      "post": {
+        "operationId": "showStill",
+        "tags": ["Light shows"],
+        "summary": "Puts one picture of a light show on the tree",
+        "description": "For somebody who moves through a show: it stands still there, as after `pause`, and `play` goes on. It covers what is on, which melts into the picture, and whatever somebody chooses ends it. Send the next one when the answer is there, and no more of them than `fps` in the state. If the pictures of the show are not made for this tree yet, that is done first, and may take a minute or two. A show that is just being made ready to be played begins at that second instead.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "description": "All trees do it, in step; the answer is still about the one in `tree`. It counts if it is there at all, whatever its value: `all=false`, too.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "at_s"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "The name of its folder in `data/shows`."
+                  },
+                  "at_s": { "type": "number", "minimum": 0, "description": "The picture at this second of it." }
+                }
+              },
+              "example": { "id": "big-film", "at_s": 35.2 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is on its way to the lights.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ok" } } }
+          },
+          "400": {
+            "description": "`id`: it is missing, or no name of a folder. `at_s`: it is missing, or the show is not that long.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": { "id": { "value": { "error": "id" } }, "at_s": { "value": { "error": "at_s" } } }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "403": {
+            "description": "It flashes, and nothing may. `at_s` says in which second. (`flashing`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "flashing" }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown light show`: There is no folder with this name, or no `show.json` in it. `unknown tree`: There is no tree with the id in `tree`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "unknown light show": { "value": { "error": "unknown light show" } },
+                  "unknown tree": { "value": { "error": "unknown tree" } }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`changed meanwhile`: somebody chose something else. `measuring`: a measuring pattern is on. `beeping`: the devices are just beeping. `no players`: no lights are played from here.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "changed meanwhile": { "value": { "error": "changed meanwhile" } },
+                  "measuring": { "value": { "error": "measuring" } },
+                  "beeping": { "value": { "error": "beeping" } },
+                  "no players": { "value": { "error": "no players" } }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is a mistake in its `show.json`. `place` says where, `what` says what it should be.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
+          },
+          "501": {
+            "description": "One of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no ffmpeg" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/light-shows/pause": {
       "post": {
         "operationId": "pauseLightShow",
@@ -3851,33 +3975,11 @@
             "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "at_s": {
-                    "type": "number",
-                    "minimum": 0,
-                    "description": "At this second of it. Without it where it is just now."
-                  }
-                }
-              },
-              "examples": { "example1": { "value": {} }, "example2": { "value": { "at_s": 35.2 } } }
-            }
-          }
-        },
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object" }, "example": {} } } },
         "responses": {
           "200": {
             "description": "The new state of the tree.",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
-          },
-          "400": {
-            "description": "the show is not that long. (`at_s`)",
-            "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "at_s" } }
-            }
           },
           "401": {
             "description": "A password is set, and this is no valid cookie. (`sign in first`)",

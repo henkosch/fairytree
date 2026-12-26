@@ -25,6 +25,14 @@ const UNKNOWN = refused({
   'unknown light show': 'There is no folder with this name, or no `show.json` in it.',
   'unknown tree': 'There is no tree with the id in `tree`.',
 });
+const FLASHES = refused({ flashing: 'It flashes, and nothing may. `at_s` says in which second.' });
+const IN_THE_WAY = refused({
+  'changed meanwhile': 'somebody chose something else.',
+  measuring: 'a measuring pattern is on.',
+  beeping: 'the devices are just beeping.',
+  'no players': 'no lights are played from here.',
+});
+const NO_FFMPEG = refused({ 'no ffmpeg': 'One of its effects moves to the song, and nothing here can read that.' });
 const MISTAKE = {
   description: 'There is a mistake in its `show.json`. `place` says where, `what` says what it should be.',
   $ref: 'LightShowMistake#',
@@ -158,7 +166,7 @@ export const requests = {
       401: NOT_SIGNED_IN,
       404: UNKNOWN,
       422: MISTAKE,
-      501: refused({ 'no ffmpeg': 'One of its effects moves to the song, and nothing here can read that.' }),
+      501: NO_FFMPEG,
       default: REFUSED,
     },
   },
@@ -185,16 +193,42 @@ export const requests = {
       200: NEW_STATE,
       400: refused({ id: 'it is missing, or no name of a folder.', from_s: 'the show is not that long.' }),
       401: NOT_SIGNED_IN,
-      403: refused({ flashing: 'It flashes, and nothing may. `at_s` says in which second.' }),
+      403: FLASHES,
       404: UNKNOWN,
-      409: refused({
-        'changed meanwhile': 'somebody chose something else.',
-        measuring: 'a measuring pattern is on.',
-        beeping: 'the devices are just beeping.',
-        'no players': 'no lights are played from here.',
-      }),
+      409: IN_THE_WAY,
       422: MISTAKE,
-      501: refused({ 'no ffmpeg': 'One of its effects moves to the song, and nothing here can read that.' }),
+      501: NO_FFMPEG,
+      default: REFUSED,
+    },
+  },
+  'POST /api/light-shows/still': {
+    operationId: 'showStill',
+    tags: ['Light shows'],
+    summary: 'Puts one picture of a light show on the tree',
+    description: 'For somebody who moves through a show: it stands still there, as after `pause`, and `play` goes on. It ' +
+      'covers what is on, which melts into the picture, and whatever somebody chooses ends it. Send the next one when the ' +
+      'answer is there, and no more of them than `fps` in the state. If the pictures of the show are not made for this ' +
+      'tree yet, that is done first, and may take a minute or two. A show that is just being made ready to be played ' +
+      'begins at that second instead.',
+    querystring: { type: 'object', properties: { ...TREE, ...ALL } },
+    body: {
+      type: 'object',
+      required: ['id', 'at_s'],
+      properties: {
+        id: SHOW_ID,
+        at_s: { type: 'number', minimum: 0, description: 'The picture at this second of it.' },
+      },
+      examples: [{ id: 'big-film', at_s: 35.2 }],
+    },
+    response: {
+      200: { description: 'It is on its way to the lights.', $ref: 'Ok#' },
+      400: refused({ id: 'it is missing, or no name of a folder.', at_s: 'it is missing, or the show is not that long.' }),
+      401: NOT_SIGNED_IN,
+      403: FLASHES,
+      404: UNKNOWN,
+      409: IN_THE_WAY,
+      422: MISTAKE,
+      501: NO_FFMPEG,
       default: REFUSED,
     },
   },
@@ -205,20 +239,8 @@ export const requests = {
     description: 'On all its trees: they show one picture of it, and the music is silent. `play` goes on. After ten minutes ' +
       'it is over by itself. If none plays, nothing changes.',
     querystring: OF_TREE,
-    body: {
-      type: 'object',
-      properties: {
-        at_s: { type: 'number', minimum: 0, description: 'At this second of it. Without it where it is just now.' },
-      },
-      examples: [{}, { at_s: 35.2 }],
-    },
-    response: {
-      200: NEW_STATE,
-      400: refused({ at_s: 'the show is not that long.' }),
-      401: NOT_SIGNED_IN,
-      404: UNKNOWN_TREE,
-      default: REFUSED,
-    },
+    body: { type: 'object', examples: [{}] },
+    response: { 200: NEW_STATE, 401: NOT_SIGNED_IN, 404: UNKNOWN_TREE, default: REFUSED },
   },
   'POST /api/light-shows/stop': {
     operationId: 'stopLightShow',

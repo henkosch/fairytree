@@ -17,8 +17,13 @@ export async function lightShows(app, { home, state }) {
     await home.lightShows.play({ id, from_s, trees: targets });
     return state(tree);
   });
-  app.post('/light-shows/pause', async ({ body: { at_s }, tree }) => {
-    home.lightShows.pause({ at_s });
+  /** Comes many times a second while somebody moves through a show, so it answers without the state. */
+  app.post('/light-shows/still', async ({ body: { id, at_s }, targets }) => {
+    await home.lightShows.still({ id, at_s, trees: targets });
+    return { ok: true };
+  });
+  app.post('/light-shows/pause', async ({ tree }) => {
+    home.lightShows.pause();
     return state(tree);
   });
   app.post('/light-shows/stop', async ({ tree }) => {

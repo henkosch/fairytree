@@ -154,7 +154,7 @@ test('it stands still, and goes on from another place, on both strings', HOW, as
   assert.ok(stands > 5 && stands < 200, `at ${stands}`);
   for (const [i, lamp] of lamps.entries()) assert.deepEqual([...new Set(seenBy(lamp, 'long', i))], [stands]);
 
-  await home.post('light-shows/pause', { at_s: 20 });
+  await home.post('light-shows/still', { id: 'long', at_s: 20 });
   await pause(1500);
   assert.equal(seenBy(lamps[0], 'long').at(-1), 600);
   const { light_show } = await home.post('light-shows/play', { id: 'long', from_s: 10 });
@@ -167,6 +167,32 @@ test('it stands still, and goes on from another place, on both strings', HOW, as
   // Near its end it is over soon, and what was on is seen again.
   await home.post('light-shows/play', { id: 'long', from_s: 29 });
   await eventually('it is over', isOver);
+});
+
+test('somebody moves through a show that is not on: the lights follow, it stands there, and what was on comes back', HOW, async () => {
+  await home.post('show', { id: 'candles' });
+  await pause(1500);
+  for (const lamp of lamps) lamp.frames.length = 0;
+  const began = performance.now();
+  assert.deepEqual(await home.post('light-shows/still', { id: 'long', at_s: 5 }), { status: 200, ok: true });
+  assert.equal((await lightShow()).phase, 'paused');
+  assert.equal((await home.state()).show.id, 'candles', 'it goes on below');
+  await eventually('the picture is there', () => lamps.every((lamp, i) => seenBy(lamp, 'long', i).at(-1) === 150));
+  assert.ok(performance.now() - began < 3000, `after ${performance.now() - began} ms`);
+  // From second 5 to second 15, 30 places a second.
+  for (const lamp of lamps) lamp.frames.length = 0;
+  for (let i = 1; i <= 60; i++) {
+    assert.equal((await home.post('light-shows/still', { id: 'long', at_s: 5 + i / 6 })).status, 200);
+    await pause(33);
+  }
+  await pause(700);
+  for (const [i, lamp] of lamps.entries()) {
+    const different = new Set(lamp.frames.map(({ rgb }) => Buffer.from(rgb).toString('hex'))).size;
+    assert.ok(different > 40, `string ${i} has shown ${different}`);
+    assert.equal(seenBy(lamp, 'long', i).at(-1), 450);
+  }
+  // What somebody chooses ends it.
+  assert.equal((await home.post('show', { id: 'sea' })).light_show, null);
 });
 
 test('all of it as one picture, also while another one plays; one to be played goes before', HOW, async () => {
@@ -188,6 +214,8 @@ test('if nothing may flash, one that flashes is not played, and one that plays e
   assert.equal(await lightShow(), null);
   const { status, error, at_s } = await home.post('light-shows/play', { id: 'flashes' });
   assert.deepEqual([status, error, at_s >= 0], [403, 'flashing', true]);
+  const still = await home.post('light-shows/still', { id: 'flashes', at_s: 1 });
+  assert.deepEqual([still.status, still.error, still.at_s], [403, 'flashing', at_s]);
   await home.post('lights', { flashing: true });
 });
 

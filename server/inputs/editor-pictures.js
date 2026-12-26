@@ -176,6 +176,8 @@ export function openEditorPictures({
 
   return {
     on: () => !!sender?.isOn,
+    /** When nothing is left of those before: only then other pictures may cover the show. */
+    gone: () => fading.faded + GONE_S,
     /** Somebody else decides from now on. The page hears `why` with its next pictures. */
     end,
     /** Nothing may flash from now on: that ends it, if what is on the tree or on its way there does. */

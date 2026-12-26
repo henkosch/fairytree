@@ -53,6 +53,7 @@ const NO_SETTING = {
   'live/pictures': 'pictures of a moment',
   'live/stop': 'pictures of a moment',
   'light-shows/play': 'what is on just now',
+  'light-shows/still': 'what is on just now',
   'light-shows/pause': 'what is on just now',
   'light-shows/stop': 'what is on just now',
   'light-shows/listener': 'kept by each device itself',
