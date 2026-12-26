@@ -177,6 +177,7 @@ test('all of it as one picture, also while another one plays; one to be played g
   const answer = await strip, png = Buffer.from(await answer.arrayBuffer());
   assert.deepEqual([answer.status, answer.headers.get('content-type')], [200, 'image/png']);
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1000, 64]);
+  assert.deepEqual(fs.readFileSync(path.join(folder('new-one'), 'finished', 'tree-1.png')), png, 'it is kept');
   await home.post('light-shows/stop', {});
 });
 

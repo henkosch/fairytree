@@ -5,9 +5,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
+import { placesOf } from '../effects/engine/draw.js';
+import { flashWatcher, pictureOf as asColours } from '../effects/engine/flashing.js';
 import { drawLightShow } from '../player/drawing/light-show.js';
 import { openEditorPictures } from '../player/string/editor-pictures.js';
-import { Interrupted, finishedPictures } from '../server/light-shows/finished.js';
+import { Interrupted, finishedPictures, finishedStrip } from '../server/light-shows/finished.js';
 import { openListeners } from '../server/light-shows/listeners.js';
 import { openLightShowOnTree } from '../server/light-shows/on-tree.js';
 import { isName, readProject } from '../server/light-shows/project.js';
@@ -239,8 +241,31 @@ test('before it has begun it is dark, wherever somebody goes', t => {
   const moment = lightShow.inStep(104);
   lightShow.begin(PICTURES, { moment, first: 0 });
   assert.ok(Math.abs(lightShow.goTo({ moment: 100.4, first: 45 }) - moment) < 1e-6);
-  tree.pass(4);
-  assert.deepEqual([waiting(tree)(20), waiting(tree)(36), waiting(tree)(50)], [0, 1, 60]);
+  tree.pass(5);
+  assert.deepEqual([20, 36, 51, 71].map(waiting(tree)), [0, 0, 31, 81], 'it rises out of the dark');
+});
+
+test('if nothing may flash, going from the dark to a bright place and back does not look like it either', t => {
+  const tree = openTree(t), { lightShow } = tree, places = placesOf(layout), leds = [layout.strings[0].points.length];
+  tree.mayFlash = false;
+  const count = 900, rgb = Buffer.alloc(count * 3 * leds[0]);
+  rgb.fill(200, rgb.length / 2);
+  lightShow.reserve(() => {});
+  const moment = lightShow.inStep(104);
+  lightShow.begin({ leds, count, flashes_at: null, rgb }, { moment, first: 0 });
+  tree.pass(6);
+  for (let i = 0; i < 24; i++) {
+    lightShow.goTo({ moment: tree.time + 0.4, first: i % 2 ? 0 : 500 });
+    tree.pass(i < 12 ? 0.25 : 1);
+  }
+  const byNumber = new Map();
+  for (const { from, parts: [{ rgb: text }] } of tree.sent) {
+    const bytes = Buffer.from(text, 'base64');
+    for (let k = 0; k < bytes.length / 3 / leds[0]; k++) byNumber.set(from + k, bytes.subarray(3 * k * leds[0], 3 * (k + 1) * leds[0]));
+  }
+  const watch = flashWatcher(places.slice(0, 1)), pictures = [...byNumber].sort(([a], [b]) => a - b);
+  const worst = Math.max(...pictures.map(([number, bytes]) => watch(asColours(bytes, leds), number).score));
+  assert.ok(pictures.length > 500 && worst < 1, `score ${worst}`);
 });
 
 test('the player: pictures that come once more take the place of those that wait', () => {
@@ -264,6 +289,24 @@ test('the whole show as one picture: the time from left to right, the tree from 
   const spots = [];
   for (let i = 0; i < strip.length; i += 3) if (strip.subarray(i, i + 3).some(Boolean)) spots.push([Math.floor(i / 3 / columns), (i / 3) % columns, ...strip.subarray(i, i + 3)]);
   assert.deepEqual(spots, [[0, 2, 90, 0, 0], [4, 0, 0, 0, 200]]);
+});
+
+test('that picture is kept beside the others, and made anew when something in the show has changed', async () => {
+  const folder = path.join(ROOT, 'strip'), file = path.join(folder, 'finished', 'tree-1.png');
+  fs.mkdirSync(folder);
+  let timesDrawn = 0;
+  const draw = (...show) => {
+    timesDrawn++;
+    return drawLightShow(...show);
+  };
+  const stripFor = show => finishedStrip(read(show), { folder, treeId: '1', layout, version: '1', draw });
+  const before = await stripFor(good);
+  assert.deepEqual(before, fs.readFileSync(file));
+  fs.rmSync(path.join(folder, 'finished', 'tree-1.pictures'));
+  assert.deepEqual([await stripFor(good), timesDrawn], [before, 1], 'the other pictures are not needed for it');
+  const other = await stripFor({ ...good, opening_s: 1.5 });
+  assert.equal(timesDrawn, 2);
+  assert.ok(!other.equals(before) && other.equals(fs.readFileSync(file)));
 });
 
 test('one that was given up for another show is made again by whoever still waits for it', async () => {

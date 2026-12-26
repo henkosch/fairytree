@@ -11,15 +11,19 @@ const LOADED_MS = 120000;
 async function fileAt(address, signal) {
   const answer = await fetch(address, { signal });
   if (answer.ok) return answer;
-  throw Object.assign(new Error(`${address}: ${answer.status}`), { refused: true });
+  // Something on the way may have lost its patience, or the home is just being opened anew: that passes.
+  const passes = answer.status === 409 || answer.status > 500;
+  throw Object.assign(new Error(`${address}: ${answer.status}`), { refused: !passes });
 }
 
 /** `change(path, body, patience)` sends something that answers with the state of the tree; `ofTree(path)` is the address of
  * something about it. */
 export const lightShowRequests = ({ change, ofTree, watchStream }) => ({
   list: async () => (await ask(of('light-shows'), 15000)).body.shows,
-  /** One that is on already goes on from there. */
+  /** One that is on already goes on from there: see `jump`. */
   play: (id, from_s = 0) => change('light-shows/play', { id, from_s }, MADE_MS),
+  /** The same for one that plays: that is done at once. */
+  jump: (id, from_s) => change('light-shows/play', { id, from_s }),
   /** It stands still where it is, or at that second. */
   pause: (at_s = null) => change('light-shows/pause', at_s === null ? {} : { at_s }),
   /** The picture of the whole show on this tree. For a new one it takes as long as making its pictures. */

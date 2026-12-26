@@ -25,7 +25,9 @@ const CALM_S = 0.8;
 const GONE_S = 0.6;                      // after a fade, until every player has made one more picture
 /** Whoever begins in the middle does not fall into a bright picture. */
 const RISES_S = 1;
-const MELTS_S = 0.4;                      // from one place to another
+const MELTS_S = 0.4;                     // from one place to another
+/** And if nothing may flash: then not even a jump from the dark into bright light looks like it, nor many of them. */
+const CALM_MELTS_S = 1.5;
 
 /** So long before the first picture a show has to be told: until then nothing is left of what was there before. */
 export const NEEDS_S = DARK_S + AHEAD_S + SOON_S + CALM_S + FADE_S;
@@ -68,6 +70,9 @@ export function openLightShowOnTree({
     const strings = stringsIn(rgb, own * size, leds);
     return part.before && since < part.melts ? mixed(part.before, strings, since / part.melts) : strings;
   }
+  /** Whoever begins in the middle comes out of the dark; a show that is seen from its beginning says itself how it comes. */
+  const beginning = (first, stands = false) =>
+    ({ number: DARK, first, stands, before: first > 0 ? darkness() : null, melts: RISES_S * FPS });
   function total() {
     const { number, first, stands } = playing.parts.at(-1);
     return stands ? Infinity : number + playing.pictures.count - first;
@@ -156,7 +161,7 @@ export function openLightShowOnTree({
     begin(pictures, { moment, first = 0 }) {
       const size = 3 * pictures.leds.reduce((sum, count) => sum + count, 0);
       Object.assign(playing, { pictures, size, start: moment - DARK / FPS, next: 0, shown: null });
-      playing.parts = [{ number: DARK, first, stands: false, before: first > 0 ? darkness() : null, melts: RISES_S * FPS }];
+      playing.parts = [beginning(first)];
       if (show.get().id === null) gently();
       timers = [setInterval(send, SEND_MS), setInterval(tellOpenPages, PAGE_MS)];
       followMoment();
@@ -165,10 +170,14 @@ export function openLightShowOnTree({
      * lights: a show that has not begun yet begins there. */
     goTo({ moment, first, stands = false }) {
       const { start, parts } = playing, number = Math.max(DARK, Math.ceil((moment - start) * FPS - 1e-6));
-      const seen = pictureAt(number);
-      // Of what is over by now nobody needs anything; `seen` holds what is still to be seen of it.
-      const kept = parts.filter((one, i) => one.number < number && !(parts[i + 1]?.number <= dueNow()));
-      playing.parts = [...kept, { number, first, stands, before: seen, melts: MELTS_S * FPS }];
+      if (number === DARK) {
+        playing.parts = [beginning(first, stands)];
+      } else {
+        const seen = pictureAt(number), melts = (mayFlash() ? MELTS_S : CALM_MELTS_S) * FPS;
+        // Of what is over by now nobody needs anything; `seen` holds what is still to be seen of it.
+        const kept = parts.filter((one, i) => one.number < number && !(parts[i + 1]?.number <= dueNow()));
+        playing.parts = [...kept, { number, first, stands, before: seen, melts }];
+      }
       playing.next = Math.min(playing.next, number);
       send();
       return start + number / FPS;

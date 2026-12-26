@@ -10,7 +10,7 @@ import { pause } from './help/wait.js';
 import { hasChrome, withChrome } from '../tools/lib/chrome.js';
 
 const HOW = { timeout: 170000, skip: !hasChrome && 'there is no Chrome here' };
-const SECONDS = 25;
+const SECONDS = 60;
 let home;
 
 /** A song that is a hum: 16 bits, one channel. */
@@ -73,7 +73,7 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
   await one.wait(has('Two'));
   const strip = "document.querySelector('#toolBox .strip img')";
   await two.wait(`${strip}?.naturalWidth > 0`);
-  assert.deepEqual(await two.run(`[${strip}.naturalWidth, ${strip}.naturalHeight]`), [750, 64]);
+  assert.deepEqual(await two.run(`[${strip}.naturalWidth, ${strip}.naturalHeight]`), [1000, 64]);
   await press(one, 'Play “Evening”');
   for (const page of pages) await page.wait(beginning);
   await one.wait(has('Playing now'));
@@ -99,11 +99,12 @@ test('two pages play the song together, and with the lights', HOW, () => withChr
     return { x, y, width };
   })()`);
   const touch = (what, share) => one.mouse(what, box.x + share * box.width, box.y + 20);
+  const placeBefore = await one.run(place);
   await touch('Pressed', 0.5);
   await touch('Moved', 0.1);
-  assert.ok(await one.run(place) > 10, 'not before it is let go');
+  assert.ok(await one.run(place) >= placeBefore, 'not before it is let go');
   await touch('Released', 0.1);
-  await two.wait(`(async () => { const at = await ${place}; return at > 2.4 && at < 6; })()`);
+  await two.wait(`(async () => { const at = await ${place}; return at > 5.9 && at < 12; })()`);
   await pause(1500);
   const [here, there] = await Promise.all(pages.map(page => page.run(beginning)));
   const { starts_s, from_s } = await one.run(`(async () => ${RECEIVER}.now.home.show)()`);

@@ -1,0 +1,132 @@
+/* Several light shows are wanted at once: one is played, another one only needs its picture for the list, and somebody
+ * changes their mind. The player draws only one at a time, and a new one ends it: here with one that is told when it is
+ * finished. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test, { after } from 'node:test';
+import { openLightShows } from '../server/light-shows/light-shows.js';
+import { find } from '../server/shows/catalogue.js';
+import { treeOf } from '../tools/lib/measure.js';
+import { eventually, settled } from './help/wait.js';
+
+const HOW = { timeout: 20000 };
+const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'light-shows-at-once-'));
+after(() => fs.rmSync(ROOT, { recursive: true, force: true }));
+const layout = treeOf('1x40');
+const DARK = { rgb: Buffer.alloc(3 * 40 * 150).toString('base64'), leds: [40], count: 150, flashes_at: null };
+
+/** `drawing` has the show being drawn, as { effect, finish }; `drawn` the effects of all that were begun. */
+function pretendPlayer() {
+  const player = { drawing: null, drawn: [] };
+  player.draw = ({ scenes: [{ effect }] }) => new Promise(resolve => {
+    player.drawing?.resolve({ scene: 0, problem: { message: 'another one', isInterrupted: true } });
+    player.drawn.push(effect);
+    player.drawing = { effect, resolve };
+  });
+  player.finish = () => {
+    const { resolve } = player.drawing;
+    player.drawing = null;
+    resolve(DARK);
+  };
+  return player;
+}
+function pretendTree(id) {
+  const tree = { id, layout: () => layout, over: null, wentTo: [] };
+  tree.lightShow = {
+    reserve(over) {
+      tree.over = over;
+      return true;
+    },
+    end() {},
+    inStep: moment => moment,
+    begin: (pictures, how) => tree.wentTo.push(['begin', how.first]),
+    goTo({ moment, first, stands }) {
+      tree.wentTo.push([stands ? 'stands' : 'goes', first]);
+      return moment;
+    },
+  };
+  return tree;
+}
+let homes = 0;
+/** A home with three shows of 5 s: their effects are their names. */
+function openHome(player, folder = path.join(ROOT, `${++homes}`)) {
+  for (const id of ['candles', 'sea', 'aurora']) {
+    fs.mkdirSync(path.join(folder, 'shows', id), { recursive: true });
+    fs.writeFileSync(path.join(folder, 'shows', id, 'show.json'), JSON.stringify({ seconds: 5, scenes: [{ at: 0, effect: id }] }));
+  }
+  const store = { pathOf: name => path.join(folder, name) };
+  const home = openLightShows({ store, version: '1', plays: true, draw: player.draw, find, codeOf: () => null, mayFlash: () => true });
+  return { home, folder };
+}
+const drawing = (player, effect) => eventually(`${effect} is drawn`, () => player.drawing?.effect === effect);
+
+test('whoever changes their mind gets the other show, also if the first one was just made for the list', HOW, async () => {
+  const player = pretendPlayer(), { home } = openHome(player), tree = pretendTree('1'), trees = [tree];
+  const strip = home.strip({ id: 'candles', tree });
+  await drawing(player, 'candles');
+  const first = home.play({ id: 'candles', trees });
+  const isGivenUp = assert.rejects(first, { status: 409 });
+  await settled();
+  const second = home.play({ id: 'sea', trees });
+  await drawing(player, 'sea');
+  await isGivenUp;
+  player.finish();
+  await second;
+  assert.equal(home.on(tree).id, 'sea');
+  // The one for the list waited, and has its turn now.
+  await drawing(player, 'candles');
+  player.finish();
+  assert.ok((await strip).length > 0);
+  assert.deepEqual(player.drawn, ['candles', 'sea', 'candles']);
+  home.close();
+});
+
+test('one that is played already is not made twice, and may be told meanwhile where to begin', HOW, async () => {
+  const player = pretendPlayer(), { home } = openHome(player), tree = pretendTree('1'), trees = [tree];
+  const strip = home.strip({ id: 'sea', tree });
+  await drawing(player, 'sea');
+  const plays = [home.play({ id: 'sea', trees }), home.play({ id: 'sea', from_s: 2, trees })];
+  await settled();
+  player.finish();
+  await Promise.all([strip, ...plays]);
+  assert.deepEqual(player.drawn, ['sea']);
+  assert.deepEqual(tree.wentTo, [['begin', 60]]);
+  home.close();
+});
+
+test('a home that is closed makes nothing any more, so it is not in the way of the next one', HOW, async () => {
+  const player = pretendPlayer(), { home, folder } = openHome(player), tree = pretendTree('1');
+  const given = assert.rejects(home.strip({ id: 'candles', tree }), { status: 409 });
+  await drawing(player, 'candles');
+  home.close();
+  const { home: next } = openHome(player, folder);
+  const plays = next.play({ id: 'sea', trees: [tree] });
+  await drawing(player, 'sea');
+  await given;
+  player.finish();
+  await plays;
+  assert.deepEqual(player.drawn, ['candles', 'sea']);
+  next.close();
+});
+
+test('going to another place leaves a tree alone that has gone on to something else', HOW, async () => {
+  const player = pretendPlayer(), { home } = openHome(player), trees = [pretendTree('1'), pretendTree('2')];
+  const plays = home.play({ id: 'sea', trees });
+  await drawing(player, 'sea');
+  player.finish();
+  await eventually('the other one, too', () => player.drawn.length === 2 && player.drawing);
+  player.finish();
+  await plays;
+  trees[1].over('chosen');
+  await home.play({ id: 'sea', from_s: 1, trees });
+  home.pause({ at_s: 3 });
+  await home.play({ id: 'sea', from_s: 3, trees });
+  assert.deepEqual(trees.map(({ wentTo }) => wentTo), [[['begin', 0], ['goes', 30], ['stands', 90], ['goes', 90]], [['begin', 0]]]);
+  // Whoever is at that other tree and wants the show there begins it anew.
+  await home.play({ id: 'sea', trees: [trees[1]] });
+  assert.deepEqual(trees[1].wentTo.at(-1), ['begin', 0]);
+  assert.equal(home.on(trees[0]), null);
+  home.close();
+});

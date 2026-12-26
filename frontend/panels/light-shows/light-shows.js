@@ -27,6 +27,8 @@ const DRAG_MS = 150;                     // while a slider is dragged it is sent
 const SETTLES_MS = 600;
 const MOVES_MS = 100;                    // so often the line on a playing show goes on
 const SOON_MS = 700, AGAIN_MS = 3000;    // before it says that a picture takes a while, and before it asks once more
+const LOADS_MS = 120000;                 // the server goes on with it, so asking again is no loss
+const HEARS_MS = 1500;                   // until the news of a jump is here, too
 const EACH_S = 4.5, BESIDES_S = 3;       // how long the beeping takes: for each device, and at both ends
 
 export function open(box, { connection, page, t }) {
@@ -56,7 +58,7 @@ export function open(box, { connection, page, t }) {
   // --------------------------------------------------- the pictures of whole shows
   const bars = new Map();                // by the id of the show: { seconds, bar }
   const addresses = new Map();           // of their pictures
-  const closing = new AbortController();
+  let loading = null;                    // ends the request for one
   function barOf({ id, name, seconds }) {
     if (bars.get(id)?.seconds !== seconds) {
       const bar = openSeekBar({ name: t('light_shows.position', { name: spoken(name) }), seconds, go: at_s => goTo(id, at_s) });
@@ -68,9 +70,11 @@ export function open(box, { connection, page, t }) {
   }
   async function loadPicture(show) {
     const bar = barOf(show), { id } = show;
+    loading = new AbortController();
+    const { signal } = loading, tooLong = setTimeout(() => loading.abort(), LOADS_MS);
     const saying = setTimeout(() => !addresses.has(id) && bar.say(t('light_shows.drawing')), SOON_MS);
     try {
-      const file = await lightShows.strip(id, closing.signal);
+      const file = await lightShows.strip(id, signal);
       if (!isOpen) return;
       if (addresses.has(id)) URL.revokeObjectURL(addresses.get(id));
       addresses.set(id, URL.createObjectURL(file));
@@ -81,6 +85,7 @@ export function open(box, { connection, page, t }) {
       await new Promise(done => setTimeout(done, AGAIN_MS));
       if (isOpen) return loadPicture(show);
     } finally {
+      clearTimeout(tooLong);
       clearTimeout(saying);
     }
   }
@@ -111,21 +116,24 @@ export function open(box, { connection, page, t }) {
     if (now?.phase === 'playing' && before?.id === now.id && before.phase !== 'playing' && before.phase !== 'paused') look();
     before = now && { id: now.id, phase: now.phase };
   }
+  /** Resolves when the show is there: the line would jump back otherwise. */
   async function goTo(id, at_s) {
-    const now = onTree();
-    if (now?.id !== id) return;
-    if (now.phase === 'playing') await play({ id });
-    if (now.phase === 'paused') await lightShows.pause(at_s).catch(() => {});
+    const was = onTree();
+    if (was?.id !== id) return;
+    if (was.phase === 'paused') await lightShows.pause(at_s).catch(() => {});
+    else await play({ id }, was.phase === 'playing' ? lightShows.jump : lightShows.play);
+    const until = performance.now() + HEARS_MS, isNews = () => onTree()?.from_s !== was.from_s || onTree()?.starts_s !== was.starts_s;
+    while (isOpen && !isNews() && performance.now() < until) await new Promise(done => setTimeout(done, MOVES_MS));
   }
   async function pause() {
     await lightShows.pause().catch(() => {});
     draw(true);
   }
-  async function play({ id }) {
+  async function play({ id }, ask = lightShows.play) {
     trouble = null;
     draw(true);
     try {
-      await lightShows.play(id, bars.get(id).bar.at_s());
+      await ask(id, bars.get(id).bar.at_s());
     } catch (e) {
       // Without an answer the state says how it goes on; and somebody else may have chosen something.
       if (!e.refused || e.reason === 'changed meanwhile') return;
@@ -142,10 +150,12 @@ export function open(box, { connection, page, t }) {
   }
   function mainButton({ id, name }, phase) {
     const title_ = { name: spoken(name) }, isPlaying = phase === 'playing';
+    const isBusy = phase === 'making' || phase === 'loading';
     const control = isPlaying
       ? iconButton('pause', t('light_shows.pause_it', title_), pause)
-      : iconButton('play', t('light_shows.play_it', title_), () => play({ id }));
-    control.disabled = phase === 'making' || phase === 'loading';
+      : iconButton('play', t('light_shows.play_it', title_), () => !isBusy && play({ id }));
+    // A disabled one would lose the focus of whoever has just pressed it.
+    if (isBusy) control.setAttribute('aria-disabled', true);
     return keyed(`play-${id}`, control);
   }
   function showRow(show) {
@@ -332,7 +342,7 @@ export function open(box, { connection, page, t }) {
     isOpen = false;
     clearTimeout(settling);
     clearInterval(moving);
-    closing.abort();
+    loading?.abort();
     for (const address of addresses.values()) URL.revokeObjectURL(address);
     measuring?.ending.abort();
     box.removeEventListener('pointerdown', press);

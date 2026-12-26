@@ -11,6 +11,7 @@ A light show is written to one song: which effect is seen from which moment on. 
 | `show.json` | the project, as below |
 | the song | mp3, m4a, wav, flac or ogg, by the name that stands in the project. Every browser can play an mp3 |
 | `finished/tree-ID.pictures` | made by the program: the finished pictures for that tree. It can be deleted at any time |
+| `finished/tree-ID.png` | made by the program, too: the whole show as one picture, as the page shows it |
 
 The folder is read anew whenever somebody asks, so nothing has to be started again after a change.
 
@@ -70,7 +71,7 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 - 30 for each second, r, g, b of every LED, string after string, before a line of JSON: `{ key, flashes_at, leds, count }`. 400 LEDs and three minutes are 6.5 MB; more than 60 MB are refused: that is 20 minutes with 550 LEDs, or 11 with 1000. While they are made the computer needs about four times as much memory.
 - The same project gives the same bytes on the same tree, always (`player/drawing/light-show.js`).
 - They are made when they are needed for the first time, and once more when anything is another one that can be seen in them: the scenes, the song if an effect hears it, an own effect, the layout, the version of the program. `key` says it. Only one show is made at a time; who asks for the same one again waits for the same pictures. One that somebody wants to play goes before one that is only made for the list.
-- The page shows each show as one picture, `GET /api/light-shows/strip`: the time from left to right, the tree from the bottom to the top, in each spot the brightest colour (`server/light-shows/strip.js`; `npm run light-show` draws with it, too). For that the finished pictures are made, so it can be played at once afterwards.
+- The page shows each show as one picture, `GET /api/light-shows/strip`: the time from left to right, the tree from the bottom to the top, in each spot the brightest colour (`server/light-shows/strip.js`; `npm run light-show` draws with it, too). For that the finished pictures are made, so it can be played at once afterwards. It is kept beside them, with their `key` in it as a comment.
 - An effect that moves to sound gets the song through the same ear as from a microphone, `effects/engine/hearing/page-ear.js`. For that `ffmpeg` has to be there.
 - The whole show is looked at for flashing, by the rule for everything else. If nothing may flash, one that flashes is not played at all, and one that plays ends when somebody forbids flashing.
 
@@ -79,7 +80,7 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 `server/light-shows/on-tree.js` hands them to the players as finished pictures ahead of their time ([player.md](player.md#on-the-real-tree)): each string has them a second before they are due, and all show the same one at the same moment, also one that was gone and comes back.
 
 - **It lies over what is on**, as a [moment](player.md#for-a-moment) does, and changes nothing of it: afterwards the same is seen again. Nothing is kept of a light show, so after a restart it is over, too.
-- **Whoever goes to another place in it, or lets it stand still,** does so for all trees and all devices: `POST /api/light-shows/play` with another `from_s`, or `pause`. It happens 0.4 s later, so that everybody hears of it in time. The players get the pictures from that moment on anew, and these take the place of the ones they have already; within 0.4 s the old picture melts into the new one. If somebody has changed the show or its song meanwhile, or wants it on more trees, `play` begins it anew instead. After ten minutes of standing still it is over.
+- **Whoever goes to another place in it, or lets it stand still,** does so for all trees and all devices: `POST /api/light-shows/play` with another `from_s`, or `pause`. It happens 0.4 s later, so that everybody hears of it in time. The players get the pictures from that moment on anew, and these take the place of the ones they have already; within 0.4 s the old picture melts into the new one, or within 1.5 s if nothing may flash. A tree that has gone on to something else is left alone. If somebody has changed the show or its song meanwhile, or wants it on a tree that does not play it, `play` begins it anew instead. While it is still being made ready, the new place is where it begins. After ten minutes of standing still it is over.
 - **Whoever chooses something ends it:** a show, a group, the timetable by hand, lights off or on, another light show, code tried from the editor, other lights or another layout. A brightness changes only the brightness. What the timetable begins, begins below.
 - **One in the home at a time**, on one tree or on all. When it is over on the last one, the music ends as well.
 - Pictures of other light programs come back afterwards. While a pattern measures the tree none can be played.

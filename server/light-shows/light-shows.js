@@ -12,16 +12,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { now, sleep } from '../../shared/node/clock.js';
 import { log } from '../../shared/node/log.js';
-import { pngOf } from '../../shared/node/png.js';
 import { KINDS, messageOf } from '../../shared/messages.js';
 import livingRoom from '../../shared/trees/living_room.js';
 import { openTopic } from '../lib/message-stream.js';
 import { Refused, need } from '../lib/http.js';
-import { Interrupted, finishedPictures } from './finished.js';
+import { Interrupted, finishedPictures, finishedStrip } from './finished.js';
 import { openListeners } from './listeners.js';
 import { JUMPS_S, NEEDS_S } from './on-tree.js';
 import { Mistake, isName, readProject } from './project.js';
-import { stripOf } from './strip.js';
 
 const FPS = 30;
 const FOLDER = 'shows', PROJECT = 'show.json';
@@ -31,8 +29,6 @@ const LOADS_S = 15;
 const LOOK_MS = 100;
 /** One that stands still for so long was forgotten: it is over. */
 const FORGOTTEN_MS = 600000;
-/** The picture of a whole show, in spots: as many as a page has room for, more or less. */
-const STRIP = { columns: 1000, rows: 64 };
 
 /**
  * store, version   the home's files, and which program this is
@@ -47,9 +43,11 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
    *   phase                     'making' its pictures, 'loading' the song, 'playing', or 'paused'
    *   starts_s, from_s          the moment of the first picture, and which second of the show that is; whoever goes to
    *                             another place changes both. While it is paused, null and where it stands
-   *   trees                     those that play it
-   *   project                   as it was read when it was started */
+   *   trees, asked              those that play it, and those it was started for: some may have gone on to something else
+   *   project                   as it was read when it was started
+   *   begins                    a promise: it has begun */
   let current = null;
+  let isClosed = false;
   let forgotten = null;                  // the timer of one that is paused
 
   const listeners = openListeners({ changed: () => tell(), clock });
@@ -61,7 +59,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   }
   function forPages() {
     if (!current) return null;
-    const { trees, project, ...show } = current;
+    const { trees, asked, project, begins, ...show } = current;
     return { ...show, trees: trees.map(({ id }) => id) };
   }
 
@@ -122,13 +120,30 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
   function needCalm({ flashes_at }) {
     if (flashes_at !== null && !mayFlash()) throw new Refused(403, 'flashing', { at_s: flashes_at });
   }
+  /** Whatever interrupts one that is to be played gives way the next time. */
+  async function picturesFor(project, how) {
+    try {
+      return await finishedPictures(project, how);
+    } catch (e) {
+      if (e instanceof Interrupted) return picturesFor(project, how);
+      throw e;
+    }
+  }
   async function prepare(mine, { id, project }) {
     const isWanted = () => current === mine;
     const goOn = () => need(isWanted(), 409, 'changed meanwhile');
     const pictures = new Map();
     for (const tree of [...mine.trees]) {
-      const made = await finishedPictures(project, {
-        folder: folderOf(id), treeId: tree.id, layout: tree.layout() ?? livingRoom, version, draw,
+      const made = await picturesFor(project, {
+        folder: folderOf(id),
+        treeId: tree.id,
+        layout: tree.layout() ?? livingRoom,
+        version,
+        // Nobody may be interrupted for one that is not wanted any more.
+        draw: (...show) => {
+          goOn();
+          return draw(...show);
+        },
         making: () => log(`making the pictures of the light show ${id} for tree ${tree.id}`),
       }).finally(goOn);
       needCalm(made);
@@ -171,33 +186,35 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
     tell();
   }
   const isBegun = () => current?.phase === 'playing' || current?.phase === 'paused';
-  /** Whether that is what plays already, on these trees, and nobody has changed it since. */
-  const isWhatPlays = ({ id, project, song, trees }) => isBegun() && current.id === id && current.song === song &&
-    trees.every(tree => current.trees.includes(tree)) && JSON.stringify(current.project) === JSON.stringify(project);
+  /** Whether that is on already, and nobody has changed it since. A tree that has gone on to something else is left
+   * alone, as long as another one of these plays it. */
+  const isOnAlready = ({ id, project, song, trees }) => current?.id === id && current.song === song &&
+    trees.some(tree => current.trees.includes(tree)) && trees.every(tree => current.asked.includes(tree)) &&
+    JSON.stringify(current.project) === JSON.stringify(project);
+  async function start(mine, { id, project }) {
+    try {
+      for (const tree of mine.asked) need(tree.lightShow.reserve(why => leave(mine, tree, why)), 409, 'measuring');
+      tell();
+      begin(mine, await prepare(mine, { id, project }));
+    } catch (e) {
+      finish(mine, 'failed');
+      throw e;
+    }
+  }
 
   // --------------------------------------------------------- one picture of it
-  const strips = new Map();              // by show and tree: { key, png }
   /** For one that was not made yet its pictures are made now. A show that somebody wants to see goes before. */
   async function makeStrip({ id, tree }) {
     const { project } = await read(id), layout = tree.layout() ?? livingRoom;
-    const drawIfFree = (...show) => {
-      if (current?.phase === 'making') throw new Interrupted();
-      return draw(...show);
-    };
-    while (current?.phase === 'making') await sleep(LOOK_MS);
-    let pictures;
+    const isFree = () => !isClosed && current?.phase !== 'making';
+    while (!isClosed && !isFree()) await sleep(LOOK_MS);
+    need(!isClosed, 409, 'changed meanwhile');
     try {
-      pictures = await finishedPictures(project, { folder: folderOf(id), treeId: tree.id, layout, version, draw: drawIfFree });
+      return await finishedStrip(project, { folder: folderOf(id), treeId: tree.id, layout, version, draw, isFree });
     } catch (e) {
       if (e instanceof Interrupted) return makeStrip({ id, tree });
       throw e;
     }
-    const place = `${id}/${tree.id}`, columns = Math.min(STRIP.columns, pictures.count);
-    if (strips.get(place)?.key === pictures.key) return strips.get(place).png;
-    const strip = await stripOf(pictures, layout, { ...STRIP, columns });
-    const png = pngOf(columns, STRIP.rows, (x, y) => strip.subarray(3 * (y * columns + x), 3 * (y * columns + x + 1)));
-    strips.set(place, { key: pictures.key, png });
-    return png;
   }
   let lastStrip = Promise.resolve();     // one after the other
 
@@ -214,26 +231,25 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       return mine;
     },
     /** Plays one on these trees, from a second of it on. Resolves when it is known when it begins: its pictures are made
-     * by then. The one that plays already goes on from there. */
+     * by then. One that is on already goes on from there, or begins there. */
     async play({ id, from_s = 0, trees }) {
       need(plays, 409, 'no players');
       const { project, song } = await read(id);
       need(!listeners.isMeasuring(), 409, 'beeping');
       need(from_s < project.seconds, 400, 'from_s');
-      if (isWhatPlays({ id, project, song, trees })) return goTo(current, { from_s, isPaused: false });
+      if (isOnAlready({ id, project, song, trees })) {
+        if (isBegun()) return goTo(current, { from_s, isPaused: false });
+        current.from_s = from_s;
+        tell();
+        return current.begins;
+      }
       if (current) finish(current, 'chosen');
       const mine = {
-        id, name: project.name, seconds: project.seconds, song, phase: 'making', starts_s: null, from_s, trees: [...trees], project,
+        id, name: project.name, seconds: project.seconds, song, phase: 'making', starts_s: null, from_s, trees: [...trees], asked: trees, project,
       };
       current = mine;
-      try {
-        for (const tree of trees) need(tree.lightShow.reserve(why => leave(mine, tree, why)), 409, 'measuring');
-        tell();
-        begin(mine, await prepare(mine, { id, project }));
-      } catch (e) {
-        finish(mine, 'failed');
-        throw e;
-      }
+      mine.begins = start(mine, { id, project });
+      return mine.begins;
     },
     /** It stands still where it is, or at that second. */
     pause({ at_s = null } = {}) {
@@ -266,6 +282,7 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       },
     },
     close() {
+      isClosed = true;
       if (current) finish(current, 'closed');
       listeners.close();
     },

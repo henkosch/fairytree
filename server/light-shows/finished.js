@@ -3,7 +3,7 @@
  * is to be seen in it: the project, the song, an own effect, where the LEDs are, or the program.
  *
  * The file is a line of JSON, { key, leds, count, flashes_at }, and then r, g, b of every LED, string after string,
- * picture after picture, 30 for each second.
+ * picture after picture, 30 for each second. Beside it lies the whole show as one picture, a PNG (strip.js).
  */
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -11,13 +11,14 @@ import path from 'node:path';
 import { log } from '../../shared/node/log.js';
 import { Mistake } from './project.js';
 import { SILENT_BEFORE_S, hearSilence, hearSong } from './song.js';
+import { stripPng } from './strip.js';
 
 const FOLDER = 'finished';
 /** No show may need more: 20 minutes with 550 LEDs do, or 11 with 1000. While it is made the computer needs four times
  * as much memory. */
 const MOST_BYTES = 60e6;
 const LINE_END = 10;
-/** By their files: { key, pictures }, a promise of them. */
+/** By their files: { key, pictures, isShared }, a promise of them, and whether somebody else waits for them, too. */
 const beingMade = new Map();
 
 /** Another show had to be made at once, and this one was given up for it. */
@@ -37,11 +38,11 @@ async function read(file) {
   }
 }
 /** If the disk is full the show plays all the same, and is made again the next time. */
-async function keep(file, { rgb, ...head }) {
+async function keep(file, parts) {
   const beside = `${file}.${randomUUID()}.new`;
   try {
     await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(beside, [JSON.stringify(head), '\n', rgb].map(part => Buffer.from(part)));
+    await fs.writeFile(beside, parts.map(part => Buffer.from(part)));
     await fs.rename(beside, file);
   } catch (e) {
     log('the finished light show cannot be kept:', e.message);
@@ -60,24 +61,30 @@ async function soundsOf({ scenes, seconds }, song) {
 /** What second of its sound belongs to second 0 of the show: the silence begins with each scene anew. */
 const soundOf = ({ sound, at }) => sound && { name: sound, offset_s: sound === 'silence' ? SILENT_BEFORE_S - at : 0 };
 
+/** What decides how it looks, as `key`, and where it is kept: `place` is the name of its files without their ending. */
+async function aboutIt({ name, music, ...seen }, { folder, treeId, layout, version }) {
+  const song = music && path.join(folder, music), isSongSeen = seen.scenes.some(({ sound }) => sound === 'music');
+  const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '');
+  return { seen, song, key, place: path.join(folder, FOLDER, `tree-${treeId}`) };
+}
 /**
  * The pictures of a project (project.js) for a tree: those that are kept, or new ones.
  *   folder, treeId   of the show, and whose they are
  *   layout, version  where the LEDs of that tree are, and which program this is
  *   draw(show, layout)   the player's (docs/architecture/player-api.md)
+ *   isFree()         false if something more urgent is being drawn: then this one is Interrupted, unless it is shared
  *   making()         is called if they have to be made, for that takes a while
  * Resolves to { key, leds, count, rgb, flashes_at }. A Mistake if an effect makes one, or Interrupted.
  */
 export async function finishedPictures(project, how) {
-  const { folder, treeId, layout, version, draw, making = () => {} } = how;
-  const { name, music, ...seen } = project, file = path.join(folder, FOLDER, `tree-${treeId}.pictures`);
-  const song = music && path.join(folder, music), isSongSeen = seen.scenes.some(({ sound }) => sound === 'music');
-  const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '');
+  const { layout, draw, isFree = () => true, making = () => {} } = how;
+  const { seen, song, key, place } = await aboutIt(project, how), file = `${place}.pictures`;
   const kept = await read(file);
   if (kept?.key === key) return kept;
   // Whoever stops a show and starts it again waits for the same pictures.
   const underWay = beingMade.get(file);
   if (underWay?.key === key) {
+    underWay.isShared = true;
     try {
       return await underWay.pictures;
     } catch (e) {
@@ -86,13 +93,28 @@ export async function finishedPictures(project, how) {
     }
   }
   making();
-  const pictures = make(seen, { key, file, song, layout, draw });
-  beingMade.set(file, { key, pictures });
+  const mine = { key, isShared: false };
+  const drawInTurn = (...show) => {
+    if (!mine.isShared && !isFree()) throw new Interrupted();
+    return draw(...show);
+  };
+  mine.pictures = make(seen, { key, file, song, layout, draw: drawInTurn });
+  beingMade.set(file, mine);
   try {
-    return await pictures;
+    return await mine.pictures;
   } finally {
-    if (beingMade.get(file)?.pictures === pictures) beingMade.delete(file);
+    if (beingMade.get(file) === mine) beingMade.delete(file);
   }
+}
+/** The whole show as one picture, the bytes of a PNG: the kept one, or a new one, for which the pictures are needed. `how`
+ * as above. */
+export async function finishedStrip(project, how) {
+  const { key, place } = await aboutIt(project, how), file = `${place}.png`;
+  const kept = await fs.readFile(file).catch(() => null);
+  if (kept?.includes(key)) return kept;
+  const png = await stripPng(await finishedPictures(project, how), how.layout);
+  await keep(file, [png]);
+  return png;
 }
 async function make(seen, { key, file, song, layout, draw }) {
   const leds = layout.strings.reduce((sum, { points }) => sum + points.length, 0);
@@ -103,6 +125,7 @@ async function make(seen, { key, file, song, layout, draw }) {
   if (problem?.isInterrupted) throw new Interrupted(problem.message);
   if (problem) throw new Mistake(`scenes[${scene}].effect`, problem.message);
   const finished = { key, ...made, rgb: Buffer.from(rgb, 'base64') };
-  await keep(file, finished);
+  const { rgb: bytes, ...head } = finished;
+  await keep(file, [JSON.stringify(head), '\n', bytes]);
   return finished;
 }
