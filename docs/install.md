@@ -222,7 +222,7 @@ If you installed as administrator or with `sudo`, do the others that way too.
 | E1.31 (sACN) | 5568 | |
 | WLED, how it is; Twinkly, all but the search and the pictures | 80 (TCP) | |
 
-**ffmpeg** is only needed for measuring the tree with a phone's video and for making clips of your own effects. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker and in the app for Home Assistant it is included.
+**ffmpeg** is only needed for measuring the tree with a phone's video, for making clips of your own effects, and for light shows with films or with effects that move to the song. On Windows: `winget install ffmpeg`. On a Mac: `brew install ffmpeg`. In Docker and in the app for Home Assistant it is included.
 
 **The router.** Four things help, all in its settings:
 - Give the lights a *fixed address* (DHCP reservation, address reservation). The program finds lights that moved, but this way they never do.

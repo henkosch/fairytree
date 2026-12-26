@@ -20,7 +20,7 @@ export default {
   nobody: 'Noch spielt kein Gerät die Musik. Schalte sie unten ein, auf diesem oder auf anderen.',
   flashes: 'Diese Show blitzt bei {at}, und Blitzen ist in diesem Zuhause gesperrt (Einstellungen).',
   failed: 'Sie ließ sich nicht starten. Versuch es noch einmal.',
-  no_ffmpeg: 'Einer ihrer Effekte bewegt sich zum Lied. Dafür braucht der Computer, der den Baum steuert, das Programm ffmpeg.',
+  no_ffmpeg: 'Sie hat einen Film, oder einer ihrer Effekte bewegt sich zum Lied. Dafür braucht der Computer, der den Baum steuert, das Programm ffmpeg.',
   measuring_tree: 'Der Baum wird gerade vermessen.',
 
   here: 'Musik auf diesem Gerät',

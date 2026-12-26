@@ -22,6 +22,9 @@ import { Mistake } from './project.js';
 const FPS = 30;
 /** Every film is brought to this size first, in pixels: finer than the LEDs of any usual tree hang. */
 const WIDTH = 64, HEIGHT = 96, PICTURE = 3 * WIDTH * HEIGHT;
+/** Large ones are averaged. The pixels of small ones become blocks first, or their left and right edge would not meet. */
+const RESIZED = `scale='max(iw,${WIDTH})':'max(ih,${HEIGHT})':flags=neighbor,` +
+  `scale=${WIDTH}:${HEIGHT}:flags=area+accurate_rnd+full_chroma_int+bitexact,format=rgb24`;
 const LARGEST_MB = 500;
 const LONGEST_MS = 180000;               // for reading one film: a file can ask for more work than it looks
 
@@ -41,9 +44,9 @@ async function filesOf({ scenes }, folder) {
 /** Which files they are now: { name: stamp }. */
 export const stampsOf = async (project, folder) =>
   Object.fromEntries((await filesOf(project, folder)).map(({ film, stamp }) => [film, stamp]));
-/** One word for all that is in them. */
+/** One word for all that is in them, and for how they are read. */
 export async function contentsOf(project, folder) {
-  const hash = createHash('sha256');
+  const hash = createHash('sha256').update(RESIZED);
   for (const { file } of await filesOf(project, folder)) {
     for await (const chunk of createReadStream(file)) hash.update(chunk);
   }
@@ -97,13 +100,15 @@ async function coloursIn(file, { first, count, wrap, goOn, scene }) {
   const child = spawn(ffmpeg(), [
     '-v', 'error', '-nostdin', '-threads', '2', ...readingFilm(file), '-map', '0:v:0',
     // Pictures are counted, not looked for by their time: so it is always the same one.
-    '-vf', `fps=${FPS}:start_time=0,trim=start_frame=${first},setpts=N/${FPS}/TB,` +
-      `scale=${WIDTH}:${HEIGHT}:flags=area+accurate_rnd+full_chroma_int+bitexact,format=rgb24`,
-    '-frames:v', String(count), '-f', 'rawvideo', 'pipe:1',
-  ], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, timeout: LONGEST_MS, killSignal: 'SIGKILL' });
+    '-vf', `fps=${FPS}:start_time=0,trim=start_frame=${first},setpts=N/${FPS}/TB,${RESIZED}`,
+    // Said once more: after setpts nothing knows of 30 a second, and ffmpeg would leave some out.
+    '-r', String(FPS), '-frames:v', String(count), '-f', 'rawvideo', 'pipe:1',
+  ], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, signal: AbortSignal.timeout(LONGEST_MS), killSignal: 'SIGKILL' });
   if (child.pid) goLast(child.pid);
   const over = once(child, 'close').catch(e => {
-    throw e.code === 'ENOENT' ? new Refused(501, 'no ffmpeg') : e;
+    if (e.code === 'ENOENT') throw new Refused(501, 'no ffmpeg');
+    if (e.name !== 'AbortError') throw e;
+    throw new Mistake(`${scene}.film`, `reading this film takes longer than ${LONGEST_MS / 1000} seconds`);
   });
   over.catch(() => {});                  // it is asked below
   const size = 3 * wrap.length, rgb = Buffer.alloc(size * count);
@@ -118,7 +123,6 @@ async function coloursIn(file, { first, count, wrap, goOn, scene }) {
     throw e;
   }
   const [code] = await over;
-  if (code === null) throw new Mistake(`${scene}.film`, `reading this film takes longer than ${LONGEST_MS / 1000} seconds`);
   if (code !== 0) {
     throw new Mistake(`${scene}.film`, 'nobody can read this file as a film: mkv, webm, mp4, mov, avi or gif, of 3840 x 2160 pixels at most');
   }

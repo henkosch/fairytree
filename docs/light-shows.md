@@ -10,10 +10,13 @@ A light show is written to one song: every scene has its moment in the music. Th
 
 A folder for each show, in the folder `shows` of the [data folder](install.md#updates-backups-and-your-files): its name is that of the show, and in it are
 
-- `show.json`, a small text file that says which effect is seen from when on, and
-- the song, best as an mp3.
+- `show.json`, a small text file that says which effect is seen from when on,
+- the song, best as an mp3, and
+- films of your own, if you like.
 
 There is no editor for it on the page yet. The file is simple enough for an AI to write: give it [the description of the format](contracts/light-shows.md), [the list of effects](contracts/effects-list.md) and the song's moments that matter to you, and tell it what you would like to see. Look at the result, say what should be different, and let it try again. If you have the program's own folder on your computer, the AI can check its work there itself, and look at it as a picture.
+
+**Films of your own.** A scene can show a film instead of an effect: pictures you have drawn, or that a program or an AI has made. It is wrapped round the tree like paper round a pillar, and its middle faces the room. Small ones are enough, 64 x 96 pixels, with large and simple shapes. An ordinary video works, too, but not much of it can be recognised on a few hundred lights. For films, and for effects that move to the song, the computer needs [ffmpeg](install.md). [What else to know](contracts/light-shows.md#a-film-of-your-own)
 
 Only use music that you may use. In your own living room that is nobody's business, but a film of it on the internet is.
 

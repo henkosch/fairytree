@@ -1,11 +1,13 @@
 /* A light show on the real tree: the whole program, two made-up strings, and devices that play the music. */
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test, { after, before } from 'node:test';
 import { made } from './help/made-up-tree.js';
 import { DATA, start } from './help/run-server.js';
 import { eventually, pause } from './help/wait.js';
+import { ffmpeg } from '../server/lib/ffmpeg.js';
 import { KINDS, openMessages } from '../shared/messages.js';
 
 const HOW = { timeout: 120000 };
@@ -167,6 +169,36 @@ test('it stands still, and goes on from another place, on both strings', HOW, as
   // Near its end it is over soon, and what was on is seen again.
   await home.post('light-shows/play', { id: 'long', from_s: 29 });
   await eventually('it is over', isOver);
+});
+
+const NEEDS_FFMPEG = { ...HOW, skip: !!spawnSync(ffmpeg(), ['-version']).error && 'there is no ffmpeg here (FFMPEG names its place)' };
+test('a film is seen on the lights, and another one once the file is another one', NEEDS_FFMPEG, async () => {
+  const mistakeOf = async () => (await home.get('light-shows')).shows.find(({ id }) => id === 'film').mistake;
+  const writeFilm = colour => {
+    const { status } = spawnSync(ffmpeg(), [
+      '-v', 'error', '-y', '-f', 'lavfi', '-i', `color=${colour}:size=64x96:rate=30:duration=1,format=gbrp`,
+      '-c:v', 'ffv1', path.join(folder('film'), 'one colour.mkv'),
+    ]);
+    assert.equal(status, 0);
+  };
+  /** Both strings show it, in every LED. */
+  const isSeen = (...rgb) => eventually(`${rgb}`, () => lamps.every(({ frames }) => {
+    const last = Buffer.from(frames.at(-1)?.rgb ?? []);
+    return last.length && last.every((value, i) => value === rgb[i % 3]);
+  }));
+  writeShow('film', { seconds: 20, scenes: [{ at: 0, film: 'one colour.mkv' }] });
+  assert.equal((await mistakeOf()).place, 'scenes[0].film');
+  writeFilm('0x5a0a14');
+  assert.equal(await mistakeOf(), null);
+  await home.post('light-shows/play', { id: 'film' });
+  await isSeen(90, 10, 20);
+  writeFilm('0x0a5a14');
+  await home.post('light-shows/play', { id: 'film', from_s: 5 });
+  await isSeen(10, 90, 20);
+  await home.post('light-shows/stop', {});
+  fs.writeFileSync(path.join(folder('film'), 'one colour.mkv'), 'no film');
+  const { status, place } = await home.post('light-shows/play', { id: 'film' });
+  assert.deepEqual([status, place], [422, 'scenes[0].film']);
 });
 
 test('all of it as one picture, also while another one plays; one to be played goes before', HOW, async () => {

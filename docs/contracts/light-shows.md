@@ -1,15 +1,16 @@
 # Light shows
 
-A light show is written to one song: which effect is seen from which moment on. What is written is a small text file; the program makes finished pictures of it for the tree one has, and plays them, picture by picture, with the song on any number of devices. For people: [light-shows.md](../light-shows.md).
+A light show is written to one song: which effect, or which film of your own, is seen from which moment on. What is written is a small text file; the program makes finished pictures of it for the tree one has, and plays them, picture by picture, with the song on any number of devices. For people: [light-shows.md](../light-shows.md).
 
 ## The folder of a show
 
-`data/shows/NAME/`. NAME may have spaces and accents, but not begin with a dot, and none of `\\ / : * ? " < > |`; 100 characters at most. The same holds for the song.
+`data/shows/NAME/`. NAME may have spaces and accents, but not begin with a dot, and none of `\\ / : * ? " < > |`; 100 characters at most. The same holds for the song and the films.
 
 | File | What it is |
 |---|---|
 | `show.json` | the project, as below |
 | the song | mp3, m4a, wav, flac or ogg, by the name that stands in the project. Every browser can play an mp3 |
+| films | pictures of your own for the LEDs, by the names that stand in the project: [below](#a-film-of-your-own) |
 | `finished/tree-ID.pictures` | made by the program: the finished pictures for that tree. It can be deleted at any time |
 | `finished/tree-ID.png` | made by the program, too: the whole show as one picture, as the page shows it |
 
@@ -28,6 +29,7 @@ The folder is read anew whenever somebody asks, so nothing has to be started aga
     { "at": 0, "effect": "fairy", "second": 1.5 },
     { "at": 12.4, "melt_s": 0.8, "effect": "aurora", "second": 60, "settings": { "low": [0, 60, 200] } },
     { "at": 25.07, "effect": "bass_drop_music", "sound": "music" },
+    { "at": 33, "melt_s": 0.5, "film": "eye.mkv" },
     { "at": 40, "melt_s": 1, "effect": null }
   ]
 }
@@ -46,15 +48,27 @@ And of each scene:
 | Word | What it says |
 |---|---|
 | `at` | the second of the show, and of the song, at which it begins. The first one begins at 0, each later than the one before, and before the end of the show |
+| `film` | instead of `effect`: the name of a film beside `show.json`, [as below](#a-film-of-your-own). It has no `settings` and no `sound` |
 | `effect` | the id of an effect, a recipe, a profile, or an own effect (`own-NAME`); `null` for the dark. Ours are in [the list of effects](effects-list.md) |
 | `melt_s` | 0 to 30, and no longer than the scene itself: so long the scene before melts into this one, from `at` on. 0, if it is left out: a cut |
-| `second` | 0 to 86400: which second of the effect is seen at `at`. 0 if it is left out: an effect looks somehow there, but its best moment may be another one |
+| `second` | 0 to 86400: which second of the effect is seen at `at`. 0 if it is left out: an effect looks somehow there, but its best moment may be another one. Of a film, too, there up to 1200 |
 | `settings` | settings of the effect, as under *Colours and tempo*: numbers, and colours as `[255, 150, 30]`. What is left out is as usual. A number may be from a quarter of the usual value to three times that, and what is below 1 seldom more than 1; what is out of range is put at its end. The names are in [the list of effects](effects-list.md) |
 | `sound` | only for effects that move to sound: `"music"`, they hear the song at this very place; `"rhythm"`, the made-up one they have without a microphone; `"silence"`. Without it the song, if there is one |
 
 Seconds may have as many decimals as you like; pictures come 30 times a second, so a scene begins at the nearest one.
 
-**It is read strictly.** A word that nobody knows here is a mistake, and so is an effect that does not exist. The first one is said with its place, for example `scenes[2].at: it has to begin after the one before, which begins at 12.4` (`server/light-shows/project.js`).
+**It is read strictly.** A word that nobody knows here is a mistake, and so is an effect that does not exist. The first one is said with its place, for example `scenes[2].at: it has to begin after the one before, which begins at 12.4` (`server/light-shows/project.js`). What is wrong with the file of a film is only known when the pictures are made; that it is missing the list says at once.
+
+## A film of your own
+
+`{ "at": 33, "film": "eye.mkv", "melt_s": 0.5, "second": 0 }` shows pictures that somebody made, by hand or with a program. Such a scene melts like any other, before and after effects, the dark and other films (`server/light-shows/films.js`).
+
+- **It is wrapped round the tree.** The width of the picture goes once round it. Its middle faces the room: the side from which the page looks at the tree, 45 degrees between `x` and `y` in [the layout](layout.md). What is right in the picture is right for whoever stands there, and its left and right edge meet at the back, without a seam. The first row is at the highest LED, the last one at the lowest. From the front one sees the middle half of it at most.
+- **64 x 96 pixels and 30 pictures a second** are what to make. Every film is brought to that: a larger one is averaged, whatever its proportions, and of 60 pictures a second every other one is left out. Each LED gets the colour at its place, between the four pixels around it. Hardly any tree has LEDs so close that finer things could be seen: draw large and simple shapes.
+- **The numbers of the picture are those of the LED,** as with an effect: `[255, 90, 8]` is the same light in both, black is dark, and nothing is made brighter or darker. At 128 most LEDs give half their light, a screen only about a fifth. So an ordinary video looks paler and brighter on the tree than on a screen. Make the middle tones darker there, for example with `-vf "lutrgb=r=gammaval(2.2):g=gammaval(2.2):b=gammaval(2.2)"` of ffmpeg; pictures made for the tree need nothing.
+- **Kinds of files:** mkv, webm, mp4, mov, avi and gif; a png or jpg is a single picture. Best is one without loss, for the others smear the colours of such small pictures, and their black may glow a little: `ffmpeg -framerate 30 -i %04d.png -c:v ffv1 -pix_fmt bgr0 eye.mkv`. Sound in it is ignored, and nothing in it is transparent.
+- **Shorter than its scene:** its last picture stays. `second` says where in the film the scene begins; if the film is over before that, it is a mistake.
+- **Not more than** 500 MB, 3840 x 2160 pixels, and three minutes of work to read it. `ffmpeg` has to be there for it.
 
 ## Writing one, also with an AI
 
@@ -68,12 +82,12 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 
 ## The finished pictures
 
-- 30 for each second, r, g, b of every LED, string after string, before a line of JSON: `{ key, flashes_at, leds, count }`. 400 LEDs and three minutes are 6.5 MB; more than 60 MB are refused: that is 20 minutes with 550 LEDs, or 11 with 1000. While they are made the computer needs about four times as much memory.
+- 30 for each second, r, g, b of every LED, string after string, before a line of JSON: `{ key, flashes_at, leds, count }`. 400 LEDs and three minutes are 6.5 MB; more than 60 MB are refused: that is 20 minutes with 550 LEDs, or 11 with 1000. While they are made the computer needs about four times as much memory, or six times with films.
 - The same project gives the same bytes on the same tree, always (`player/drawing/light-show.js`).
-- They are made when they are needed for the first time, and once more when anything is another one that can be seen in them: the scenes, the song if an effect hears it, an own effect, the layout, the version of the program. `key` says it. Only one show is made at a time; who asks for the same one again waits for the same pictures. One that somebody wants to play goes before one that is only made for the list.
+- They are made when they are needed for the first time, and once more when anything is another one that can be seen in them: the scenes, the song if an effect hears it, what is in a film, an own effect, the layout, the version of the program. `key` says it. Only one show is made at a time; who asks for the same one again waits for the same pictures. One that somebody wants to play goes before one that is only made for the list.
 - The page shows each show as one picture, `GET /api/light-shows/strip`: the time from left to right, the tree from the bottom to the top, in each spot the brightest colour (`server/light-shows/strip.js`; `npm run light-show` draws with it, too). For that the finished pictures are made, so it can be played at once afterwards. It is kept beside them, with their `key` in it as a comment.
 - An effect that moves to sound gets the song through the same ear as from a microphone, `effects/engine/hearing/page-ear.js`. For that `ffmpeg` has to be there.
-- The whole show is looked at for flashing, by the rule for everything else. If nothing may flash, one that flashes is not played at all, and one that plays ends when somebody forbids flashing.
+- The whole show is looked at for flashing, films as well, by the rule for everything else. If nothing may flash, one that flashes is not played at all, and one that plays ends when somebody forbids flashing.
 
 ## On the tree
 

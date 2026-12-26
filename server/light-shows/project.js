@@ -61,6 +61,7 @@ function filmOf(value, place) {
   if (typeof value === 'string' && isName(value)) return value;
   throw new Mistake(place, `this has to be the name of a file beside show.json, without a folder, not ${quoted(value)}`);
 }
+
 /** The settings of a scene, as the effect can use them. What is out of range is put at its end, as everywhere. */
 function settingsOf(value, show, place) {
   const { defaults } = show.effect, names = [...numbers(defaults), ...colours(defaults), ...seeds(defaults)];
@@ -82,7 +83,9 @@ function sceneOf(scene, place, { seconds, music, find, codeOf }) {
   };
   const dark = { effect: null, code: null, params: {}, sound: null, film: null };
   if (isFilm) return { ...times, ...dark, film: filmOf(scene.film, `${place}.film`) };
-  if (!Object.hasOwn(scene, 'effect')) throw new Mistake(`${place}.effect`, 'this is missing: the id of an effect, or null for the dark; or name a "film" instead');
+  if (!Object.hasOwn(scene, 'effect')) {
+    throw new Mistake(`${place}.effect`, 'this is missing: the id of an effect, or null for the dark; or name a "film" instead');
+  }
   if (!SOUNDS.includes(sound)) throw new Mistake(`${place}.sound`, `this has to be one of ${SOUNDS.join(', ')}, not ${quoted(sound)}`);
   if (sound === 'music' && !music) throw new Mistake(`${place}.sound`, 'the show has no music');
   if (effect === null) return { ...times, ...dark };

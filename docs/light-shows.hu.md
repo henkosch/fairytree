@@ -11,9 +11,12 @@ A fényműsort egy zenére írják: minden jelenetnek megvan a maga pillanata a 
 Műsoronként egy mappa, az [adatmappa](install.hu.md#frissítés-mentés-és-a-fájljaid) `shows` nevű mappájában. A mappa neve a műsoré, és ez van benne:
 
 - a `show.json`, egy kis szövegfájl arról, hogy mikortól melyik effekt látszik,
-- és a zene, lehetőleg mp3-ban.
+- a zene, lehetőleg mp3-ban,
+- és ha szeretnéd, saját filmek.
 
 Szerkesztő még nincs hozzá az oldalon. A fájl elég egyszerű ahhoz, hogy egy MI megírja: add oda neki [a formátum leírását](contracts/light-shows.md), [az effektek listáját](contracts/effects-list.md) (mindkettő angolul van) és a zene fontos pillanatait, és mondd el, mit szeretnél látni. Nézd meg, mondd meg, mi legyen másképp, és próbálja újra. Ha a program saját mappája is megvan a gépeden, az MI ott maga is ellenőrizheti a munkáját, és képen meg is nézheti.
+
+**Saját filmek.** Egy jelenet effekt helyett filmet is mutathat: olyan képeket, amelyeket te rajzoltál, vagy egy program, akár egy MI készített. A film úgy tekeredik a fa köré, mint papír egy oszlopra, és a közepe néz a szoba felé. Elég a kicsi, 64 x 96 képpontos, nagy és egyszerű formákkal. Közönséges videó is jó, de pár száz fényen nem sok ismerhető fel belőle. A filmekhez és a zenére mozgó effektekhez a számítógépen kell az [ffmpeg](install.hu.md). [Amit még tudni érdemes](contracts/light-shows.md#a-film-of-your-own) (angolul)
 
 Csak olyan zenét használj, amelyet szabad. A saját nappalidban ez senkire sem tartozik, de az interneten egy róla készült videó már igen.
 

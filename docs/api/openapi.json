@@ -3689,7 +3689,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
           },
           "501": {
-            "description": "One of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
+            "description": "It has a film, or one of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
@@ -3817,7 +3817,7 @@
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
           },
           "501": {
-            "description": "One of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
+            "description": "It has a film, or one of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },

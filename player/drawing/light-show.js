@@ -1,4 +1,4 @@
-/* Makes the pictures of a light show (docs/contracts/light-shows.md): one effect after the other, each from a
+/* Makes the pictures of a light show (docs/contracts/light-shows.md): one effect or film after the other, each from a
  * second of its own on, and each melting into the next. What comes out is finished: a colour for every LED, 30
  * times a second. The same show on the same tree always gives the same bytes.
  *
@@ -85,8 +85,9 @@ async function flashesAt(all, { size, count, leds, places, rest }) {
  * seconds, opening_s, ending_s   how long it is, and how slowly it begins and ends
  * scenes    [{ at, melt_s, second, effect, code, params, sound, pictures }]: from second `at` on `effect` is seen, from
  *           its own `second` on, and it takes `melt_s` to come. If it is null, `pictures` are seen, finished ones like
- *           `rgb` below, from the first one on, and the last one stays; if these are null, too, it is dark. `sound`: null for the made-up rhythm, or
- *           { name, offset_s }: which of the sounds it hears, and what second of it belongs to second 0 of the show
+ *           `rgb` below, from the first one on, and the last one stays; if these are null, too, it is dark.
+ *           `sound`: null for the made-up rhythm, or { name, offset_s }: which of the sounds it hears, and what second
+ *           of it belongs to second 0 of the show
  * sounds    { name: pieces of sound }
  *
  * Resolves to { leds, count, rgb, flashes_at }: how many LEDs each string has, how many pictures there are, r, g, b of
