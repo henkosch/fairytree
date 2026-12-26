@@ -137,9 +137,26 @@ test('finished pictures are kept, and made anew only when something in them has 
   assert.deepEqual(fs.readdirSync(path.dirname(file)).sort(), ['tree-1.pictures', 'tree-2.pictures']);
 });
 
+/** Intervals that go on when the test says so. Those of Node 22 go on by themselves after they were cleared while they
+ * ran. */
+function pretendIntervals(t) {
+  const running = new Map();
+  let time = 0, count = 0;
+  t.mock.method(globalThis, 'setInterval', (run, every) => {
+    running.set(++count, { run, every, due: time + every });
+    return count;
+  });
+  t.mock.method(globalThis, 'clearInterval', id => running.delete(id));
+  return ms => {
+    time += ms;
+    for (const [id, one] of running) {
+      for (; running.has(id) && one.due <= time; one.due += one.every) one.run();
+    }
+  };
+}
 /** A tree with a clock that the test moves on, and what it is told. */
 function openTree(t, { shown = 'sea' } = {}) {
-  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const goOn = pretendIntervals(t);
   const tree = { time: 100, sent: [], ended: [], told: [], over: [], isMeasuring: false, covered: false, mayFlash: true, showChanges: [] };
   const show = { get: () => ({ id: shown }), start: () => 40, onChange: then => tree.showChanges.push(then) };
   tree.lightShow = openLightShowOnTree({
@@ -150,7 +167,7 @@ function openTree(t, { shown = 'sea' } = {}) {
   tree.pass = seconds => {
     for (let ms = 0; ms < 1000 * seconds; ms += 50) {
       tree.time += 0.05;
-      t.mock.timers.tick(50);
+      goOn(50);
     }
   };
   return tree;
