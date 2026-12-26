@@ -152,6 +152,15 @@ test('of the player the server knows the door only', () => {
   for (const file of filesOf('server')) assert.deepEqual(importedBy(file).filter(inside), [], file);
 });
 
+test('what comes to the page by itself comes by the event channel, and only the connection knows how', () => {
+  const CHANNEL = 'frontend/data/event-channel.js';
+  const others = filesOf('frontend').filter(file => file !== CHANNEL);
+  assert.deepEqual(others.filter(file => importedBy(file).includes(CHANNEL)), ['frontend/data/connection.js']);
+  const isAnotherWay = file => /\bstream(?:\?(?!\.)|\/here)|\b(?:EventSource|WebSocket)\b/.test(withoutComments(fs.readFileSync(path.join(ROOT, file), 'utf8')));
+  assert.ok(isAnotherWay(CHANNEL), 'it would be found');
+  assert.deepEqual(others.filter(isAnotherWay), []);
+});
+
 test('what is inside of a panel is known to panels only', () => {
   const inside = file => file.startsWith('frontend/panels/') && file !== 'frontend/panels/index.js';
   for (const file of filesOf('frontend').filter(one => !one.startsWith('frontend/panels/'))) {

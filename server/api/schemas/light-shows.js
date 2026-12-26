@@ -1,8 +1,8 @@
 /* Shows written to one song, and the devices that play the music. See index.js. */
-import { ALL, NEW_STATE, NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
+import { ALL, NEW_STATE, NOT_SIGNED_IN, OF_TREE, PAGE_ID, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
 
 const SHOW_ID = { type: 'string', minLength: 1, maxLength: 100, description: 'The name of its folder in `data/shows`.' };
-const LISTENER = { type: 'string', pattern: '^[\\w-]{1,40}$', description: 'A name of its own, by which the device is known.' };
+const LISTENER = { type: 'string', pattern: PAGE_ID, description: 'What the page calls itself (`who` in `GET /api/stream`).' };
 const DELAY = {
   type: 'number', minimum: -1, maximum: 5,
   description: 'So many seconds too late the sound comes out of its loudspeaker. It begins that much earlier.',
@@ -103,16 +103,14 @@ export const shared = [
     $id: 'Beeping',
     type: 'object',
     description: 'Who beeps when, so that somebody can hear how late and how loud each of them is.',
-    required: ['id', 'starts_s', 'turn_s', 'order', 'received_s', 'sent_s'],
+    required: ['id', 'starts_s', 'turn_s', 'order'],
     properties: {
       id: { type: 'string', description: 'Another one each time.' },
       starts_s: { type: 'number', description: 'The moment of the first beep, in seconds on the clock of the server.' },
       turn_s: { type: 'number', description: 'So long after each one comes the next.' },
       order: { type: 'array', description: 'The devices, in the order in which they beep. Each comes three times.', items: LISTENER },
-      received_s: { type: 'number', description: 'When the question came, in seconds on the clock of the server.' },
-      sent_s: { type: 'number', description: 'When the answer went: so whoever asks knows what time it is there.' },
     },
-    examples: [{ id: 'b2d1', starts_s: 2114.5, turn_s: 1.5, order: ['kitchen', 'phone', 'kitchen', 'phone', 'kitchen', 'phone'], received_s: 2112.4, sent_s: 2112.5 }],
+    examples: [{ id: 'b2d1', starts_s: 2114.5, turn_s: 1.5, order: ['kitchen', 'phone', 'kitchen', 'phone', 'kitchen', 'phone'] }],
   },
 ];
 
@@ -293,7 +291,7 @@ export const requests = {
       examples: [{ id: 'kitchen', name: 'Kitchen', ready: null, delay_s: 0.12, volume: 1, seen: 0 }],
     },
     response: {
-      200: { description: 'It is in the list. And what time it is on the server.', $ref: 'TimesHere#' },
+      200: { description: 'It is in the list.', $ref: 'Ok#' },
       400: refused({ id: 'it is no name.', name: 'it is no name, or too long.', delay_s: 'it is no number in this range.', volume: 'it is no number in this range.' }),
       401: NOT_SIGNED_IN,
       404: UNKNOWN_TREE,

@@ -23,7 +23,7 @@ const NEWS_MS = 250;                     // so often there is something new to s
 /** The server's end: a number that grows, and an address at which one hears it. */
 async function openServer() {
   let number = 0, server, channel, unlisten;
-  const gone = [];
+  const gone = [], said = [];        // who was taken for gone, and when a page said that it is there
   const newest = () => messageOf({ kind: KINDS.lightShow, made_s: now(), bytes: jsonBytes(number) });
   const topic = openTopic({ newest });
   const growing = setInterval(() => {
@@ -37,6 +37,7 @@ async function openServer() {
       const { url } = req;
       if (url === '/stream/here') {
         channel.presence.hear((await json(req)).who);
+        said.push(now());
         res.end(JSON.stringify({ received_s: now(), sent_s: now() }));
         return;
       }
@@ -61,8 +62,8 @@ async function openServer() {
     viewers: () => channel.count(),
     number: () => number,
     gone,
-    /** For how long it has not heard of somebody. */
-    silent_s: who => channel.presence.silent_s(who),
+    /** For how long no page has said so. */
+    silent_s: () => now() - said.at(-1),
     /** Nothing new from now on. */
     rest: () => clearInterval(growing),
     stop,
@@ -196,7 +197,7 @@ async function tryIt(t, { name, lasts_s, silent_s, begin = () => {}, harm = () =
   }
   const { subscribe, sayWho } = openPage({ of: path => `http://${AT}:${relay.port}/${path}` });
   const page = eventTopics(subscribe);
-  sayWho('page');
+  sayWho();
   const end = page.watchLightShow(number => {
     noteSilence();
     heard.push(number);
@@ -210,7 +211,7 @@ async function tryIt(t, { name, lasts_s, silent_s, begin = () => {}, harm = () =
   assert.ok(longest_ms < 1000 * silent_s, `it heard nothing for ${longest_ms} ms`);
   assert.ok(heard.every((number, i) => i === 0 || number >= heard[i - 1]), 'nothing goes back');
   assert.deepEqual(server.gone, [], 'nobody takes it for gone');
-  assert.ok(server.silent_s('page') < 12, `nothing was heard of it for ${server.silent_s('page')} s`);
+  assert.ok(server.silent_s() < 12, `nothing was heard of it for ${server.silent_s()} s`);
   after(server);
   end();
   await eventually('the server knows that nobody listens any more', () => server.viewers() === 0, 5000);
@@ -225,7 +226,7 @@ async function leaveForGood(t) {
   });
   const { subscribe, sayWho } = openPage({ of: path => `http://${AT}:${relay.port}/${path}` });
   t.after(subscribe('light_show', () => {}));
-  sayWho('phone');
+  sayWho();
   await pause(5000);
   Object.assign(relay, { isGone: true, tellsNobody: true });
   relay.silence();

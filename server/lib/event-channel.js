@@ -20,16 +20,28 @@ const ALIVE_MS = 4000;                   // so often something comes in any case
  * and a page that is still there has begun the next one before (frontend/data/event-channel.js). */
 const LONGEST_S = 60;
 const LEAVES_MS = 2000;                  // so long the last pieces may take
+const ASKS_AGAIN_MS = 5000;              // a page that asks for one after the other does so within that
 
-/** `newest()` is the message for a page that comes new or asks for one after the other, null if there is none.
- * `changed()` is called when a page has come or gone, and `asked()` when one has asked for a single message. */
-export function openTopic({ newest, changed = () => {}, asked = () => {} }) {
+/** `newest()` is the message for a page that comes new, null if there is none. `changed()` is called when a page has come
+ * or gone. The last message always says how things are, also when they have come to rest: the page keeps it for whoever
+ * wants to know it later. */
+export function openTopic({ newest, changed = () => {} }) {
   const watchers = new Set();
+  let asking = null;                     // the timer, while a page asks for one after the other
   return {
-    newest,
-    asked,
     offer(message) {
       for (const tell of watchers) tell(message);
+    },
+    /** The newest message, for a page that asks for one after the other. Until it should have asked again it counts. */
+    ask() {
+      clearTimeout(asking);
+      asking = setTimeout(() => {
+        asking = null;
+        changed();
+      }, ASKS_AGAIN_MS);
+      asking.unref?.();
+      changed();
+      return newest();
     },
     /** `tell(message)` gets all of them from now on, first the newest. Returns what ends that. */
     watch(tell) {
@@ -42,7 +54,8 @@ export function openTopic({ newest, changed = () => {}, asked = () => {} }) {
         changed();
       };
     },
-    count: () => watchers.size,
+    /** How many want it: without any nothing needs to be made. */
+    count: () => watchers.size + (asking ? 1 : 0),
   };
 }
 
@@ -129,8 +142,7 @@ export function openEventChannel({ clock = now } = {}) {
     watch({ topics, fps = USUAL_RATE, isOne = false, who = null }) {
       if (who !== null) presence.hear(who);
       if (isOne) {
-        for (const topic of topics) topic.asked();
-        return Buffer.concat([messageOf({ kind: KINDS.alive, made_s: clock() }), ...topics.map(topic => topic.newest()).filter(Boolean)]);
+        return Buffer.concat([messageOf({ kind: KINDS.alive, made_s: clock() }), ...topics.map(topic => topic.ask()).filter(Boolean)]);
       }
       if (viewers.size >= MOST_VIEWERS) throw new Refused(429, 'too many');
       return { begin: res => begin(res, { topics, fps, who }) };

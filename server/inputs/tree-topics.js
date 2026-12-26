@@ -1,7 +1,8 @@
 /* What the pages that are open cannot know by themselves of what the lights show, as two topics of
- * the event channel (lib/event-channel.js): the pictures of another light program that cover the
- * show, each as it was handed to the player (trees/tree.js); and what a microphone hears, for the
- * effects that move to sound (tree-sound.js). Without a page nothing is made of it.
+ * the event channel (lib/event-channel.js): the pictures of another light program or of a light
+ * show that cover what is on, each as it was handed to the player (trees/tree.js); and what a
+ * microphone hears, for the effects that move to sound (tree-sound.js). Without a page nothing is
+ * made of it.
  */
 import { now } from '../../shared/node/clock.js';
 import { KINDS, jsonBytes, messageOf } from '../../shared/event-messages.js';

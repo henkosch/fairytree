@@ -12,22 +12,16 @@ import { openTopic } from '../lib/event-channel.js';
 /** Messages a second: a bar that jumps needs no more. */
 const RATE = 20;
 const SILENT_S = 0.5;                    // a device says something every 20 to 25 ms; the Wi-Fi may hold its breath
-const ASKED_S = 5;                       // a page that asks for one after the other asks again within that
 
 export function openSoundTopic({ microphones, clock = now }) {
   const heard = new Map();               // since the last message, by its id: { device, bands }, the strongest of each
   const soundOf = devices => messageOf({ kind: KINDS.sound, made_s: clock(), bytes: jsonBytes(devices) });
   let latest = null, latestAt = -Infinity;           // the last message, and when that was
   let stopListening = null, timer = null;
-  let askedAt = -Infinity;
   const topic = openTopic({
     // Also if nobody speaks: then the page knows that it is not the connection.
     newest: () => latest ?? soundOf([]),
     changed: follow,
-    asked() {
-      askedAt = clock();
-      follow();
-    },
   });
 
   function hear({ bands }, device) {
@@ -36,8 +30,9 @@ export function openSoundTopic({ microphones, clock = now }) {
   }
   function tell() {
     if (!heard.size) {
-      if (clock() - latestAt > SILENT_S) latest = null;
-      follow();
+      if (!latest || clock() - latestAt <= SILENT_S) return;
+      latest = null;
+      topic.offer(soundOf([]));
       return;
     }
     latest = soundOf([...heard.values()].map(({ device: { id, name, isOurs, address }, bands }) => (
@@ -49,7 +44,7 @@ export function openSoundTopic({ microphones, clock = now }) {
   }
   /** Hears them as long as somebody looks. */
   function follow() {
-    const isWanted = topic.count() > 0 || clock() - askedAt < ASKED_S;
+    const isWanted = topic.count() > 0;
     if (isWanted === !!stopListening) return;
     if (isWanted) {
       stopListening = microphones.listenToAll(hear);

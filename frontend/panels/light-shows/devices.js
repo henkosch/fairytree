@@ -16,6 +16,7 @@ const NO_MICROPHONE = {
 const DELAYS = { min: -500, max: 2000, step: 5 };
 const VOLUMES = { min: 0, max: 100, step: 1 };
 const DRAG_MS = 150;                     // while a slider is dragged it is sent so often
+const QUESTIONS = 5;                     // what time it is there: the quickest answer counts
 const EACH_S = 4.5, BESIDES_S = 3;       // how long the beeping takes: for each device, and at both ends
 
 /** `connection`, `page` and `t` are those of the panel. `settle()` is called whenever somebody sets something, and
@@ -71,7 +72,7 @@ export function openDevices({ connection: { lightShows }, page, t, settle, draw 
       const { found, unheard } = await measureThem({
         own: receiver.now.id,
         microphone: listeningOn(page).now.microphone,
-        letThemBeep: () => receiver.haveThemBeep(lightShows),
+        letThemBeep,
         ahead_s: receiver.ahead_s,
         signal: ending.signal,
       });
@@ -83,6 +84,11 @@ export function openDevices({ connection: { lightShows }, page, t, settle, draw 
     }
     measuring = null;
     draw();
+  }
+  /** This device only listens, so it may not be one of those that hear all the time what time it is on the server. */
+  async function letThemBeep() {
+    for (let i = 0; i < QUESTIONS; i++) await receiver.askTheTime();
+    return lightShows.measure();
   }
   function measuringPart(listeners) {
     const why = whyNoMicrophone();

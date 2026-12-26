@@ -8,10 +8,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { now } from '../../shared/node/clock.js';
 import { need } from '../lib/http.js';
-import { openPresence } from '../lib/presence.js';
 
-/** A show does not wait for the song of one that has said nothing for so long, though it may still be there. */
-const SILENT_S = 12;
 const MOST = 32;
 /** Beeping: when it begins, how long each has, and how often each comes. */
 const SOON_S = 2, TURN_S = 1.5, ROUNDS = 3;
@@ -19,7 +16,7 @@ const SOON_S = 2, TURN_S = 1.5, ROUNDS = 3;
 const settingsIn = one => (one ? { delay_s: one.delay_s, volume: one.volume } : {});
 
 /** `changed()` is called when there is something new to tell. In `presence` they have the same ids. */
-export function openListeners({ changed, clock = now, presence = openPresence({ clock }) }) {
+export function openListeners({ changed, presence, clock = now }) {
   /** By their ids: { id, name, ready, delay_s, volume, wanted: { number, delay_s, volume } or null }. */
   const listeners = new Map();
   /** Counts what was set from elsewhere. A page that was there before a restart must not know the next number already. */
@@ -28,7 +25,6 @@ export function openListeners({ changed, clock = now, presence = openPresence({ 
   let isOver = null;
 
   const unlisten = presence.listen(who => listeners.delete(who) && changed());
-  const isWaitedFor = ({ id }) => presence.silent_s(id) <= SILENT_S;
 
   return {
     /** For the pages. */
@@ -45,8 +41,8 @@ export function openListeners({ changed, clock = now, presence = openPresence({ 
       listeners.set(id, next);
       if (JSON.stringify(before) !== JSON.stringify(next)) changed();
     },
-    /** Whether all of them have this song, as far as they are heard of. */
-    areReady: song => [...listeners.values()].filter(isWaitedFor).every(({ ready }) => ready === song),
+    /** Whether all of them have this song. One that does not answer is not waited for, though it may still be there. */
+    areReady: song => [...listeners.values()].filter(({ id }) => presence.isAnswering(id)).every(({ ready }) => ready === song),
     /** Sets the delay or the volume of some, or both: [{ id, delay_s, volume }]. Who is not there any more is left out. */
     set(changes) {
       for (const change of changes) {

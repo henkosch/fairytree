@@ -48,7 +48,7 @@ test('one that is connected and does not answer any more is gone, and its connec
   const close = now.connect('phone');
   now.connect('kitchen');
   now.pass(28, 'kitchen');
-  assert.equal(now.presence.silent_s('phone'), 28);
+  assert.deepEqual(['phone', 'kitchen'].map(now.presence.isAnswering), [false, true]);
   now.pass(3, 'kitchen');
   close();
   assert.deepEqual([now.gone, now.ended], [['phone'], 1]);
@@ -77,7 +77,7 @@ test('one that only says something now and then is there as well, and there is a
   assert.deepEqual(now.gone, []);
   now.pass(11);
   assert.deepEqual(now.gone, ['old']);
-  assert.equal(now.presence.silent_s('old'), Infinity);
+  assert.equal(now.presence.isAnswering('old'), false);
   for (let i = 0; i < 64; i++) now.presence.hear(`${i}`);
   assert.throws(() => now.presence.hear('one more'), { status: 429 });
   now.presence.hear('5');

@@ -3,6 +3,8 @@
 export const TREE_ID = '^[1-9][0-9]{0,3}$';
 /** An IP address or a name, as trees/string-entries.js takes it. */
 export const ADDRESS = '^[\\w.:-]{1,100}$';
+/** What a page calls itself. It proves nothing. */
+export const PAGE_ID = '^[\\w-]{1,40}$';
 
 // ------------------------------------------------------------ which tree
 export const TREE = {

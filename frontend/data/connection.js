@@ -31,12 +31,12 @@
  *                      of every LED, and see({ rest_s, fade_s }) at the end. Returns what ends it; there with a server
  *   watchSound(see)    what the microphone devices in the home say, some 20 times a second: see([{ id, name, ours,
  *                      address, bands }]), whoever speaks (effects/engine/hearing/device-ear.js), or see(null) while
- *                      there is no
- *                      connection for it. Returns what ends it; there with a server
- *   lightShows         shows written to a song: list(), play(id, from_s), pause(), still(id, at_s), one picture on the
- *                      lights, stop(), strip(id), the picture of a whole one, song(id), the file; watch(see), what the server
- *                      says of them and of the devices that play the music; and for those announce(how), set(listeners)
- *                      and measure(), see api/light-shows; there with a server
+ *                      there is no connection for it. Returns what ends it; there with a server
+ *   lightShows         shows written to a song: list(), play(id, from_s), jump(id, from_s), pause(), still(id, at_s), one
+ *                      picture on the lights, stop(), strip(id), the picture of a whole one, song(id), the file;
+ *                      watch(see), what the server says of them and of the devices that play the music; for those
+ *                      announce(how), set(listeners) and measure(), see api/light-shows; and what the event channel does
+ *                      for them, who, sayWho(note) and askTheTime(); there with a server
  *   broker             the connection to Home Assistant: get(), change(settings), see api/mqtt; or null
  *   backup             all settings as one file: get(), check(file), restore(file), before(), undo(), see
  *                      api/settings-backup; or null
@@ -146,7 +146,7 @@ function onServer(first, { tree, all = false, signal }) {
     // Home Assistant has asked already who it is, and here is no other way in.
     password: first.home_assistant !== 'only',
   };
-  const { subscribe, sayWho } = openEventChannel({ of });
+  const { subscribe, ...presence } = openEventChannel({ of });
   const { watchLightShow, ...events } = eventTopics(subscribe);
   let tell = () => {};
   const said = openLastState(first);
@@ -305,7 +305,7 @@ function onServer(first, { tree, all = false, signal }) {
     scan: scanRequests(of),
     live: liveRequests(of, () => poll()),
     ...events,
-    lightShows: lightShowRequests({ change, look: () => poll(), ofTree: of, toChosen: toAll, watchLightShow, sayWho }),
+    lightShows: lightShowRequests({ change, look: () => poll(), ofTree: of, toChosen: toAll, watchLightShow, ...presence }),
     broker: {
       get: async () => (await ask(of('mqtt'))).body,
       change: async settings => (await post(of('mqtt'), settings)).body,

@@ -1,5 +1,4 @@
 /* Shows written to one song: playing them, and the devices that play the music (light-shows/light-shows.js). */
-import { now } from '../../../shared/node/clock.js';
 import { sendFile } from '../../lib/http.js';
 
 export async function lightShows(app, { home, state }) {
@@ -32,20 +31,15 @@ export async function lightShows(app, { home, state }) {
   });
 
   // ------------------------------------------------ the devices with the music
-  /** How it is, and in return what time it is here: from many of these a page knows how far its clock is from ours. That
-   * it is still there it says by way of the event channel (lib/presence.js). */
+  /** How it is. That it is still there it says by way of the event channel (lib/presence.js), and there it also hears what
+   * time it is here. */
   app.post('/light-shows/listener', async ({ body }) => {
-    const received_s = now();
     home.lightShows.listeners.hear(body);
-    return { received_s, sent_s: now() };
+    return { ok: true };
   });
   app.post('/light-shows/listeners', async ({ body: { listeners } }) => {
     home.lightShows.listeners.set(listeners);
     return { ok: true };
   });
-  app.post('/light-shows/measure', async () => {
-    const received_s = now();
-    const beeping = home.lightShows.listeners.measure();
-    return { ...beeping, received_s, sent_s: now() };
-  });
+  app.post('/light-shows/measure', async () => home.lightShows.listeners.measure());
 }

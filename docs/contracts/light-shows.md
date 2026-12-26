@@ -114,7 +114,7 @@ Leave the effects room: a scene of less than two or three seconds hardly tells a
 
 Everything goes by the clock of the server, in seconds. A page that is switched to playing the music (`frontend/panels/light-shows/receiver.js`) does this:
 
-1. It says how it is: `POST /api/light-shows/listener`, with a name for itself, the song that it has loaded (`ready`), its delay and its volume; at first, when one of them is new, and when the list does not have it like that. That it is still there it says to [the event channel](http.md#what-comes-by-itself), with its `id` as `who`. Whoever is gone there is gone from the list. Both answers say when the question came and when the answer went, so the page knows what time it is on the server: at first it asks eight times in a row, then every 4 s or so. The quickest answers count (`server-clock.js`). The answer to `measure` says it, too: whoever only measures does not get into the list.
+1. It says how it is: `POST /api/light-shows/listener`, with a name for itself, the song that it has loaded (`ready`), its delay and its volume; at first, when one of them is new, and when the list does not have it like that. That it is still there it says to [the event channel](http.md#what-comes-by-itself), with its `id` as `who`. Whoever is gone there is gone from the list. The channel also says what time it is on the server: at first the page asks eight times in a row (`askTheTime()`), then it hears it every 4 s or so. The quickest answers count (`server-clock.js`).
 2. It listens to `light_show` of `GET /api/stream`. Each message is all there is to know, as JSON:
 
 ```json

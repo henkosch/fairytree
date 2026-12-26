@@ -8,6 +8,7 @@ import path from 'node:path';
 import test, { after } from 'node:test';
 import { drawLightShow } from '../player/drawing/light-show.js';
 import { ffmpeg } from '../server/lib/ffmpeg.js';
+import { openPresence } from '../server/lib/presence.js';
 import { filmColoursOf } from '../server/light-shows/films.js';
 import { finishedPictures } from '../server/light-shows/finished.js';
 import { openLightShows } from '../server/light-shows/light-shows.js';
@@ -157,6 +158,7 @@ function openHome() {
   const leds = [30], count = 30 * seconds, rgb = Buffer.alloc(3 * leds[0] * count).toString('base64');
   const home = openLightShows({
     store: { pathOf: name => path.join(FOLDER, name) }, version: '1', plays: true, find, codeOf: () => null, mayFlash: () => true,
+    presence: openPresence(),
     async draw() {
       drawn.times++;
       return { leds, count, rgb, flashes_at: null };

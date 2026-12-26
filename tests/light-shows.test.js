@@ -472,7 +472,8 @@ test('it ends when nothing may flash any more, if it flashes, and whoever chose 
 test('the devices with the music: who is there, and what somebody else has set for them', t => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   let time = 10, changes = 0;
-  const listeners = openListeners({ changed: () => changes++, clock: () => time });
+  const clock = () => time;
+  const listeners = openListeners({ changed: () => changes++, clock, presence: openPresence({ clock }) });
   const pass = seconds => {
     for (let i = 0; i < seconds; i++) {
       time++;

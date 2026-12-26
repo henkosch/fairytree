@@ -38,16 +38,16 @@ Amit a szerver magától mond az oldalaknak, az mind ezen az egy csatornán megy
 
 | Téma | Mi érkezik? | Kinek kell? |
 |---|---|---|
-| `pictures` | a fa képei, ha az oldal maga nem tudja megrajzolni őket: egy másik fényprogramé vagy egy fényműsoré | a 3D fának |
+| `pictures` | a fán lévő képek, amelyeket az oldal maga nem tud megrajzolni: egy másik fényprogram vagy egy fényműsor képei | a 3D fának |
 | `heard` | amire a fán lévő effekt mozog | a 3D fának |
 | `sound` | milyen erős a hang az egyes mikrofonos eszközöknél | a mikrofonjelzőknek |
-| `light_show` | melyik fényműsor megy, mikortól, vagy hol áll, miközben valaki lépked benne; és mely eszközökön szól a zenéje | a fényműsorok lejátszójának és a képükön futó vonalnak |
+| `light_show` | melyik fényműsor megy és mikortól, vagy hol áll, miközben valaki odébb húzza a vonalat; és mely készülékeken szól a zenéje | a fényműsorok lejátszójának és a képükön futó vonalnak |
 
-- **A szabály:** ami magától érkezik, az itt egy újabb téma. Az eseményeknek nincs második útja. Amit valaki az oldalon csinál, az sima kérés *(1)*.
-- **Nem tudja, mit visz.** A csatorna újracsatlakozik, észreveszi, ha egy kapcsolat csendben meghalt, és lassú hálózaton kevesebbet küld. Hogy mit jelent egy üzenet, azt csak az tudja, aki a témát írja, és aki olvassa.
-- **Tudja, ki van jelen.** Az oldal megmondhatja rajta, hogy ki ő, és a szerver onnantól tudja, ott van-e még: tíz másodperc kihagyás nem számít, az elköszönés azonnal, azt pedig, aki szó nélkül tűnt el, fél perc után veszi észre. Külön életjelet senki nem ír magának. *(`server/lib/presence.js`)*
-- **A szállítás módja cserélhető.** Ma egy végtelen HTTP-válasz, darabokban; hogy [miért](decisions.md#26-december-2026-one-event-channel-and-it-stays-http-streaming), az angolul olvasható. Egy másik megoldás a két `event-channel.js` fájlt és a választ átadó útvonalat érintené, képernyőt egyet sem.
-- **Még nincs rajta:** a fa állapota. Azt az oldal ma is 3 másodpercenként kérdezi le *(1)*. A terv szerint később ebből is téma lesz.
+- **A szabály:** ami magától érkezik, az itt egy újabb téma. Események más úton nem érkezhetnek. Amit valaki az oldalon csinál, az sima kérés *(1)*.
+- **Nem tudja, mit visz.** A csatorna újracsatlakozik, észreveszi, ha egy kapcsolat szó nélkül megszakadt, és lassú hálózaton kevesebbet küld. Hogy mit jelent egy üzenet, azt csak az tudja, aki a témát írja, és aki olvassa.
+- **Tudja, ki van ott.** Az oldal megmondhatja, hogy ki ő, és a szerver onnantól tudja, ott van-e még. Tíz másodperc kihagyás még nem számít távozásnak, az elköszönés viszont azonnal érvényes. Aki szó nélkül tűnik el, arról fél perc után derül ki. Saját életjelet senki ne építsen. *(`server/lib/presence.js`)*
+- **A szállítás módja cserélhető.** Ma egy végtelen HTTP-válasz, darabokban; [az indoklás](decisions.md#26-december-2026-one-event-channel-and-it-stays-http-streaming) angolul olvasható. Egy másik megoldás a két `event-channel.js` fájlt érintené, a `server/api` mappában pedig a két útvonalat, a leírásukat és azt, hogyan jelentkezik be egy kapcsolat. Egyetlen témát és egyetlen képernyőt sem.
+- **Még nincs rajta:** a fa állapota. Azt az oldal ma is 3 másodpercenként kérdezi le *(1)*. A terv szerint később ebből is téma lesz. Két panel is újra meg újra kérdez, amíg nyitva van: a Home Assistant és a 3D felmérés.
 
 ### Így mozdul a fa a zenére
 
