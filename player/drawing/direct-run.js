@@ -13,9 +13,9 @@ export function directRun(effect, layout, { draw, openEffectHost, openToSound })
     ready: Promise.resolve({ mood: effect.mood, sound: !!effect.sound, defaults: effect.defaults, titles: {}, stories: {} }),
     closed: null,
     close() {},
-    async frames(from, count, params, { fps = FPS, string } = {}) {
+    async frames(from, count, params, { fps = FPS, string, to } = {}) {
       const began = performance.now();
-      const frames = draw.onTree(layout, () => host.frames({ from, count, params, fps, string }));
+      const frames = draw.onTree(layout, () => host.frames({ from, count, params, fps, string, to }));
       return { frames, ms: (performance.now() - began) / count };
     },
     play({ string, params, seconds, start, heard, mayFlash }) {

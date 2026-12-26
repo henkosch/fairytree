@@ -9,6 +9,7 @@
  *   16           a picture: r, g, b of every LED, string after string
  *                the sound: JSON, a list of { id, name, ours, address, bands }, one for each device
  *                what is heard: JSON, the last pieces of it (effects/engine/hearing/sound.js); none: nobody listens
+ *                a light show: JSON, which one plays, and who plays its music (server/light-shows/light-shows.js)
  *                the end:   float32 rest_s, fade_s: so long the last one stands still, and then fades
  */
 export const KINDS = {
@@ -17,6 +18,7 @@ export const KINDS = {
   end: 2, // the show comes back
   sound: 3, // of all microphone devices, for the meters
   heard: 4, // what the effect on the tree moves to
+  lightShow: 5, // which light show plays, and from when on
 };
 const HEAD = 16;
 /** No tree has so many LEDs. */

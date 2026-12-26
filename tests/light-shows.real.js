@@ -1,0 +1,183 @@
+/* A light show on the real tree: the whole program, two made-up strings, and devices that play the music. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test, { after, before } from 'node:test';
+import { made } from './help/made-up-tree.js';
+import { DATA, start } from './help/run-server.js';
+import { eventually, pause } from './help/wait.js';
+import { KINDS, openMessages } from '../shared/messages.js';
+
+const HOW = { timeout: 120000 };
+const lamps = [made(1), made(2)];
+const LEDS = 200;
+const PICTURE = 3 * LEDS * lamps.length;
+let home;
+
+const folder = id => path.join(DATA, 'shows', id);
+function writeShow(id, show) {
+  fs.mkdirSync(folder(id), { recursive: true });
+  fs.writeFileSync(path.join(folder(id), 'show.json'), typeof show === 'string' ? show : JSON.stringify(show));
+}
+/** A second of silence as a file: 8000 samples of 8 bits. */
+function writeSong(id, name) {
+  const samples = 8000;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  for (const [value, at] of [[1, 20], [1, 22], [1, 32], [8, 34]]) wav.writeUInt16LE(value, at);
+  wav.writeUInt32LE(samples, 24);
+  wav.writeUInt32LE(samples, 28);
+  wav.write('data', 36);
+  wav.writeUInt32LE(samples, 40);
+  fs.writeFileSync(path.join(folder(id), name), wav);
+}
+/** The pictures of a finished show: the bytes of each. */
+function finished(id, tree = 1) {
+  const all = fs.readFileSync(path.join(folder(id), 'finished', `tree-${tree}.pictures`));
+  const rgb = all.subarray(all.indexOf(10) + 1);
+  return Array.from({ length: rgb.length / PICTURE }, (_, k) => rgb.subarray(k * PICTURE, (k + 1) * PICTURE));
+}
+const TWO_SCENES = {
+  name: { en: 'Two scenes', hu: 'Két jelenet' },
+  seconds: 5,
+  opening_s: 0.5,
+  scenes: [
+    { at: 0, effect: 'aurora', second: 20 },
+    { at: 2, melt_s: 1, effect: 'rings', second: 7 },
+  ],
+};
+
+before(async () => {
+  await Promise.all(lamps.map(lamp => lamp.power()));
+  fs.mkdirSync(DATA, { recursive: true });
+  const strings = lamps.map(({ address, id }) => ({ driver: 'govee', address, id, leds: LEDS, raw: true }));
+  fs.writeFileSync(path.join(DATA, 'strings.json'), JSON.stringify(strings));
+  fs.writeFileSync(path.join(DATA, 'settings.json'), JSON.stringify({ brightness: 100 }));
+  writeShow('two-scenes', TWO_SCENES);
+  writeShow('with-mistake', { seconds: 5, scenes: [{ at: 0, effect: 'no_such' }] });
+  writeShow('with-song', { ...TWO_SCENES, music: 'song.wav' });
+  writeSong('with-song', 'song.wav');
+  home = await start();
+  await home.playing();
+}, HOW);
+after(() => Promise.all(lamps.map(lamp => lamp.power(false))));
+
+const lightShow = async () => (await home.state()).light_show;
+const isOver = async () => (await lightShow()) === null;
+
+test('the list has all of them, and says what is wrong with one', HOW, async () => {
+  const { shows } = await home.get('light-shows');
+  assert.deepEqual(shows, [
+    { id: 'two-scenes', name: TWO_SCENES.name, seconds: 5, music: false, mistake: null },
+    {
+      id: 'with-mistake', name: { en: 'with-mistake' }, seconds: null, music: false,
+      mistake: { place: 'scenes[0].effect', what: 'there is no effect "no_such"' },
+    },
+    { id: 'with-song', name: TWO_SCENES.name, seconds: 5, music: true, mistake: null },
+  ]);
+  assert.equal((await home.post('light-shows/play', { id: 'with-mistake' })).place, 'scenes[0].effect');
+  assert.equal((await home.post('light-shows/play', { id: 'nothing' })).status, 404);
+  assert.equal((await home.post('light-shows/play', { id: '..' })).status, 400);
+  assert.equal(await lightShow(), null);
+});
+
+test('the lights get picture for picture what is in the file, both strings the same one, and then what was on', HOW, async () => {
+  const { show: before } = await home.state();
+  for (const lamp of lamps) lamp.frames.length = 0;
+  const { status, light_show } = await home.post('light-shows/play', { id: 'two-scenes' });
+  assert.deepEqual([status, light_show], [200, { id: 'two-scenes', name: TWO_SCENES.name, phase: 'playing' }]);
+  await eventually('it is over', isOver);
+  await pause(1500);
+
+  const pictures = finished('two-scenes');
+  assert.equal(pictures.length, 150);
+  const numbers = lamps.map((lamp, i) => {
+    const byBytes = new Map();
+    pictures.forEach((picture, number) => {
+      byBytes.set(Buffer.from(picture.subarray(3 * LEDS * i, 3 * LEDS * (i + 1))).toString('hex'), number);
+    });
+    return lamp.frames
+      .map(({ at, rgb }) => ({ at, number: byBytes.get(Buffer.from(rgb).toString('hex')) ?? null }))
+      .filter(({ number }) => number > 0);
+  });
+  for (const seen of numbers) {
+    const different = [...new Set(seen.map(({ number }) => number))];
+    // A busy computer may miss a few, but never shows one out of order, or one that is not in the file.
+    assert.ok(different.length > 140, `${different.length} of 150`);
+    assert.deepEqual(different, different.toSorted((a, b) => a - b));
+  }
+  const [one, two] = numbers;
+  const apart = one.map(({ at, number }) => {
+    const same = two.find(other => other.number === number);
+    return same ? Math.abs(same.at - at) : 0;
+  });
+  assert.ok(apart.toSorted((a, b) => a - b)[Math.floor(0.9 * apart.length)] < 40, 'the strings are in step');
+  assert.deepEqual((await home.state()).show, before);
+});
+
+test('whatever somebody chooses ends it, and so does stopping', HOW, async () => {
+  await home.post('light-shows/play', { id: 'two-scenes' });
+  assert.equal((await home.post('show', { id: 'candles' })).light_show, null);
+  assert.equal((await home.state()).show.id, 'candles');
+  await home.post('light-shows/play', { id: 'two-scenes' });
+  assert.equal((await home.post('light-shows/stop', {})).light_show, null);
+  assert.equal((await home.state()).show.id, 'candles');
+  // Chosen while it is still being made ready: then it does not begin at all.
+  await home.post('light-shows/listener', { id: 'slow', name: 'Slow' });
+  const playing = home.post('light-shows/play', { id: 'with-song' });
+  await eventually('it waits for the song', async () => (await lightShow())?.phase === 'loading');
+  await home.post('show', { id: 'sea' });
+  assert.deepEqual(await playing, { status: 409, error: 'changed meanwhile' });
+  await home.post('light-shows/listener', { id: 'slow', over: true });
+});
+
+test('if nothing may flash, one that flashes is not played, and one that plays ends', HOW, async () => {
+  writeShow('flashes', { seconds: 5, scenes: [{ at: 0, effect: 'bass_drop', second: 23 }] });
+  await home.post('light-shows/play', { id: 'flashes' });
+  await home.post('lights', { flashing: false });
+  assert.equal(await lightShow(), null);
+  const { status, error, at_s } = await home.post('light-shows/play', { id: 'flashes' });
+  assert.deepEqual([status, error, at_s >= 0], [403, 'flashing', true]);
+  await home.post('lights', { flashing: true });
+});
+
+test('a device gets the song, the time and the moment when it begins', HOW, async () => {
+  const messages = [];
+  const leaving = new AbortController();
+  const answer = await fetch(`${home.url}api/stream?what=light_show`, { signal: leaving.signal });
+  const take = openMessages();
+  const reading = (async () => {
+    for await (const piece of answer.body) {
+      for (const { kind, bytes } of take(piece)) if (kind === KINDS.lightShow) messages.push(JSON.parse(Buffer.from(bytes)));
+    }
+  })().catch(() => {});
+  const { received_s, sent_s } = await home.post('light-shows/listener', { id: 'kitchen', name: 'Kitchen', delay_s: 0.1 });
+  assert.ok(sent_s >= received_s && sent_s - received_s < 0.1);
+
+  const playing = home.post('light-shows/play', { id: 'with-song' });
+  const { show } = await eventually('it is told to load the song', () => messages.find(one => one.show?.phase === 'loading'));
+  const song = await fetch(`${home.url}api/light-shows/song?id=${show.id}`);
+  assert.deepEqual([song.status, song.headers.get('content-type')], [200, 'audio/wav']);
+  assert.equal((await song.arrayBuffer()).byteLength, 8044);
+  await home.post('light-shows/listener', { id: 'kitchen', name: 'Kitchen', delay_s: 0.1, ready: show.song });
+  assert.equal((await playing).status, 200);
+  const begun = await eventually('it is told when', () => messages.find(one => one.show?.phase === 'playing'));
+  const in_s = begun.show.starts_s - (await home.post('light-shows/listener', { id: 'kitchen', name: 'Kitchen', delay_s: 0.1 })).sent_s;
+  assert.ok(in_s > 2 && in_s < 5, `in ${in_s} s`);
+  assert.equal((await home.post('light-shows/measure', {})).error, 'playing');
+  await home.post('light-shows/stop', {});
+  await eventually('it is told that it is over', () => messages.at(-1).show === null);
+
+  await home.post('light-shows/delays', { delays: [{ id: 'kitchen', delay_s: 0.25 }] });
+  const [kitchen] = (await eventually('it is told its delay', () => messages.find(one => one.listeners[0]?.wanted))).listeners;
+  assert.deepEqual([kitchen.delay_s, kitchen.wanted.delay_s], [0.25, 0.25]);
+  const beeping = await home.post('light-shows/measure', {});
+  assert.deepEqual(beeping.order, ['kitchen', 'kitchen']);
+  await home.post('light-shows/listener', { id: 'kitchen', over: true });
+  await eventually('it is gone', () => !messages.at(-1).listeners.length);
+  leaving.abort();
+  await reading;
+});

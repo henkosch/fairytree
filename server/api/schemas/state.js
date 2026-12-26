@@ -9,7 +9,7 @@ export const shared = [
     description: 'Everything there is to know about one tree, and what it shares with the other trees of the ' +
       'home. Whoever changes something gets the new state as the answer. The page asks for it every three seconds.',
     required: [
-      'version', 'page', 'set_up', 'measured', 'look', 'drawn', 'show', 'shown_s', 'live', 'received',
+      'version', 'page', 'set_up', 'measured', 'look', 'drawn', 'show', 'shown_s', 'live', 'received', 'light_show',
       'microphone', 'brightness', 'moment', 'unsaved', 'flashing', 'fps', 'rotate', 'group', 'next_s', 'by_timetable', 'by',
       'stopped',
       'timetable', 'strings', 'favourites', 'groups', 'profiles', 'recipes', 'effects', 'broken', 'marks', 'clips',
@@ -46,6 +46,10 @@ export const shared = [
         description: 'A page sends pictures of code on trial, and they cover the show.',
       },
       received: { $ref: 'ReceivedPictures#' },
+      light_show: {
+        anyOf: [{ $ref: 'PlayedLightShow#' }, { type: 'null' }],
+        description: 'A light show plays on this tree, or is being made ready for it. While it plays it covers the show.',
+      },
       microphone: { $ref: 'Microphone#' },
       brightness: { type: 'integer', description: 'In percent.', minimum: 5, maximum: 100 },
       moment: {
@@ -169,6 +173,7 @@ export const shared = [
         shown_s: 754.2,
         live: false,
         received: { on: false, port: 5050, trouble: null, leds: 400, from: null, sent: null, shown: false, why: null },
+        light_show: null,
         microphone: { device: null, sensitivity: 0.2, by: null, from: null, hears: false, devices: [], trouble: null },
         brightness: 40,
         moment: null,

@@ -6,6 +6,7 @@
  *   supervisor/discovery.js    lights on the network, on a tree or not
  *   supervisor/driver-info.js  which kinds of lights there are
  *   drawing/trial.js           trying an effect somebody wrote
+ *   drawing/light-show.js      making the pictures of a light show
  */
 import { hideLights, log } from '../shared/node/log.js';
 import { checkString, driverInfo, whichAreAvailable } from './supervisor/driver-info.js';
@@ -16,6 +17,7 @@ import { overlapsAmong } from './supervisor/overlaps.js';
 import { plainCopy } from './plain-copy.js';
 import { openTrees } from './trees.js';
 import { tryOut } from './drawing/trial.js';
+import { drawLightShow } from './drawing/light-show.js';
 
 /** Only copies go in and come out. A command has no answer. */
 const byCopy = act => (...given) => {
@@ -66,6 +68,7 @@ export function openPlayer({ onEvent, drivers: folder }) {
     },
     measuredPoints: async tree => on(tree)?.points() ?? [],
     tryEffect: async (code, layouts) => tryOut(code, layouts),
+    drawLightShow: async (show, layout) => drawLightShow(show, layout),
     checkFlashing: async (tree, what) => trees.checkFlashing(tree, what),
   };
   return Object.fromEntries(Object.entries(door).map(([name, act]) => [name, byCopy(act)]));

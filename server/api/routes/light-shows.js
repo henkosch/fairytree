@@ -1,0 +1,34 @@
+/* Shows written to one song: playing them, and the devices that play the music (light-shows/light-shows.js). */
+import { now } from '../../../shared/node/clock.js';
+import { sendFile } from '../../lib/http.js';
+
+export async function lightShows(app, { home, state }) {
+  app.get('/light-shows', async () => ({ shows: await home.lightShows.list() }));
+  app.get('/light-shows/song', async ({ query: { id }, raw }, reply) => {
+    const file = await home.lightShows.song(id);
+    reply.hijack();
+    await sendFile(raw, reply.raw, file);
+  });
+  app.post('/light-shows/play', async ({ body: { id, from_s }, tree, targets }) => {
+    await home.lightShows.play({ id, from_s, trees: targets });
+    return state(tree);
+  });
+  app.post('/light-shows/stop', async ({ tree }) => {
+    home.lightShows.stop();
+    return state(tree);
+  });
+
+  // ------------------------------------------------ the devices with the music
+  /** How it is, and in return what time it is here: from many of these a page knows how far its clock is from ours. */
+  app.post('/light-shows/listener', async ({ body }) => {
+    const received_s = now(), { listeners } = home.lightShows;
+    if (body.over) listeners.leave(body.id);
+    else listeners.hear(body);
+    return { received_s, sent_s: now() };
+  });
+  app.post('/light-shows/delays', async ({ body: { delays } }) => {
+    home.lightShows.listeners.setDelays(delays);
+    return { ok: true };
+  });
+  app.post('/light-shows/measure', async () => home.lightShows.listeners.measure());
+}

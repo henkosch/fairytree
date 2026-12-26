@@ -10,6 +10,7 @@ import { schemaValidator } from './schema-validation.js';
 import { FIRST_TREE } from '../trees/home.js';
 import { Refused, need } from '../lib/http.js';
 import { homeAssistant } from './routes/home-assistant.js';
+import { lightShows } from './routes/light-shows.js';
 import { live } from './routes/live.js';
 import { music } from './routes/music.js';
 import { ownShows } from './routes/own-shows.js';
@@ -23,7 +24,7 @@ import { timetable } from './routes/timetable.js';
 import { trees } from './routes/trees.js';
 import { requests } from './schemas/index.js';
 
-const ABOUT_TREES = [service, playing, timetable, music, live, ownShows, trees, setup, scan];
+const ABOUT_TREES = [service, playing, timetable, music, live, lightShows, ownShows, trees, setup, scan];
 /** They have nothing to do with the trees, or open the home anew themselves (trees/reloadable-home.js). */
 const APART = [security, homeAssistant, settingsFile];
 
@@ -99,6 +100,7 @@ export function openApi({ page, ...about }) {
     return {
       version, page,
       ...tree.state(),
+      light_show: home.lightShows.on(tree),
       flashing: home.mayFlash(),
       fps: home.fps(),
       ...home.own.state(tree.playing()?.effect),

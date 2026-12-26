@@ -12,6 +12,7 @@ import { find } from '../shows/catalogue.js';
 import { migrateOldMusic } from './old-music-migration.js';
 import { openMessageStreams } from '../lib/message-stream.js';
 import { openOwnShows } from '../shows/own-shows.js';
+import { openLightShows } from '../light-shows/light-shows.js';
 import { openJobs } from '../scan/scan-jobs.js';
 import { sweepScans } from '../scan/scan-videos.js';
 import { openSoundTopic } from '../inputs/sound-meter.js';
@@ -62,6 +63,10 @@ export function openHome(dataFolder, { version, plays, player }) {
     marksOf.set(id, { flashing: list.storeOf(id).read('flashing').flashing || [], isUnchecked: () => false });
   }
   const own = openOwnShows({ store, version, player, trees: () => [...trees], layouts, marks: marksOf });
+
+  const lightShows = openLightShows({
+    store, version, plays, draw: player.drawLightShow, find, codeOf: own.effects.code, mayFlash: flashingRule.allowed,
+  });
 
   /** Each layout once: two trees that are not set up yet are the same. */
   function layouts() {
@@ -187,6 +192,7 @@ export function openHome(dataFolder, { version, plays, player }) {
 
   /** Ends what belongs to no tree. */
   function endShared() {
+    lightShows.close();
     own.close();
     jobs.close();
     streams.closeAll();
@@ -198,6 +204,8 @@ export function openHome(dataFolder, { version, plays, player }) {
 
   return {
     own, treeOf,
+    /** The shows written to a song (light-shows/light-shows.js). */
+    lightShows,
     trees: () => [...trees],
     /** What the list says, also about trees that could not be opened: [{ id, name }]. */
     listed: list.all,
@@ -244,9 +252,9 @@ export function openHome(dataFolder, { version, plays, player }) {
       }
     },
     /** What a page gets by itself: `what` lists 'pictures', what covers the show on this tree, 'heard', what its effect
-     * moves to, and 'sound', what the microphone devices say; { fps, isOne } as in lib/message-stream.js. */
+     * moves to, 'sound', what the microphone devices say, and 'light_show', which light show plays and who plays its music; { fps, isOne } as in lib/message-stream.js. */
     watch: ({ tree, what, ...how }) => (
-      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, heard: tree.heard, sound })[name]), ...how })
+      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, heard: tree.heard, sound, light_show: lightShows.topic })[name]), ...how })
     ),
     /** Whoever watches has to ask again, and is asked for the password. */
     endWatching: streams.closeAll,

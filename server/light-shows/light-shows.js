@@ -1,0 +1,205 @@
+/* The light shows of the home: shows written to one song, each a folder in data/shows with its project, show.json,
+ * and the song (docs/contracts/light-shows.md). One plays at a time, on one tree or on all of them, and the song on every
+ * page that was switched to it (listeners.js). All go by the clock of the server: they are told beforehand at which
+ * moment the first picture is due, and begin the song by themselves.
+ *
+ *   project.js     reads the project
+ *   finished.js    makes the pictures of it for a tree, and keeps them
+ *   on-tree.js     plays them
+ */
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { now, sleep } from '../../shared/node/clock.js';
+import { log } from '../../shared/node/log.js';
+import { KINDS, messageOf } from '../../shared/messages.js';
+import livingRoom from '../../shared/trees/living_room.js';
+import { openTopic } from '../lib/message-stream.js';
+import { Refused, need } from '../lib/http.js';
+import { finishedPictures } from './finished.js';
+import { openListeners } from './listeners.js';
+import { NEEDS_S } from './on-tree.js';
+import { Mistake, readProject } from './project.js';
+
+const FPS = 30;
+const FOLDER = 'shows', PROJECT = 'show.json';
+const ID = /^[a-z0-9][\w-]{0,59}$/i;
+const LARGEST_PROJECT = 1e6;             // bytes
+/** The devices get so long to load the song. Who needs longer comes in later, at the right place. */
+const LOADS_S = 15;
+const LOOK_MS = 100;
+
+/**
+ * store, version   the home's files, and which program this is
+ * plays            whether the lights are played from here
+ * draw(show, layout)   makes the pictures (docs/architecture/player-api.md)
+ * find, codeOf     the catalogue, and the text of an own effect
+ * mayFlash()       whether anything may flash
+ */
+export function openLightShows({ store, version, plays, draw, find, codeOf, mayFlash, clock = now }) {
+  /** What plays, or is just being made ready, or null:
+   *   id, name, seconds, song   of the show; the song as { key, seconds }, or null
+   *   phase                     'making' its pictures, 'loading' the song, or 'playing'
+   *   starts_s, from_s          the moment of the first picture, and which second of the show that is
+   *   trees                     those that play it */
+  let current = null;
+
+  const listeners = openListeners({ changed: () => tell(), clock });
+  const inJson = () => new TextEncoder().encode(JSON.stringify({ show: forPages(), ...listeners.state() }));
+  const messageNow = () => messageOf({ kind: KINDS.lightShow, made_s: clock(), bytes: inJson() });
+  const topic = openTopic({ newest: messageNow });
+  function tell() {
+    if (topic.count()) topic.offer(messageNow());
+  }
+  function forPages() {
+    if (!current) return null;
+    const { trees, ...show } = current;
+    return { ...show, trees: trees.map(({ id }) => id) };
+  }
+
+  // ------------------------------------------------------------- the folders
+  const folderOf = id => path.join(store.pathOf(FOLDER), id);
+  async function read(id) {
+    need(ID.test(id), 404, 'unknown light show');
+    const file = path.join(folderOf(id), PROJECT);
+    let text;
+    try {
+      const { size } = await fs.stat(file);
+      need(size <= LARGEST_PROJECT, 422, 'too large');
+      text = await fs.readFile(file, 'utf8');
+    } catch (e) {
+      throw e instanceof Refused ? e : new Refused(404, 'unknown light show');
+    }
+    const project = readProject(text, { id, find, codeOf });
+    return { project, song: project.music && await songOf(id, project.music) };
+  }
+  /** `key` is another one whenever the file is another one. */
+  async function songOf(id, music) {
+    try {
+      const { size, mtimeMs } = await fs.stat(path.join(folderOf(id), music));
+      return `${id}-${size.toString(36)}-${Math.round(mtimeMs).toString(36)}`;
+    } catch (e) {
+      throw new Mistake('music', `there is no file ${JSON.stringify(music)} beside show.json`);
+    }
+  }
+  /** One line of the list. A show with a mistake is there, too, and says what it is. */
+  async function listed(id) {
+    try {
+      const { project: { name, seconds, music } } = await read(id);
+      return { id, name, seconds, music: music !== null, mistake: null };
+    } catch (e) {
+      if (!(e instanceof Mistake)) return null;
+      return { id, name: { en: id }, seconds: null, music: false, mistake: e.more };
+    }
+  }
+
+  // ----------------------------------------------------------------- playing
+  function finish(mine, why) {
+    if (current !== mine) return;
+    current = null;
+    for (const { lightShow } of mine.trees) lightShow.end(why);
+    tell();
+  }
+  /** Something else was put on one of its trees. When none is left, the music ends, too. */
+  function leave(mine, tree, why) {
+    mine.trees = mine.trees.filter(one => one !== tree);
+    if (!mine.trees.length) finish(mine, why);
+    else if (current === mine) tell();
+  }
+  async function allReady(isWanted, key) {
+    const until = clock() + LOADS_S;
+    while (isWanted() && !listeners.areReady(key) && clock() < until) await sleep(LOOK_MS);
+  }
+  async function prepare(mine, { id, project }) {
+    const isWanted = () => current === mine;
+    const goOn = () => need(isWanted(), 409, 'changed meanwhile');
+    const pictures = new Map();
+    for (const tree of [...mine.trees]) {
+      const made = await finishedPictures(project, {
+        folder: folderOf(id), treeId: tree.id, layout: tree.layout() ?? livingRoom, version, draw,
+        making: () => log(`making the pictures of the light show ${id} for tree ${tree.id}`),
+      });
+      goOn();
+      if (made.flashes_at !== null && !mayFlash()) throw new Refused(403, 'flashing', { at_s: made.flashes_at });
+      pictures.set(tree, made);
+    }
+    if (mine.song) {
+      mine.phase = 'loading';
+      tell();
+      await allReady(isWanted, mine.song);
+      goOn();
+    }
+    // Somebody may have forbidden flashing, or measured the tree, while the song was loaded.
+    for (const [tree, { leds, flashes_at }] of pictures) {
+      need(flashes_at === null || mayFlash(), 403, 'flashing');
+      const now_leds = (tree.layout() ?? livingRoom).strings.map(({ points }) => points.length);
+      need(String(leds) === String(now_leds), 409, 'changed meanwhile');
+    }
+    return pictures;
+  }
+  function begin(mine, pictures) {
+    const [first] = mine.trees, moment = first.lightShow.inStep(clock() + NEEDS_S);
+    Object.assign(mine, { phase: 'playing', starts_s: moment });
+    for (const tree of mine.trees) {
+      const { lightShow } = tree;
+      // Each is in step with its own lights: that is less than a picture apart.
+      lightShow.begin(pictures.get(tree), { moment: tree === first ? moment : lightShow.inStep(moment), first: Math.round(mine.from_s * FPS) });
+    }
+    log(`light show ${mine.id}`);
+    tell();
+  }
+
+  return {
+    /** All of them, by their names of folders. */
+    async list() {
+      const names = await fs.readdir(store.pathOf(FOLDER)).catch(() => []);
+      return (await Promise.all(names.filter(name => ID.test(name)).sort().map(listed))).filter(Boolean);
+    },
+    /** Plays one on these trees, from a second of it on. Resolves when it is known when it begins: its pictures are made
+     * by then. */
+    async play({ id, from_s = 0, trees }) {
+      need(plays, 409, 'no players');
+      need(!listeners.isMeasuring(), 409, 'beeping');
+      const { project, song } = await read(id);
+      need(from_s < project.seconds, 400, 'from_s');
+      if (current) finish(current, 'chosen');
+      const mine = {
+        id, name: project.name, seconds: project.seconds, song, phase: 'making', starts_s: null, from_s, trees: [...trees],
+      };
+      current = mine;
+      try {
+        for (const tree of trees) need(tree.lightShow.reserve(why => leave(mine, tree, why)), 409, 'measuring');
+        tell();
+        begin(mine, await prepare(mine, { id, project }));
+      } catch (e) {
+        finish(mine, 'failed');
+        throw e;
+      }
+    },
+    stop() {
+      if (current) finish(current, 'stopped');
+    },
+    /** The file of the song of a show. */
+    async song(id) {
+      const { project: { music } } = await read(id);
+      need(music, 404, 'no music');
+      return path.join(folderOf(id), music);
+    },
+    /** What plays on a tree, for its state: { id, name, phase }, or null. */
+    on: tree => (current?.trees.some(({ id }) => id === tree.id) ? { id: current.id, name: current.name, phase: current.phase } : null),
+    /** For the pages that play the music, or show who does (lib/message-stream.js). */
+    topic,
+    listeners: {
+      hear: listeners.hear,
+      leave: listeners.leave,
+      setDelays: listeners.setDelays,
+      measure() {
+        need(!current, 409, 'playing');
+        return listeners.measure();
+      },
+    },
+    close() {
+      if (current) finish(current, 'closed');
+      listeners.close();
+    },
+  };
+}

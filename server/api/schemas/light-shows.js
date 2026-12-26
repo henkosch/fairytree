@@ -1,0 +1,262 @@
+/* Shows written to one song, and the devices that play the music. See index.js. */
+import { ALL, NEW_STATE, NOT_SIGNED_IN, OF_TREE, REFUSED, TREE, UNKNOWN_TREE, refused } from './answers.js';
+
+const SHOW_ID = { type: 'string', pattern: '^[A-Za-z0-9][\\w-]{0,59}$', description: 'The name of its folder in `data/shows`.' };
+const LISTENER = { type: 'string', pattern: '^[\\w-]{1,40}$', description: 'A name of its own, by which the device is known.' };
+const DELAY = {
+  type: 'number', minimum: -1, maximum: 5,
+  description: 'So many seconds too late the sound comes out of its loudspeaker. It begins that much earlier.',
+};
+const NAME = {
+  type: 'object',
+  description: 'Its name in one or several languages.',
+  properties: { en: { type: 'string' }, hu: { type: 'string' }, de: { type: 'string' } },
+};
+const json = schema => ({ 'application/json': { schema } });
+const UNKNOWN = refused({
+  'unknown light show': 'There is no folder with this name, or no `show.json` in it.',
+  'unknown tree': 'There is no tree with the id in `tree`.',
+});
+const MISTAKE = {
+  description: 'There is a mistake in its `show.json`. `place` says where, `what` says what it should be.',
+  $ref: 'LightShowMistake#',
+};
+
+export const shared = [
+  {
+    $id: 'LightShow',
+    type: 'object',
+    description: 'A show written to one song.',
+    required: ['id', 'name', 'seconds', 'music', 'mistake'],
+    properties: {
+      id: SHOW_ID,
+      name: NAME,
+      seconds: { type: ['number', 'null'], description: 'How long it is. `null` if it has a mistake.' },
+      music: { type: 'boolean', description: 'It has a song.' },
+      mistake: {
+        anyOf: [
+          {
+            type: 'object',
+            required: ['place', 'what'],
+            properties: { place: { type: 'string' }, what: { type: 'string' } },
+          },
+          { type: 'null' },
+        ],
+        description: 'The first mistake in its `show.json`: where it is, and what is wrong there. It cannot be played until ' +
+          'that is put right.',
+      },
+    },
+    examples: [{ id: 'big-film', name: { en: 'The big film', hu: 'A nagyfilm' }, seconds: 92, music: true, mistake: null }],
+  },
+  {
+    $id: 'LightShowMistake',
+    type: 'object',
+    description: 'What is wrong in a `show.json`.',
+    required: ['error', 'place', 'what'],
+    properties: {
+      error: { type: 'string', description: 'Always this.', const: 'mistake' },
+      place: { type: 'string', description: 'Where it is.' },
+      what: { type: 'string', description: 'What is wrong there, in English.' },
+    },
+    examples: [{ error: 'mistake', place: 'scenes[2].effect', what: 'there is no effect "fiary"' }],
+  },
+  {
+    $id: 'PlayedLightShow',
+    type: 'object',
+    description: 'The light show that covers what is on.',
+    required: ['id', 'name', 'phase'],
+    properties: {
+      id: SHOW_ID,
+      name: NAME,
+      phase: {
+        type: 'string',
+        enum: ['making', 'loading', 'playing'],
+        description: 'Its pictures are being made for this tree, the devices are loading the song, or it plays.',
+      },
+    },
+  },
+  {
+    $id: 'Beeping',
+    type: 'object',
+    description: 'Who beeps when, so that somebody can hear how late each of them is.',
+    required: ['id', 'starts_s', 'turn_s', 'order'],
+    properties: {
+      id: { type: 'string' },
+      starts_s: { type: 'number', description: 'The moment of the first beep, in seconds on the clock of the server.' },
+      turn_s: { type: 'number', description: 'So long after each one comes the next.' },
+      order: { type: 'array', description: 'The devices, in the order in which they beep. Each comes twice.', items: LISTENER },
+    },
+    examples: [{ id: 'b2d1', starts_s: 2114.5, turn_s: 1.2, order: ['kitchen', 'phone', 'kitchen', 'phone'] }],
+  },
+];
+
+export const requests = {
+  'GET /api/light-shows': {
+    operationId: 'listLightShows',
+    tags: ['Light shows'],
+    summary: 'All light shows there are',
+    description: 'Each is a folder in `data/shows`, and is read anew every time. One with a mistake is there, too.',
+    querystring: OF_TREE,
+    response: {
+      200: {
+        description: 'In the order of their folders.',
+        content: json({
+          type: 'object', required: ['shows'], properties: { shows: { type: 'array', items: { $ref: 'LightShow#' } } },
+        }),
+      },
+      401: NOT_SIGNED_IN,
+      404: UNKNOWN_TREE,
+      default: REFUSED,
+    },
+  },
+  'GET /api/light-shows/song': {
+    operationId: 'getSong',
+    tags: ['Light shows'],
+    summary: 'The song of a light show',
+    querystring: { type: 'object', required: ['id'], properties: { ...TREE, id: SHOW_ID } },
+    response: {
+      200: {
+        description: 'The file as it is, or a part of it.',
+        content: { 'audio/mpeg': { schema: { type: 'string', format: 'binary' } } },
+      },
+      400: refused({ id: 'It is missing, or no name of a folder.' }),
+      401: NOT_SIGNED_IN,
+      404: refused({
+        'unknown light show': 'there is none with this name.',
+        'no music': 'it has no song.',
+        'unknown tree': 'there is no tree with the id in `tree`.',
+      }),
+      422: MISTAKE,
+      default: REFUSED,
+    },
+  },
+  'POST /api/light-shows/play': {
+    operationId: 'playLightShow',
+    tags: ['Light shows'],
+    summary: 'Plays a light show',
+    description: 'It covers what is on, which goes on below and is seen again afterwards. If its pictures are not made for ' +
+      'this tree yet, that is done first, and may take a minute or two. Then the devices that play the music get up to 15 ' +
+      'seconds to load it. The answer comes when it is known when the first picture is due: some seconds later. ' +
+      'Meanwhile `light_show` in the state says how far it is. Whatever somebody chooses for the tree ends it.',
+    querystring: { type: 'object', properties: { ...TREE, ...ALL } },
+    body: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: SHOW_ID,
+        from_s: { type: 'number', minimum: 0, description: 'From this second of it on. Without it from the beginning.' },
+      },
+      examples: [{ id: 'big-film' }],
+    },
+    response: {
+      200: NEW_STATE,
+      400: refused({ id: 'it is missing, or no name of a folder.', from_s: 'the show is not that long.' }),
+      401: NOT_SIGNED_IN,
+      403: refused({ flashing: 'It flashes, and nothing may. `at_s` says in which second.' }),
+      404: UNKNOWN,
+      409: refused({
+        'changed meanwhile': 'somebody chose something else.',
+        measuring: 'a measuring pattern is on.',
+        beeping: 'the devices are just beeping.',
+        'no players': 'no lights are played from here.',
+      }),
+      422: MISTAKE,
+      501: refused({ 'no ffmpeg': 'One of its effects moves to the song, and nothing here can read that.' }),
+      default: REFUSED,
+    },
+  },
+  'POST /api/light-shows/stop': {
+    operationId: 'stopLightShow',
+    tags: ['Light shows'],
+    summary: 'Ends the light show',
+    description: 'On all trees, and the music with it. What was on is seen again. If none plays, nothing changes.',
+    querystring: OF_TREE,
+    body: { type: 'object', examples: [{}] },
+    response: { 200: NEW_STATE, 401: NOT_SIGNED_IN, 404: UNKNOWN_TREE, default: REFUSED },
+  },
+  'POST /api/light-shows/listener': {
+    operationId: 'listenToLightShows',
+    tags: ['Light shows'],
+    summary: 'A device says that it plays the music of light shows',
+    description: 'Every few seconds, for as long as it does; whoever has said nothing for 12 seconds is gone. The answer says ' +
+      'what time it is on the server, so the device can work out how far its own clock is from that. What it has to ' +
+      'do it gets from `/api/stream` (`light_show`).',
+    querystring: OF_TREE,
+    body: {
+      type: 'object',
+      required: ['id'],
+      properties: {
+        id: LISTENER,
+        name: { type: 'string', minLength: 1, maxLength: 60, description: 'What people call it.' },
+        ready: { type: ['string', 'null'], maxLength: 120, description: 'The key of the song that it has loaded, as the stream says it.' },
+        delay_s: DELAY,
+        seen: {
+          type: 'integer', minimum: 0,
+          description: 'The number of the last change of its delay that it has taken over (`wanted` in the stream).',
+        },
+        over: { type: 'boolean', description: '`true`: it does not play any more.' },
+      },
+      examples: [{ id: 'kitchen', name: 'Kitchen', ready: null, delay_s: 0.12, seen: 0 }],
+    },
+    response: {
+      200: {
+        description: 'When the request came, and when this answer went, in seconds on the clock of the server.',
+        content: json({
+          type: 'object', required: ['received_s', 'sent_s'],
+          properties: { received_s: { type: 'number' }, sent_s: { type: 'number' } },
+          examples: [{ received_s: 2114.501, sent_s: 2114.5012 }],
+        }),
+      },
+      400: refused({ id: 'it is no name.', name: 'it is no name, or too long.', delay_s: 'it is no number in this range.' }),
+      401: NOT_SIGNED_IN,
+      404: UNKNOWN_TREE,
+      429: refused({ 'too many': 'There are 32 already.' }),
+      default: REFUSED,
+    },
+  },
+  'POST /api/light-shows/delays': {
+    operationId: 'setDelays',
+    tags: ['Light shows'],
+    summary: 'Sets how late the loudspeakers of some devices are',
+    description: 'Each of them takes it over and remembers it. A device that is not there any more is left out.',
+    querystring: OF_TREE,
+    body: {
+      type: 'object',
+      required: ['delays'],
+      properties: {
+        delays: {
+          type: 'array',
+          description: 'For each device its delay.',
+          maxItems: 32,
+          items: { type: 'object', required: ['id', 'delay_s'], properties: { id: LISTENER, delay_s: DELAY } },
+        },
+      },
+      examples: [{ delays: [{ id: 'kitchen', delay_s: 0.18 }] }],
+    },
+    response: {
+      200: { description: 'They are told.', $ref: 'Ok#' },
+      400: refused({ delays: 'it is no such list.' }),
+      401: NOT_SIGNED_IN,
+      404: UNKNOWN_TREE,
+      default: REFUSED,
+    },
+  },
+  'POST /api/light-shows/measure': {
+    operationId: 'letDevicesBeep',
+    tags: ['Light shows'],
+    summary: 'Has the devices beep one after the other',
+    description: 'Whoever asks listens with a microphone, works out how late each of them is, and sets that with ' +
+      '`/api/light-shows/delays`. The server itself hears nothing.',
+    querystring: OF_TREE,
+    body: { type: 'object', examples: [{}] },
+    response: {
+      200: { description: 'Who beeps when.', $ref: 'Beeping#' },
+      401: NOT_SIGNED_IN,
+      404: UNKNOWN_TREE,
+      409: refused({
+        playing: 'a light show is on.', busy: 'they are beeping already.', 'nobody listens': 'no device plays the music.',
+      }),
+      default: REFUSED,
+    },
+  },
+};
