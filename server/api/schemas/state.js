@@ -79,7 +79,8 @@ export const shared = [
       next_s: {
         type: ['integer', 'null'],
         description: 'Seconds until the next show, or until the next slot of the timetable. `null` when nothing ' +
-          'takes turns, or there is no other show in the group.',
+          'takes turns, or there is no other show in the group. While a light show or another effect for a moment ' +
+          'covers the show, its turn stands still.',
         minimum: 0,
       },
       by_timetable: { type: 'boolean', description: 'The timetable lets them take turns, and not somebody by hand.' },

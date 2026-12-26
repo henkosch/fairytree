@@ -268,8 +268,13 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       need(music, 404, 'no music');
       return path.join(folderOf(id), music);
     },
-    /** What plays on a tree, for its state: { id, name, phase }, or null. */
-    on: tree => (current?.trees.some(({ id }) => id === tree.id) ? { id: current.id, name: current.name, phase: current.phase } : null),
+    /** What plays on a tree, for its state: { id, name, phase, seconds, at_s }, or null. */
+    on(tree) {
+      if (!current?.trees.some(({ id }) => id === tree.id)) return null;
+      const { id, name, phase, seconds, from_s, starts_s } = current;
+      const passed_s = phase === 'playing' ? Math.max(0, clock() - starts_s) : 0;
+      return { id, name, phase, seconds, at_s: Math.min(seconds, from_s + passed_s) };
+    },
     /** For the pages that play the music, or show who does (lib/message-stream.js). */
     topic,
     listeners: {

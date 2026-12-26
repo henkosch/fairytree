@@ -75,7 +75,7 @@ export const shared = [
     $id: 'PlayedLightShow',
     type: 'object',
     description: 'The light show that covers what is on.',
-    required: ['id', 'name', 'phase'],
+    required: ['id', 'name', 'phase', 'seconds', 'at_s'],
     properties: {
       id: SHOW_ID,
       name: NAME,
@@ -83,6 +83,11 @@ export const shared = [
         type: 'string',
         enum: ['making', 'loading', 'playing', 'paused'],
         description: 'Its pictures are being made for this tree, the devices are loading the song, it plays, or it stands still.',
+      },
+      seconds: { type: 'number', description: 'How long it is.' },
+      at_s: {
+        type: 'number', minimum: 0,
+        description: 'At which second of it the tree is. Until its first picture is due, the one at which it begins.',
       },
     },
   },

@@ -44,7 +44,8 @@ The page asks for it every three seconds. What each field means is in the [descr
 - `unsaved` is what holds just now but could not be saved, and is tried again: `brightness`, or `show`, which is what is on and its settings. Nobody waits for an answer about these, so the page says it in its line for trouble.
 - `drawn` is another word whenever the layout is another one. Only then the page asks for the layout, which is large.
 - `page` is another word when the files of the page have changed: an open page loads itself anew then.
-- `next_s` is counted down by the page between two answers.
+- `next_s` is counted down by the page between two answers. It stands still while a light show, or another effect for a moment, covers the group.
+- `light_show` is there from the moment somebody wants one, also while its pictures are still being made: `phase` says how far it is, and `at_s` at which second ([light-shows.md](light-shows.md#on-the-tree)).
 - `flashes` is missing in a profile or recipe that nobody has measured yet; it is measured by itself, one after the other.
 - `tree` and `trees` are there only in a home with several: with one there is no word about others.
 - `detail` of a string has its own chapter for people: [Why is a string dark?](../guide.md#why-is-a-string-dark)

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import { openLightShows } from '../server/light-shows/light-shows.js';
+import { JUMPS_S, NEEDS_S } from '../server/light-shows/on-tree.js';
 import { find } from '../server/shows/catalogue.js';
 import { treeOf } from '../tools/lib/measure.js';
 import { eventually, settled } from './help/wait.js';
@@ -51,13 +52,13 @@ function pretendTree(id) {
 }
 let homes = 0;
 /** A home with three shows of 5 s: their effects are their names. */
-function openHome(player, folder = path.join(ROOT, `${++homes}`)) {
+function openHome(player, folder = path.join(ROOT, `${++homes}`), more = {}) {
   for (const id of ['candles', 'sea', 'aurora']) {
     fs.mkdirSync(path.join(folder, 'shows', id), { recursive: true });
     fs.writeFileSync(path.join(folder, 'shows', id, 'show.json'), JSON.stringify({ seconds: 5, scenes: [{ at: 0, effect: id }] }));
   }
   const store = { pathOf: name => path.join(folder, name) };
-  const home = openLightShows({ store, version: '1', plays: true, draw: player.draw, find, codeOf: () => null, mayFlash: () => true });
+  const home = openLightShows({ store, version: '1', plays: true, draw: player.draw, find, codeOf: () => null, mayFlash: () => true, ...more });
   return { home, folder };
 }
 const drawing = (player, effect) => eventually(`${effect} is drawn`, () => player.drawing?.effect === effect);
@@ -93,6 +94,33 @@ test('one that is played already is not made twice, and may be told meanwhile wh
   await Promise.all([strip, ...plays]);
   assert.deepEqual(player.drawn, ['sea']);
   assert.deepEqual(tree.wentTo, [['begin', 60]]);
+  home.close();
+});
+
+test('the state of a tree says at which second of the show it is', HOW, async () => {
+  let time = 100;
+  const player = pretendPlayer(), tree = pretendTree('1'), trees = [tree];
+  const { home } = openHome(player, path.join(ROOT, 'where'), { clock: () => time });
+  const plays = home.play({ id: 'sea', from_s: 1, trees });
+  await drawing(player, 'sea');
+  const is = (phase, at_s) => {
+    const { at_s: where, ...rest } = home.on(tree);
+    assert.deepEqual(rest, { id: 'sea', name: { en: 'sea' }, phase, seconds: 5 });
+    assert.ok(Math.abs(where - at_s) < 0.02, `${phase} at ${where}, not at ${at_s}`);
+  };
+  is('making', 1);
+  player.finish();
+  await plays;
+  is('playing', 1);                      // its first picture is due some seconds later
+  time += NEEDS_S + 2;
+  is('playing', 3);
+  time += 100;
+  is('playing', 5);
+  await home.play({ id: 'sea', from_s: 2, trees });
+  time += JUMPS_S;
+  home.pause();
+  time += 100;
+  is('paused', 2 + JUMPS_S);             // that is when it stands still
   home.close();
 });
 

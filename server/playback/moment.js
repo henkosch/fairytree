@@ -29,7 +29,7 @@ export function openMoments({ show, lights, scheduler, isMeasuring, mayStay, clo
   function follow() {
     clearTimeout(timer);
     const top = all.at(-1), effect = all.findLast(hasEffect);
-    scheduler.pauseTurns(!!effect);
+    scheduler.pauseTurns('moment', !!effect);
     lights.cover(all.findLast(hasBrightness)?.brightness ?? null);
     show.cover(effect ?? null);
     if (top) timer = setTimeout(dropOver, Math.max(0, 1000 * (top.until - clock())));

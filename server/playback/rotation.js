@@ -15,7 +15,8 @@ const LEAST = 0.8, SPREAD = 0.4;
 export function openRotation({ show, book, isPlayable, clock }) {
   const recent = [];
   let endsAt = 0;                        // of the show that is on
-  let pausedAt = null;                   // while something else covers it, its turn stands still
+  const covering = new Set();            // what covers it just now: until all of that is gone its turn stands still
+  let pausedAt = null;                   // since when it does
   function note() {
     const { id } = show.get();
     if (!id || id === recent.at(-1)) return;
@@ -36,8 +37,11 @@ export function openRotation({ show, book, isPlayable, clock }) {
       endsAt = clock() + turn_s * (LEAST + SPREAD * Math.random());
       if (pausedAt !== null) pausedAt = clock();
     },
-    pause(isPaused) {
-      if (isPaused) pausedAt ??= clock();
+    /** `what` covers the show from now on, or not any more. */
+    pause(what, isPaused) {
+      if (isPaused) covering.add(what);
+      else covering.delete(what);
+      if (covering.size) pausedAt ??= clock();
       else if (pausedAt !== null) {
         endsAt += clock() - pausedAt;
         pausedAt = null;
