@@ -16,6 +16,7 @@ import { KINDS, messageOf } from '../../shared/messages.js';
 import livingRoom from '../../shared/trees/living_room.js';
 import { openTopic } from '../lib/message-stream.js';
 import { Refused, need } from '../lib/http.js';
+import { stampsOf } from './films.js';
 import { Interrupted, finishedPictures, finishedStrip } from './finished.js';
 import { openListeners } from './listeners.js';
 import { JUMPS_S, NEEDS_S, STILL_S } from './on-tree.js';
@@ -81,7 +82,9 @@ export function openLightShows({ store, version, plays, draw, find, codeOf, mayF
       throw e instanceof Refused ? e : new Refused(404, 'unknown light show');
     }
     const project = readProject(text, { id, find, codeOf });
-    return { project, song: project.music && await songOf(id, project.music) };
+    // With the stamps it is another project whenever a film is another one.
+    const films = await stampsOf(project, folderOf(id));
+    return { project: { ...project, films }, song: project.music && await songOf(id, project.music) };
   }
   /** `key` is another one whenever the file is another one. */
   async function songOf(id, music) {

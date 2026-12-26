@@ -72,7 +72,7 @@ A teljes lista arra a kérdésre, hogy „tudja-e ezt is?”. Hogy mit hogyan ke
 - A 3D-s fa azt is mutatja, amit a mikrofonos eszköz vagy egy másik fényprogram játszik a valódi fán.
 - A LedFx, az xLights és más fényprogramok DDP-n keresztül vezérelhetik a fát (*csak szimulálva*). Alapból ki van kapcsolva. [Így működik](programs.hu.md)
 - Ha a másik program leáll, magától visszatér az effekted.
-- **Fényműsorok:** a fa egy zenére írt műsort játszik, minden jelenetet a maga pillanatában, a zene pedig egyszerre szól telefonokon, tableteken és számítógépeken, akárhányon. Az oldal minden műsort egy képen is megmutat, rajta egy vonallal, amelyet bárhová odébb húzhatsz. A készülékek közül mindegyiknek lehet más a hangereje, és kezdhet korábban, mert a vezeték nélküli hangszórók késnek; ezt az oldal csippanásokkal be is tudja mérni. A műsor egy kis szövegfájl, amelyet egy MI is meg tud írni (*csak szimulálva*). [Így működik](light-shows.hu.md)
+- **Fényműsorok:** a fa egy zenére írt műsort játszik, minden jelenetet a maga pillanatában, a zene pedig egyszerre szól telefonokon, tableteken és számítógépeken, akárhányon. Az oldal minden műsort egy képen is megmutat, rajta egy vonallal, amelyet bárhová odébb húzhatsz. A készülékek közül mindegyiknek lehet más a hangereje, és kezdhet korábban, mert a vezeték nélküli hangszórók késnek; ezt az oldal csippanásokkal be is tudja mérni. A műsor egy kis szövegfájl, amelyet egy MI is meg tud írni, és saját filmek is lehetnek benne, a fa köré tekerve (*csak szimulálva*). [Így működik](light-shows.hu.md)
 
 ## Saját effekt programozás nélkül
 

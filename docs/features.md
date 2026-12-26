@@ -72,7 +72,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - The 3D tree also shows what a microphone device or another light program is playing on the real tree.
 - LedFx, xLights and other light programs can play on the tree by DDP (*simulated only*). It is off until you switch it on. [How it is done](programs.md)
 - When the other program stops, your effect comes back by itself.
-- **Light shows:** the tree plays a show written to one song, every scene at its moment, and phones, tablets and computers play the song together, as many as you like. The page shows each show as one picture, with a line on it that you can move to any place. One can be louder or begin earlier than another, for wireless loudspeakers are late; the page can measure that with beeps. The show is a small text file that an AI can write, too (*simulated only*). [How it is done](light-shows.md)
+- **Light shows:** the tree plays a show written to one song, every scene at its moment, and phones, tablets and computers play the song together, as many as you like. The page shows each show as one picture, with a line on it that you can move to any place. One can be louder or begin earlier than another, for wireless loudspeakers are late; the page can measure that with beeps. The show is a small text file that an AI can write, too, and films of your own can be in it, wrapped round the tree (*simulated only*). [How it is done](light-shows.md)
 
 ## Own effects without programming
 

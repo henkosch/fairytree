@@ -20,7 +20,7 @@ export default {
   nobody: 'No device plays the music yet. Switch it on below, on this one or on others.',
   flashes: 'This show flashes at {at}, and flashing is held back in this home (Settings).',
   failed: 'It could not be started. Try it again.',
-  no_ffmpeg: 'One of its effects moves to the song. To hear that, the computer that runs the tree needs the program ffmpeg.',
+  no_ffmpeg: 'It has a film, or one of its effects moves to the song. For that the computer that runs the tree needs the program ffmpeg.',
   measuring_tree: 'The tree is being measured just now.',
 
   here: 'Music on this device',

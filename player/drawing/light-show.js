@@ -1,4 +1,4 @@
-/* Makes the pictures of a light show (docs/contracts/light-shows.md): one effect after the other, each from a
+/* Makes the pictures of a light show (docs/contracts/light-shows.md): one effect or film after the other, each from a
  * second of its own on, and each melting into the next. What comes out is finished: a colour for every LED, 30
  * times a second. The same show on the same tree always gives the same bytes.
  *
@@ -41,6 +41,20 @@ function openListener({ pieces, offset_s }) {
   };
 }
 
+/** Pictures that were finished before, after which the last one stays; without any it is dark. Returns the function that
+ * gives `some` of them from number `from` on. */
+function openFinished(pictures, size) {
+  const all = Buffer.from(pictures ?? '', 'base64'), last = all.length / size - 1;
+  return (from, some) => {
+    const frames = new Uint8Array(size * some);
+    for (let k = 0; k < some && last >= 0; k++) {
+      const at = size * Math.min(from + k, last);
+      frames.set(all.subarray(at, at + size), size * k);
+    }
+    return frames;
+  };
+}
+
 /** Lays the pictures of a scene over those before it, `melt` pictures long more and more. */
 function layOver(all, frames, { at, size, first, melt }) {
   for (let k = 0; k * size < frames.length; k++) {
@@ -69,9 +83,11 @@ async function flashesAt(all, { size, count, leds, places, rest }) {
 
 /**
  * seconds, opening_s, ending_s   how long it is, and how slowly it begins and ends
- * scenes    [{ at, melt_s, second, effect, code, params, sound }]: from second `at` on `effect` is seen, null being the
- *           dark, from its own `second` on, and it takes `melt_s` to come. `sound`: null for the made-up rhythm, or
- *           { name, offset_s }: which of the sounds it hears, and what second of it belongs to second 0 of the show
+ * scenes    [{ at, melt_s, second, effect, code, params, sound, pictures }]: from second `at` on `effect` is seen, from
+ *           its own `second` on, and it takes `melt_s` to come. If it is null, `pictures` are seen, finished ones like
+ *           `rgb` below, from the first one on, and the last one stays; if these are null, too, it is dark.
+ *           `sound`: null for the made-up rhythm, or { name, offset_s }: which of the sounds it hears, and what second
+ *           of it belongs to second 0 of the show
  * sounds    { name: pieces of sound }
  *
  * Resolves to { leds, count, rgb, flashes_at }: how many LEDs each string has, how many pictures there are, r, g, b of
@@ -84,12 +100,16 @@ export async function drawLightShow({ seconds, opening_s, ending_s, scenes, soun
   const size = 3 * leds.reduce((sum, n) => sum + n, 0), count = Math.round(seconds * FPS);
   const all = new Uint8Array(size * count), rest = openRests();
 
-  async function drawScene({ at, melt_s, second, effect, code, params, sound }, next) {
+  async function drawScene({ at, melt_s, second, effect, code, params, sound, pictures = null }, next) {
     const first = Math.round(at * FPS), melt = Math.round(melt_s * FPS);
     const end = next ? Math.min(count, Math.round((next.at + next.melt_s) * FPS)) : count;
     const how = { size, first, melt };
     if (effect === null) {
-      layOver(all, new Uint8Array(size * (end - first)), { ...how, at: first });
+      const finished = openFinished(pictures, size);
+      for (let number = first; number < end; number += TOGETHER) {
+        layOver(all, finished(number - first, Math.min(TOGETHER, end - number)), { ...how, at: number });
+        await rest();
+      }
       return;
     }
     const run = openEffectRun({ effect, code }, { layout, background: true });

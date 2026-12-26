@@ -1,6 +1,6 @@
 /* The finished pictures of a light show for one tree: a file beside its project, like a video, only that it holds the
  * colours of the LEDs. It is made when it is needed for the first time, and again when anything has changed that
- * is to be seen in it: the project, the song, an own effect, where the LEDs are, or the program.
+ * is to be seen in it: the project, the song, a film, an own effect, where the LEDs are, or the program.
  *
  * The file is a line of JSON, { key, leds, count, flashes_at }, and then r, g, b of every LED, string after string,
  * picture after picture, 30 for each second. Beside it lies the whole show as one picture, a PNG (strip.js).
@@ -9,6 +9,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { log } from '../../shared/node/log.js';
+import { contentsOf, filmsOf } from './films.js';
 import { Mistake } from './project.js';
 import { SILENT_BEFORE_S, hearSilence, hearSong } from './song.js';
 import { stripPng } from './strip.js';
@@ -62,9 +63,9 @@ async function soundsOf({ scenes, seconds }, song) {
 const soundOf = ({ sound, at }) => sound && { name: sound, offset_s: sound === 'silence' ? SILENT_BEFORE_S - at : 0 };
 
 /** What decides how it looks, as `key`, and where it is kept: `place` is the name of its files without their ending. */
-async function aboutIt({ name, music, ...seen }, { folder, treeId, layout, version }) {
+async function aboutIt({ name, music, films, ...seen }, { folder, treeId, layout, version }) {
   const song = music && path.join(folder, music), isSongSeen = seen.scenes.some(({ sound }) => sound === 'music');
-  const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '');
+  const key = hashOf(JSON.stringify([version, layout, seen]), isSongSeen ? await fs.readFile(song) : '', await contentsOf(seen, folder));
   return { seen, song, key, place: path.join(folder, FOLDER, `tree-${treeId}`) };
 }
 /**
@@ -94,11 +95,10 @@ export async function finishedPictures(project, how) {
   }
   making();
   const mine = { key, isShared: false };
-  const drawInTurn = (...show) => {
+  const goOn = () => {
     if (!mine.isShared && !isFree()) throw new Interrupted();
-    return draw(...show);
   };
-  mine.pictures = make(seen, { key, file, song, layout, draw: drawInTurn });
+  mine.pictures = make(seen, { key, file, folder: how.folder, song, layout, draw, goOn });
   beingMade.set(file, mine);
   try {
     return await mine.pictures;
@@ -116,11 +116,12 @@ export async function finishedStrip(project, how) {
   await keep(file, [png]);
   return png;
 }
-async function make(seen, { key, file, song, layout, draw }) {
+async function make(seen, { key, file, folder, song, layout, draw, goOn }) {
   const leds = layout.strings.reduce((sum, { points }) => sum + points.length, 0);
   if (3 * leds * 30 * seen.seconds > MOST_BYTES) throw new Mistake('seconds', `with ${leds} LEDs the show is too long`);
-  const sounds = await soundsOf(seen, song);
-  const show = { ...seen, sounds, scenes: seen.scenes.map(scene => ({ ...scene, sound: soundOf(scene) })) };
+  const sounds = await soundsOf(seen, song), films = await filmsOf(seen, { folder, layout, goOn });
+  const show = { ...seen, sounds, scenes: seen.scenes.map((scene, i) => ({ ...scene, sound: soundOf(scene), pictures: films[i] })) };
+  goOn();
   const { problem = null, scene, rgb, ...made } = await draw(show, layout);
   if (problem?.isInterrupted) throw new Interrupted(problem.message);
   if (problem) throw new Mistake(`scenes[${scene}].effect`, problem.message);

@@ -1,4 +1,4 @@
-/* The project of a light show: a small text file, show.json, that says which effect is seen from when on
+/* The project of a light show: a small text file, show.json, that says which effect or film is seen from when on
  * (docs/contracts/light-shows.md). It is read strictly. Whoever writes one, a person or an AI, hears of the first
  * mistake where it is and what it should be: a word that nobody knows here is a mistake, too, and not left out.
  */
@@ -16,7 +16,7 @@ const SOUNDS = ['music', 'rhythm', 'silence'];
 const LANGUAGES = ['en', 'hu', 'de'];
 
 const SHOW = ['name', 'music', 'seconds', 'opening_s', 'ending_s', 'scenes'];
-const SCENE = ['at', 'melt_s', 'effect', 'second', 'settings', 'sound'];
+const SCENE = ['at', 'melt_s', 'effect', 'second', 'settings', 'sound'], FILM_SCENE = ['at', 'melt_s', 'film', 'second'];
 
 /** The mistake: where it is, as in `scenes[2].at`, and what is wrong there. */
 export class Mistake extends Refused {
@@ -56,6 +56,12 @@ function musicOf(value) {
   return value;
 }
 
+/** The name of a film beside show.json. Whether it is there, and what is in it, is seen later (films.js). */
+function filmOf(value, place) {
+  if (typeof value === 'string' && isName(value)) return value;
+  throw new Mistake(place, `this has to be the name of a file beside show.json, without a folder, not ${quoted(value)}`);
+}
+
 /** The settings of a scene, as the effect can use them. What is out of range is put at its end, as everywhere. */
 function settingsOf(value, show, place) {
   const { defaults } = show.effect, names = [...numbers(defaults), ...colours(defaults), ...seeds(defaults)];
@@ -67,23 +73,29 @@ function settingsOf(value, show, place) {
 }
 /** What the player has to know of a scene; `find` is the catalogue's, and `codeOf` gives the text of an own effect. */
 function sceneOf(scene, place, { seconds, music, find, codeOf }) {
-  known(scene, SCENE, place);
+  const isFilm = isObject(scene) && Object.hasOwn(scene, 'film');
+  known(scene, isFilm ? FILM_SCENE : SCENE, place);
   const { at = null, melt_s = 0, effect = null, second = 0, settings = {}, sound = music ? 'music' : 'rhythm' } = scene;
   const times = {
     at: number(at, { from: 0, to: seconds, place: `${place}.at` }),
     melt_s: number(melt_s, { from: 0, to: LONGEST_FADE_S, place: `${place}.melt_s` }),
-    second: number(second, { from: 0, to: LONGEST_LEAD_IN_S, place: `${place}.second` }),
+    second: number(second, { from: 0, to: isFilm ? LONGEST_S : LONGEST_LEAD_IN_S, place: `${place}.second` }),
   };
-  if (!Object.hasOwn(scene, 'effect')) throw new Mistake(`${place}.effect`, 'this is missing: the id of an effect, or null for the dark');
+  const dark = { effect: null, code: null, params: {}, sound: null, film: null };
+  if (isFilm) return { ...times, ...dark, film: filmOf(scene.film, `${place}.film`) };
+  if (!Object.hasOwn(scene, 'effect')) {
+    throw new Mistake(`${place}.effect`, 'this is missing: the id of an effect, or null for the dark; or name a "film" instead');
+  }
   if (!SOUNDS.includes(sound)) throw new Mistake(`${place}.sound`, `this has to be one of ${SOUNDS.join(', ')}, not ${quoted(sound)}`);
   if (sound === 'music' && !music) throw new Mistake(`${place}.sound`, 'the show has no music');
-  if (effect === null) return { ...times, effect, code: null, params: {}, sound: null };
+  if (effect === null) return { ...times, ...dark };
   const show = typeof effect === 'string' ? find(effect) : null;
   if (!show || show.measuring) throw new Mistake(`${place}.effect`, `there is no effect ${quoted(effect)}`);
   return {
     ...times, effect: show.effect.id, code: codeOf(show.effect.id) ?? null,
     params: { ...show.params, ...settingsOf(settings, show, `${place}.settings`) },
     sound: show.effect.sound && sound !== 'rhythm' ? sound : null,
+    film: null,
   };
 }
 function scenesOf(list, about) {

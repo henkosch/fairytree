@@ -52,6 +52,13 @@ test('a mistake is said with its place', () => {
     [first({ sound: 'music' }), 'scenes[0].sound'],
     [first({ sound: 'loud' }), 'scenes[0].sound'],
     [first({ settings: { no_such: 1 } }), 'scenes[0].settings.no_such'],
+    [first({ film: 'eye.mkv' }), 'scenes[0].effect'],
+    [scenes({ at: 0, film: '../eye.mkv' }), 'scenes[0].film'],
+    [scenes({ at: 0, film: 'C:eye.mkv' }), 'scenes[0].film'],
+    [scenes({ at: 0, film: 'concat:a.mkv|b.mkv' }), 'scenes[0].film'],
+    [scenes({ at: 0, film: null }), 'scenes[0].film'],
+    [scenes({ at: 0, film: 'eye.mkv', settings: {} }), 'scenes[0].settings'],
+    [scenes({ at: 0, film: 'eye.mkv', second: 1201 }), 'scenes[0].second'],
     [scenes(...good.scenes, { at: 5, effect: null }), 'scenes[2].at'],
     [scenes(...good.scenes, { at: 10, effect: null }), 'scenes[2].at'],
   ];
@@ -66,7 +73,7 @@ test('a mistake is said with its place', () => {
 
 test('the example of the document is a good one, and its list of effects is that of the program', () => {
   const [, example] = /```json\n([^]*?)```/.exec(documentOf('light-shows.md'));
-  assert.equal(read(example).scenes.length, 4);
+  assert.equal(read(example).scenes.length, 5);
   assert.equal(documentOf('effects-list.md'), effectsList(), '`npm run effects-list` writes it anew');
 });
 
@@ -79,7 +86,9 @@ test('what may be left out is there afterwards', () => {
   const { name, music, opening_s, ending_s, scenes: [scene, dark] } = read(scenes({ at: 0, effect: 'bass_drop_music' }, { at: 4, effect: null }));
   assert.deepEqual([name, music, opening_s, ending_s], [{ en: 'evening' }, null, 0, 1]);
   assert.deepEqual([scene.effect, scene.second, scene.melt_s, scene.sound], ['bass_drop_music', 0, 0, null]);
-  assert.deepEqual([dark.effect, dark.code, dark.sound], [null, null, null]);
+  assert.deepEqual([dark.effect, dark.code, dark.sound, dark.film], [null, null, null, null]);
+  const { scenes: [film] } = read(scenes({ at: 0, film: 'My eye (1).mkv' }));
+  assert.deepEqual(film, { at: 0, melt_s: 0, second: 0, effect: null, code: null, params: {}, sound: null, film: 'My eye (1).mkv' });
   const heard = read({ ...good, music: 'My song (1).mp3', scenes: [{ at: 0, effect: 'bass_drop_music' }, { at: 2, effect: 'bass_drop_music', sound: 'silence' }, { at: 4, effect: 'sea' }] });
   assert.deepEqual(heard.scenes.map(({ sound }) => sound), ['music', 'silence', null]);
   assert.deepEqual(read({ ...good, name: { hu: 'Este' } }).name, { hu: 'Este' });
@@ -112,6 +121,20 @@ test('the pictures: always the same bytes, cut or melted from one scene into the
   for (const [i, value] of between.entries()) assert.ok(Math.abs(value - (from[i] + to[i]) / 2) <= 1);
   assert.equal(light(pictureOf(one, 4.2)), 0);
   assert.ok(light(pictureOf(one, 5.9)) < light(pictureOf(one, 5)) / 3, 'it goes back into the dark');
+});
+
+test('finished pictures melt like an effect, and the last one stays', async () => {
+  const project = read({
+    seconds: 5, ending_s: 0,
+    scenes: [{ at: 0, film: 'one.mkv' }, { at: 1, melt_s: 1, film: 'two.mkv' }, { at: 3, melt_s: 1, effect: 'sea' }],
+  });
+  // The first one gets brighter from picture to picture, for half a second; the other one is a single picture.
+  const rising = Buffer.concat(Array.from({ length: 15 }, (_, k) => Buffer.alloc(SIZE, 10 * k))), still = Buffer.alloc(SIZE, 40);
+  const films = [rising, still, null].map(film => film && film.toString('base64'));
+  const one = await drawn({ ...project, scenes: project.scenes.map((scene, i) => ({ ...scene, pictures: films[i] })) });
+  assert.deepEqual([0, 0.1, 14 / 30, 0.9, 1, 1.5, 2, 2.9, 3].map(second => pictureOf(one, second)[7]), [0, 30, 140, 140, 140, 90, 40, 40, 40]);
+  const sea = await drawn(read({ seconds: 5, ending_s: 0, scenes: [{ at: 0, effect: 'sea' }] }));
+  assert.ok(pictureOf(one, 4.5).equals(pictureOf(sea, 1.5)));
 });
 
 test('finished pictures are kept, and made anew only when something in them has changed', async () => {

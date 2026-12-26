@@ -32,7 +32,7 @@ const IN_THE_WAY = refused({
   beeping: 'the devices are just beeping.',
   'no players': 'no lights are played from here.',
 });
-const NO_FFMPEG = refused({ 'no ffmpeg': 'One of its effects moves to the song, and nothing here can read that.' });
+const NO_FFMPEG = refused({ 'no ffmpeg': 'It has a film, or one of its effects moves to the song, and nothing here can read that.' });
 const MISTAKE = {
   description: 'There is a mistake in its `show.json`. `place` says where, `what` says what it should be.',
   $ref: 'LightShowMistake#',

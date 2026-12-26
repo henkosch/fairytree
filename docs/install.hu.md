@@ -222,7 +222,7 @@ Ha rendszergazdaként vagy `sudo`-val telepítetted, ezeket is úgy add ki.
 | E1.31 (sACN) | 5568 | |
 | WLED, az állapota; Twinkly, minden a keresésen és a képeken kívül | 80 (TCP) | |
 
-**Az ffmpeg** csak ahhoz kell, hogy telefonos videóval mérd fel a fát, és hogy videó készüljön a saját effektjeidről. Windowson: `winget install ffmpeg`. Macen: `brew install ffmpeg`. A Docker-változatban és a Home Assistantba telepítettben benne van.
+**Az ffmpeg** csak ahhoz kell, hogy telefonos videóval mérd fel a fát, és hogy videó készüljön a saját effektjeidről, és azokhoz a fényműsorokhoz, amelyekben film vagy zenére mozgó effekt van. Windowson: `winget install ffmpeg`. Macen: `brew install ffmpeg`. A Docker-változatban és a Home Assistantba telepítettben benne van.
 
 **A router.** Négy dolog segít, mind a router beállításai között:
 - Adj a füzéreknek *állandó címet* (DHCP-foglalás, címfoglalás). A program megtalálja a füzért, ha új címet kapott, de így sosem kap újat.
