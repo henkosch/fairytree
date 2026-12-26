@@ -3,6 +3,7 @@
  *
  * What one goes back to plays as it is now, and never opens a panel. What is gone
  * meanwhile, or flashes when nothing may, is left out.
+ * Light shows are steps, too: light-show-steps.js.
  */
 import { find } from '../../effects/engine/catalogue/catalogue.js';
 import { NEW } from '../../effects/engine/catalogue/recipes.js';
@@ -12,7 +13,8 @@ import { t } from '../ui/i18n.js';
 import { titleOf } from '../ui/names.js';
 import { openPlaybackHistory } from './playback-history.js';
 import { replay, wordOf } from './replay.js';
-import { isProgram, isSaved, isStored, isThere, nameOf, stepOf } from './history-steps.js';
+import { isLightShow, isProgram, isSaved, isStored, isThere, nameOf, stepOf } from './history-steps.js';
+import { openLightShowSteps } from './light-show-steps.js';
 import { label, openRotationLine } from './rotation-line.js';
 
 const NAME = 'magic-fairy-tree-past';
@@ -55,7 +57,8 @@ export function openPlaybackButtons(on, run = replay) {
   let isMoving = false;
   let soon = 0;
   const mayFlash = () => on.state()?.flashing !== false;
-  const isUsable = step => !failed.has(step.key) && isThere(step, { mayFlash: mayFlash() });
+  const mayPlay = step => !isLightShow(step) || (on.hasLightShows() && on.inStep());
+  const isUsable = step => !failed.has(step.key) && mayPlay(step) && isThere(step, { mayFlash: mayFlash() });
 
   /** Whether the screen shows what covers the real tree for a moment. Nobody chose that, and it goes by itself. */
   function isMoment() {
@@ -71,8 +74,14 @@ export function openPlaybackButtons(on, run = replay) {
       if (step) past.record({ ...step, key: `code ${step.work}`, stored: isStored(step.work) });
       return;
     }
+    if (on.here().id === null || (isFollowing && (isMoment() || lightShows.lightShowOn()))) return;
+    // One that was over already when this came: in the dark, for a moment, or before the page was loaded.
+    if (isFollowing && lightShows.isOver()) return lightShows.uncovered();
+    lightShows.keepPlace();
+    noteShow();
+  }
+  function noteShow() {
     const here = on.here();
-    if (here.id === null || (isFollowing && isMoment())) return;
     const { now } = past;
     const isOther = now && now.key !== here.id;
     const isGone = now?.id && now.id !== NEW && !find(now.id);
@@ -80,10 +89,12 @@ export function openPlaybackButtons(on, run = replay) {
     if (goesOn) past.rename(stepOf(here));
     else past.record(stepOf(here));
   }
+  const lightShows = openLightShowSteps({ on, past, failed, isMoment, noteShow });
 
   // ------------------------------------------------------------- playing a step
   /** Resolves to whether it plays now; null if something else was chosen meanwhile. */
   async function play(step) {
+    if (isLightShow(step)) return lightShows.showStill(step);
     if (isProgram(step)) return playProgram(step);
     if (step.id === NEW) {
       const draft = drafts().find(one => one.recipe.name === step.params.recipe?.name);
@@ -137,16 +148,20 @@ export function openPlaybackButtons(on, run = replay) {
   /** Whether another one of a group comes by itself: nothing takes turns with itself. */
   function isTurning() {
     const state = on.state();
-    return !!state?.rotate && state.next_s !== null && !state.moment?.covers && on.inStep();
+    return !!state?.rotate && state.next_s !== null && !state.moment?.covers && !lightShows.lightShowOn() && on.inStep();
   }
   function groupInTurn() {
     const { groups, group } = on.state();
     return groups.find(one => one.id === group);
   }
-  /** While a group takes turns "next" always leads to one of the group, also among what one went back from. */
-  const takesPart = step => !isTurning() || !!groupInTurn()?.shows.includes(step.id);
+  /** While a group takes turns "next" always leads to one of the group, also among what one went back from. Or to a
+   * light show: the group goes on after it. */
+  const takesPart = step => !isTurning() || isLightShow(step) || !!groupInTurn()?.shows.includes(step.id);
   /** Something covers the screen, or it is dark: "back" leads to what was on last. */
-  const isCovered = () => (on.guest() ? !on.guest().step?.() : on.here().id === null || isMoment());
+  function isCovered() {
+    if (on.guest()) return !on.guest().step?.();
+    return isMoment() || (on.here().id === null && !lightShows.lightShowOn());
+  }
   function nextCard() {
     const ids = on.cards();
     const at = ids.indexOf(on.here().id);
@@ -171,13 +186,21 @@ export function openPlaybackButtons(on, run = replay) {
       on.next();
     }
     if (target?.card) await on.choose(target.card);
-    if (!target?.step) return;
+    if (target?.step) await goToStep(target);
+  }
+  async function goToStep({ step, at }) {
     const from = past.at;
-    past.go(target.at);
-    if ((await play(target.step)) === false) {
-      past.go(from);
-      failed.add(target.step.key);
-    } else failed.clear();
+    past.go(at);
+    const arriving = play(step).then(isPlaying => {
+      if (isPlaying !== false) return failed.clear();
+      failed.add(step.key);
+      // Meanwhile something else may have begun by itself.
+      if (past.now?.key === step.key) past.go(from);
+    });
+    // The pictures of a light show may have to be made first. The buttons go on working, and whatever is chosen
+    // until then counts.
+    if (isLightShow(step)) arriving.then(draw);
+    else await arriving;
   }
   /** One gets what the button says or stays where one is: nobody asked for anything else. */
   async function press(targetOf) {
@@ -186,6 +209,7 @@ export function openPlaybackButtons(on, run = replay) {
     try {
       on.wake();
       if (on.guest()) note(); // its last words
+      lightShows.keepPlace();
       await goTo(targetOf());
     } finally {
       isMoving = false;
@@ -231,6 +255,7 @@ export function openPlaybackButtons(on, run = replay) {
   }
   return {
     note,
+    follow: lightShows.follow,
     draw,
     /** The picture shows another tree, or nothing may flash from now on: a program that plays by itself has to show
      * anew what it does. */
@@ -243,6 +268,7 @@ export function openPlaybackButtons(on, run = replay) {
     /** What covered the screen was closed: what is on now was on before it. */
     returned() {
       const here = on.here();
+      if (lightShows.returned()) return;
       if (here.id !== null && !isMoment()) past.returned(stepOf(here));
     },
   };

@@ -82,7 +82,7 @@ test('the cards begin with the showcase, and the flat versions come last', () =>
 test('every place and tool loads, and has its texts', async () => {
   globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
   const everything = Object.fromEntries(
-    ['tree', 'setup', 'scan', 'timetable', 'clips', 'broker', 'backup', 'password'].map(ability => [ability, true]),
+    ['tree', 'setup', 'scan', 'timetable', 'clips', 'broker', 'backup', 'password', 'lightShows'].map(ability => [ability, true]),
   );
   const ids = can => [...panels.places(can), ...panels.tools(can)].map(p => p.id);
   // The groups belong to the effects, also where there is no timetable that could play them.

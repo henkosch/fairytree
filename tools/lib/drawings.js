@@ -86,3 +86,17 @@ export async function drawingOf(id) {
     close: run.close,
   };
 }
+
+/** An effect that somebody wrote, once putUp has it, as the server knows it: { show, code }. Ends the tool if it does not
+ * work. */
+export async function ownEffect(id) {
+  const code = codes.get(id), run = openEffectRun({ effect: id, code });
+  try {
+    const { defaults, sound = false } = await run.ready;
+    return { show: { id, effect: { id, defaults, sound }, params: {} }, code };
+  } catch (e) {
+    return stop(inWords(e));
+  } finally {
+    run.close();
+  }
+}

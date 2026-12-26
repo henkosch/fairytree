@@ -21,6 +21,7 @@
 | `effects/` | own code effects. The program itself writes there only when settings are restored; the one before stays as `.js.bak` |
 | `own_effects.json` | what trying them showed |
 | `clips/` | videos of own effects. On Windows one that a browser is just reading can only get another name when a new one takes its place: such a `.old` is deleted with the next clip or at the next start |
+| `shows/NAME/` | light shows, put there by the owner: `show.json`, the song and films. The program writes only into `finished/` in it ([light-shows.md](light-shows.md)) |
 | `trees.json` | with several trees: `[{ id, name }]`, the first one's id is `1` |
 | `trees/ID/` | the files of every tree but the first: `strings`, `layout`, `layout_before`, `timetable`, `show`, `look`, `flashing`, `scans/`, and `tree.json` with `brightness`, `receive`, `microphone`, `rotate` and `group` |
 | `scans/` | the phone scan: `list.json` with the videos in order, for each video a file with what was read from it, `map.json` with the last result, and `pattern.json` with what was on before the pattern. A video itself is deleted once it is read; what belongs to none in the list goes at the start, also in the folder of a tree that was removed. |

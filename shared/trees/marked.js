@@ -4,7 +4,7 @@
  */
 import { TAU, clamp } from '../math/math.js';
 
-const FRONT = TAU / 8;                 // where the page looks at the tree from
+export const FRONT = TAU / 8;          // where the page looks at the tree from
 
 /**
  * leds       how many LEDs each string has

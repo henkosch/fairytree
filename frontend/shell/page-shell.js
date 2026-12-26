@@ -203,6 +203,7 @@ export function openPageShell(begun) {
     bar.draw(title.where(), { isOnlyHere: !current.isInStep(), tree: treeChooser.name() });
     cardPage.draw();
     // After the cards: the button forward leads to the next one of those that are shown now.
+    playing.follow();
     playing.draw();
     errorLine.draw();
     // The card is not among those that are shown any more.

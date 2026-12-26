@@ -209,6 +209,7 @@ test('a trial is over after twelve hours, and what changed below comes as softly
   assert.equal(told.length, 3);
   assert.equal(told.at(-1).fade_s, 1);
   assert.equal(Math.round(10 * told.at(-1).rest_s), 1);
+  assert.equal(Math.round(10 * (trial.goneAt() - time)), 17, 'other pictures wait until then');
   time += 20;
   trial.end('chosen');
   assert.equal(told.length, 3, 'nothing is left of it');

@@ -1,7 +1,7 @@
 /* One question to the server, or something for it. */
 import { signInAgain } from './sign-in-again.js';
 
-const PATIENCE_MS = 5000; // for an answer
+export const PATIENCE_MS = 5000; // for an answer
 
 /** The address of a request about a tree; without one it is the first. */
 export const about = tree => path => {

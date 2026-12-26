@@ -24,4 +24,7 @@ export default {
   copied: 'Elkészült a másolat: „{name}”.',
   removed: 'Törölve: „{name}”.',
   removed_plays: 'Törölve: „{name}”. Addig még megy, amíg másikat nem választasz.',
+  shows: 'Fényműsorok',
+  light_shows: 'Egy zenére írva',
+  light_shows_what: 'A fa egy zenére írt műsort játszik, a zene telefonokon és számítógépeken szól.',
 };

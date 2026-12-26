@@ -50,7 +50,7 @@ A link can carry a show: `#show=aurora_3d&low=00ff88&fold_s=4.2`. A profile goes
 | `shell/real-tree.js` | the real tree that the page is about: the connection to it, what it last said, the way to another tree of the home |
 | `shell/picture.js` | which tree the picture shows, and how it looks |
 | `shell/current-show.js` | what plays here: choosing, tuning and saving it, following the real tree. `shell/show.js` says what a show is, `shell/flash-guard.js` whether one may play where nothing may flash |
-| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because another light program plays on it |
+| `shell/tree-pictures.js` | whether pictures from the real tree cover the current show in the picture (`view.cover`), because another light program or a light show plays on it |
 | `shell/sound.js` | what the effect on the screen moves to, if it moves to sound: the microphone of this page, or what the real tree hears (`view.hear`) |
 | `shell/microphone-sign.js` | the button on the picture with the tiny meter: there while the tree follows a microphone device or this page listens, and it leads to the choice of the microphone |
 | `shell/screen-owner.js` | who has the screen instead of the current show |
@@ -130,13 +130,15 @@ A file in `frontend/panels/` that exports `title` (a text key) and `open(box, { 
 
 ## Back and forward
 
-`frontend/shell/playback-buttons.js` has the two buttons beside the name of what plays, and `rotation-line.js` the line of the group that takes turns; `playback-history.js` is the list behind them, without a page, and `history-steps.js` says what a step in it is.
+`frontend/shell/playback-buttons.js` has the two buttons beside the name of what plays, and `rotation-line.js` the line of the group that takes turns; `playback-history.js` is the list behind them, without a page, `history-steps.js` says what a step in it is, and `light-show-steps.js` how light shows get among them.
 
 - One step is whatever was on the screen under one `key`: an effect however it is tuned, a recipe that is being written (by its name), a program from the editor (by its key; the steps of the tutorial are one). Turns of a group and what is chosen on another phone are steps, too, if this page showed them.
 - Fifty steps are kept in this tab. The browser's own "back" is about panels (`navigation.js`), not about this.
 - What one goes back to plays as it is now, with the changes this browser made to it last (those of a link or another phone as they were), and never opens a panel. What is gone, or flashes when nothing may, is skipped. The buttons say where they lead; if that does not play after all, one stays where one is, and is told. It reaches the real tree exactly when choosing a card would.
 - A program plays on this screen without its editor (`frontend/shell/replay.js`), in the same closed box. If the editor is still open with it, it goes on there.
-- "Next" at the end of the list: the server's next one while a group takes turns, otherwise the next card as they are filtered. While a group takes turns, only its own effects are gone forward to.
+- "Next" at the end of the list: the server's next one while a group takes turns, otherwise the next card as they are filtered. While a group takes turns, only its own effects are gone forward to, and light shows, for the group goes on after them.
+- **A light show** ([light-shows.md](light-shows.md)) is one step, whatever somebody does in it, as soon as it plays or stands still, and whoever began it; not while the buttons follow nothing, as with "Only on the screen" or all trees. What goes on under it unseen is no step. Back leads to what was on before it, and playing that ends the show. If it ends by itself, is stopped or was forgotten, that is a step back: forward leads to it again.
+- Back or forward to a light show puts it on the tree standing still (`lightShows.still(id, at_s)`), so that no music begins: at the second where it was left, as the state and the time since then say it, or at its beginning if it had ended by itself. Until its pictures are there the buttons go on working. Whether it can still be played is only known when it is tried.
 
 A tool that plays something itself with `page.screen.borrow(guest)` can be gone back to if `guest` has `step()`, which gives `{ work, name, text }` or null, and `again()`, which puts it back on the screen.
 

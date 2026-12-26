@@ -23,7 +23,7 @@ What **Settings → Save and restore** makes and takes: everything somebody has 
 
 - **A new setting belongs in here, too:** in `server/backup/settings-check.js`, and in `server/backup/settings-backup.js` if it has a file or a key of its own. `tests/every-setting.real.js` changes everything that a request can set, and fails if some of it is not in the file, or if there is a request, or a part of one, that it does not know.
 - What was never set is left out, and has its usual value after restoring. Only without `home_assistant_language` the language stays as it is, because the connection it belongs to stays, too.
-- **Not in it:** the password and the names of the page, the connection to Home Assistant, scan videos and what was read from them, clips, logs, drivers of the owner's own, and what is on just now. Drivers run without a sandbox, so they must never come in by a file. A name of the page opens it to that name.
+- **Not in it:** the password and the names of the page, the connection to Home Assistant, scan videos and what was read from them, clips, light shows, logs, drivers of the owner's own, and what is on just now. Drivers run without a sandbox, so they must never come in by a file. A name of the page opens it to that name.
 - Whether something flashes is not in it either: it is found out anew.
 - An effect whose file has a name or a size that cannot be used is left out, and restoring does not touch it.
 

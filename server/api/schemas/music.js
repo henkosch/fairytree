@@ -128,10 +128,10 @@ export const shared = [
       shown: { type: 'boolean', description: 'Its pictures cover the show.' },
       why: {
         type: ['string', 'null'],
-        enum: [null, 'chosen', 'flashing', 'lights', 'code', 'measuring', 'moment'],
+        enum: [null, 'chosen', 'flashing', 'lights', 'code', 'measuring', 'moment', 'light show'],
         description: 'Why they do not, although it sends: somebody chose a show, they flash and nothing may, the ' +
-          'lights are off, a page tries code on the tree, a measuring pattern is on, or another show is there for a ' +
-          'moment.',
+          'lights are off, a page tries code on the tree, a measuring pattern is on, another show is there for a ' +
+          'moment, or a light show plays.',
       },
     },
   },

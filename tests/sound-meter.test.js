@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { openMessageStreams } from '../server/lib/message-stream.js';
+import { openEventChannel } from '../server/lib/event-channel.js';
 import { openSoundTopic } from '../server/inputs/sound-meter.js';
 import { openMicrophoneDevices, readSound } from '../server/inputs/microphone-devices.js';
 import { RATE, rain, samplesOf, silence, song } from '../tools/lib/made-up-song.js';
@@ -16,7 +16,7 @@ import { followedOf, openDeviceSounds } from '../frontend/panels/music/device-so
 import { openMeterFeed } from '../frontend/panels/music/meter-feed.js';
 import { openPageEar } from '../effects/engine/hearing/page-ear.js';
 import { strengthsOfDevice, strengthsOfPage } from '../effects/engine/hearing/meter-scale.js';
-import { KINDS, openMessages } from '../shared/messages.js';
+import { KINDS, openMessages } from '../shared/event-messages.js';
 import { openOurs, openWled, packetOf } from './help/pretended-device.js';
 
 /** The highest that each of the eight bars gets in three seconds of a sound. */
@@ -165,9 +165,9 @@ function home(t) {
     },
   });
   const sound = openSoundTopic({ microphones, clock });
-  const streams = openMessageStreams({ clock });
+  const channel = openEventChannel({ clock });
   return Object.assign(now, {
-    ask: () => openMessages()(streams.watch({ topics: [sound], isOne: true }))[1],
+    ask: () => openMessages()(channel.watch({ topics: [sound], isOne: true }))[1],
     microphones,
     say: (address, how) => now.hear(readSound(packetOf({ bands: BANDS, ...how })), { address, port: 1 }),
     async pass(ms) {
@@ -179,20 +179,23 @@ function home(t) {
     },
     page({ isGone = false } = {}) {
       const heard = [];
+      let last = null;
       const messagesIn = openMessages();
       const res = Object.assign(new EventEmitter(), {
         write(message, done) {
           for (const { kind, bytes } of messagesIn(message)) {
-            if (kind === KINDS.sound && bytes.length > 2) heard.push(JSON.parse(Buffer.from(bytes).toString()));
-            if (kind === KINDS.sound) now.said++;
+            if (kind !== KINDS.sound) continue;
+            now.said++;
+            last = JSON.parse(Buffer.from(bytes).toString());
+            if (last.length) heard.push(last);
           }
           if (!isGone) queueMicrotask(done);
         },
         end: () => isGone || res.emit('close'),
         destroy: () => res.emit('close'),
       });
-      streams.watch({ topics: [sound] }).begin(res);
-      return { heard, leave: () => res.emit('close') };
+      channel.watch({ topics: [sound] }).begin(res);
+      return { heard, last: () => last, leave: () => res.emit('close') };
     },
   });
 }
@@ -215,6 +218,9 @@ test('devices are heard for the meter only while somebody looks, all of them, so
   const { length } = page.heard;
   await now.pass(1000);
   assert.ok(page.heard.length <= length + 1, 'nothing comes, nothing is sent');
+  const { said } = now;
+  await now.pass(3000);
+  assert.deepEqual([page.last(), now.said], [[], said], 'but once that nobody speaks any more');
   page.leave();
   assert.equal(now.open, false);
   assert.equal(now.microphones.devices().length, 2, 'who was heard is still known');

@@ -12,14 +12,15 @@
  *   --out FILE    where the picture goes (otherwise the system's folder for temporary files)
  *   --tree 1x100  another tree, as for npm run check; --data FOLDER, too
  */
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { strings } from '../player/drawing/built-in-effects.js';
 import { pictureOf } from '../effects/engine/flashing.js';
+import { pngOf } from '../shared/node/png.js';
 import { drawingOf, inWords, label, putUp } from './lib/drawings.js';
 import { treeOf } from './lib/measure.js';
-import { writePng } from './lib/png.js';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -145,11 +146,11 @@ for (const drawing of drawings.values()) drawing.close();
 
 const usualName = `sheet-${label(ids[0]).replace(/\W+/g, '-')}.png`;
 const file = path.resolve(values.out || path.join(os.tmpdir(), usualName));
-writePng(file, sheetWidth, sheetHeight, (x, y) => {
+fs.writeFileSync(file, pngOf(sheetWidth, sheetHeight, (x, y) => {
   if (x % (WIDTH + GAP) >= WIDTH || y % (HEIGHT + GAP) >= HEIGHT) return [GAP_GREY, GAP_GREY, GAP_GREY];
   const at = 3 * (y * sheetWidth + x);
   return [sheet[at], sheet[at + 1], sheet[at + 2]].map(value => Math.min(255, value));
-});
+}));
 const names = ids.map(label).join(', ');
 if (isLarge) console.log(`${file}: ${names} at second ${values.at}, from the front and from behind`);
 else console.log(`${file}: from second ${values.from}, for each of ${names} a row 0.1 s apart and a row 3 s apart`);

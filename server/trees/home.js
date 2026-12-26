@@ -10,8 +10,10 @@ import { isReal, sameLights } from '../../shared/same-lights.js';
 import { openFlashingRule, openFrameRate } from '../playback/brightness-flashing-frame-rate.js';
 import { find } from '../shows/catalogue.js';
 import { migrateOldMusic } from './old-music-migration.js';
-import { openMessageStreams } from '../lib/message-stream.js';
+import { openEventChannel } from '../lib/event-channel.js';
+import { need } from '../lib/http.js';
 import { openOwnShows } from '../shows/own-shows.js';
+import { openLightShows } from '../light-shows/light-shows.js';
 import { openJobs } from '../scan/scan-jobs.js';
 import { sweepScans } from '../scan/scan-videos.js';
 import { openSoundTopic } from '../inputs/sound-meter.js';
@@ -55,13 +57,18 @@ export function openHome(dataFolder, { version, plays, player }) {
   const stringsOf = new Map(), marksOf = new Map();
   const treeOf = id => trees.find(tree => tree.id === id);
   const jobs = openJobs(), microphones = openMicrophoneDevices(), sound = openSoundTopic({ microphones });
-  const streams = openMessageStreams();
+  const channel = openEventChannel();
 
   stringsOf.set(FIRST_TREE, openStrings(store));
   for (const { id } of list.all()) {
     marksOf.set(id, { flashing: list.storeOf(id).read('flashing').flashing || [], isUnchecked: () => false });
   }
   const own = openOwnShows({ store, version, player, trees: () => [...trees], layouts, marks: marksOf });
+
+  const lightShows = openLightShows({
+    store, version, plays, draw: player.drawLightShow, find, codeOf: own.effects.code, mayFlash: flashingRule.allowed,
+    presence: channel.presence,
+  });
 
   /** Each layout once: two trees that are not set up yet are the same. */
   function layouts() {
@@ -187,9 +194,10 @@ export function openHome(dataFolder, { version, plays, player }) {
 
   /** Ends what belongs to no tree. */
   function endShared() {
+    lightShows.close();
     own.close();
     jobs.close();
-    streams.closeAll();
+    channel.closeAll();
     sound.close();
   }
 
@@ -198,6 +206,8 @@ export function openHome(dataFolder, { version, plays, player }) {
 
   return {
     own, treeOf,
+    /** The shows written to a song (light-shows/light-shows.js). */
+    lightShows,
     trees: () => [...trees],
     /** What the list says, also about trees that could not be opened: [{ id, name }]. */
     listed: list.all,
@@ -243,13 +253,23 @@ export function openHome(dataFolder, { version, plays, player }) {
         await Promise.all(trees.map(tree => tree.lookAgain()));
       }
     },
-    /** What a page gets by itself: `what` lists 'pictures', what covers the show on this tree, 'heard', what its effect
-     * moves to, and 'sound', what the microphone devices say; { fps, isOne } as in lib/message-stream.js. */
-    watch: ({ tree, what, ...how }) => (
-      streams.watch({ topics: what.map(name => ({ pictures: tree.pictures, heard: tree.heard, sound })[name]), ...how })
-    ),
+    /** What a page gets by itself. `what` lists the names of topics, those in shared/event-messages.js; { fps, isOne, who } as
+     * in lib/event-channel.js. */
+    watch({ tree, what, ...how }) {
+      // Only the computer that plays the lights listens to the devices.
+      need(plays || !what.includes('sound'), 409, 'no players');
+      const topics = {
+        pictures: tree.pictures,         // what covers the show on this tree
+        heard: tree.heard,               // what its effect moves to
+        sound,                           // what the microphone devices say
+        light_show: lightShows.topic,    // which one plays, and which devices play its music
+      };
+      return channel.watch({ topics: what.map(name => topics[name]), ...how });
+    },
+    /** Which pages are there (lib/presence.js). */
+    presence: channel.presence,
     /** Whoever watches has to ask again, and is asked for the password. */
-    endWatching: streams.closeAll,
+    endWatching: channel.closeAll,
     fps: frameRate.fps,
     /** So many pictures a second at most, on all trees from now on. */
     setFps(fps) {

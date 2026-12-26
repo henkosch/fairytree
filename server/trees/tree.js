@@ -8,6 +8,7 @@
  *   moments      an effect or a brightness for a moment, over all the others
  *   live         pictures from a browser, over the show
  *   received     pictures from another light program, over the show
+ *   lightShow    the pictures of a light show, over the show
  *   sound        what it hears, for the effects that move to sound
  *   heardTopic   tells the pages that are open what that is
  *   pictureTopic tells the pages that are open what covers the show
@@ -29,7 +30,7 @@ import { openFlashChecks } from '../playback/flash-checks.js';
 import { Refused } from '../lib/http.js';
 import { openEditorPictures } from '../inputs/editor-pictures.js';
 import { openMoments } from '../playback/moment.js';
-import { openHeardTopic, openPictureTopic } from '../inputs/picture-stream.js';
+import { openHeardTopic, openPictureTopic } from '../inputs/tree-topics.js';
 import { openScheduler } from '../playback/scheduler.js';
 import { openExternalPictures, portFor } from '../inputs/external-pictures.js';
 import { openScan } from '../scan/scan.js';
@@ -38,6 +39,7 @@ import { openSetup } from './setup.js';
 import { openCurrentShow } from '../playback/current-show.js';
 import { saveInto } from '../storage/store.js';
 import { openTreeSound } from '../inputs/tree-sound.js';
+import { openLightShowOnTree } from '../light-shows/on-tree.js';
 
 /** Of a string that nobody knows anything about. */
 const USUAL_LEDS = 100;
@@ -111,6 +113,10 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     show, lights, isMeasuring, layout: strings.layout, isPlayed: () => isPlayed, ...aheadOfTime,
     gently: scheduler.gently, isCovered,
   });
+  const lightShow = openLightShowOnTree({
+    show, isMeasuring, mayFlash: flashing.mayFlash, ...aheadOfTime, tellPages: pictureTopic.hear,
+    gently: scheduler.gently, isCovered,
+  });
   const received = openExternalPictures({
     show, isMeasuring, layout: treeLayout.layout, isPlayed: () => isPlayed, ...atOnce, mayFlash: flashing.mayFlash,
     kept: {
@@ -118,7 +124,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       write: receive => saveInto(store, lightsFile, { receive }),
     },
     usualPort: portFor(id),
-    isTrying: live.on, isCovered,
+    isTrying: live.on, isLightShow: lightShow.isOn, isCovered,
   });
   const heardTopic = openHeardTopic();
   const sound = openTreeSound({
@@ -132,7 +138,14 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       heardTopic.hear(pieces);
     },
   });
-  const selection = openShowSelection({ show, scheduler, live, received, moments, find, wouldFlash: flashing.wouldFlash });
+  /** What a page or a light show has on the tree makes way for whatever somebody chooses. */
+  const ownPictures = {
+    end(why) {
+      live.end(why);
+      lightShow.end(why);
+    },
+  };
+  const selection = openShowSelection({ show, scheduler, live: ownPictures, received, moments, find, wouldFlash: flashing.wouldFlash });
   const scan = openScan(store, { show, find, ledsNow, sharingTold, setLayout: treeLayout.lookAgain, jobs });
   const setup = openSetup({
     id,
@@ -183,14 +196,14 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
   }
 
   function onStrings(before, next) {
-    live.end('setup');
+    ownPictures.end('setup');
     received.startOver();
     scan.reordered(before, next);
     hideAddresses();
   }
   /** After a scan or the setup the players and what is known about flashing go by the new layout. */
   function onLayout(layout) {
-    live.end('setup');
+    ownPictures.end('setup');
     received.startOver();
     tellPlayer('setLayout', layout);
     marks.useLayout(layout);
@@ -217,6 +230,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
    * just go on. */
   function letGo() {
     isClosed = true;
+    lightShow.end('closed');
     const parts = [marks, moments, live, received, sound, scan, selection, scheduler, show, lights, strings];
     for (const part of parts) part.close();
     isPlayed = false;
@@ -269,7 +283,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     /** Whether anything may flash, or the trees, are other ones now. Resolves when what is on is known. */
     async lookAgain() {
       moments.check();
-      if (!flashing.mayFlash()) for (const part of [live, received]) part.calm();
+      if (!flashing.mayFlash()) for (const part of [live, received, lightShow]) part.calm();
       show.renewed();
       await selection.checkHeldBack();
     },
@@ -298,6 +312,7 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
     /** Pictures of what somebody is writing: begin, pictures, stop (inputs/editor-pictures.js). */
     live: {
       async begin() {
+        lightShow.end('chosen');
         const begun = await live.begin();
         moments.makeWay();
         return begun;
@@ -305,8 +320,26 @@ export function openTree(id, { store, strings, lightsFile, book, label, ...share
       pictures: live.pictures,
       stop: live.stop,
     },
+    /** The finished pictures of a light show (light-shows/on-tree.js). */
+    lightShow: {
+      ...lightShow,
+      reserve(over) {
+        const isFree = lightShow.reserve(why => {
+          scheduler.pauseTurns('light show', false);
+          over(why);
+        });
+        if (isFree) live.end('chosen');
+        return isFree;
+      },
+      soonest: () => Math.max(lightShow.soonest(), live.goneAt()),
+      begin(...how) {
+        moments.makeWay();
+        scheduler.pauseTurns('light show', true);
+        lightShow.begin(...how);
+      },
+    },
 
-    /** What covers the show on the lights, as a topic for the pages (lib/message-stream.js). */
+    /** What covers the show on the lights, as a topic for the pages (lib/event-channel.js). */
     pictures: pictureTopic,
     /** Whether other light programs may send pictures: { on, port, resume } (inputs/external-pictures.js). */
     setReceived(settings) {

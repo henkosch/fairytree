@@ -2,6 +2,10 @@
 
 What is new for those who use it. The newest version is on top.
 
+## Unreleased
+
+- **Light shows to a song.** A show says which effect is seen from which moment of the music on. The tree plays it picture by picture, always the same, and any number of phones, tablets and computers play the song together. The page shows every show as one picture, with a button to play and pause, and a line that you can move to any place in it: the tree shows every place as you pass it, also in a show that is not playing. The arrows back and forward count a light show as one step, and a group whose effects take turns waits until it is over. For wireless loudspeakers, which are late, each device has a delay and a volume of its own; you can set them by hand, or have the page measure them with beeps. A show is a small text file, simple enough for an AI to write. A scene can also show a film of your own, wrapped round the tree. So far this was tried with made-up lights only. [How it is done](docs/light-shows.md)
+
 ## 1.1.0 (25 December 2026)
 
 - Govee strings of more than 255 lights can be added, with their whole number of lights. Two neighbours share a colour there, and measuring them with a phone works, too. Nobody has tried it on a real one yet, and of some models only a part lights up: [what is known](docs/drivers.md#govee-strings-of-more-than-255-leds).

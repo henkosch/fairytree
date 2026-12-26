@@ -91,7 +91,7 @@ test('what does not fit its schema is refused with the word the page knows', asy
   for (const [what, body, word] of REFUSED) {
     assert.deepEqual(await ask('POST', `/api/${what}`, body), [400, word], `${what} ${JSON.stringify(body)}`);
   }
-  for (const [query, word] of [['', 'what is one or more of pictures, heard, sound'], ['what=pictures&fps=0', 'fps is 1 to 30'], ['what=pictures&fps=', 'fps is 1 to 30']]) {
+  for (const [query, word] of [['', 'what is one or more of pictures, heard, sound, light_show'], ['what=pictures&fps=0', 'fps is 1 to 30'], ['what=pictures&fps=', 'fps is 1 to 30']]) {
     assert.deepEqual(await ask('GET', `/api/stream?${query}`), [400, word]);
   }
   assert.equal(JSON.stringify([store.read('settings'), store.read('favourites')]), before);

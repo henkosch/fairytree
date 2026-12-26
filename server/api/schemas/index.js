@@ -17,6 +17,8 @@ import * as setup from './setup.js';
 import * as trees from './trees.js';
 import * as scan from './scan.js';
 import * as music from './music.js';
+import * as lightShows from './light-shows.js';
+import * as eventChannel from './event-channel.js';
 import * as live from './live.js';
 import * as homeAssistant from './home-assistant.js';
 import * as settingsFile from './settings-file.js';
@@ -24,7 +26,7 @@ import * as security from './security.js';
 import * as service from './service.js';
 
 const PARTS = [
-  answers, state, playing, ownShows, timetable, setup, trees, scan, music, live, homeAssistant, settingsFile, security, service,
+  answers, state, playing, ownShows, timetable, setup, trees, scan, music, eventChannel, live, lightShows, homeAssistant, settingsFile, security, service,
 ];
 /** Those with an `$id`. */
 export const shared = PARTS.flatMap(part => part.shared ?? []);
@@ -78,8 +80,12 @@ const TAGS = {
   Scan: `Measuring with the videos of a phone where every LED is. How it works: [scanning.md](${DOCS}/scanning.md).`,
   'Music and other programs': 'What effects that move to sound follow, and pictures of light programs such as xLights ' +
     'and LedFx.',
-  'Live pictures': 'Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: ' +
+  'Event channel': 'Whatever the server tells a page by itself, topic by topic, and which pages are there: ' +
+    `[http.md](${DOCS}/contracts/http.md#what-comes-by-itself).`,
+  'Live pictures': 'Pictures from a page to the lights. In which order, and why: ' +
     `[code.md](${DOCS}/contracts/code.md).`,
+  'Light shows': 'Shows written to one song, and the devices that play the music. How one is written: ' +
+    `[light-shows.md](${DOCS}/contracts/light-shows.md).`,
   'Home Assistant': `The connection by way of an MQTT broker. What is said there: [mqtt.md](${DOCS}/contracts/mqtt.md).`,
   'Saving and restoring': `Everything that is set, as one file: [settings-file.md](${DOCS}/contracts/settings-file.md).`,
   Security: 'The password of the page.',

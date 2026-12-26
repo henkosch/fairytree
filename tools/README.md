@@ -17,6 +17,8 @@ Programs that nobody needs for watching lights on a tree, but some at home and a
 |---|---|
 | `npm run check -- NAME` | says in numbers whether it flickers, moves and is fast enough, on any tree. While you work on it |
 | `npm run sheet -- NAME` | draws it into a PNG file, to look at without a page or a tree. While you work on it. What moves to sound gets the made-up rhythm |
+| `npm run effects-list` | writes [the list of all effects](../docs/contracts/effects-list.md) anew, for whoever writes a light show. When an effect or one of its settings is new; a test says so |
+| `npm run light-show -- FOLDER` | checks a [light show](../docs/contracts/light-shows.md), says whether it flashes, and draws all of it into one PNG file, the time from left to right. While you or an AI write one |
 | `npm run record -- NAME` | records what it draws and whether it flashes, for the tests. When an effect of ours is new, or was changed on purpose |
 | `npm run clips -- NAME` | films the video of its card. When it looks different |
 

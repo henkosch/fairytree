@@ -15,6 +15,7 @@ export default {
   code: 'A program is sending from the address {from}, but somebody is trying code on the tree.',
   measuring: 'A program is sending from the address {from}, but the tree is being measured.',
   moment: 'A program is sending from the address {from}, but something else is on the tree for a moment. After that it plays again.',
+  light_show: 'A program is sending from the address {from}, but a light show is on the tree. After that it plays again.',
   resume: 'Let it play now',
   too_few: 'It sends {sent} LEDs, and this tree has {leds}. The others stay dark. Enter {leds} there.',
   too_many: 'It sends {sent} LEDs, and this tree has only {leds}. The rest is not seen. Enter {leds} there.',

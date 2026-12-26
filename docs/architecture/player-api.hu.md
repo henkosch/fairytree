@@ -25,7 +25,7 @@ Azonnal visszatérnek, válasz nincs. Ha baj van, arról esemény jön. Amit oly
 | `setFrameRate(tree, fps)` | Legfeljebb ennyi kép másodpercenként |
 | `setSound(tree, pieces)` | Amit egy mikrofon hall, a hangra mozgó effekteknek: a következő darabok, mindegyik `{ at, level, bass, middle, treble, swell, pitches, flow, beat }` ([music.md](../contracts/music.md#a-piece-of-sound), angolul), az `at` a közös óra szerint. `null`: már senki sem figyel. Amíg nem jön egy sem, és másfél másodperccel az utolsó után az ilyen effekt kitalált ritmusra megy |
 | `showPictures(tree, { parts })` | Kész képek az effekt fölött, azonnal: más program. A `parts` füzérenként egy kép: `{ rgb, eased }`, a színek base64-ben; `eased`: egyenletesre simítva. Amelyik füzérnek nincs, annál `null` |
-| `showPictures(tree, { start, from, parts })` | Ugyanez előre elküldve, próbált kódhoz: `start` óta másodpercenként 30, ezek közül az első a `from` számú; a `parts` elemei `{ rgb, leds }` |
+| `showPictures(tree, { start, from, parts })` | Ugyanez előre elküldve, próbált kódhoz: `start` óta másodpercenként 30, ezek közül az első a `from` számú; a `parts` elemei `{ rgb, leds }`. A `from` számútól kezdve felváltják a még várakozó képeket |
 | `endPictures(tree, { rest_s, fade_s })` | Vissza az effekthez: az utolsó kép `rest_s` ideig áll, aztán elhalványul. `start` megadásával az előre küldött képekre vonatkozik |
 
 ## Kérések
@@ -44,6 +44,7 @@ Ezekre a szerver megvárja a választ. Ha egy effekttel vagy egy füzérrel van 
 | `blink(tree, string)` | `true`, vagy `false`, ha nem válaszol. Lehet ezen a fán, egy másikon, vagy még sehol |
 | `measuredPoints(tree)` | Füzérenként, hogy hol vannak az égői, ha a fények maguk tudják; különben `null` |
 | `tryEffect(code, layouts)` | Működik-e egy saját effekt mindegyik fán, elzárva kipróbálva: `{ good: { mood, defaults, titles, stories, flashes } }` vagy `{ problem, passing }`; `passing`: máskor még jó lehet |
+| `drawLightShow(show, layout)` | Egy [fényműsor](../contracts/light-shows.md) összes képkockája ezen a fán: `{ leds, count, rgb, flashes_at }`; az `rgb` base64-ben, a `flashes_at` az első másodperc, amelyben villog, vagy `null`; ha egy jelenet effektje hibázik, `{ scene, problem }`. A `show`: `{ seconds, opening_s, ending_s, scenes, sounds }`, a `sounds` név szerint az, amit egy mikrofon hallott volna. Az effekt nélküli jelenetnek lehetnek kész képkockái, `pictures`, olyanok, mint az `rgb`: így adja át a szerver a filmeket. Egyszerre csak egyet rajzol: egy újabb kérés `problem`-mel lezárja az előzőt. Semmit sem játszik le |
 | `checkFlashing(tree, { effect, code, params, seconds, rest_ms })` | Villog-e az első `seconds` másodperce ezen a fán: `{ flashes }`; vagy `{ problem }`, ha egy saját effekt hibázott; vagy `null`, ha a fát közben bezárták vagy újra megnyitották |
 
 ## Események

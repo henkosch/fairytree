@@ -19,7 +19,7 @@ function showOf({ kind, id, name, recipe }) {
   return kind === 'layers' ? { id: NEW, name, effect: fromRecipe({ ...recipe, id: NEW }), params: {} } : find(id);
 }
 
-export function open(box, { page, t }) {
+export function open(box, { connection, page, t }) {
   let isOpen = true;
   let listed = ''; // what the list shows
   const said = el('div', { className: 'said', role: 'status' });
@@ -131,6 +131,12 @@ export function open(box, { page, t }) {
       saved,
       hasCode ? note('mine.code_stays', 'note others') : null,
     ];
+    if (connection.can.lightShows) {
+      first.push(
+        el('h3', {}, t('mine.shows')),
+        el('div', { className: 'ways' }, way('note', 'mine.light_shows', 'mine.light_shows_what', () => page.going.open('light-shows'))),
+      );
+    }
     if (!waiting.length) return first;
     const clear = careful(t('mine.clear'), t('mine.clear_sure'), () => dropAll(waiting));
     return [

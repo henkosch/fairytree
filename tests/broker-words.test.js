@@ -111,6 +111,8 @@ test('what plays, and who decided that', () => {
   assert.equal(said({ show: { id: null } }), 'off,timetable,by_timetable', 'the timetable has them off');
   assert.equal(said({ live: true }), 'by_program,program,by_program', 'somebody tries an effect of their own');
   assert.equal(said({ received: { shown: true } }), 'by_program,program,by_program');
+  for (const phase of ['playing', 'paused']) assert.equal(said({ light_show: { phase } }), 'by_program,program,by_program');
+  assert.equal(said({ light_show: { phase: 'making' } }), 'Snow,timetable,by_timetable');
   assert.equal(said({ moment: { left_s: 5, covers: true } }), 'Snow,moment,by_moment');
   assert.equal(said({ moment: { left_s: 5, covers: false } }), 'Snow,timetable,by_timetable', 'it is only dimmer');
   assert.deepEqual(nowPlaying({ ...tree, show: { id: 'a pattern' } }, names), { playing: null, by: null, by_text: null });

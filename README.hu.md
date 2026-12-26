@@ -136,6 +136,7 @@ Telefonon koppints a képre, hogy nagyban lásd. Részletesen: **[Architektúra]
 | [Telepítés](docs/install.hu.md) | Home Assistant, Windows, Linux, Raspberry Pi, Mac, Docker |
 | [A fa felmérése](docs/scanning.hu.md) | Hogyan készüljenek a videók, és mit jelentenek az üzenetek |
 | [Külön mikrofonos eszköz](docs/music.hu.md) | Zenekövetés telefon nélkül: Home Assistant Voice PE, ESP32 WLED-del |
+| [Fényműsorok](docs/light-shows.hu.md) | Egy zenére írt műsorok, a zene több készüléken |
 | [Más fényprogramok](docs/programs.hu.md) | LedFx (zene) és xLights a fádon |
 | [Saját effektek](docs/effects.hu.md) | Átszínezés, effektműhely, effektíró, MI |
 | [A fa lámpaként a Home Assistantban](docs/home-assistant.hu.md) | Csatlakoztatás, példa automatizmusok, MQTT |

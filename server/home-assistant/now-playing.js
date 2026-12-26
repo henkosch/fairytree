@@ -16,7 +16,7 @@ export function nowPlaying(state, names) {
   const { words, shows } = names;
   const about = (playing, by) => ({ playing, by, by_text: words[by] });
   // Its pictures cover the show, and what they are called nobody knows.
-  if (state.live || state.received.shown) return about(words.program, 'program');
+  if (state.live || state.received.shown || ['playing', 'paused'].includes(state.light_show?.phase)) return about(words.program, 'program');
   if (state.show.id === null) return about(words.off, state.by);
   const name = nameIn(shows, state.show.id);
   return name ? about(name, state.moment?.covers ? 'moment' : state.by) : { playing: null, by: null, by_text: null };

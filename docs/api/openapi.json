@@ -38,8 +38,16 @@
       "description": "What effects that move to sound follow, and pictures of light programs such as xLights and LedFx."
     },
     {
+      "name": "Event channel",
+      "description": "Whatever the server tells a page by itself, topic by topic, and which pages are there: [http.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/http.md#what-comes-by-itself)."
+    },
+    {
       "name": "Live pictures",
-      "description": "Pictures from a page to the lights, and what comes from the lights and the microphones to a page. In which order, and why: [code.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/code.md)."
+      "description": "Pictures from a page to the lights. In which order, and why: [code.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/code.md)."
+    },
+    {
+      "name": "Light shows",
+      "description": "Shows written to one song, and the devices that play the music. How one is written: [light-shows.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/light-shows.md)."
     },
     {
       "name": "Home Assistant",
@@ -3149,6 +3157,203 @@
         }
       }
     },
+    "/api/stream/here": {
+      "post": {
+        "operationId": "sayHere",
+        "tags": ["Event channel"],
+        "summary": "Says that a page is still there",
+        "description": "For a page that has said in `GET /api/stream` who it is. It answers so what comes to it there, every four seconds or so. It is gone if it has not answered for 30 seconds, or has had no connection for ten. Without `who` it only says what time it is on the server.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "who": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{1,40}$",
+                    "description": "The name it has given there."
+                  },
+                  "over": { "type": "boolean", "description": "`true`: it goes, and that counts at once." }
+                }
+              },
+              "example": { "who": "b2d1" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The server knows, and says what time it is.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TimesHere" } } }
+          },
+          "400": {
+            "description": "It has other characters than letters, digits, `-` and `_`, or more than 40. (`who is no name`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "who is no name" }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "429": {
+            "description": "There are 64 already. (`too many`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "too many" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stream": {
+      "get": {
+        "operationId": "watch",
+        "tags": ["Event channel"],
+        "summary": "Gets what happens on the lights and at the microphones, as it happens",
+        "description": "`pictures` are those of other light programs or of a light show that cover the show, as the lights get them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the microphone devices in the home say, whichever tree is meant. `light_show` is which light show plays, and which devices play its music. Ask for all you want at once: a browser has only six connections to a server.\n\n**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and at least every four seconds. Whoever wants more begins the next one before that. So \"Try it out\" waits for a minute, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or nothing covers it; 3 the sound; 4 what is heard; 5 a light show |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, `bands` being 16 numbers from 0 to 255. Of what is heard: JSON, the last pieces of it as in `POST /api/sound`, in the seconds of the server; an empty list when nobody listens any more. Of a light show: JSON, `{ show, listeners, measuring }`, as in [light-shows.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/light-shows.md#what-the-devices-are-told) |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/http.md#what-comes-by-itself).",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "what",
+            "in": "query",
+            "required": true,
+            "description": "What is wanted, one of them or several.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(pictures|heard|sound|light_show)(,(pictures|heard|sound|light_show))*$"
+            },
+            "examples": { "example1": { "value": "pictures" }, "example2": { "value": "heard,sound" } }
+          },
+          {
+            "name": "fps",
+            "in": "query",
+            "description": "So many messages of each kind a second at most. Of the sound there are never more than 20.",
+            "schema": { "type": "number", "minimum": 1, "maximum": 30, "default": 30 }
+          },
+          {
+            "name": "one",
+            "in": "query",
+            "description": "Only the newest messages, as a whole answer. It counts if it is there at all, whatever its value.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "who",
+            "in": "query",
+            "description": "Who asks, by a name that nobody else has. Only needed if somebody must know whether this page is still there; then it also has to answer: `POST /api/stream/here`.",
+            "schema": { "type": "string", "pattern": "^[\\w-]{1,40}$" },
+            "example": "b2d1"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages, one after the other; a piece of the answer may hold a part of one, or several.",
+            "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": {
+            "description": "`fps is 1 to 30`: It is not. `what is one or more of pictures, heard, sound, light_show`: It is something else, or missing. `who is no name`: It has other characters than letters, digits, `-` and `_`, or more than 40.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "fps is 1 to 30": { "value": { "error": "fps is 1 to 30" } },
+                  "what is one or more of pictures, heard, sound, light_show": {
+                    "value": { "error": "what is one or more of pictures, heard, sound, light_show" }
+                  },
+                  "who is no name": { "value": { "error": "who is no name" } }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "409": {
+            "description": "The lights are not played from here, so nobody listens to the devices. (`no players`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no players" }
+              }
+            }
+          },
+          "429": {
+            "description": "There are 32 such answers already. (`too many`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "too many" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/live/begin": {
       "post": {
         "operationId": "beginPictures",
@@ -3391,54 +3596,34 @@
         }
       }
     },
-    "/api/stream": {
+    "/api/light-shows": {
       "get": {
-        "operationId": "watch",
-        "tags": ["Live pictures"],
-        "summary": "Gets what happens on the lights and at the microphones, as it happens",
-        "description": "`pictures` are those of other light programs that cover the show, as the lights get them. `heard` is what the effect on the tree moves to, if a microphone listens for it. `sound` is what the microphone devices in the home say, whichever tree is meant. Ask for both at once: a browser has only six connections to a server.\n\n**The answer goes on for a minute**, and its length is not said: messages come whenever there is something, and at least every four seconds. Whoever wants more begins the next one before that. So \"Try it out\" waits for a minute, but with `one`.\n\nA message, little-endian:\n\n| Byte | Type | What |\n|---|---|---|\n| 0 | uint32 | what it is: 0 nothing new, but the way is open; 1 a picture; 2 the end, the show comes back, or nothing covers it; 3 the sound; 4 what is heard |\n| 4 | uint32 | how many bytes come after the first 16 |\n| 8 | float64 | when it was made, in seconds on the clock of the server |\n| 16 | bytes | of a picture: red, green and blue of every LED, string after string. Of the end: two float32, for how many seconds the last picture stands still, and in how many it fades. Of the sound: JSON, a list of `{ id, name, ours, address, bands }`, one for each device that has spoken since the last message, `bands` being 16 numbers from 0 to 255. Of what is heard: JSON, the last pieces of it as in `POST /api/sound`, in the seconds of the server; an empty list when nobody listens any more |\n\nWhen a page asks, and what it does on a slow way: [http.md](https://github.com/henkosch/fairytree/blob/main/docs/contracts/http.md#what-comes-by-itself).",
+        "operationId": "listLightShows",
+        "tags": ["Light shows"],
+        "summary": "All light shows there are",
+        "description": "Each is a folder in `data/shows`, and is read anew every time. One with a mistake is there, too.",
         "parameters": [
           {
             "name": "tree",
             "in": "query",
             "description": "The id of the tree that is meant. Without it the first one.",
             "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
-          },
-          {
-            "name": "what",
-            "in": "query",
-            "required": true,
-            "description": "What is wanted, one of them or several.",
-            "schema": { "type": "string", "pattern": "^(pictures|heard|sound)(,(pictures|heard|sound))*$" },
-            "examples": { "example1": { "value": "pictures" }, "example2": { "value": "heard,sound" } }
-          },
-          {
-            "name": "fps",
-            "in": "query",
-            "description": "So many messages of each kind a second at most. Of the sound there are never more than 20.",
-            "schema": { "type": "number", "minimum": 1, "maximum": 30, "default": 30 }
-          },
-          {
-            "name": "one",
-            "in": "query",
-            "description": "Only the newest messages, as a whole answer. It counts if it is there at all, whatever its value.",
-            "schema": { "type": "string" }
           }
         ],
         "responses": {
           "200": {
-            "description": "Messages, one after the other; a piece of the answer may hold a part of one, or several.",
-            "content": { "application/octet-stream": { "schema": { "type": "string", "format": "binary" } } }
-          },
-          "400": {
-            "description": "`fps is 1 to 30`: It is not. `what is one or more of pictures, heard, sound`: It is something else, or missing.",
+            "description": "In the order of their folders.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" },
-                "examples": {
-                  "fps is 1 to 30": { "value": { "error": "fps is 1 to 30" } },
-                  "what is one or more of pictures, heard, sound": {
-                    "value": { "error": "what is one or more of pictures, heard, sound" }
+                "schema": {
+                  "type": "object",
+                  "required": ["shows"],
+                  "properties": {
+                    "shows": {
+                      "type": "array",
+                      "description": "All there are.",
+                      "items": { "$ref": "#/components/schemas/LightShow" }
+                    }
                   }
                 }
               }
@@ -3462,21 +3647,787 @@
               }
             }
           },
-          "409": {
-            "description": "The lights are not played from here, so nobody listens to the devices. (`no players`)",
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
-                "example": { "error": "no players" }
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/song": {
+      "get": {
+        "operationId": "getSong",
+        "tags": ["Light shows"],
+        "summary": "The song of a light show",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "The name of its folder in `data/shows`.",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file as it is, or a part of it. The type is that of the file: an mp3 is `audio/mpeg`.",
+            "content": { "audio/mpeg": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": {
+            "description": "It is missing, or no name of a folder. (`id`)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "id" } }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown light show`: there is none with this name. `no music`: it has no song. `unknown tree`: there is no tree with the id in `tree`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "unknown light show": { "value": { "error": "unknown light show" } },
+                  "no music": { "value": { "error": "no music" } },
+                  "unknown tree": { "value": { "error": "unknown tree" } }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is a mistake in its `show.json`. `place` says where, `what` says what it should be.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/strip": {
+      "get": {
+        "operationId": "getStrip",
+        "tags": ["Light shows"],
+        "summary": "A whole light show as one picture",
+        "description": "For the tree in `tree`: the time from left to right, the tree from the bottom to the top, and in each spot the brightest colour that is seen there. If the pictures of the show are not made for this tree yet, that is done first, and may take a minute or two; one after the other, and whatever somebody plays goes before.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "The name of its folder in `data/shows`.",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "64 pixels high, and at most 1000 wide.",
+            "content": { "image/png": { "schema": { "type": "string", "format": "binary" } } }
+          },
+          "400": {
+            "description": "It is missing, or no name of a folder. (`id`)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "error": "id" } }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown light show`: There is no folder with this name, or no `show.json` in it. `unknown tree`: There is no tree with the id in `tree`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "unknown light show": { "value": { "error": "unknown light show" } },
+                  "unknown tree": { "value": { "error": "unknown tree" } }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is a mistake in its `show.json`. `place` says where, `what` says what it should be.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
+          },
+          "501": {
+            "description": "It has a film, or one of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no ffmpeg" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/play": {
+      "post": {
+        "operationId": "playLightShow",
+        "tags": ["Light shows"],
+        "summary": "Plays a light show",
+        "description": "It covers what is on, which goes on below and is seen again afterwards. If its pictures are not made for this tree yet, that is done first, and may take a minute or two. Then the devices that play the music get up to 15 seconds to load it. The answer comes when it is known when the first picture is due: some seconds later. Meanwhile `light_show` in the state says how far it is. Whatever somebody chooses for the tree ends it. The show that is on already, playing or paused, goes on from `from_s` within half a second, on all its trees and with the music.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "description": "All trees do it, in step; the answer is still about the one in `tree`. It counts if it is there at all, whatever its value: `all=false`, too.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "The name of its folder in `data/shows`."
+                  },
+                  "from_s": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "From this second of it on. Without it from the beginning."
+                  },
+                  "begins": {
+                    "type": "boolean",
+                    "description": "`false`: only if it is still on. If somebody has chosen something else meanwhile, the answer is 409 `changed meanwhile`. Without it the show is put on."
+                  }
+                }
+              },
+              "example": { "id": "big-film" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new state of the tree.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
+          },
+          "400": {
+            "description": "`id`: it is missing, or no name of a folder. `from_s`: the show is not that long.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": { "id": { "value": { "error": "id" } }, "from_s": { "value": { "error": "from_s" } } }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "403": {
+            "description": "It flashes, and nothing may. `at_s` says in which second. (`flashing`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "flashing" }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown light show`: There is no folder with this name, or no `show.json` in it. `unknown tree`: There is no tree with the id in `tree`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "unknown light show": { "value": { "error": "unknown light show" } },
+                  "unknown tree": { "value": { "error": "unknown tree" } }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`changed meanwhile`: somebody chose something else. `measuring`: a measuring pattern is on. `beeping`: the devices are just beeping. `no players`: no lights are played from here.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "changed meanwhile": { "value": { "error": "changed meanwhile" } },
+                  "measuring": { "value": { "error": "measuring" } },
+                  "beeping": { "value": { "error": "beeping" } },
+                  "no players": { "value": { "error": "no players" } }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is a mistake in its `show.json`. `place` says where, `what` says what it should be.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
+          },
+          "501": {
+            "description": "It has a film, or one of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no ffmpeg" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/still": {
+      "post": {
+        "operationId": "showStill",
+        "tags": ["Light shows"],
+        "summary": "Puts one picture of a light show on the tree",
+        "description": "For somebody who moves through a show: it stands still there, as after `pause`, and `play` goes on. It covers what is on, which melts into the picture, and whatever somebody chooses ends it. Send the next one when the answer is there, and no more of them than `fps` in the state. If the pictures of the show are not made for this tree yet, that is done first, and may take a minute or two. A show that is just being made ready to be played begins at that second instead.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          },
+          {
+            "name": "all",
+            "in": "query",
+            "description": "All trees do it, in step; the answer is still about the one in `tree`. It counts if it is there at all, whatever its value: `all=false`, too.",
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "at_s"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "The name of its folder in `data/shows`."
+                  },
+                  "at_s": { "type": "number", "minimum": 0, "description": "The picture at this second of it." },
+                  "begins": {
+                    "type": "boolean",
+                    "description": "`true`: puts the show on if it is not. Say so with the first picture only. Without it a show that is not on any more stays off, and the answer is 409 `changed meanwhile`: somebody has chosen something else."
+                  }
+                }
+              },
+              "example": { "id": "big-film", "at_s": 35.2, "begins": true }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is on its way to the lights.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ok" } } }
+          },
+          "400": {
+            "description": "`id`: it is missing, or no name of a folder. `at_s`: it is missing, or the show is not that long.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": { "id": { "value": { "error": "id" } }, "at_s": { "value": { "error": "at_s" } } }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "403": {
+            "description": "It flashes, and nothing may. `at_s` says in which second. (`flashing`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "flashing" }
+              }
+            }
+          },
+          "404": {
+            "description": "`unknown light show`: There is no folder with this name, or no `show.json` in it. `unknown tree`: There is no tree with the id in `tree`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "unknown light show": { "value": { "error": "unknown light show" } },
+                  "unknown tree": { "value": { "error": "unknown tree" } }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`changed meanwhile`: somebody chose something else. `measuring`: a measuring pattern is on. `beeping`: the devices are just beeping. `no players`: no lights are played from here.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "changed meanwhile": { "value": { "error": "changed meanwhile" } },
+                  "measuring": { "value": { "error": "measuring" } },
+                  "beeping": { "value": { "error": "beeping" } },
+                  "no players": { "value": { "error": "no players" } }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "There is a mistake in its `show.json`. `place` says where, `what` says what it should be.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LightShowMistake" } } }
+          },
+          "501": {
+            "description": "It has a film, or one of its effects moves to the song, and nothing here can read that. (`no ffmpeg`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "no ffmpeg" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/pause": {
+      "post": {
+        "operationId": "pauseLightShow",
+        "tags": ["Light shows"],
+        "summary": "Lets the light show stand still",
+        "description": "On all its trees: they show one picture of it, and the music is silent. `play` goes on. After ten minutes it is over by itself. If none plays, nothing changes.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object" }, "example": {} } } },
+        "responses": {
+          "200": {
+            "description": "The new state of the tree.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/stop": {
+      "post": {
+        "operationId": "stopLightShow",
+        "tags": ["Light shows"],
+        "summary": "Ends the light show",
+        "description": "On all trees, and the music with it. What was on is seen again. If none plays, nothing changes.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object" }, "example": {} } } },
+        "responses": {
+          "200": {
+            "description": "The new state of the tree.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/State" } } }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/listener": {
+      "post": {
+        "operationId": "listenToLightShows",
+        "tags": ["Light shows"],
+        "summary": "A device says that it plays the music of light shows",
+        "description": "Once, and again whenever something of it has changed. It is in the list for as long as it is there: that it says by way of `GET /api/stream`, with its `id` as `who`. There it also gets what it has to do (`light_show`).",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[\\w-]{1,40}$",
+                    "description": "What the page calls itself (`who` in `GET /api/stream`)."
+                  },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 60, "description": "What people call it." },
+                  "ready": {
+                    "type": ["string", "null"],
+                    "maxLength": 120,
+                    "description": "The key of the song that it has loaded, as the stream says it."
+                  },
+                  "delay_s": {
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 5,
+                    "description": "So many seconds too late the sound comes out of its loudspeaker. It begins that much earlier."
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "How loud it plays, 0 to 1 of what the device itself is set to."
+                  },
+                  "seen": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The number of the last change from elsewhere that it has taken over (`wanted` in the stream). Until then that counts, not what the device says."
+                  }
+                }
+              },
+              "example": { "id": "kitchen", "name": "Kitchen", "ready": null, "delay_s": 0.12, "volume": 1, "seen": 0 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is in the list.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ok" } } }
+          },
+          "400": {
+            "description": "`id`: it is no name. `name`: it is no name, or too long. `delay_s`: it is no number in this range. `volume`: it is no number in this range.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "id": { "value": { "error": "id" } },
+                  "name": { "value": { "error": "name" } },
+                  "delay_s": { "value": { "error": "delay_s" } },
+                  "volume": { "value": { "error": "volume" } }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
               }
             }
           },
           "429": {
-            "description": "There are 32 such answers already. (`too many`)",
+            "description": "There are 32 already. (`too many`)",
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/Error" },
                 "example": { "error": "too many" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/listeners": {
+      "post": {
+        "operationId": "setListeners",
+        "tags": ["Light shows"],
+        "summary": "Sets how late the loudspeakers of some devices are, and how loud they play",
+        "description": "Each of them takes it over and remembers it. What is left out stays as it is. A device that is not there any more is left out.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["listeners"],
+                "properties": {
+                  "listeners": {
+                    "type": "array",
+                    "description": "For each device what changes.",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "object",
+                      "required": ["id"],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[\\w-]{1,40}$",
+                          "description": "What the page calls itself (`who` in `GET /api/stream`)."
+                        },
+                        "delay_s": {
+                          "type": "number",
+                          "minimum": -1,
+                          "maximum": 5,
+                          "description": "So many seconds too late the sound comes out of its loudspeaker. It begins that much earlier."
+                        },
+                        "volume": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "How loud it plays, 0 to 1 of what the device itself is set to."
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "example": { "listeners": [{ "id": "kitchen", "delay_s": 0.18, "volume": 0.6 }] }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "They are told.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Ok" } } }
+          },
+          "400": {
+            "description": "it is no such list. (`listeners`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "listeners" }
+              }
+            }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "default": {
+            "description": "What can happen to any request: see \"What is refused\" at the top.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "asked from another website" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/light-shows/measure": {
+      "post": {
+        "operationId": "letDevicesBeep",
+        "tags": ["Light shows"],
+        "summary": "Has the devices beep one after the other",
+        "description": "Whoever asks listens with a microphone, works out how late and how loud each of them is, and sets that with `/api/light-shows/listeners`. The server itself hears nothing.",
+        "parameters": [
+          {
+            "name": "tree",
+            "in": "query",
+            "description": "The id of the tree that is meant. Without it the first one.",
+            "schema": { "type": "string", "pattern": "^[1-9][0-9]{0,3}$", "default": "1" }
+          }
+        ],
+        "requestBody": { "content": { "application/json": { "schema": { "type": "object" }, "example": {} } } },
+        "responses": {
+          "200": {
+            "description": "Who beeps when.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Beeping" } } }
+          },
+          "401": {
+            "description": "A password is set, and this is no valid cookie. (`sign in first`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "sign in first" }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no tree with the id in `tree`. (`unknown tree`)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "error": "unknown tree" }
+              }
+            }
+          },
+          "409": {
+            "description": "`playing`: a light show is on. `busy`: they are beeping already. `nobody listens`: no device plays the music.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "playing": { "value": { "error": "playing" } },
+                  "busy": { "value": { "error": "busy" } },
+                  "nobody listens": { "value": { "error": "nobody listens" } }
+                }
               }
             }
           },
@@ -4182,6 +5133,7 @@
           "shown_s",
           "live",
           "received",
+          "light_show",
           "microphone",
           "brightness",
           "moment",
@@ -4238,6 +5190,10 @@
             "description": "A page sends pictures of code on trial, and they cover the show."
           },
           "received": { "$ref": "#/components/schemas/ReceivedPictures" },
+          "light_show": {
+            "anyOf": [{ "$ref": "#/components/schemas/PlayedLightShow" }, { "type": "null" }],
+            "description": "A light show plays on this tree, or is being made ready for it. While it plays it covers the show."
+          },
           "microphone": { "$ref": "#/components/schemas/Microphone" },
           "brightness": { "type": "integer", "description": "In percent.", "minimum": 5, "maximum": 100 },
           "moment": {
@@ -4262,7 +5218,7 @@
           },
           "next_s": {
             "type": ["integer", "null"],
-            "description": "Seconds until the next show, or until the next slot of the timetable. `null` when nothing takes turns, or there is no other show in the group.",
+            "description": "Seconds until the next show, or until the next slot of the timetable. `null` when nothing takes turns, or there is no other show in the group. While a light show or another effect for a moment covers the show, its turn stands still.",
             "minimum": 0
           },
           "by_timetable": {
@@ -4370,6 +5326,7 @@
               "shown": false,
               "why": null
             },
+            "light_show": null,
             "microphone": {
               "device": null,
               "sensitivity": 0.2,
@@ -5739,10 +6696,20 @@
           "shown": { "type": "boolean", "description": "Its pictures cover the show." },
           "why": {
             "type": ["string", "null"],
-            "enum": [null, "chosen", "flashing", "lights", "code", "measuring", "moment"],
-            "description": "Why they do not, although it sends: somebody chose a show, they flash and nothing may, the lights are off, a page tries code on the tree, a measuring pattern is on, or another show is there for a moment."
+            "enum": [null, "chosen", "flashing", "lights", "code", "measuring", "moment", "light show"],
+            "description": "Why they do not, although it sends: somebody chose a show, they flash and nothing may, the lights are off, a page tries code on the tree, a measuring pattern is on, another show is there for a moment, or a light show plays."
           }
         }
+      },
+      "TimesHere": {
+        "type": "object",
+        "description": "What time it is on the clock of the server, in seconds. Whoever knows when it asked, and when it got the answer, knows how far its own clock is from that.",
+        "required": ["received_s", "sent_s"],
+        "properties": {
+          "received_s": { "type": "number", "description": "When the request came." },
+          "sent_s": { "type": "number", "description": "When this answer went." }
+        },
+        "examples": [{ "received_s": 2114.501, "sent_s": 2114.5012 }]
       },
       "LiveSession": {
         "type": "object",
@@ -5798,6 +6765,127 @@
           "due": { "type": "number", "description": "The number of the picture that is due now." }
         },
         "examples": [{ "error": "too early", "due": -20.16 }]
+      },
+      "LightShow": {
+        "type": "object",
+        "description": "A show written to one song.",
+        "required": ["id", "name", "seconds", "music", "mistake"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "The name of its folder in `data/shows`."
+          },
+          "name": {
+            "type": "object",
+            "description": "Its name in one or several languages.",
+            "properties": {
+              "en": { "type": "string", "description": "In English." },
+              "hu": { "type": "string", "description": "In Hungarian." },
+              "de": { "type": "string", "description": "In German." }
+            }
+          },
+          "seconds": { "type": ["number", "null"], "description": "How long it is. `null` if it has a mistake." },
+          "music": { "type": "boolean", "description": "It has a song." },
+          "mistake": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["place", "what"],
+                "properties": {
+                  "place": { "type": "string", "description": "Where it is." },
+                  "what": { "type": "string", "description": "What is wrong there, in English." }
+                }
+              },
+              { "type": "null" }
+            ],
+            "description": "The first mistake in its `show.json`: where it is, and what is wrong there. It cannot be played until that is put right."
+          }
+        },
+        "examples": [
+          {
+            "id": "big-film",
+            "name": { "en": "The big film", "hu": "A nagyfilm" },
+            "seconds": 92,
+            "music": true,
+            "mistake": null
+          }
+        ]
+      },
+      "LightShowMistake": {
+        "type": "object",
+        "description": "What is wrong in a `show.json`.",
+        "required": ["error", "place", "what"],
+        "properties": {
+          "error": { "type": "string", "description": "Always this.", "const": "mistake" },
+          "place": { "type": "string", "description": "Where it is." },
+          "what": { "type": "string", "description": "What is wrong there, in English." }
+        },
+        "examples": [{ "error": "mistake", "place": "scenes[2].effect", "what": "there is no effect \"fiary\"" }]
+      },
+      "PlayedLightShow": {
+        "type": "object",
+        "description": "The light show that covers what is on.",
+        "required": ["id", "name", "phase", "seconds", "at_s"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "The name of its folder in `data/shows`."
+          },
+          "name": {
+            "type": "object",
+            "description": "Its name in one or several languages.",
+            "properties": {
+              "en": { "type": "string", "description": "In English." },
+              "hu": { "type": "string", "description": "In Hungarian." },
+              "de": { "type": "string", "description": "In German." }
+            }
+          },
+          "phase": {
+            "type": "string",
+            "enum": ["making", "loading", "playing", "paused"],
+            "description": "Its pictures are being made for this tree, the devices are loading the song, it plays, or it stands still."
+          },
+          "seconds": { "type": "number", "description": "How long it is." },
+          "at_s": {
+            "type": "number",
+            "minimum": 0,
+            "description": "At which second of it the tree is. Until its first picture is due, the one at which it begins."
+          }
+        }
+      },
+      "Beeping": {
+        "type": "object",
+        "description": "Who beeps when, so that somebody can hear how late and how loud each of them is.",
+        "required": ["id", "starts_s", "turn_s", "order"],
+        "properties": {
+          "id": { "type": "string", "description": "Another one each time." },
+          "starts_s": {
+            "type": "number",
+            "description": "The moment of the first beep, in seconds on the clock of the server."
+          },
+          "turn_s": { "type": "number", "description": "So long after each one comes the next." },
+          "order": {
+            "type": "array",
+            "description": "The devices, in the order in which they beep. Each comes three times.",
+            "items": {
+              "type": "string",
+              "pattern": "^[\\w-]{1,40}$",
+              "description": "What the page calls itself (`who` in `GET /api/stream`)."
+            }
+          }
+        },
+        "examples": [
+          {
+            "id": "b2d1",
+            "starts_s": 2114.5,
+            "turn_s": 1.5,
+            "order": ["kitchen", "phone", "kitchen", "phone", "kitchen", "phone"]
+          }
+        ]
       },
       "HomeAssistant": {
         "type": "object",

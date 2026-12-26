@@ -142,6 +142,42 @@ test('the turn of a group stands still, unless only the brightness is another on
   assert.equal(tree.seen()[1], 10);
 });
 
+test('a moment that comes and goes under a light show does not end its rest, nor the other way round', t => {
+  const tree = made(t), { scheduler } = tree;
+  tree.selection.rotate(true, 'favourites');
+  const { id } = tree.show.get(), left = scheduler.state().next_s;
+  scheduler.pauseTurns('light show', true);
+  tree.pass(100);
+  tree.begin(PARTY);
+  tree.pass(200);
+  assert.deepEqual([tree.show.get().id, scheduler.state().next_s], [id, left], 'the moment is over, the light show is not');
+  tree.begin({ ...PARTY, seconds: 300 });
+  scheduler.pauseTurns('light show', false);
+  tree.pass(290);
+  assert.equal(scheduler.state().next_s, left);
+  tree.pass(11);
+  assert.ok(Math.abs(scheduler.state().next_s - left) <= 1, 'the rest of its turn');
+  tree.pass(left + 1);
+  assert.notEqual(tree.show.get().id, id);
+});
+
+test('a slot that begins under a light show is on below it, and its group begins with a full turn afterwards', t => {
+  const slots = cleanSlots([slot('evening', '16:00', { show: 'aurora' }, 80), slot('late', '20:00', { group: 'favourites' }, 40)]);
+  const tree = made(t, { files: { timetable: { slots } }, when: '2026-12-22T19:59:50' }), { scheduler } = tree;
+  scheduler.pauseTurns('light show', true);
+  tree.pass(600);
+  const { id, brightness } = { id: tree.show.get().id, brightness: tree.seen()[1] };
+  assert.ok(['candles', 'aurora', 'snow', 'galaxy'].includes(id));
+  assert.equal(brightness, 40, 'also what covers it is as bright as the slot says');
+  const left = scheduler.state().next_s;
+  assert.ok(left >= 0.8 * 180 - 1);
+  scheduler.pauseTurns('light show', false);
+  tree.pass(left - 3);
+  assert.equal(tree.show.get().id, id);
+  tree.pass(5);
+  assert.notEqual(tree.show.get().id, id);
+});
+
 test('a slot that begins meanwhile is what comes after it', t => {
   const files = { timetable: { slots: EVENING }, settings: { brightness: 60 } };
   const tree = made(t, { files, when: '2026-12-22T21:59:50' });

@@ -4,7 +4,7 @@
 
 This guide explains how to use the page. What the program can do and what it cannot, as a short list, is in [What the program can do](features.md). How to install the program, best in Home Assistant, is in [Installation](install.md).
 
-**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Effects that move to music](#effects-that-move-to-music) · [Other light programs](#other-light-programs) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
+**Contents:** [The page](#the-page) · [Choosing an effect](#choosing-an-effect) · [Colours and tempo](#colours-and-tempo) · [Sample trees](#sample-trees) · [My effects](#my-effects) · [Saving your version](#saving-your-version) · [Favourites and groups](#favourites-and-groups) · [Timetable](#timetable) · [Setting up the lights](#setting-up-the-lights) · [Measuring the tree](#measuring-the-tree) · [Effect lab](#effect-lab) · [Effect editor](#effect-editor) · [Flashing effects](#flashing-effects) · [Effects that move to music](#effects-that-move-to-music) · [Other light programs](#other-light-programs) · [Light shows](#light-shows) · [Sharing and video](#sharing-and-video) · [Several trees](#several-trees) · [Saving and restoring all settings](#saving-and-restoring-all-settings) · [When something is wrong](#when-something-is-wrong)
 
 ## The page
 
@@ -18,7 +18,7 @@ How you open the page depends on where the program runs:
 The page is the same in both. This is what is on it:
 
 - **The tree in 3D** shows what the real tree is playing. Drag to turn it, use the wheel or two fingers to zoom. On a wide screen it stands at the left. On a phone it is at the top and scrolls away with what is below it; then only a narrow bar stays, and the button with the fir in it pulls the picture out over what you are reading, and puts it back. A tap on the name leads to the top. As long as you have no real lights it stays in the effect lab, the effect editor and the look of the tree, a little smaller, for there you work on what it shows. **Hide the 3D picture** puts it away, and the button **3D picture** that stays in its place brings it back. The page remembers that. The real tree plays on.
-- **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only on the screen** is chosen.
+- **‹ and ›** beside the name of what plays: back to what was on before, and forward again. An effect you were working on counts as one step, however much you changed. After the last one, **›** goes on to the next card. Going back also shows on the real tree, unless **Only on the screen** is chosen. A [light show](light-shows.md) is one step, too; if you come back to it, it stands still where you left it.
 - **Buttons on the picture:** pause, full screen, **Sample trees**, **Record a video** and **Hide the 3D picture**; **Share** is below the picture. On a phone pause and full screen are on the picture, and **…** opens the others. Pause only stops the tree on the screen, not the real one.
 - **On and Brightness** apply to the whole tree. Changes fade softly. On a phone they stay at hand while you scroll and in the other parts of the page, in the bar at the top or below the picture: one tap switches, and the sun opens the brightness, and the choice where an effect plays.
 - **Filters:** All, Calm, Party and Night; each card says which of these it is. The note shows the [effects that move to music](#effects-that-move-to-music). The magnifier is the **Search**: it looks through the names and stories of all effects, also of your own. Accents can be left out, and one slip does not matter. Below is **Favourites, groups**.
@@ -237,6 +237,10 @@ With a phone this was tried by way of Home Assistant Link on a real tree. If som
 ## Other light programs
 
 LedFx, xLights and others can play on the tree, too. With LedFx the lights follow your music. Switch it on under **Settings → Other light programs**; the page there says what to enter in the other program. While pictures come from there they cover your effect, and when they stop, it comes back by itself. If somebody chooses an effect on the page meanwhile, that is what the tree shows. Step by step: [Other light programs](programs.md).
+
+## Light shows
+
+A light show is written to one song: every scene has its moment, and phones and computers play the music. **My effects → To one song** lists those you have with a picture of each, starts them, goes to any place in them, and lets this device play the music. How to make one, and what to do if a loudspeaker is late: [Light shows](light-shows.md).
 
 ## Sharing and video
 

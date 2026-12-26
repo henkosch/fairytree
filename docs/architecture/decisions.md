@@ -2,6 +2,21 @@
 
 The [picture](overview.md) shows how things are meant to be now. It may change: when something new does not fit, it is better to change the picture than to work around it. But a change has a reason, and it stands here: what was decided, why, and what else was thought of. Picture, documents, the test of the imports and the code change together. The newest stands on top.
 
+## 26 December 2026: one event channel, and it stays HTTP streaming
+
+**Why:** with light shows a fourth topic came to what the server tells the pages by itself, and more will follow. It is one part now, [the event channel](overview.md#the-event-channel), with a border: how messages travel is in `server/lib/event-channel.js` and `frontend/data/event-channel.js`, and what they say in the topics. Whatever comes by itself is another topic there, and there is no second way.
+
+**It stays an HTTP answer without an end, in pieces,** for it does what is needed without a package, also through Home Assistant; and where a proxy keeps the pieces back, the page asks for one message after the other. `tests/event-channel.real.js` cuts it, silences it and starts the server again, and says for how long a page hears nothing then.
+
+**Also thought of:**
+
+- **Server-sent events (SSE):** the browser would connect again by itself. But it does not notice a connection that has died without a word, so that watch would still be ours. And they are texts: the pictures would have to be written as such, a third larger.
+- **WebSocket:** the right thing once something has to flow steadily from the page to the server, too. Today those are single requests. It needs a package or a protocol of our own on the server, and the watch for dead connections all the same.
+
+**If that changes,** the way is replaced behind the border, and no screen notices.
+
+**Not done yet:** the state of the tree is still asked for every 3 seconds. It is meant to become a topic.
+
 ## 24 December 2026: folders for the topics, and usual names
 
 **Why:** `server/` had some sixty files side by side and `player/` twenty-five, many of them with a name that only meant something to whoever had given it. Nobody new could find the way.

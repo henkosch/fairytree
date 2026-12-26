@@ -72,6 +72,7 @@ The complete list, for the question "can it do this?". How each thing is done is
 - The 3D tree also shows what a microphone device or another light program is playing on the real tree.
 - LedFx, xLights and other light programs can play on the tree by DDP (*simulated only*). It is off until you switch it on. [How it is done](programs.md)
 - When the other program stops, your effect comes back by itself.
+- **Light shows:** the tree plays a show written to one song, every scene at its moment, and phones, tablets and computers play the song together, as many as you like. The page shows each show as one picture, with a line on it that you can move to any place. One can be louder or begin earlier than another, for wireless loudspeakers are late; the page can measure that with beeps. The show is a small text file that an AI can write, too, and films of your own can be in it, wrapped round the tree (*simulated only*). [How it is done](light-shows.md)
 
 ## Own effects without programming
 
@@ -197,7 +198,7 @@ Only Govee has been tried on real lights, with two H80C4 strings. All others: *s
 - It cannot set the colour of a single light by hand, and Home Assistant has no colour wheel for the tree: colours belong to effects.
 - It cannot light RGBW LEDs over Art-Net, DDP or E1.31, or wired to the Raspberry Pi: there every LED gets red, green and blue only.
 - It cannot show readable text, photos or videos on the tree.
-- It cannot play music, and does not draw a show to a certain song; xLights does that and can play on the tree.
+- It has no editor for [light shows](light-shows.md) to a song: they are written as a text file. xLights has one, and can play on the tree.
 - A tree follows only one microphone at a time.
 - The timetable knows days of the week and times, but no dates and no sunset; automations of Home Assistant do.
 - It has one password for everybody, with no users and no different rights.

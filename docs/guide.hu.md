@@ -4,7 +4,7 @@
 
 Ez az útmutató a kezelőfelület használatát mutatja be. Hogy mit tud a program, és mit nem, az röviden a [Mit tud a program?](features.hu.md) oldalon olvasható. A program telepítéséről a [Telepítés](install.hu.md) szól; ehhez a Home Assistantot ajánljuk.
 
-**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó effektek](#zenére-mozgó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
+**Tartalom:** [A kezelőfelület](#a-kezelőfelület) · [Effekt választása](#effekt-választása) · [Színek és tempó](#színek-és-tempó) · [Mintafák](#mintafák) · [Saját effektjeim](#saját-effektjeim) · [Saját változat mentése](#saját-változat-mentése) · [Kedvencek és csoportok](#kedvencek-és-csoportok) · [Időzítés](#időzítés) · [Fényfüzérek beállítása](#fényfüzérek-beállítása) · [A fa felmérése](#a-fa-felmérése) · [Effektműhely](#effektműhely) · [Effektíró](#effektíró) · [Villogó effektek](#villogó-effektek) · [Zenére mozgó effektek](#zenére-mozgó-effektek) · [Más fényprogramok](#más-fényprogramok) · [Fényműsorok](#fényműsorok) · [Megosztás és videó](#megosztás-és-videó) · [Több karácsonyfa](#több-karácsonyfa) · [Minden beállítás mentése és visszatöltése](#minden-beállítás-mentése-és-visszatöltése) · [Hibaelhárítás](#hibaelhárítás)
 
 ## A kezelőfelület
 
@@ -18,7 +18,7 @@ Hogy hol nyitható meg, az attól függ, hol fut a program:
 A felület mindkét helyen ugyanaz. Ezek vannak rajta:
 
 - **3D-s fa.** Azt mutatja, ami a valódi fán megy. Húzással forgatható, görgővel vagy két ujjal nagyítható. Széles képernyőn bal oldalt áll. Telefonon az oldal tetején van, és görgetéskor kigördül; ilyenkor csak egy keskeny sáv marad, és a benne lévő fenyős gombbal bármikor előveheted a képet, majd vissza is rejtheted, közben a lista a helyén marad. A névre koppintva az oldal tetejére jutsz. Amíg nincs valódi füzéred, az Effektműhelyben, az Effektíróban és a fa megjelenésénél a helyén marad, kicsit kisebben, mert ott azon dolgozol, amit mutat. A **3D kép elrejtése** eltünteti, a helyén maradó **3D kép** gomb pedig visszahozza. Az oldal ezt megjegyzi. A valódi fára nincs hatással.
-- **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak a képernyőn** van kiválasztva.
+- **‹ és ›** a futó effekt neve mellett: vissza az előző effekthez, illetve előre. Amin éppen dolgozol, az egy lépésnek számít, akármennyit változtatsz rajta. Az utolsó után a **›** a következő kártyára lép. A visszalépés a valódi fán is látszik, kivéve, ha a **Csak a képernyőn** van kiválasztva. Egy [fényműsor](light-shows.hu.md) is egy lépés; ha visszalépsz hozzá, ott várakozik a fán, ahol abbahagytad.
 - **Gombok a képen:** szünet, teljes képernyő, **Mintafák**, **Videó készítése** és **3D kép elrejtése**; a **Megosztás** a kép alatt van. Telefonon a képen a szünet és a teljes képernyő látszik, a többit a **…** gomb nyitja meg. A szünet csak a képernyőn látható fát állítja meg, a valódit nem.
 - **Be és Fényerő:** az egész fára vonatkoznak. A változás lágy átmenettel történik. Telefonon görgetés közben és a többi részben is kéznél van, a képernyő tetején vagy a kép alatti sávban: a kapcsoló egy koppintás, a nap ikon pedig a fényerőt nyitja meg, és azt, hogy hol induljon el az effekt.
 - **Szűrők:** Mind, Nyugis, Bulis és Éjszakai; a kártyákon is ott áll, melyik milyen. A hangjegy a [zenére mozgó effekteket](#zenére-mozgó-effektek) mutatja. A nagyító a **Keresés**: az összes effekt között keres név és történet szerint, a sajátjaid között is. Az ékezetek elhagyhatók, egy elütés nem számít. Ezek alatt van a **Kedvencek, csoportok**.
@@ -237,6 +237,10 @@ Telefonnal, a Home Assistant Linken át, valódi fán már kipróbáltuk. Ha ná
 ## Más fényprogramok
 
 A LedFx, az xLights és más programok is vezérelhetik a fát. A LedFx-szel a zenére mozognak a fények. A **Beállítások → Más fényprogramok** oldalon kapcsolható be, és ott látod azt is, mit kell beírni a másik programba. Amíg onnan képek érkeznek, azok látszanak az effekted helyett, és ha leállnak, az effekt magától visszatér. Ha közben valaki az oldalon effektet választ, az kerül a fára. Lépésről lépésre: [Más fényprogramok](programs.hu.md).
+
+## Fényműsorok
+
+A fényműsort egy zenére írják: minden jelenetnek megvan a maga pillanata, a zene pedig telefonokon és számítógépeken szól. A **Saját effektjeim → Egy zenére írva** oldal képpel együtt felsorolja a meglévőket, ott indíthatók és tekerhetők, és ott kapcsolható be, hogy ezen a készüléken is szóljon a zene. Hogyan készül egy ilyen, és mi a teendő, ha késik egy hangszóró: [Fényműsorok](light-shows.hu.md).
 
 ## Megosztás és videó
 

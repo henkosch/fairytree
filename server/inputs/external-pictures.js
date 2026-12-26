@@ -43,12 +43,13 @@ export const portFor = treeId => USUAL_PORT + Number(treeId) - 1;
  * mayFlash()       whether anything may flash
  * isMeasuring(id)  whether a show is a pattern for measuring
  * isTrying()       whether a page tries code on the tree
+ * isLightShow()    whether a light show plays on it
  * isCovered()      whether something lies over the show for a moment
  * listen, clock    so tests can bring their own
  */
 export function openExternalPictures({ kept, usualPort, show, layout, mayFlash, isMeasuring, isTrying, ...own }) {
   const { isPlayed, showPictures, endPictures } = own;
-  const { listen = listenAt, clock = now, isCovered = () => false } = own;
+  const { listen = listenAt, clock = now, isCovered = () => false, isLightShow = () => false } = own;
   let { on: isOn = false, port = usualPort } = kept.read();
   let socket = null, trouble = null;
   /** The program that sends, or null:
@@ -72,6 +73,7 @@ export function openExternalPictures({ kept, usualPort, show, layout, mayFlash, 
     if (id === null) return 'lights';
     if (isMeasuring(id)) return 'measuring';
     if (isCovered()) return 'moment';
+    if (isLightShow()) return 'light show';
     return isTrying() ? 'code' : sender.refused;
   }
 

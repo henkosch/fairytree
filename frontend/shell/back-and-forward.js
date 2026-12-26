@@ -18,6 +18,8 @@ export function openBackAndForward(parts) {
     // Trees that play together have nothing on their own to go on to.
     state: () => realTree.state,
     inStep: () => current.isInStep() && !realTree.all,
+    hasLightShows: () => !!realTree.connection?.can.lightShows,
+    still: (id, at_s) => realTree.send(({ lightShows }) => lightShows.still(id, at_s, { begins: true })),
     layout: picture.layout,
     guest: () => screenOwner.guest,
     aside: () => screenOwner.aside,
@@ -47,11 +49,13 @@ export function openBackAndForward(parts) {
     /** The news of the current show: what is on the screen is a step that one can go back to. */
     hear(what, { why } = {}) {
       const isTold = ['plays', 'tuned', 'saved'].includes(what) && !screenOwner.guest;
-      if (isTold || what === 'borrowed') playing.note({ isFollowing: why === 'followed' });
+      if (isTold || what === 'borrowed') playing.note({ isFollowing: ['followed', 'renewed'].includes(why) });
       if (what === 'returned' || what === 'ended') playing.returned();
       if (what === 'restricted' && screenOwner.guest?.passing) playing.again(0);
     },
     note: playing.note,
+    /** The tree has said something: that may be a new step. */
+    follow: playing.follow,
     draw: playing.draw,
   };
 }

@@ -85,6 +85,7 @@ test('whatever the document names is there, and nothing else; and only plain dat
     measuredPoints: ['1'],
     tryEffect: [{ id: 'own-x', file: 'x.js', version: '1', files: {} }, []],
     checkFlashing: ['1', { effect: 'candles', params: {}, seconds: 1 }],
+    drawLightShow: [{ seconds: 1, opening_s: 0, ending_s: 0, scenes: [{ at: 0, melt_s: 0, effect: 'candles', second: 0, params: {}, sound: null }], sounds: {} }, null],
     closeTree: ['2'],
   };
   assert.deepEqual(Object.keys(requests).sort(), namesBelow('Requests'));

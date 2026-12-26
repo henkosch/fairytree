@@ -31,6 +31,8 @@ const QUIET = [
   '--disable-default-apps',
 ];
 
+const FORGETS_SOON = '--enable-features=IntensiveWakeUpThrottling:grace_period_seconds/10';
+
 export const sleep = ms => new Promise(done => setTimeout(done, ms));
 /** Asks until the answer is truthy, and returns it. */
 async function waitFor(what, ask, { every_ms, longest_s }) {
@@ -56,13 +58,15 @@ function stop(why) {
 /** Opens Chrome and hands `work` what it needs: open(address, how) gives a page (openPage), its address
  * counted from `home`, that of a server. Our own is started with `env` (see whereItIs).
  * `microphone` is a sound file that Chrome pretends to hear, over and over again;
- * 'refused' means that the person says no to it. */
-export async function withChrome(work, { home = process.env.TREE_URL, env = process.env, microphone } = {}) {
+ * 'refused' means that the person says no to it. `forgetsSoon`: after ten seconds, and not five minutes, Chrome lets the
+ * timers of a page that nobody looks at wait for up to a minute. */
+export async function withChrome(work, { home = process.env.TREE_URL, env = process.env, microphone, forgetsSoon = false } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'tree-pictures-'));
   const started = [];
   try {
     const base = home || (await startServer(path.join(folder, 'data'), started, env));
-    const port = await startChrome(started, hearing(microphone));
+    const more = [...hearing(microphone), ...(forgetsSoon ? [FORGETS_SOON] : [])];
+    const port = await startChrome(started, more);
     await work((address, how) => openPage(port, new URL(address, base).href, how));
   } finally {
     for (const child of started) child.kill();
@@ -193,7 +197,7 @@ const KEYS = {
 const SHIFT = 8; // Input.dispatchKeyEvent, `modifiers`
 
 /**
- * A page of so many pixels: { errors, run, wait, press, shot, close }. `errors` are those of its console so far.
+ * A page of so many pixels: { errors, run, wait, press, mouse, touch, shot, close }. `errors` are those of its console so far.
  * `sharp` is how many pixels of the picture make one of the page, `before` a script that runs before its own. `staysSeen`:
  * also behind another one it goes on as if somebody looked at it, like windows beside each other.
  */
@@ -241,6 +245,10 @@ async function openPage(port, address, how = {}) {
       await ask('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...stroke, ...(text && { text }) });
       await ask('Input.dispatchKeyEvent', { type: 'keyUp', ...stroke });
     },
+    /** The mouse with its button held: `what` is 'Pressed', 'Moved' or 'Released', at that place of the window. */
+    mouse: (what, x, y) => ask('Input.dispatchMouseEvent', { type: `mouse${what}`, x, y, button: 'left', buttons: 1, clickCount: 1 }),
+    /** A finger: `what` is 'Start', 'Move' or 'End', at that place of the window; the end is where it was last. */
+    touch: (what, x, y) => ask('Input.dispatchTouchEvent', { type: `touch${what}`, touchPoints: what === 'End' ? [] : [{ x, y }] }),
     /** `isSeeThrough`: where the page has no background, the picture has none either. */
     async shot(file, { isSeeThrough = false } = {}) {
       const nothing = { r: 0, g: 0, b: 0, a: 0 };

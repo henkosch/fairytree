@@ -1,10 +1,12 @@
-/* While another light program plays on the real tree the tree in the picture shows it, too: no
+/* While another light program or a light show plays on the real tree the tree in the picture shows it, too: no
  * page could draw that itself. The pictures lie over the current show, and that goes on below.
  * So both begin and end with a fade, like on the lights.
  *
  * They are only asked for while somebody sees them: not in another tab, not while the
  * picture is scrolled away, stands still or shows something else than the real tree.
  */
+import { isOnLights } from './title.js';
+
 const FADE_S = 1; // when they are not wanted any more
 const HUSH_S = 1.5; // something was chosen here: what still comes is from before that
 
@@ -16,8 +18,9 @@ export function openTreePictures({ view, realTree, news, current, screenOwner, i
 
   function isWanted() {
     const { connection, state, going } = realTree;
+    const isCovered = !!state?.received?.shown || isOnLights(state?.light_show);
     const isSeen = !document.hidden && view.isInSight && !isStill();
-    return isSeen && !going && !!state?.received?.shown && !!connection.watchPictures && realTree.plays()
+    return isSeen && !going && isCovered && !!connection.watchPictures && realTree.plays()
       && current.isInStep() && !screenOwner.guest;
   }
   function uncover(how) {

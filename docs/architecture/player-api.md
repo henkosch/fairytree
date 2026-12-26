@@ -25,7 +25,7 @@ They return at once, without an answer. If something is wrong, an event says so.
 | `setFrameRate(tree, fps)` | So many pictures a second at most |
 | `setSound(tree, pieces)` | What a microphone hears, for effects that move to sound: the next pieces of it, each `{ at, level, bass, middle, treble, swell, pitches, flow, beat }` ([music.md](../contracts/music.md#a-piece-of-sound)), `at` on the common clock. `null`: nobody listens any more. Until some come, and a second and a half after the last, such an effect has a made-up rhythm |
 | `showPictures(tree, { parts })` | Finished pictures over the effect, to be seen at once: another program. `parts` has one for each string: `{ rgb, eased }`, the colours in base64; `eased`: they are made even. `null` for a string without one |
-| `showPictures(tree, { start, from, parts })` | The same ahead of their time, of code on trial: 30 for each second since `start`, the first of these is number `from`; `parts` with `{ rgb, leds }` |
+| `showPictures(tree, { start, from, parts })` | The same ahead of their time, of code on trial: 30 for each second since `start`, the first of these is number `from`; `parts` with `{ rgb, leds }`. From `from` on they take the place of what is still waiting |
 | `endPictures(tree, { rest_s, fade_s })` | Back to the effect: the last one stands still for `rest_s`, and then fades. With `start` those are meant that came ahead of their time |
 
 ## Requests
@@ -44,6 +44,7 @@ The server waits for the answer. What can be wrong with an effect or with a stri
 | `blink(tree, string)` | `true`, or `false` if it does not answer. It may hang on this tree, on another one, or nowhere yet |
 | `measuredPoints(tree)` | For each string where its LEDs are, if the lights themselves know, or `null` |
 | `tryEffect(code, layouts)` | Whether an own effect works on all these trees, tried in the sandbox: `{ good: { mood, defaults, titles, stories, flashes } }`, or `{ problem, passing }`; `passing`: it may be better another time |
+| `drawLightShow(show, layout)` | All pictures of a [light show](../contracts/light-shows.md) on this tree: `{ leds, count, rgb, flashes_at }`, `rgb` in base64, `flashes_at` the first second in which it flashes, or `null`; or `{ scene, problem }` if the effect of that scene makes a mistake. `show` is `{ seconds, opening_s, ending_s, scenes, sounds }`, `sounds` being what a microphone would have heard, by their names. A scene without an effect may have `pictures`, finished ones like `rgb`: so the server gives it films. Only one is drawn at a time: another one ends it with a `problem`. Nothing is played |
 | `checkFlashing(tree, { effect, code, params, seconds, rest_ms })` | Whether the first `seconds` of it flash on this tree: `{ flashes }`; or `{ problem }` if an own effect made a mistake; or `null` if the tree was closed or opened anew meanwhile |
 
 ## Events

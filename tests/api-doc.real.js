@@ -12,7 +12,7 @@ import { DATA, start, stop } from './help/run-server.js';
 import { eventually } from './help/wait.js';
 import { phonesAround, viewOf } from '../tools/lib/made-up-scan.js';
 import { shows } from '../effects/engine/catalogue/catalogue.js';
-import { KINDS, openMessages } from '../shared/messages.js';
+import { KINDS, openMessages } from '../shared/event-messages.js';
 import naturalTree from '../shared/trees/natural.js';
 
 const HOW = { timeout: 120000 };
@@ -87,6 +87,14 @@ before(async () => {
       colors: (time, settings) => paintBy(settings, () => settings.gold) };`;
   fs.writeFileSync(path.join(DATA, 'effects', 'plain.js'), effect);
   fs.writeFileSync(path.join(DATA, 'effects', 'rain.js'), effect.replace('settings.gold)', 'drop)'));
+  // And two light shows, one with a mistake in it. Nobody listens to the song.
+  const { seconds, song } = { seconds: 20, song: Buffer.from('ID3 a song') };
+  for (const [id, scene] of [['big-film', 'candles'], ['wrong', 'nothing']]) {
+    const folder = path.join(DATA, 'shows', id);
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'show.json'), JSON.stringify({ music: 'song.mp3', seconds, scenes: [{ at: 0, effect: scene }] }));
+    fs.writeFileSync(path.join(folder, 'song.mp3'), song);
+  }
   server = await start();
   await server.playing();
 }, HOW);
@@ -215,11 +223,51 @@ test('pictures to the lights, and from them', HOW, async () => {
   assert.equal((await ask('sendSound', { body: '{"listener":"another","over":true}' })).by, null);
   await ask('watch', { query: { what: 'pictures', fps: 99 }, status: 400 });
   await ask('watch', { query: { what: 'noise' }, status: 400 });
+  await ask('watch', { query: { what: 'heard', who: 'no name', one: '' }, status: 400 });
+  await ask('watch', { query: { what: 'heard', who: 'b2d1', one: '' } });
+  const { received_s, sent_s } = await ask('sayHere');
+  assert.ok(received_s > 0 && sent_s >= received_s);
+  await ask('sayHere', { fields: { who: '' }, status: 400 });
   // The one without an end begins at once.
   const reader = (await ask('watch', { query: { what: 'pictures', fps: 30 } })).getReader();
   const [first] = openMessages()((await reader.read()).value);
   assert.equal(first.kind, KINDS.alive);
   await reader.cancel();
+});
+
+test('light shows', HOW, async () => {
+  const { shows: all } = await ask('listLightShows');
+  assert.deepEqual(all.map(({ id, mistake }) => [id, mistake?.place ?? null]), [['big-film', null], ['wrong', 'scenes[0].effect']]);
+  await ask('playLightShow', { fields: { id: 'nobody' }, status: 404 });
+  assert.equal((await ask('playLightShow', { fields: { id: 'wrong' }, status: 422 })).place, 'scenes[0].effect');
+  await ask('letDevicesBeep', { status: 409 });
+  await ask('listenToLightShows');
+  await ask('listenToLightShows', { fields: { delay_s: 99 }, status: 400 });
+  await ask('setListeners');
+  await ask('setListeners', { body: '{"listeners":[{"id":"kitchen","volume":2}]}', status: 400 });
+  await ask('sayHere', { body: '{"who":"kitchen","over":true}' });
+  const { light_show: now } = await ask('playLightShow');
+  assert.deepEqual([now.id, now.phase], ['big-film', 'playing']);
+  const reader = (await ask('watch', { query: { what: 'light_show' } })).getReader();
+  const take = openMessages();
+  let told = null;
+  while (!told) told = take((await reader.read()).value).find(({ kind }) => kind === KINDS.lightShow);
+  const { show } = JSON.parse(new TextDecoder().decode(told.bytes));
+  await reader.cancel();
+  assert.equal((await ask('pauseLightShow')).light_show.phase, 'paused');
+  assert.deepEqual(await ask('showStill', { fields: { at_s: 1 } }), { ok: true });
+  await ask('showStill', { fields: { at_s: 999 }, status: 400 });
+  await ask('showStill', { fields: { id: 'nobody' }, status: 404 });
+  assert.equal((await ask('playLightShow', { fields: { from_s: 2 } })).light_show.phase, 'playing');
+  assert.match(await ask('getStrip', { query: { id: show.id } }), /PNG/);
+  await ask('getStrip', { query: { id: 'nobody' }, status: 404 });
+  assert.equal((await ask('getStrip', { query: { id: 'wrong' }, status: 422 })).place, 'scenes[0].effect');
+  assert.match(await ask('getSong', { query: { id: show.id } }), /^ID3/);
+  await ask('getSong', { query: { id: 'nobody' }, status: 404 });
+  assert.equal((await ask('stopLightShow')).light_show, null);
+  await ask('listenToLightShows');
+  assert.deepEqual((await ask('letDevicesBeep')).order, ['kitchen', 'kitchen', 'kitchen']);
+  await ask('playLightShow', { status: 409 });
 });
 
 test('several trees', HOW, async () => {

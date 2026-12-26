@@ -37,6 +37,21 @@ export function openPlaybackHistory(kept, keep = () => {}) {
         save();
       } else this.record(step);
     },
+    /** What lay over this is over: that is a step back, and forward leads to it again, also if this has begun only
+     * under it. Then it takes its place before it. */
+    uncovered(step) {
+      if (list[at - 1]?.key === step.key) list[--at] = step;
+      else {
+        // One had gone back from this to what covered it.
+        if (list[at + 1]?.key === step.key) list.splice(at + 1, 1);
+        list.splice(at, 0, step);
+        if (list.length > MOST && at > 0) {
+          list.shift();
+          at--;
+        } else list = list.slice(0, MOST);
+      }
+      save();
+    },
     /** What is on goes on as something else: it was saved, or what it was made of is gone. */
     rename(step) {
       if (!list.length) return this.record(step);
