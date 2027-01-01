@@ -28,7 +28,7 @@
     "api-docs": "node tools/api-docs.js"
   },
   "dependencies": {
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "fastify": "5.12.10"
   },
   "devDependencies": {
